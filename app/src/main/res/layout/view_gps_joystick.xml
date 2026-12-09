@@ -1,0 +1,137 @@
+<?xml version="1.0" encoding="utf-8"?>
+<com.google.android.material.card.MaterialCardView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/card_joystick_root"
+    android:layout_width="wrap_content"
+    android:layout_height="wrap_content"
+    app:cardBackgroundColor="#E6181A1F"
+    app:cardCornerRadius="22dp"
+    app:cardElevation="8dp"
+    app:strokeColor="#4DFFFFFF"
+    app:strokeWidth="1dp">
+
+    <LinearLayout
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:gravity="center_horizontal"
+        android:orientation="vertical"
+        android:padding="12dp">
+
+        <!-- Drag handle & header -->
+        <LinearLayout
+            android:id="@+id/joystick_drag_bar"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingBottom="6dp">
+
+            <TextView
+                android:id="@+id/text_joystick_title"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:fontFamily="sans-serif-medium"
+                android:text="GPS Pad"
+                android:textColor="#FFFFFFFF"
+                android:textSize="12sp" />
+
+            <TextView
+                android:id="@+id/btn_joystick_step"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginEnd="6dp"
+                android:background="@drawable/bg_badge_soft"
+                android:fontFamily="sans-serif-medium"
+                android:paddingHorizontal="8dp"
+                android:paddingVertical="3dp"
+                android:text="5 m"
+                android:textColor="#FF93C5FD"
+                android:textSize="11sp" />
+
+            <ImageButton
+                android:id="@+id/btn_joystick_close"
+                android:layout_width="26dp"
+                android:layout_height="26dp"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:contentDescription="Close"
+                android:padding="4dp"
+                android:src="@drawable/ic_navigation_close"
+                app:tint="#CCF8FAFC" />
+        </LinearLayout>
+
+        <TextView
+            android:id="@+id/text_joystick_coords"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="8dp"
+            android:fontFamily="monospace"
+            android:text="41.00820, 28.97840"
+            android:textColor="#B3E2E8F0"
+            android:textSize="10.5sp" />
+
+        <!-- Directional Pad Grid -->
+        <LinearLayout
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:gravity="center"
+            android:orientation="vertical">
+
+            <!-- North -->
+            <ImageButton
+                android:id="@+id/btn_joy_north"
+                android:layout_width="44dp"
+                android:layout_height="38dp"
+                android:background="@drawable/bg_badge_soft"
+                android:contentDescription="North"
+                android:src="@drawable/ic_baseline_expand_less_24"
+                app:tint="#FFFFFFFF" />
+
+            <!-- West / Center / East -->
+            <LinearLayout
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginVertical="4dp"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <ImageButton
+                    android:id="@+id/btn_joy_west"
+                    android:layout_width="44dp"
+                    android:layout_height="38dp"
+                    android:background="@drawable/bg_badge_soft"
+                    android:contentDescription="West"
+                    android:rotation="180"
+                    android:src="@drawable/ic_chevron_right_24"
+                    app:tint="#FFFFFFFF" />
+
+                <View
+                    android:layout_width="14dp"
+                    android:layout_height="14dp"
+                    android:layout_marginHorizontal="10dp"
+                    android:background="@drawable/bg_status_dot_green" />
+
+                <ImageButton
+                    android:id="@+id/btn_joy_east"
+                    android:layout_width="44dp"
+                    android:layout_height="38dp"
+                    android:background="@drawable/bg_badge_soft"
+                    android:contentDescription="East"
+                    android:src="@drawable/ic_chevron_right_24"
+                    app:tint="#FFFFFFFF" />
+            </LinearLayout>
+
+            <!-- South -->
+            <ImageButton
+                android:id="@+id/btn_joy_south"
+                android:layout_width="44dp"
+                android:layout_height="38dp"
+                android:background="@drawable/bg_badge_soft"
+                android:contentDescription="South"
+                android:src="@drawable/ic_baseline_expand_more_24"
+                app:tint="#FFFFFFFF" />
+        </LinearLayout>
+
+    </LinearLayout>
+
+</com.google.android.material.card.MaterialCardView>

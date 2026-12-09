@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tools_gps_locator">GPS Locator</string>
+    <string name="tools_gps_locator_summary">Rootless mock GPS, OSM map pin, GPX/KML route playback, floating joystick, and VPN exit location match.</string>
+</resources>
