@@ -4,13 +4,16 @@ import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.net.Uri
 import android.os.Build
+import android.os.Bundle
 import android.provider.Settings
 import android.view.LayoutInflater
+import android.view.View
 import android.view.ViewGroup.LayoutParams.MATCH_PARENT
 import android.view.ViewGroup.LayoutParams.WRAP_CONTENT
 import android.widget.LinearLayout
 import androidx.core.app.ActivityCompat
 import androidx.core.app.NotificationManagerCompat
+import androidx.preference.EditTextPreference
 import androidx.preference.MultiSelectListPreference
 import androidx.preference.Preference
 import androidx.preference.PreferenceDataStore
@@ -18,31 +21,47 @@ import androidx.preference.SwitchPreference
 import com.google.android.material.checkbox.MaterialCheckBox
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import io.nekohasekai.sagernet.BootReceiver
-import io.nekohasekai.sagernet.BuildConfig
 import io.nekohasekai.sagernet.Key
 import io.nekohasekai.sagernet.R
 import io.nekohasekai.sagernet.SagerNet
 import io.nekohasekai.sagernet.bg.ServiceNotification
 import io.nekohasekai.sagernet.database.DataStore
+import io.nekohasekai.sagernet.database.SettingValidators
 import io.nekohasekai.sagernet.database.SettingsRegistry
+import io.nekohasekai.sagernet.database.preference.EditTextPreferenceModifiers
 import io.nekohasekai.sagernet.database.preference.OnPreferenceDataStoreChangeListener
+import io.nekohasekai.sagernet.ktx.needReload
 import io.nekohasekai.sagernet.ktx.remove
+import io.nekohasekai.sagernet.ui.AppManagerActivity
 import io.nekohasekai.sagernet.ui.MainActivity
 import io.nekohasekai.sagernet.utils.AlwaysOnVpn
 import io.nekohasekai.sagernet.utils.AppLocale
 import io.nekohasekai.sagernet.utils.BatteryOptimizations
 import io.nekohasekai.sagernet.utils.HapticHelper
+import io.nekohasekai.sagernet.utils.LanSharingLogics
 import io.nekohasekai.sagernet.utils.OemBackground
 import io.nekohasekai.sagernet.utils.Theme
+import io.nekohasekai.sagernet.validation.Empty
+import io.nekohasekai.sagernet.validation.Severity
+import io.nekohasekai.sagernet.validation.Validation
+import io.nekohasekai.sagernet.validation.vtr
 import moe.matsuri.nb4a.ui.ColorPickerPreference
 import moe.matsuri.nb4a.ui.SimpleMenuPreference
 
-/** Service mode, auto connect (remember_enable) and the connection behaviour switches. */
+/**
+ * Screen 1: General & Connection (service mode, auto connect, always-on VPN, MTU, IPv6,
+ * per-app proxy, LAN bypass, local proxy port / allow LAN / append HTTP proxy, and behaviour switches).
+ */
 class GeneralSettingsFragment : SettingsScreenFragment(R.xml.settings_general) {
 
     private lateinit var autoConnect: SwitchPreference
     private lateinit var alwaysOn: Preference
     private lateinit var battery: Preference
+    private lateinit var proxyApps: SwitchPreference
+
+    override fun beforeInflate() {
+        DataStore.initGlobal()
+    }
 
     override fun bind() {
         pref<Preference>(Key.SERVICE_MODE).setOnPreferenceChangeListener { _, _ ->
@@ -55,6 +74,85 @@ class GeneralSettingsFragment : SettingsScreenFragment(R.xml.settings_general) {
             BootReceiver.enabled = newValue as Boolean
             true
         }
+        alwaysOn = pref(KEY_ALWAYS_ON_VPN)
+        alwaysOn.setOnPreferenceClickListener {
+            if (!AlwaysOnVpn.openSettings(requireContext())) toast(R.string.vpn_settings_missing)
+            true
+        }
+
+        bindVpnAndProxy()
+        bindBehaviour()
+    }
+
+    private fun bindVpnAndProxy() {
+        val mtu = pref<EditTextPreference>(SettingsRegistry.VPN_MTU.key)
+        val vpnIpv6 = pref<SwitchPreference>(SettingsRegistry.VPN_IPV6.key)
+        mtu.setOnBindEditTextListener(EditTextPreferenceModifiers.Number)
+        checkInt(mtu.key, R.string.invalid_number) { it in MIN_MTU..MAX_MTU }
+        validation.bind(mtu.key, Validation.Rules.int(MIN_MTU.toLong(), MAX_MTU.toLong(), Empty.Required)).gate()
+        validation.addRule(listOf(mtu.key, vpnIpv6.key), Severity.Warning, mtu.title?.toString()) {
+            val value = Validation.toInt(mtu.text.orEmpty())
+            if (!vpnIpv6.isChecked || value == null || value >= MIN_IPV6_MTU || value < MIN_MTU) ""
+            else vtr(R.string.validation_mtu_ipv6, MIN_IPV6_MTU.toString())
+        }
+
+        proxyApps = pref(Key.PROXY_APPS)
+        proxyApps.setOnPreferenceChangeListener { _, newValue ->
+            if (newValue as Boolean) {
+                DataStore.dirty = true
+                startActivity(Intent(activity, AppManagerActivity::class.java))
+            }
+            true
+        }
+
+        val bypassPrivate = pref<SwitchPreference>(KEY_BYPASS_PRIVATE_RANGES)
+        bypassPrivate.isChecked = !DataStore.disablePrivateRangeBypass
+        bypassPrivate.setOnPreferenceChangeListener { _, newValue ->
+            DataStore.disablePrivateRangeBypass = !(newValue as Boolean)
+            needReload()
+            true
+        }
+
+        val port = pref<EditTextPreference>(SettingsRegistry.INBOUND_SOCKS_PORT.key)
+        gateText(
+            port.key,
+            SettingChecks.listenPort(SettingChecks.Listener.MIXED),
+            invalid = R.string.invalid_port,
+            valid = SettingValidators::isPort,
+        )
+        port.setOnBindEditTextListener(EditTextPreferenceModifiers.Port)
+
+        val allowLan = pref<SwitchPreference>(KEY_ALLOW_LAN)
+        validation.bind(KEY_ALLOW_LAN) {
+            val address = DataStore.inboundAddress
+            Validation.ip(address).ifEmpty { null }?.let { vtr(R.string.validation_form_issue, address, it) }.orEmpty()
+        }
+        allowLan.isChecked = DataStore.allowLanAccess
+        allowLan.setOnPreferenceChangeListener { _, newValue ->
+            val enableLan = newValue as Boolean
+            DataStore.inboundAddress = if (enableLan) SettingsRegistry.LAN_ADDRESS else SettingsRegistry.LOOPBACK_ADDRESS
+            if (enableLan) {
+                if (LanSharingLogics.clashApiSecretShouldBeGenerated(DataStore.coreBoxClashApiSecret)) {
+                    DataStore.coreBoxClashApiSecret = LanSharingLogics.generateClashApiSecret()
+                }
+                val clashDecision = LanSharingLogics.ensureClashApiEnabledPort(DataStore.coreBoxClashApi)
+                if (clashDecision.changed) {
+                    DataStore.coreBoxClashApi = clashDecision.newRawPort
+                }
+            }
+            needReload()
+            true
+        }
+
+        val appendHttpProxy = pref<SwitchPreference>(Key.APPEND_HTTP_PROXY)
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) {
+            appendHttpProxy.isVisible = false
+        }
+
+        reloadOn(SettingsRegistry.VPN_MTU.key, SettingsRegistry.VPN_IPV6.key, Key.APPEND_HTTP_PROXY)
+    }
+
+    private fun bindBehaviour() {
         if (Build.VERSION.SDK_INT < 28) {
             pref<Preference>(Key.METERED_NETWORK).remove()
         }
@@ -64,11 +162,6 @@ class GeneralSettingsFragment : SettingsScreenFragment(R.xml.settings_general) {
         }
         reloadOn(Key.METERED_NETWORK, Key.ALLOW_BYPASS)
 
-        alwaysOn = pref(KEY_ALWAYS_ON_VPN)
-        alwaysOn.setOnPreferenceClickListener {
-            if (!AlwaysOnVpn.openSettings(requireContext())) toast(R.string.vpn_settings_missing)
-            true
-        }
         battery = pref(KEY_BATTERY_OPTIMIZATION)
         battery.setOnPreferenceClickListener {
             val context = requireContext()
@@ -85,6 +178,7 @@ class GeneralSettingsFragment : SettingsScreenFragment(R.xml.settings_general) {
 
     override fun onResume() {
         super.onResume()
+        if (::proxyApps.isInitialized) proxyApps.isChecked = DataStore.proxyApps
         refreshStates()
     }
 
@@ -112,14 +206,32 @@ class GeneralSettingsFragment : SettingsScreenFragment(R.xml.settings_general) {
     }
 
     private companion object {
+        const val MIN_MTU = 1000
+        const val MAX_MTU = 10000
+        const val MIN_IPV6_MTU = 1280
         const val KEY_ALWAYS_ON_VPN = "alwaysOnVpn"
         const val KEY_BATTERY_OPTIMIZATION = "batteryOptimization"
         const val KEY_BACKGROUND_RESTRICTIONS = "backgroundRestrictions"
+        const val KEY_BYPASS_PRIVATE_RANGES = "tunBypassPrivateRanges"
+        const val KEY_ALLOW_LAN = "inboundAllowLan"
     }
 }
 
-/** Theme, language, profile list and notification options (all Android-only). */
+/**
+ * Screen 5: Appearance & Updates (Theme Studio, colors, AMOLED/White, language, haptics,
+ * profile/group list appearance, notifications, and App Updates).
+ */
 class AppearanceSettingsFragment : SettingsScreenFragment(R.xml.settings_appearance) {
+
+    private lateinit var notificationPermission: Preference
+    private val appUpdateBinder = AppUpdatePreferenceBinder(this)
+
+    // After the write, so the service reads the new value.
+    private val notificationListener = object : OnPreferenceDataStoreChangeListener {
+        override fun onPreferenceDataStoreChanged(store: PreferenceDataStore, key: String) {
+            if (key in NOTIFICATION_KEYS && DataStore.serviceState.started) SagerNet.refreshNotification()
+        }
+    }
 
     override fun bind() {
         // Migrate legacy Dark + Amoled toggle to Normal AMOLED surface mode
@@ -189,15 +301,18 @@ class AppearanceSettingsFragment : SettingsScreenFragment(R.xml.settings_appeara
             openNotificationSettings()
             true
         }
+
+        appUpdateBinder.bind()
     }
 
-    private lateinit var notificationPermission: Preference
+    override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
+        super.onViewCreated(view, savedInstanceState)
+        appUpdateBinder.onViewCreated()
+    }
 
-    // After the write, so the service reads the new value.
-    private val notificationListener = object : OnPreferenceDataStoreChangeListener {
-        override fun onPreferenceDataStoreChanged(store: PreferenceDataStore, key: String) {
-            if (key in NOTIFICATION_KEYS && DataStore.serviceState.started) SagerNet.refreshNotification()
-        }
+    override fun onDestroyView() {
+        appUpdateBinder.onDestroyView()
+        super.onDestroyView()
     }
 
     override fun onDestroy() {
@@ -262,6 +377,7 @@ class AppearanceSettingsFragment : SettingsScreenFragment(R.xml.settings_appeara
                 }
             )
         }
+        appUpdateBinder.refreshRuntimeStates()
     }
 
     private fun openNotificationSettings() {
@@ -282,8 +398,6 @@ class AppearanceSettingsFragment : SettingsScreenFragment(R.xml.settings_appeara
         }
     }
 
-    // Appearance changes apply at once: the recreated host applies the theme and the AMOLED overlay
-    // from DataStore in onCreate; posted to the next frame to stay out of the running preference/dialog transaction
     private fun applyThemeInstantly() {
         val host = activity ?: return
         host.window?.decorView?.post {

@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name" translatable="false">V4War</string>
-    <string name="app_name_long" translatable="false">V4War for Android</string>
+    <string name="app_name" translatable="false">V4War Lite</string>
+    <string name="app_name_long" translatable="false">V4War Lite for Android</string>
     <string name="app_desc">The universal proxy toolchain for Android, written in Kotlin.</string>
     <string name="project">Project</string>
     <string name="github">Source code</string>
@@ -718,38 +718,59 @@
     <string name="action_masque">MASQUE</string>
     <string name="action_openvpn">OpenVPN</string>
     <string name="action_openconnect">OpenConnect</string>
-    <string name="throne_link">V4War link</string>
+    <string name="throne_link">V4War Lite link</string>
     <string name="edit_as_json">Edit as JSON</string>
     <string name="raw_json_invalid">The JSON is not a valid profile of this type</string>
     <string name="project_website">Project website</string>
-    <string name="support_throne">Support V4War</string>
+    <string name="support_throne">Support V4War Lite</string>
     <string name="tri_state_default">Keep default</string>
     <string name="tri_state_on">On</string>
     <string name="tri_state_off">Off</string>
     <string name="mux_state_custom">Custom</string>
 
-    <!-- settings screens (desktop-aligned) -->
-    <string name="settings_general">General</string>
-    <string name="settings_general_sum">Service mode, auto connect, connection behaviour</string>
-    <string name="settings_appearance">Appearance</string>
-    <string name="settings_appearance_sum">Theme, language, profile list, notification</string>
+    <!-- settings screens (V4War Lite consolidated) -->
+    <string name="settings_general">General &amp; Connection</string>
+    <string name="settings_general_sum">Service mode, VPN/MTU, local proxy, battery &amp; behaviour</string>
+    <string name="settings_appearance">Appearance &amp; Updates</string>
+    <string name="settings_appearance_sum">Theme Studio, colors, haptics, notifications &amp; app updates</string>
     <string name="settings_inbound">Inbound</string>
     <string name="settings_inbound_sum">Local proxy port, LAN access, authentication</string>
     <string name="settings_tun">TUN / VPN</string>
     <string name="settings_tun_sum">Stack, MTU, IPv6, private ranges, per-app proxy</string>
-    <string name="settings_routing">Routing</string>
-    <string name="settings_routing_sum">Domain strategies, rule-set mirror, AdBlock, profile updates</string>
-    <string name="settings_dns">DNS</string>
-    <string name="settings_dns_sum">DNS servers, FakeIP, predefined answers, cache</string>
+    <string name="settings_routing">Routing &amp; Subscriptions</string>
+    <string name="settings_routing_sum">Route profiles, WARP, subscriptions &amp; speed testing</string>
+    <string name="settings_dns">AdBlock &amp; DNS</string>
+    <string name="settings_dns_sum">AdBlock engine, DNS servers, DNS routing &amp; FakeIP</string>
     <string name="settings_presets">Presets</string>
     <string name="settings_presets_sum">Multiplex, TLS fragment, uTLS, HTTP/2 and QUIC defaults</string>
     <string name="settings_testing">Testing</string>
     <string name="settings_testing_sum">Latency and speed tests</string>
     <string name="settings_subscriptions_sum">Auto update, HWID, user agent, the app\'s own requests</string>
-    <string name="settings_core">Core</string>
-    <string name="settings_core_sum">Logging, statistics, Clash API, security, NTP</string>
+    <string name="settings_core">Core &amp; Security</string>
+    <string name="settings_core_sum">Default core, TLS, multiplex, log level &amp; traffic stats</string>
+    <string name="settings_plugins_backup">Plugins, Backup &amp; Reset</string>
+    <string name="settings_plugins_backup_sum">Protocol plugins, backup, WebDAV, diagnostics &amp; reset</string>
     <string name="settings_backup">Backup &amp; restore</string>
     <string name="settings_backup_sum">.thrbackup files shared with V4War desktop, local and WebDAV</string>
+    <string name="webdav_settings_sum">Configure WebDAV server for cloud backup &amp; sync</string>
+    <string name="menu_adblock">AdBlock</string>
+    <string name="settings_adblock_card_sum">Filter lists, custom rules, whitelist &amp; live DNS log</string>
+    <string name="cag_vpn_proxy">VPN &amp; Local Proxy</string>
+    <string name="cag_core">Core Engine</string>
+    <string name="cag_mux">Multiplex</string>
+    <string name="default_core">Default core</string>
+    <string name="default_core_auto">Auto</string>
+    <string name="default_core_sum">Preferred core engine for multi-core protocols</string>
+    <string name="mux_simple_sum">Enable connection multiplexing by default</string>
+    <string name="tls_fragment_simple_sum">Split TLS ClientHello packets by default</string>
+    <string name="cag_plugins">Protocol Plugins</string>
+    <string name="plugins_installed_title">Installed Protocol Plugins</string>
+    <string name="plugins_installed_count">%1$d plugin(s) installed</string>
+    <string name="plugins_none_installed">No external protocol plugins installed</string>
+    <string name="plugins_dialog_empty">No compatible protocol plugin APKs found.\n\nInstall a V4War Lite protocol plugin APK to add protocols such as Hysteria2, TUIC, or WireGuard.</string>
+    <string name="plugins_item_format">%1$s (%2$s)\nSchemes: %3$s\nPackage: %4$s · v%5$s</string>
+    <string name="cag_backup_diagnostics">Backup &amp; Diagnostics</string>
+    <string name="cag_reset">Reset</string>
     <string name="setting_default">Default</string>
     <string name="setting_default_value">Default (%s)</string>
     <string name="cag_connection">Connection</string>
@@ -1402,7 +1423,7 @@
     </plurals>
     <string name="profiles_copy_links">Copy links</string>
     <string name="profiles_copy_share_links">Share links</string>
-    <string name="profiles_copy_throne_links">V4War links</string>
+    <string name="profiles_copy_throne_links">V4War Lite links</string>
     <string name="qr_too_large">The links do not fit in one QR code.</string>
     <plurals name="profiles_copied">
         <item quantity="one">Copied %d item</item>
@@ -1945,7 +1966,7 @@
     <string name="update_channel_stable">Channel: stable releases</string>
     <string name="update_channel_beta">Channel: stable and pre-releases</string>
     <string name="update_checking">Checking for updates…</string>
-    <string name="update_up_to_date">V4War is up to date</string>
+    <string name="update_up_to_date">V4War Lite is up to date</string>
     <string name="update_check_failed">Could not check for updates</string>
     <string name="update_current_version">Current version: %s</string>
     <string name="update_new_version">New version: %s</string>
@@ -1963,7 +1984,7 @@
     <string name="update_action_close">Close</string>
     <string name="update_action_skip">Skip this version</string>
     <string name="update_downloading">Downloading the update</string>
-    <string name="update_downloading_x">Downloading V4War %s</string>
+    <string name="update_downloading_x">Downloading V4War Lite %s</string>
     <string name="update_progress">%1$s / %2$s</string>
     <string name="update_verifying">Verifying the update…</string>
     <string name="update_installing">Installing the update…</string>
@@ -1975,13 +1996,13 @@
     <string name="update_error_package">The download is not an update of this app.</string>
     <string name="update_error_version">The download does not have the expected version.</string>
     <string name="update_error_signature">The download is signed with a different key than this build, so Android cannot install it as an update. Back up, uninstall this build and install the release from GitHub.</string>
-    <string name="update_error_pin">The download is not signed with the V4War release key.</string>
+    <string name="update_error_pin">The download is not signed with the V4War Lite release key.</string>
     <string name="update_install_cancelled">The installation was cancelled.</string>
     <string name="update_install_failed">The installation failed: %s</string>
     <string name="update_permission_title">Allow installing updates</string>
-    <string name="update_permission_message">To update itself, V4War needs the permission to install apps. Enable it for V4War on the next screen, then come back.</string>
+    <string name="update_permission_message">To update itself, V4War Lite needs the permission to install apps. Enable it for V4War Lite on the next screen, then come back.</string>
     <string name="update_notification_channel">App updates</string>
-    <string name="update_notification_available">V4War %s is available</string>
+    <string name="update_notification_available">V4War Lite %s is available</string>
     <string name="update_notification_available_text">Tap to see the update</string>
     <string name="update_notification_ready">The update is ready</string>
     <string name="update_notification_tap_install">Tap to install</string>
@@ -2000,9 +2021,9 @@
     <string name="app_update_github_token_set">Set (•••%s)</string>
     <string name="app_update_clear">Clear</string>
     <string name="app_update_github_token_hint">github_pat_… or ghp_…</string>
-    <string name="app_update_github_token_dialog_message">Optional personal access token to avoid GitHub API rate limits when checking for V4War updates.</string>
+    <string name="app_update_github_token_dialog_message">Optional personal access token to avoid GitHub API rate limits when checking for V4War Lite updates.</string>
     <string name="app_update_allow_install_title">Allow installing apps</string>
-    <string name="app_update_allow_install_granted">Allowed for V4War</string>
+    <string name="app_update_allow_install_granted">Allowed for V4War Lite</string>
     <string name="app_update_allow_install_denied">Tap to allow unknown app installs</string>
     <string name="app_update_shizuku_title">Install silently with Shizuku</string>
     <string name="app_update_shizuku_not_installed">Shizuku is not installed</string>
@@ -2014,8 +2035,8 @@
     <string name="app_update_never_checked">Never checked</string>
     <string name="app_update_obtainium_title">Track in Obtainium</string>
     <string name="app_update_obtainium_installed_sum">Hand the release source to the installed Obtainium</string>
-    <string name="app_update_obtainium_copy_sum">Copy V4War GitHub releases URL for Obtainium</string>
-    <string name="app_update_obtainium_copied">V4War GitHub releases URL copied to clipboard</string>
+    <string name="app_update_obtainium_copy_sum">Copy V4War Lite GitHub releases URL for Obtainium</string>
+    <string name="app_update_obtainium_copied">V4War Lite GitHub releases URL copied to clipboard</string>
     <string name="update_check_auto">Check for updates daily</string>
     <string name="update_check_auto_sum">Show a notification when a new version is available</string>
 
@@ -2026,7 +2047,7 @@
     <string name="log_hide_destinations">Hide destinations</string>
     <string name="log_saved">Logs saved</string>
     <string name="log_export_failed">Log export failed: %s</string>
-    <string name="log_crash_title">V4War crashed</string>
+    <string name="log_crash_title">V4War Lite crashed</string>
 
     <!-- platform: Wi-Fi rules, notification, battery, widgets, package pickers -->
     <string name="not_now">Not now</string>
@@ -2057,32 +2078,32 @@
     <string name="notification_permission_rationale">V4War shows a notification while the VPN runs, with buttons to stop it and to switch servers. Allow notifications to see it.</string>
 
     <!-- Battery -->
-    <string name="battery_prompt_title">Keep V4War running</string>
-    <string name="battery_prompt_message">Android may stop or delay apps in the background to save battery. Let V4War run without battery optimization so the VPN stays connected with the screen off and switching servers from the notification, tile or widget keeps working.</string>
+    <string name="battery_prompt_title">Keep V4War Lite running</string>
+    <string name="battery_prompt_message">Android may stop or delay apps in the background to save battery. Let V4War Lite run without battery optimization so the VPN stays connected with the screen off and switching servers from the notification, tile or widget keeps working.</string>
     <string name="battery_prompt_allow">Allow</string>
-    <string name="battery_prompt_later">You can allow this later in Settings › General › Battery optimization</string>
+    <string name="battery_prompt_later">You can allow this later in Settings › General &amp; Connection › Battery optimization</string>
     <string name="battery_optimization">Battery optimization</string>
     <string name="battery_state_unrestricted">Unrestricted</string>
     <string name="battery_state_optimized">Optimized: Android may stop the VPN in the background</string>
     <string name="battery_state_restricted">Restricted by the system: background starts are blocked</string>
     <string name="battery_settings_missing">This device has no battery optimization settings</string>
     <string name="oem_background">Background &amp; auto-start</string>
-    <string name="oem_background_summary">Device-specific settings that can stop V4War in the background</string>
+    <string name="oem_background_summary">Device-specific settings that can stop V4War Lite in the background</string>
 
     <!-- Always-on VPN -->
     <string name="always_on_vpn">Always-on VPN</string>
     <string name="always_on_vpn_off">Off. Set it in the system VPN settings</string>
-    <string name="always_on_vpn_on">On: Android starts V4War in VPN mode by itself</string>
+    <string name="always_on_vpn_on">On: Android starts V4War Lite in VPN mode by itself</string>
     <string name="always_on_vpn_lockdown">On, blocking connections without VPN</string>
     <string name="always_on_vpn_unknown">Set it in the system VPN settings</string>
     <string name="always_on_vpn_no_profile">Always-on VPN has no profile</string>
-    <string name="always_on_vpn_no_profile_text">Select a profile in V4War; until then the always-on VPN cannot connect.</string>
+    <string name="always_on_vpn_no_profile_text">Select a profile in V4War Lite; until then the always-on VPN cannot connect.</string>
     <string name="auto_connect_superseded">Superseded by the always-on VPN</string>
     <string name="vpn_settings_missing">This device has no VPN settings screen</string>
 
     <!-- VPN consent -->
     <string name="vpn_dialog_missing_title">VPN confirmation unavailable</string>
-    <string name="vpn_dialog_missing_message">This device has no screen to confirm VPN access, so V4War cannot ask for it. Grant it once over adb:\n\nadb shell appops set %1$s ACTIVATE_VPN allow\n\nor switch the service mode to \"Proxy only\".</string>
+    <string name="vpn_dialog_missing_message">This device has no screen to confirm VPN access, so V4War Lite cannot ask for it. Grant it once over adb:\n\nadb shell appops set %1$s ACTIVATE_VPN allow\n\nor switch the service mode to \"Proxy only\".</string>
     <string name="vpn_dialog_use_proxy">Use proxy mode</string>
     <string name="vpn_dialog_copy_command">Copy command</string>
 

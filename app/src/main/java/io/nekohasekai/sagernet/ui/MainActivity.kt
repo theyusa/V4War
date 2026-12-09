@@ -57,8 +57,8 @@ import io.nekohasekai.sagernet.ktx.onMainDispatcher
 import io.nekohasekai.sagernet.database.SettingsMapper
 import io.nekohasekai.sagernet.outbound.`import`.ProfileImport
 import io.nekohasekai.sagernet.ui.route.RouteImports
+import io.nekohasekai.sagernet.ui.settings.CoreSettingsFragment
 import io.nekohasekai.sagernet.ui.settings.DnsSettingsFragment
-import io.nekohasekai.sagernet.ui.settings.XrayGeoSettingsFragment
 import io.nekohasekai.sagernet.ktx.readableMessage
 import io.nekohasekai.sagernet.ktx.runOnDefaultDispatcher
 import io.nekohasekai.sagernet.ktx.runOnIoDispatcher
@@ -437,14 +437,14 @@ class MainActivity : ThemedActivity(),
 
     /**
      * Files go to the backup restore or the text import; subscription links show the Groups screen and ask; route and
-     * other throne:// commands follow the desktop's deep links; profile links are confirmed before the import.
+     * other deep-link commands follow V4War deep links; profile links are confirmed before the import.
      */
     private fun openLink(uri: Uri) {
         val scheme = uri.scheme?.lowercase()
         if (scheme == "content" || scheme == "file") return openFile(uri)
         val link = uri.toString()
         if (SubscribeFlows.subscribeLink(link) != null) displayFragmentWithId(R.id.nav_group)
-        if (scheme == "clash" || scheme == "throne" && !uri.host.equals("add", ignoreCase = true)) {
+        if (scheme == "clash" || (scheme == "v4war" || scheme == "throne") && !uri.host.equals("add", ignoreCase = true)) {
             SubscribeFlows.importText(this, link)
         } else {
             runOnDefaultDispatcher { importProfile(uri) }
@@ -458,7 +458,7 @@ class MainActivity : ThemedActivity(),
         }
     }
 
-    /** throne://route and throne://remoteroute links (deep link, QR code, clipboard); the Routes screen shows the result. */
+    /** Deep-link route and remote-route imports (deep link, QR code, clipboard); the Routes screen shows the result. */
     fun importRouteLink(text: String) {
         RouteImports.importLink(this, text) { displayFragmentWithId(R.id.nav_route) }
     }
@@ -747,6 +747,11 @@ class MainActivity : ThemedActivity(),
             R.id.nav_configuration -> displayFragment(ConfigurationFragment())
             R.id.nav_group -> displayFragment(GroupFragment())
             R.id.nav_route -> displayFragment(RouteFragment())
+            R.id.nav_adblock -> {
+                if (::binding.isInitialized) binding.drawerLayout.closeDrawers()
+                startActivity(Intent().setClassName(this, "io.nekohasekai.sagernet.ui.adblock.AdBlockActivity"))
+                return false
+            }
             R.id.nav_settings -> displayFragment(SettingsFragment())
             R.id.nav_traffic -> displayFragment(DashboardFragment())
             R.id.nav_tools -> displayFragment(if (tab >= 0) ToolsFragment.newInstance(tab) else ToolsFragment())
@@ -837,8 +842,8 @@ class MainActivity : ThemedActivity(),
                 openSettingsScreen(DnsSettingsFragment::class.java.name, getString(R.string.settings_dns))
             }
         } else if (geo) {
-            bar.setAction(R.string.xray_geo_assets_action) {
-                openSettingsScreen(XrayGeoSettingsFragment::class.java.name, getString(R.string.xray_geo_assets))
+            bar.setAction(R.string.settings_core) {
+                openSettingsScreen(CoreSettingsFragment::class.java.name, getString(R.string.settings_core))
             }
         } else if (ruleSets) {
             bar.setAction(R.string.rule_set_deferred_action) { confirmStartWithoutRuleSets() }

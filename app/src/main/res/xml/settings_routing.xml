@@ -12,9 +12,6 @@
             app:key="currentRouteProfile"
             app:persistent="false"
             app:title="@string/route_profile_current" />
-    </PreferenceCategory>
-
-    <PreferenceCategory app:title="@string/cag_common">
         <moe.matsuri.nb4a.ui.SimpleMenuPreference
             app:entries="@array/domain_strategy_entries"
             app:entryValues="@array/domain_strategy_values"
@@ -29,26 +26,11 @@
             app:key="domain_strategy"
             app:title="@string/resolve_domain_strategy"
             app:useSimpleSummaryProvider="true" />
-        <moe.matsuri.nb4a.ui.SimpleMenuPreference
-            app:entries="@array/ruleset_mirror_entries"
-            app:entryValues="@array/int_array_6"
-            app:icon="@drawable/ic_baseline_rule_folder_24"
-            app:key="ruleset_mirror"
-            app:title="@string/ruleset_mirror"
-            app:useSimpleSummaryProvider="true" />
         <SwitchPreference
             app:icon="@drawable/ic_baseline_download_24"
             app:key="ruleset_download_after_vpn"
             app:summary="@string/ruleset_download_after_vpn_sum"
             app:title="@string/ruleset_download_after_vpn" />
-        <SwitchPreference
-            app:icon="@drawable/ic_baseline_block_24"
-            app:key="adblock_enable"
-            app:summary="@string/adblock_enable_sum"
-            app:title="@string/adblock_enable" />
-    </PreferenceCategory>
-
-    <PreferenceCategory app:title="@string/cag_remote_profiles">
         <SwitchPreference
             app:icon="@drawable/ic_baseline_update_24"
             app:key="routeAutoUpdateEnabled"
@@ -68,5 +50,88 @@
             app:key="settingsWarp"
             app:persistent="false"
             app:title="@string/warp_settings" />
+    </PreferenceCategory>
+
+    <PreferenceCategory app:title="@string/grp_settings_subscription">
+        <EditTextPreference
+            app:icon="@drawable/ic_baseline_http_24"
+            app:key="user_agent2"
+            app:title="@string/grp_settings_user_agent" />
+        <SwitchPreference
+            app:icon="@drawable/ic_baseline_update_24"
+            app:key="subAutoUpdateEnabled"
+            app:persistent="false"
+            app:title="@string/grp_sub_auto_update" />
+        <EditTextPreference
+            app:icon="@drawable/ic_baseline_timelapse_24"
+            app:key="subAutoUpdateInterval"
+            app:persistent="false"
+            app:title="@string/grp_sub_auto_update_interval" />
+        <SwitchPreference
+            app:icon="@drawable/ic_baseline_alarm_24"
+            app:key="sub_respect_server_interval"
+            app:summary="@string/sub_respect_server_interval_tip"
+            app:title="@string/sub_respect_server_interval_title" />
+        <SwitchPreference
+            app:icon="@drawable/baseline_delete_sweep_24"
+            app:key="sub_clear"
+            app:title="@string/grp_sub_clear" />
+        <SwitchPreference
+            app:icon="@drawable/ic_baseline_chat_bubble_outline_24"
+            app:key="sub_show_change_popup"
+            app:summary="@string/grp_sub_show_change_popup_tip"
+            app:title="@string/grp_sub_show_change_popup" />
+        <SwitchPreference
+            app:icon="@drawable/ic_baseline_fingerprint_24"
+            app:key="sub_send_hwid"
+            app:title="@string/grp_sub_send_hwid" />
+        <SwitchPreference
+            app:icon="@drawable/ic_notification_stop"
+            app:key="allow_stopping_active_profile"
+            app:summary="@string/grp_allow_stopping_active_profile_tip"
+            app:title="@string/grp_allow_stopping_active_profile" />
+        <SwitchPreference
+            app:icon="@drawable/ic_baseline_alt_route_24"
+            app:key="net_use_proxy"
+            app:summary="@string/net_use_proxy_sum"
+            app:title="@string/net_use_proxy" />
+    </PreferenceCategory>
+
+    <PreferenceCategory app:title="@string/settings_testing">
+        <moe.matsuri.nb4a.ui.UrlTestPreference
+            app:icon="@drawable/ic_baseline_cast_connected_24"
+            app:key="test_url"
+            app:title="@string/connection_test_url"
+            app:useSimpleSummaryProvider="true" />
+        <SwitchPreference
+            app:icon="@drawable/baseline_public_24"
+            app:key="exit_country_lookup"
+            app:summary="@string/exit_country_lookup_sum"
+            app:title="@string/exit_country_lookup" />
+        <moe.matsuri.nb4a.ui.SimpleMenuPreference
+            app:dependency="exit_country_lookup"
+            app:entries="@array/exit_lookup_provider_entries"
+            app:entryValues="@array/exit_lookup_provider_values"
+            app:icon="@drawable/ic_baseline_manage_search_24"
+            app:key="exit_lookup_provider"
+            app:title="@string/exit_lookup_provider"
+            app:useSimpleSummaryProvider="true" />
+        <moe.matsuri.nb4a.ui.SimpleMenuPreference
+            app:entries="@array/speed_test_modes"
+            app:entryValues="@array/int_array_5"
+            app:icon="@drawable/ic_baseline_speed_24"
+            app:key="speed_test_mode"
+            app:title="@string/speed_test_mode"
+            app:useSimpleSummaryProvider="true" />
+        <EditTextPreference
+            app:icon="@drawable/ic_baseline_timelapse_24"
+            app:key="speed_test_timeout_ms"
+            app:title="@string/speed_test_timeout_ms"
+            app:useSimpleSummaryProvider="true" />
+        <EditTextPreference
+            app:icon="@drawable/ic_baseline_download_24"
+            app:key="simple_dl_url"
+            app:title="@string/simple_download_url"
+            app:useSimpleSummaryProvider="true" />
     </PreferenceCategory>
 </PreferenceScreen>

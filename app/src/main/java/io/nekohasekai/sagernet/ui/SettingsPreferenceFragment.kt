@@ -29,12 +29,12 @@ class SettingsPreferenceFragment : PreferenceFragmentCompat() {
         preferenceManager.preferenceDataStore = DataStore.configurationStore
         addPreferencesFromResource(R.xml.global_preferences)
 
-        findPreference<Preference>(KEY_BACKUP)!!.setOnPreferenceClickListener {
+        findPreference<Preference>(KEY_BACKUP)?.setOnPreferenceClickListener {
             (activity as? MainActivity)?.displayTools(ToolsFragment.TAB_BACKUP)
             true
         }
 
-        findPreference<Preference>(KEY_RESET_SETTINGS)!!.setOnPreferenceClickListener {
+        findPreference<Preference>(KEY_RESET_SETTINGS)?.setOnPreferenceClickListener {
             requireContext().confirmAction(
                 getString(R.string.confirm_reset_settings),
                 getString(R.string.reset_settings_message),

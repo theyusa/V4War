@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string-array name="default_core_entries">
+        <item>@string/default_core_auto</item>
+        <item>sing-box</item>
+        <item>Xray-core</item>
+    </string-array>
+    <string-array name="default_core_values" translatable="false">
+        <item>auto</item>
+        <item>sing-box</item>
+        <item>xray</item>
+    </string-array>
+</resources>
