@@ -2,13 +2,12 @@ package io.nekohasekai.sagernet.outbound.import
 
 import io.nekohasekai.sagernet.R
 import io.nekohasekai.sagernet.outbound.BuildContext
+import io.nekohasekai.sagernet.outbound.CoreType
 import io.nekohasekai.sagernet.outbound.Outbound
 import io.nekohasekai.sagernet.outbound.OutboundFactory
-import io.nekohasekai.sagernet.outbound.common.DnsTunnels
 import io.nekohasekai.sagernet.outbound.common.TLS_UNSAFE_FINGERPRINT
 import io.nekohasekai.sagernet.outbound.common.stripXrayDialerState
 import io.nekohasekai.sagernet.outbound.common.xrayDownloadLeg
-import io.nekohasekai.sagernet.outbound.common.xrayNetworks
 import io.nekohasekai.sagernet.outbound.json.JsonArray
 import io.nekohasekai.sagernet.outbound.json.JsonInput
 import io.nekohasekai.sagernet.outbound.json.JsonObject
@@ -17,11 +16,10 @@ import io.nekohasekai.sagernet.outbound.link.Base64Strict
 import io.nekohasekai.sagernet.outbound.link.LinkCodec
 import io.nekohasekai.sagernet.outbound.link.LinkParser
 import io.nekohasekai.sagernet.outbound.types.Custom
-import io.nekohasekai.sagernet.outbound.types.OpenConnect
-import io.nekohasekai.sagernet.outbound.types.OpenVpn
 import io.nekohasekai.sagernet.outbound.types.Shadowsocks
-import io.nekohasekai.sagernet.outbound.types.WireGuard
-import io.nekohasekai.sagernet.outbound.types.XrayVless
+import io.nekohasekai.sagernet.outbound.types.Vless
+import io.nekohasekai.sagernet.plugin.PluginManager
+import io.nekohasekai.sagernet.plugin.PluginOutbound
 import io.nekohasekai.sagernet.ui.json.engine.JsonTree
 import io.nekohasekai.sagernet.validation.Issue
 import io.nekohasekai.sagernet.validation.ParseDiag
@@ -298,7 +296,7 @@ object ProfileImport {
                     XrayKey("verifyPeerCertByName", v, true, true), XrayKey("alpn", XrayValue.TextOrList, true, false),
                     XrayKey("fingerprint", v, true, false), XrayKey("cipherSuites", v, true, false),
                     XrayKey("echConfigList", v, true, true), XrayKey("useSystemCA", XrayValue.Flag, true, false),
-                    XrayKey("allowInsecure", XrayValue.Flag, false, false),
+                    XrayKey("allowInsecure", XrayValue.Flag, true, false),
                     XrayKey("minVersion", v, false, false), XrayKey("maxVersion", v, false, false),
                     XrayKey("curvePreferences", XrayValue.TextOrList, false, false),
                 ), found,
@@ -322,16 +320,14 @@ object ProfileImport {
     }
 
     /** xrayTypedRepaired: values the typed parse fixes without a note; a verbatim copy would hand Xray the originals, which it refuses. */
-    private fun xrayTypedRepaired(out: JsonObject, typed: XrayVless): Boolean {
+    private fun xrayTypedRepaired(out: JsonObject, typed: Vless): Boolean {
         fun differs(obj: JsonObject, key: String, kept: String) = obj.string(key) != kept
         val settings = out.obj("settings")
         val user = if (settings.contains("vnext")) firstObject(firstObject(settings.array("vnext")).array("users")) else settings
         if (differs(user, "flow", typed.flow) || differs(user, "encryption", typed.encryption)) return true
         val stream = out.obj("streamSettings")
-        val s = typed.streamSetting
-        if (stream.contains("security") && stream.string("security").lowercase() != s.security) return true
-        // Old mask names and xdns shapes are upgraded, and a legacy mKCP header or seed becomes masks.
-        if (s.finalmask != stream.obj("finalmask")) return true
+        val security = stream.string("security").lowercase()
+        if (stream.contains("security") && security != stream.string("security")) return true
         // The typed profile keeps neither key in any spelling, while Xray reads every spelling of sockopt.
         for (sk in stream.keys()) {
             if (!sk.equals("sockopt", ignoreCase = true)) continue
@@ -344,17 +340,20 @@ object ProfileImport {
         for (leg in xrayDownloadLeg(out)) {
             if (stripXrayDialerState(leg.copy())) return true
         }
-        if (s.security == "tls") return differs(stream.obj("tlsSettings"), "fingerprint", s.tls.fingerprint)
-        if (s.security != "reality") return false
+        if (security == "tls") {
+            val fp = if (typed.tls.utls.enabled) typed.tls.utls.fingerPrint else ""
+            return differs(stream.obj("tlsSettings"), "fingerprint", fp)
+        }
+        if (security != "reality") return false
         val reality = stream.obj("realitySettings")
         val password = reality.string("password")
         // Xray takes any non-empty password over publicKey, so a blank one fails there.
         if (password.isNotEmpty() && password.isBlank()) return true
         val keyField = if (password.isBlank()) "publicKey" else "password"
+        val fp = if (typed.tls.utls.enabled) typed.tls.utls.fingerPrint else ""
         // XrayReality.build drops "unsafe", which Xray refuses for REALITY.
-        return s.reality.fingerprint.lowercase() == TLS_UNSAFE_FINGERPRINT || differs(reality, "fingerprint", s.reality.fingerprint) ||
-            differs(reality, keyField, s.reality.password) || differs(reality, "shortId", s.reality.shortId) ||
-            differs(reality, "mldsa65Verify", s.reality.mldsa65Verify)
+        return fp.lowercase() == TLS_UNSAFE_FINGERPRINT || differs(reality, "fingerprint", fp) ||
+            differs(reality, keyField, typed.tls.reality.public_key) || differs(reality, "shortId", typed.tls.reality.short_id)
     }
 
     private class Parser(private val preference: OutboundFactory.XrayVlessPreference, private val ctx: BuildContext) {
@@ -631,10 +630,12 @@ object ProfileImport {
             if (out.string("protocol") == "vless") {
                 val issues = ArrayList<Issue>()
                 xrayVlessNotes(out, issues)
-                val normalized = XrayVless.normalizeForParse(out)
+                val normalized = Vless.normalizeForParse(out)
                 if (normalized != null) {
-                    val vless = XrayVless()
-                    if (guarded(issues) { vless.parseFromJson(normalized) } && vless.getXrayStream().network in xrayNetworks) {
+                    val vless = Vless()
+                    val t = normalized.obj("streamSettings").string("network").lowercase().ifEmpty { "raw" }
+                    val supportedNet = t in setOf("raw", "tcp", "xhttp", "splithttp", "ws", "websocket", "httpupgrade", "grpc")
+                    if (guarded(issues) { vless.parseFromJson(normalized) } && supportedNet) {
                         val unmodelled = xrayUnmodelledKeys(out)
                         val checked = ArrayList<Issue>()
                         if (unmodelled.isNotEmpty()) {
@@ -749,8 +750,11 @@ object ProfileImport {
                     infra = proxy.type in CLASH_INFRA_TYPES
                     unsupported = proxy.string("type")
                 } else {
-                    val created = OutboundFactory.newByType(if (clashUsesXrayVless(proxy)) "xrayvless" else profileType)
+                    val created = OutboundFactory.newByType(profileType)
                     parsed = created.parseFromClash(node)
+                    if (parsed && clashUsesXrayVless(proxy)) {
+                        created.coreType = CoreType.XRAY.value
+                    }
                     // #63 (Android only): what the entry asked for that its parse dropped without a trace.
                     if (parsed) CoreSupport.clashProblem(proxy, created)?.let { issues.add(parserError(it)) }
                     outbound = created
@@ -795,60 +799,31 @@ object ProfileImport {
             return network.isEmpty() || network == "tcp" || network == "grpc"
         }
 
-        /** Parser::wireguardFile (SubscriptionParser.cpp). */
-        private fun wireguardFile(text: String, overrideName: String) {
-            val wireguard = WireGuard()
-            val issues = ArrayList<Issue>()
-            val parsed = guarded(issues) { wireguard.parseFromLink(text) }
-            if (parsed) {
-                val names = extractWireGuardNames(text)
-                setNameIfEmpty(wireguard, overrideName, names.explicitName, names.peerComment)
-            } else if (!Validation.hasError(issues)) {
-                if (wireguard.private_key.isBlank()) {
-                    issues.add(parserError(vtr(R.string.validation_import_wg_no_private_key), "PrivateKey"))
-                }
-                if (wireguard.peer.public_key.isBlank()) {
-                    issues.add(parserError(vtr(R.string.validation_import_wg_no_public_key), "PublicKey"))
-                }
-            }
-            accept(wireguard, parsed, issues) {
-                namedFileSource(vtr(R.string.validation_import_kind_wireguard), if (parsed) wireguard.name else overrideName)
-            }
+        /** WireGuard INI config requires an installable WireGuard plugin. */
+        private fun wireguardFile(@Suppress("UNUSED_PARAMETER") text: String, overrideName: String) {
+            report(
+                { namedFileSource(vtr(R.string.validation_import_kind_wireguard), overrideName) },
+                false,
+                listOf(parserError("WireGuard requires an installable protocol plugin.")),
+            )
         }
 
-        /** Parser::openVpnFile (SubscriptionParser.cpp). */
-        private fun openVpnFile(text: String) {
-            val problems = ArrayList<String>()
-            val openVpn = OpenVpn()
-            val issues = ArrayList<Issue>()
-            val ok = guarded(issues) { openVpn.parseOvpnConfig(text, problems) }
-            appendImporterNotes(issues, problems, ok)
-            accept(openVpn, ok, issues) { namedFileSource(vtr(R.string.validation_import_kind_openvpn), openVpn.name) }
+        /** OpenVPN profile requires an installable OpenVPN plugin. */
+        private fun openVpnFile(@Suppress("UNUSED_PARAMETER") text: String) {
+            report(
+                { namedFileSource(vtr(R.string.validation_import_kind_openvpn), "") },
+                false,
+                listOf(parserError("OpenVPN requires an installable protocol plugin.")),
+            )
         }
 
-        /** Parser::openConnectProfile (SubscriptionParser.cpp). */
-        private fun openConnectProfile(text: String) {
-            val problems = ArrayList<String>()
-            val kind = vtr(R.string.validation_import_kind_openconnect)
-            if (text.contains("<AnyConnectProfile") || text.contains("<ServerList")) {
-                val hosts = ArrayList<OpenConnect>()
-                val issues = ArrayList<Issue>()
-                val ok = guarded(issues) { OpenConnect.parseAnyConnectXml(text, hosts, problems) }
-                appendImporterNotes(issues, problems, ok)
-                if (!ok) {
-                    if (!Validation.hasError(issues)) issues.add(parserError(vtr(R.string.validation_import_unparsed)))
-                    reportDocument(kind, issues)
-                    return
-                }
-                if (issues.isNotEmpty()) reportDocument(kind, issues)
-                for (host in hosts) accept(host, true, ArrayList()) { namedFileSource(kind, host.name) }
-                return
-            }
-            val openConnect = OpenConnect()
-            val issues = ArrayList<Issue>()
-            val ok = guarded(issues) { openConnect.parseOpenConnectProfile(text, problems) }
-            appendImporterNotes(issues, problems, ok)
-            accept(openConnect, ok, issues) { namedFileSource(kind, openConnect.name) }
+        /** OpenConnect profile requires an installable OpenConnect plugin. */
+        private fun openConnectProfile(@Suppress("UNUSED_PARAMETER") text: String) {
+            report(
+                { namedFileSource(vtr(R.string.validation_import_kind_openconnect), "") },
+                false,
+                listOf(parserError("OpenConnect requires an installable protocol plugin.")),
+            )
         }
 
         /**
@@ -870,7 +845,7 @@ object ProfileImport {
                 jsonLink(line, false)
                 return
             }
-            if (line.startsWith("throne://add/", ignoreCase = true)) {
+            if (line.startsWith("v4war://add/", ignoreCase = true) || line.startsWith("throne://add/", ignoreCase = true)) {
                 jsonLink(line, true)
                 return
             }
@@ -881,26 +856,37 @@ object ProfileImport {
             val profileType = OutboundFactory.typeForScheme(line)
             if (profileType == null) {
                 if (isRoutingLink(line)) return
+                val installedPlugin = PluginManager.findBySchemeOrNull(line)
+                if (installedPlugin != null) {
+                    val pluginOutbound = PluginOutbound().apply {
+                        protocolType = installedPlugin.protocolType
+                        pluginPackage = installedPlugin.packageName
+                    }
+                    val issues = ArrayList<Issue>()
+                    val parsed = ParseDiag.scoped(issues) { pluginOutbound.parseFromLink(line) }
+                    accept(pluginOutbound, parsed, issues) { linkSource(line, pluginOutbound) }
+                    return
+                }
                 val written = linkScheme(line)
                 if (written.isNotEmpty()) {
                     val lower = written.lowercase()
                     val known = lower == "json" || OutboundFactory.typeForScheme("$lower://") != null
-                    val message = if (known) vtr(R.string.validation_import_link_lowercase, lower, written)
-                    else vtr(R.string.validation_import_link_unsupported, written)
+                    val pluginProto = OutboundFactory.PLUGIN_REQUIRED_SCHEMES[lower]
+                    val message = when {
+                        known -> vtr(R.string.validation_import_link_lowercase, lower, written)
+                        pluginProto != null -> "$pluginProto ($lower://) requires an installable protocol plugin."
+                        else -> vtr(R.string.validation_import_link_unsupported, written)
+                    }
                     report({ linkSource(line, null) }, false, listOf(parserWarning(message)))
                 }
                 return
             }
-            val outbound = if (line.startsWith("vless://") && OutboundFactory.useXrayVless(line, preference)) {
-                OutboundFactory.newByType("xrayvless")
-            } else if (line.startsWith("dnst://") && DnsTunnels.linkTransport(line) == "masterdns") {
-                OutboundFactory.newByType("masterdns")
-            } else {
-                OutboundFactory.newByType(profileType)
-            }
+            val outbound = OutboundFactory.newByType(profileType)
             val issues = ArrayList<Issue>()
             val parsed = ParseDiag.scoped(issues) { outbound.parseFromLink(line) }
-            if (parsed && profileType == "wireguard") setNameIfEmpty(outbound, overrideName)
+            if (parsed && line.startsWith("vless://") && OutboundFactory.useXrayVless(line, preference)) {
+                outbound.coreType = CoreType.XRAY.value
+            }
             accept(outbound, parsed, issues) { linkSource(line, outbound) }
         }
 
@@ -909,7 +895,7 @@ object ProfileImport {
             var type = ""
             var name = ""
             val source = {
-                val label = StringBuilder(if (throneAdd) "throne://add/" else "json://").append(type)
+                val label = StringBuilder(if (throneAdd) "v4war://add/" else "json://").append(type)
                 val shown = elide(name)
                 if (shown.isNotEmpty()) label.append(" #").append(shown)
                 label.toString()
@@ -936,7 +922,8 @@ object ProfileImport {
             name = data.string("tag")
             val outbound: Outbound
             if (data.contains("protocol")) {
-                type = "xray" + data.string("protocol")
+                val proto = data.string("protocol").lowercase()
+                type = if (proto == "vless") "vless" else "xray$proto"
                 outbound = OutboundFactory.newByType(type)
             } else {
                 type = data.string("type")

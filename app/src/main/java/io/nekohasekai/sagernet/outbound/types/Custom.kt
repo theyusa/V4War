@@ -268,10 +268,11 @@ class Custom : Outbound("custom") {
             val protocol = out.string("protocol")
             if (isXrayInfra(protocol)) return null
             if (protocol == "vless") {
-                val normalized = XrayVless.normalizeForParse(out)
+                val normalized = Vless.normalizeForParse(out)
                 if (normalized != null) {
-                    val vless = OutboundFactory.newByType("xrayvless")
-                    if (!vless.invalid && vless.parseFromJson(normalized) && vless.getXrayStream().network in xrayNetworks) {
+                    val vless = Vless()
+                    val t = normalized.obj("streamSettings").string("network").ifEmpty { "raw" }
+                    if (vless.parseFromJson(normalized) && t in setOf("raw", "tcp", "xhttp", "splithttp", "ws", "websocket", "httpupgrade", "grpc")) {
                         return vless
                     }
                 }
@@ -458,7 +459,7 @@ class Custom : Outbound("custom") {
             val ssMethod = xrayLower(JsonValues.toStringValue(xrayAgreed(xrayOutboundPeer(o), "method")))
             val encrypts = (protocol == "shadowsocks" && ssMethod.isNotEmpty() && ssMethod != "none" && ssMethod != "plain") ||
                 protocol == "wireguard" ||
-                (protocol == "vless" && XrayVless.isVlessEncrypted(xrayVlessEncryption(xrayAgreed(o, "settings") as? JsonObject ?: JsonObject())))
+                (protocol == "vless" && Vless.isVlessEncrypted(xrayVlessEncryption(xrayAgreed(o, "settings") as? JsonObject ?: JsonObject())))
             if (!encrypts) info = withXrayDownloadLeg(info, xrayOutboundAddress(o), xrayDownloadLeg(o))
             if (info.level != SecurityLevel.None) return info
             // Without transport security those still encrypt; VMess counts as insecure.

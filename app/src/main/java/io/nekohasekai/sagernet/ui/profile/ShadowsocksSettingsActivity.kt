@@ -13,6 +13,7 @@ class ShadowsocksSettingsActivity : BindingSettingsActivity<Shadowsocks>() {
 
     init {
         pbm.text("name")
+        pbm.text("coreType")
         pbm.text("server")
         pbm.int("serverPort")
         pbm.text("method")

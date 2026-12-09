@@ -19,8 +19,8 @@ import io.nekohasekai.sagernet.ktx.Logs
 import io.nekohasekai.sagernet.ktx.app
 import io.nekohasekai.sagernet.ktx.isIpAddress
 import io.nekohasekai.sagernet.ktx.readableMessage
-import io.throneproj.mobile.Mobile
-import io.throneproj.mobile.ResolveRequest
+import io.v4war.mobile.Mobile
+import io.v4war.mobile.ResolveRequest
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 

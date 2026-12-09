@@ -14,9 +14,9 @@ import io.nekohasekai.sagernet.ktx.app
 import io.nekohasekai.sagernet.ktx.completeWith
 import io.nekohasekai.sagernet.ktx.readableMessage
 import io.nekohasekai.sagernet.outbound.config.PortLease
-import io.throneproj.mobile.Mobile
-import io.throneproj.mobile.TestRequest
-import io.throneproj.mobile.URLTestHandler
+import io.v4war.mobile.Mobile
+import io.v4war.mobile.TestRequest
+import io.v4war.mobile.URLTestHandler
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.parcelize.Parcelize

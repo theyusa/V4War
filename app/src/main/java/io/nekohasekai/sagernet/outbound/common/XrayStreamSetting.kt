@@ -1105,6 +1105,8 @@ class XrayTls {
     @JvmField var echConfigList: String = ""
     /** Only stored; the global xray_use_system_ca also turns it on at build time ([useXraySystemCA]). */
     @JvmField var useSystemCA: Boolean = false
+    /** Skip TLS certificate verification (restored in patched theyusa/xray-core). */
+    @JvmField var allowInsecure: Boolean = false
 
     fun parseFromLink(link: String): Boolean = parseFromLink(LinkParser.parse(link))
 
@@ -1122,6 +1124,7 @@ class XrayTls {
         if (q.has("fp")) fingerprint = xrayKnownFingerprint(q.value("fp"), false, "fp")
         if (q.has("cs")) cipherSuites = splitCipherSuites(q.valueFully("cs")).joinToString(":")
         if (q.has("ech")) echConfigList = q.valueFully("ech").trim()
+        if (q.has("allowInsecure")) allowInsecure = q.value("allowInsecure").let { it == "1" || it.equals("true", ignoreCase = true) }
         return true
     }
 
@@ -1144,6 +1147,7 @@ class XrayTls {
         if (obj.contains("cipherSuites")) cipherSuites = obj.string("cipherSuites")
         if (obj.contains("echConfigList")) echConfigList = obj.string("echConfigList")
         if (obj.contains("useSystemCA")) useSystemCA = obj.bool("useSystemCA")
+        if (obj.contains("allowInsecure")) allowInsecure = obj.bool("allowInsecure")
         return true
     }
 
@@ -1159,6 +1163,7 @@ class XrayTls {
         if (pin.isNotEmpty()) pinnedPeerCertSha256 = pin.trim()
         // Xray's "unsafe" is Go's own TLS, which mihomo's "none" asks for; an empty fingerprint would mean Chrome.
         val clientFingerprint = proxy.string("client-fingerprint")
+        allowInsecure = proxy.bool("skip-cert-verify")
         if (isClashNoFingerprint(clientFingerprint)) {
             fingerprint = TLS_UNSAFE_FINGERPRINT
         } else if (clientFingerprint.isNotEmpty()) {
@@ -1177,6 +1182,7 @@ class XrayTls {
         if (fingerprint.isNotEmpty()) q.add("fp" to fingerprint)
         if (cipherSuites.isNotEmpty()) q.add("cs" to cipherSuites)
         if (echConfigList.isNotEmpty()) q.add("ech" to echConfigList)
+        if (allowInsecure) q.add("allowInsecure" to "1")
         return q
     }
 
@@ -1191,6 +1197,7 @@ class XrayTls {
         if (cipherSuites.isNotEmpty()) obj["cipherSuites"] = cipherSuites
         if (echConfigList.isNotEmpty()) obj["echConfigList"] = echConfigList
         if (useSystemCA) obj["useSystemCA"] = true
+        if (allowInsecure) obj["allowInsecure"] = true
         return obj
     }
 
@@ -1198,6 +1205,7 @@ class XrayTls {
     fun build(ctx: BuildContext): JsonObject {
         val obj = exportToJson()
         if (fingerprint.isEmpty() && ctx.utlsFingerprint.isNotEmpty()) obj["fingerprint"] = ctx.utlsFingerprint
+        if (allowInsecure || ctx.skipCert) obj["allowInsecure"] = true
         return obj
     }
 }
@@ -1523,6 +1531,7 @@ class XrayXhttp {
         if (obj.contains("scMaxEachPostBytes")) scMaxEachPostBytes = obj.range("scMaxEachPostBytes")
         if (obj.contains("scMinPostsIntervalMs")) scMinPostsIntervalMs = obj.range("scMinPostsIntervalMs")
         if (obj.contains("scMaxBufferedPosts")) scMaxBufferedPosts = obj.variantLong("scMaxBufferedPosts")
+        if (obj.contains("sc_max_concurrent_posts")) scMaxBufferedPosts = obj.variantLong("sc_max_concurrent_posts")
         if (obj.contains("scStreamUpServerSecs")) scStreamUpServerSecs = obj.range("scStreamUpServerSecs")
         if (obj.contains("serverMaxHeaderBytes")) serverMaxHeaderBytes = obj.variantInt("serverMaxHeaderBytes")
         if (obj.contains("downloadSettings")) {

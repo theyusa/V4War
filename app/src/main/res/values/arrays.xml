@@ -301,18 +301,30 @@
         <item>xudp</item>
     </string-array>
     <string-array name="transport_type_entry" translatable="false">
-        <item>TCP</item>
+        <item>RAW</item>
+        <item>gRPC</item>
+        <item>XHTTP</item>
+        <item>HTTPUpgrade</item>
         <item>WebSocket</item>
         <item>HTTP</item>
-        <item>gRPC</item>
-        <item>HTTPUpgrade</item>
     </string-array>
     <string-array name="transport_type_value" translatable="false">
-        <item>tcp</item>
+        <item>raw</item>
+        <item>grpc</item>
+        <item>xhttp</item>
+        <item>httpupgrade</item>
         <item>ws</item>
         <item>http</item>
-        <item>grpc</item>
-        <item>httpupgrade</item>
+    </string-array>
+    <string-array name="core_type_entry">
+        <item>@string/core_type_auto</item>
+        <item>@string/core_type_sing_box</item>
+        <item>@string/core_type_xray</item>
+    </string-array>
+    <string-array name="core_type_value" translatable="false">
+        <item>auto</item>
+        <item>sing-box</item>
+        <item>xray</item>
     </string-array>
     <string-array name="xray_network_entry" translatable="false">
         <item>RAW</item>

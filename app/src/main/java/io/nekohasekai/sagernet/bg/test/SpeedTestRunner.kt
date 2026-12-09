@@ -11,11 +11,11 @@ import io.nekohasekai.sagernet.database.ProxyEntity
 import io.nekohasekai.sagernet.ktx.Logs
 import io.nekohasekai.sagernet.ktx.readableMessage
 import io.nekohasekai.sagernet.outbound.config.PortLease
-import io.throneproj.mobile.Instance
-import io.throneproj.mobile.Mobile
-import io.throneproj.mobile.SpeedTestHandler
-import io.throneproj.mobile.SpeedTestResult
-import io.throneproj.mobile.TestRequest
+import io.v4war.mobile.Instance
+import io.v4war.mobile.Mobile
+import io.v4war.mobile.SpeedTestHandler
+import io.v4war.mobile.SpeedTestResult
+import io.v4war.mobile.TestRequest
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.channels.Channel

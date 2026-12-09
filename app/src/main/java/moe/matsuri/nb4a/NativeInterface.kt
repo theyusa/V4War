@@ -21,15 +21,15 @@ import io.nekohasekai.sagernet.utils.DefaultNetworkMonitor
 import io.nekohasekai.sagernet.utils.PackageCache
 import io.nekohasekai.sagernet.utils.WifiStateAccess
 import go.Seq
-import io.throneproj.mobile.ConnectionOwner
-import io.throneproj.mobile.InterfaceUpdateListener
-import io.throneproj.mobile.LocalDNSTransport
-import io.throneproj.mobile.Mobile
-import io.throneproj.mobile.NetworkInterfaceIterator
-import io.throneproj.mobile.PlatformInterface
-import io.throneproj.mobile.StringIterator
-import io.throneproj.mobile.TunOptions
-import io.throneproj.mobile.WIFIState
+import io.v4war.mobile.ConnectionOwner
+import io.v4war.mobile.InterfaceUpdateListener
+import io.v4war.mobile.LocalDNSTransport
+import io.v4war.mobile.Mobile
+import io.v4war.mobile.NetworkInterfaceIterator
+import io.v4war.mobile.PlatformInterface
+import io.v4war.mobile.StringIterator
+import io.v4war.mobile.TunOptions
+import io.v4war.mobile.WIFIState
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -45,8 +45,8 @@ import java.net.InetSocketAddress
 import java.net.InterfaceAddress
 import java.net.NetworkInterface
 import java.util.Collections
-import io.throneproj.mobile.NetworkInterface as CoreNetworkInterface
-import io.throneproj.mobile.Notification as CoreNotification
+import io.v4war.mobile.NetworkInterface as CoreNetworkInterface
+import io.v4war.mobile.Notification as CoreNotification
 
 class NativeInterface internal constructor(
     private val networkMonitor: DefaultNetworkMonitor,
@@ -402,7 +402,7 @@ class NativeInterface internal constructor(
             )
         }
         val builder = NotificationCompat.Builder(app, channel)
-            .setSmallIcon(R.drawable.ic_throne_tile)
+            .setSmallIcon(R.drawable.ic_v4war_tile)
             .setContentTitle(notification.title)
             .setContentText(listOf(notification.subtitle, notification.body).filter { it.isNotBlank() }.joinToString("\n"))
             .setBadgeIconType(NotificationCompat.BADGE_ICON_NONE)

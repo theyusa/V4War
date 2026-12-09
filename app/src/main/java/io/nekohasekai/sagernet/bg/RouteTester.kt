@@ -17,8 +17,8 @@ import io.nekohasekai.sagernet.outbound.types.AutoSelector
 import io.nekohasekai.sagernet.outbound.types.Custom
 import io.nekohasekai.sagernet.route.RouteProfile
 import io.nekohasekai.sagernet.ui.route.RouteJson
-import io.throneproj.mobile.Mobile
-import io.throneproj.mobile.RouteTestRequest
+import io.v4war.mobile.Mobile
+import io.v4war.mobile.RouteTestRequest
 
 /** RunningRouteRules (RunningProfiles.hpp): what names the running config's route rules and outbounds; [routeId] 0 for a custom full config. */
 class RunningRouteRules(

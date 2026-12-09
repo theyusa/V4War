@@ -8,8 +8,8 @@ import io.nekohasekai.sagernet.outbound.json.JsonArray
 import io.nekohasekai.sagernet.outbound.json.JsonInput
 import io.nekohasekai.sagernet.outbound.json.JsonObject
 import io.nekohasekai.sagernet.outbound.json.jsonObjectOf
-import io.throneproj.mobile.Mobile
-import io.throneproj.mobile.ServiceTestHandler
+import io.v4war.mobile.Mobile
+import io.v4war.mobile.ServiceTestHandler
 
 /**
  * Service availability checks (runServiceChecks / runServiceProbe, TestRunner.cpp:387-455, 661-758): batches of

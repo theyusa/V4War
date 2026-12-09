@@ -413,6 +413,7 @@ object DataStore : OnPreferenceDataStoreChangeListener {
 
     var coreBoxApiPort by SettingsRegistry.CORE_BOX_API_PORT
     var coreDnsInPort by SettingsRegistry.CORE_DNS_IN_PORT
+    var defaultCore by SettingsRegistry.DEFAULT_CORE
     var xrayVlessPreference by SettingsRegistry.XRAY_VLESS_PREFERENCE
     var xrayGeoipUrl by SettingsRegistry.XRAY_GEOIP_URL
     var xrayGeositeUrl by SettingsRegistry.XRAY_GEOSITE_URL

@@ -62,6 +62,8 @@ data class BuildContext(
     val useDnsObject: Boolean = false,
     /** generate.cpp BuildContext::routeOwnsDns: the routing profile has its own DNS, which also beats [useDnsObject]. */
     val routeOwnsDns: Boolean = false,
+    /** Global default core backend for dual-core protocols: "auto", "sing-box", or "xray". */
+    val defaultCore: String = "auto",
 ) {
     /** getDirectDomainStrategy (xrayStreamSetting.cpp:1342-1349). */
     fun directDomainStrategy(): String =

@@ -4,7 +4,7 @@ import io.nekohasekai.sagernet.ktx.Logs
 import io.nekohasekai.sagernet.ktx.readableMessage
 import io.nekohasekai.sagernet.outbound.json.JsonValues
 import io.nekohasekai.sagernet.outbound.json.jsonObjectOf
-import io.throneproj.mobile.Mobile
+import io.v4war.mobile.Mobile
 
 /** :bg side of ICoreService.genQuicSignature (core/mobile/amnezia.go); like warpRegister, failures travel in "error". */
 object QuicSignature {

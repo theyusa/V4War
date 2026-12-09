@@ -4,12 +4,16 @@ import io.nekohasekai.sagernet.R
 import io.nekohasekai.sagernet.outbound.BuildContext
 import io.nekohasekai.sagernet.outbound.import.ClashProxy
 import io.nekohasekai.sagernet.outbound.BuildResult
+import io.nekohasekai.sagernet.outbound.CoreType
 import io.nekohasekai.sagernet.outbound.Outbound
+import io.nekohasekai.sagernet.outbound.common.DualCoreBuilder
 import io.nekohasekai.sagernet.outbound.common.Multiplex
 import io.nekohasekai.sagernet.outbound.common.Tls
 import io.nekohasekai.sagernet.outbound.common.Transport
 import io.nekohasekai.sagernet.outbound.common.tlsForTransport
+import io.nekohasekai.sagernet.outbound.json.JsonArray
 import io.nekohasekai.sagernet.outbound.json.JsonObject
+import io.nekohasekai.sagernet.outbound.json.jsonObjectOf
 import io.nekohasekai.sagernet.outbound.link.LinkBuilder
 import io.nekohasekai.sagernet.outbound.link.LinkParser
 import io.nekohasekai.sagernet.validation.Issue
@@ -26,6 +30,9 @@ class Trojan : Outbound("trojan") {
     @JvmField var multiplex: Multiplex = Multiplex()
     @JvmField var transport: Transport = Transport()
 
+    override fun supportsCoreType(): Boolean = true
+    override fun effectiveCore(ctx: BuildContext): CoreType = DualCoreBuilder.resolveCore(this, ctx)
+    override fun isXray(): Boolean = effectiveCore(BuildContext.DEFAULT) == CoreType.XRAY
     override fun hasTls(): Boolean = true
     override fun hasMux(): Boolean = true
     override fun hasTransport(): Boolean = true
@@ -115,6 +122,12 @@ class Trojan : Outbound("trojan") {
         val muxObj = multiplex.build(ctx)
         if (muxObj.isNotEmpty()) obj["multiplex"] = muxObj
         return BuildResult(obj)
+    }
+
+    override fun buildXray(ctx: BuildContext): BuildResult {
+        val entry = jsonObjectOf("address" to server, "port" to serverPort, "password" to password)
+        val settings = jsonObjectOf("servers" to JsonArray.of(entry))
+        return DualCoreBuilder.buildOutbound("trojan", settings, transport, tls, multiplex, dial, ctx)
     }
 
     /** Trojan::DisplayType (trojan.cpp). */

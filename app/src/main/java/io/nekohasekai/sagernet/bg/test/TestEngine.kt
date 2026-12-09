@@ -2,7 +2,7 @@ package io.nekohasekai.sagernet.bg.test
 
 import io.nekohasekai.sagernet.aidl.ITestSessionCallback
 import io.nekohasekai.sagernet.database.ProxyEntity
-import io.throneproj.mobile.Mobile
+import io.v4war.mobile.Mobile
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob

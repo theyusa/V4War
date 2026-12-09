@@ -90,7 +90,7 @@ internal class TestNotification(private val session: TestSession) {
     private fun warnAssets(problems: Collection<String>) {
         val text = problems.take(MAX_WARNED_PROBLEMS).joinToString("\n\n")
         val notification = NotificationCompat.Builder(app, PlatformNotifications.CHANNEL_WARNINGS)
-            .setSmallIcon(R.drawable.ic_throne_tile)
+            .setSmallIcon(R.drawable.ic_v4war_tile)
             .setContentTitle(app.getString(R.string.xray_geo_test_warning_title))
             .setContentText(text.substringBefore('\n'))
             .setStyle(NotificationCompat.BigTextStyle().bigText(text))
@@ -127,7 +127,7 @@ internal class TestNotification(private val session: TestSession) {
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
         return NotificationCompat.Builder(app, CoreForeground.CHANNEL)
-            .setSmallIcon(R.drawable.ic_throne_tile)
+            .setSmallIcon(R.drawable.ic_v4war_tile)
             .setContentTitle(if (scope.isBlank()) kind else app.getString(R.string.test_engine_title, kind, scope))
             .setContentText(text.substringBefore('\n'))
             .setStyle(NotificationCompat.BigTextStyle().bigText(text))

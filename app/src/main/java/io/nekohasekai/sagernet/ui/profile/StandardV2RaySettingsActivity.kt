@@ -25,6 +25,7 @@ abstract class StandardV2RaySettingsActivity<T : Outbound> : BindingSettingsActi
 
     init {
         pbm.text("name")
+        pbm.text("coreType")
         pbm.text("server")
         pbm.int("serverPort")
         pbm.text("uuid")
@@ -32,6 +33,7 @@ abstract class StandardV2RaySettingsActivity<T : Outbound> : BindingSettingsActi
         pbm.int("alter_id")
         pbm.text("security")
         pbm.text("flow")
+        pbm.text("encryption")
         pbm.text("packet_encoding")
         pbm.bool("global_padding")
         pbm.bool("authenticated_length")
@@ -48,13 +50,13 @@ abstract class StandardV2RaySettingsActivity<T : Outbound> : BindingSettingsActi
         setVisible(!isTrojan, "uuid", "packet_encoding")
         setVisible(isTrojan, "password")
         setVisible(isVmess, "alter_id", "security", "global_padding", "authenticated_length")
-        setVisible(isVless, "flow")
+        setVisible(isVless, "flow", "encryption")
 
         TransportBlock.setup(this)
         TlsBlock.setup(this, mustTls = false)
         MuxBlock.setup(this)
         // UI only, as on the desktop (dialog_edit_profile.cpp:397-406): the build still emits the mux state
-        if (isVless) onMenu("flow") { findPreference<PreferenceCategory>("muxCategory")?.isEnabled = it != "xtls-rprx-vision" }
+        if (isVless) onMenu("flow") { findPreference<PreferenceCategory>("muxCategory")?.isEnabled = !it.startsWith("xtls-rprx-vision") }
     }
 
     // edit_vmess.cpp: the core treats a negative alter id as 0, but text beyond an Int would silently become 0.

@@ -8,6 +8,14 @@
 
     <PreferenceCategory
         app:title="@string/proxy_cat">
+        <moe.matsuri.nb4a.ui.SimpleMenuPreference
+            app:icon="@drawable/ic_baseline_layers_24"
+            app:key="coreType"
+            app:title="@string/core_type"
+            app:entries="@array/core_type_entry"
+            app:entryValues="@array/core_type_value"
+            app:defaultValue="auto"
+            app:useSimpleSummaryProvider="true" />
         <EditTextPreference
             app:icon="@drawable/ic_hardware_router"
             app:key="server"
@@ -46,9 +54,15 @@
             app:icon="@drawable/ic_baseline_stream_24"
             app:key="flow"
             app:title="@string/xtls_flow"
-            app:entries="@array/vless_flow_entry"
-            app:entryValues="@array/vless_flow_value"
+            app:entries="@array/xray_flow_entry"
+            app:entryValues="@array/xray_flow_value"
             app:defaultValue=""
+            app:useSimpleSummaryProvider="true" />
+        <EditTextPreference
+            app:icon="@drawable/ic_notification_enhanced_encryption"
+            app:key="encryption"
+            app:title="@string/vless_encryption_label"
+            app:defaultValue="none"
             app:useSimpleSummaryProvider="true" />
         <moe.matsuri.nb4a.ui.SimpleMenuPreference
             app:icon="@drawable/baseline_widgets_24"
@@ -77,7 +91,7 @@
             app:title="@string/network"
             app:entries="@array/transport_type_entry"
             app:entryValues="@array/transport_type_value"
-            app:defaultValue="tcp"
+            app:defaultValue="raw"
             app:useSimpleSummaryProvider="true" />
         <EditTextPreference
             app:icon="@drawable/ic_baseline_airplanemode_active_24"
@@ -126,6 +140,23 @@
             app:key="transport.ping_timeout"
             app:title="@string/transport_ping_timeout"
             app:useSimpleSummaryProvider="true" />
+        <moe.matsuri.nb4a.ui.SimpleMenuPreference
+            app:icon="@drawable/ic_baseline_tune_24"
+            app:key="transport.xhttp.mode"
+            app:title="@string/transport_xhttp_mode"
+            app:entries="@array/xhttp_mode_entry"
+            app:entryValues="@array/xhttp_mode_value"
+            app:defaultValue="auto"
+            app:useSimpleSummaryProvider="true" />
+        <EditTextPreference
+            app:icon="@drawable/ic_baseline_texture_24"
+            app:key="transport.xhttp.xPaddingBytes"
+            app:title="@string/transport_xhttp_padding"
+            app:useSimpleSummaryProvider="true" />
+        <SwitchPreference
+            app:icon="@drawable/ic_baseline_compare_arrows_24"
+            app:key="transport.xhttp.noGRPCHeader"
+            app:title="@string/transport_xhttp_no_grpc_header" />
     </PreferenceCategory>
 
     <PreferenceCategory

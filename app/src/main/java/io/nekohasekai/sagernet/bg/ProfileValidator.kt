@@ -13,7 +13,7 @@ import io.nekohasekai.sagernet.outbound.json.JsonInput
 import io.nekohasekai.sagernet.outbound.json.jsonObjectOf
 import io.nekohasekai.sagernet.outbound.types.Chain
 import io.nekohasekai.sagernet.outbound.types.Custom
-import io.throneproj.mobile.Mobile
+import io.v4war.mobile.Mobile
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
@@ -109,7 +109,7 @@ object ProfileValidator {
             }
         }
         // Xray outbounds carry only a dummy sing-box build; validate the real one with the Xray core.
-        if (!fullConfig && outbound.isXray()) {
+        if (!fullConfig && outbound.isXray(ctx)) {
             val built = outbound.buildXray(ctx)
             if (!built.ok) return invalid("Invalid Xray ent ${outbound.name}: ${built.error}")
             val xrayConf = jsonObjectOf("outbounds" to JsonArray.of(built.json))

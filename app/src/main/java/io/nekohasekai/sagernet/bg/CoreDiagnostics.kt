@@ -6,8 +6,8 @@ import io.nekohasekai.sagernet.SagerNet
 import io.nekohasekai.sagernet.ktx.Logs
 import io.nekohasekai.sagernet.ktx.app
 import io.nekohasekai.sagernet.ktx.readableMessage
-import io.throneproj.mobile.DiagnosticsRequest
-import io.throneproj.mobile.Mobile
+import io.v4war.mobile.DiagnosticsRequest
+import io.v4war.mobile.Mobile
 import java.io.File
 
 /**
@@ -50,7 +50,7 @@ object CoreDiagnostics {
     fun stop() = Mobile.stopDiagnostics()
 
     private fun notification() = NotificationCompat.Builder(app, CoreForeground.CHANNEL)
-        .setSmallIcon(R.drawable.ic_throne_tile)
+        .setSmallIcon(R.drawable.ic_v4war_tile)
         .setContentTitle(app.getString(R.string.app_name))
         .setContentText(app.getString(R.string.diagnostics_notification))
         .setProgress(0, 0, true)

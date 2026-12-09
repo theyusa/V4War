@@ -55,7 +55,7 @@ object UpdateNotifications {
 
     fun available(context: Context, offer: UpdateChecker.Offer) {
         val builder = builder(context)
-            .setSmallIcon(R.drawable.ic_throne_tile)
+            .setSmallIcon(R.drawable.ic_v4war_tile)
             .setContentTitle(context.getString(R.string.update_notification_available, offer.versionName))
             .setContentText(context.getString(R.string.update_notification_available_text))
             .setBadgeIconType(NotificationCompat.BADGE_ICON_SMALL)
@@ -75,7 +75,7 @@ object UpdateNotifications {
         val percent = if (total > 0) (done * 100 / total).toInt() else 0
         post(
             context, ID_PROGRESS, builder(context)
-                .setSmallIcon(R.drawable.ic_throne_tile)
+                .setSmallIcon(R.drawable.ic_v4war_tile)
                 .setContentTitle(context.getString(R.string.update_downloading_x, offer.versionName))
                 .setContentText(
                     context.getString(
@@ -100,7 +100,7 @@ object UpdateNotifications {
         )
         post(
             context, ID_PROGRESS, builder(context)
-                .setSmallIcon(R.drawable.ic_throne_tile)
+                .setSmallIcon(R.drawable.ic_v4war_tile)
                 .setContentTitle(context.getString(R.string.update_notification_ready))
                 .setContentText(context.getString(R.string.update_notification_tap_install))
                 .setContentIntent(tap)
@@ -114,7 +114,7 @@ object UpdateNotifications {
     fun failed(context: Context, message: String) {
         post(
             context, ID_PROGRESS, builder(context)
-                .setSmallIcon(R.drawable.ic_throne_tile)
+                .setSmallIcon(R.drawable.ic_v4war_tile)
                 .setContentTitle(context.getString(R.string.update_failed))
                 .setContentText(message)
                 .setStyle(NotificationCompat.BigTextStyle().bigText(message))

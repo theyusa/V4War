@@ -17,10 +17,6 @@ import io.nekohasekai.sagernet.outbound.link.Hosts
 import io.nekohasekai.sagernet.outbound.link.LinkBuilder
 import io.nekohasekai.sagernet.outbound.link.LinkParser
 import io.nekohasekai.sagernet.outbound.link.ParsedLink
-import io.nekohasekai.sagernet.outbound.types.Juicity
-import io.nekohasekai.sagernet.outbound.types.Masque
-import io.nekohasekai.sagernet.outbound.types.Naive
-import io.nekohasekai.sagernet.outbound.types.TrustTunnel
 import io.nekohasekai.sagernet.validation.Issue
 import io.nekohasekai.sagernet.validation.Severity
 import io.nekohasekai.sagernet.validation.Validation
@@ -112,11 +108,7 @@ object OutboundChecks {
 
     /** The dialer-level fragment wraps only TCP dials (sing-box common/dialer/extended_tcp.go). */
     private fun dialsTcp(out: Outbound): Boolean {
-        // warpmasque falls back to HTTP/2 over TCP unless that is turned off.
-        if (out is Masque) return out.http_version == 2 || !out.disable_version_fallback
-        if (out.hasQuic() || out is Juicity) return false
-        if (out is TrustTunnel) return !out.quic
-        if (out is Naive) return !out.quic
+        if (out.hasQuic()) return false
         return !out.hasTransport() || out.getTransport().type != "quic"
     }
 
@@ -153,6 +145,7 @@ abstract class Outbound(@JvmField var type: String) {
     @JvmField var server: String = ""
     @JvmField var serverPort: Int = 0
     @JvmField var invalid: Boolean = false
+    @JvmField var coreType: String = CoreType.AUTO.value
     @JvmField var dial: DialFields = DialFields()
 
     open fun setAddress(newAddr: String) {
@@ -177,7 +170,7 @@ abstract class Outbound(@JvmField var type: String) {
 
     /** GetSecurity (Outbound.cpp:72-92): what the profile's own settings give; consumers want [effectiveSecurity]. */
     open fun security(): SecurityInfo {
-        if (isXray()) {
+        if (hasXrayStream()) {
             val stream = getXrayStream()
             val transport = if (stream.isXdns()) "XDNS" else displayTransportName(stream.network)
             return when (stream.security) {
@@ -230,7 +223,11 @@ abstract class Outbound(@JvmField var type: String) {
         return SecurityInfo("Raw", transport, SecurityLevel.None)
     }
 
+    open fun supportsCoreType(): Boolean = false
+    open fun effectiveCore(ctx: BuildContext = BuildContext.DEFAULT): CoreType =
+        if (isXray()) CoreType.XRAY else CoreType.SING_BOX
     open fun isXray(): Boolean = false
+    open fun isXray(ctx: BuildContext): Boolean = effectiveCore(ctx) == CoreType.XRAY
     open fun isExtraCore(): Boolean = false
     open fun isXrayFullConfig(): Boolean = false
     open fun hasMux(): Boolean = false
@@ -310,8 +307,7 @@ abstract class Outbound(@JvmField var type: String) {
         if (OutboundChecks.customFragmentApplies(this, ctx)) {
             OutboundChecks.fragmentSettingsError(ctx).let { if (it.isNotEmpty()) return it }
         }
-        // Masque drops the Reality block and naive builds its own TLS object, so neither returns its error.
-        if (hasTls() && this !is Masque && !limitedTls()) {
+        if (hasTls() && !limitedTls()) {
             val tls = getTls()
             if (tls.enabled || mustTls()) return tls.reality.buildError()
         }
@@ -331,7 +327,7 @@ abstract class Outbound(@JvmField var type: String) {
     fun exportJsonLink(stripMetadata: Boolean = false): String {
         val json = exportToJson()
         if (stripMetadata) json.remove("tag")
-        return "throne://add/" + Base64Strict.encode(json.toCompact(), urlSafe = true, padding = false)
+        return "v4war://add/" + Base64Strict.encode(json.toCompact(), urlSafe = true, padding = false)
     }
 
     open fun parseFromLink(link: String): Boolean = parseFromLink(LinkParser.parse(link))
@@ -372,6 +368,14 @@ abstract class Outbound(@JvmField var type: String) {
         if (obj.contains("tag")) name = obj.string("tag")
         if (obj.contains("server")) server = Hosts.toAceHost(obj.string("server"))
         if (obj.contains("server_port")) serverPort = obj.int("server_port")
+        if (supportsCoreType()) {
+            val rawCore = when {
+                obj.contains("core_type") -> obj.string("core_type")
+                obj.contains("coreType") -> obj.string("coreType")
+                else -> ""
+            }
+            if (rawCore.isNotEmpty()) coreType = CoreType.parse(rawCore).value
+        }
         dial.parseFromJson(obj)
         return true
     }
@@ -390,6 +394,10 @@ abstract class Outbound(@JvmField var type: String) {
         if (name.isNotEmpty()) obj["tag"] = name
         if (server.isNotEmpty()) obj["server"] = server
         if (serverPort > 0) obj["server_port"] = serverPort
+        if (supportsCoreType()) {
+            val resolved = CoreType.parse(coreType)
+            if (resolved != CoreType.AUTO) obj["core_type"] = resolved.value
+        }
         obj.merge(dial.exportToJson())
         return obj
     }
@@ -398,7 +406,7 @@ abstract class Outbound(@JvmField var type: String) {
     open fun exportIdentity(): JsonObject {
         if (server.isEmpty()) return exportToJson()
         val obj = jsonObjectOf("server" to server, "server_port" to serverPort)
-        if (isXray()) {
+        if (isXray() && hasXrayStream()) {
             val s = getXrayStream().exportIdentity()
             if (s.isNotEmpty()) obj["stream"] = s
         } else {

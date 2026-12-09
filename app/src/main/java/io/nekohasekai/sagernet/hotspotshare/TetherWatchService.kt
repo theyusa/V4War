@@ -735,7 +735,7 @@ class TetherWatchService : Service(), SagerConnection.Callback {
     private fun buildNotification(content: NotificationContent): Notification {
         lastNotificationSignature = content.signature()
         return NotificationCompat.Builder(this, CHANNEL_ID)
-            .setSmallIcon(R.drawable.ic_throne_tile)
+            .setSmallIcon(R.drawable.ic_v4war_tile)
             .setContentTitle(content.title)
             .setContentText(content.text)
             .setContentIntent(contentPendingIntent)

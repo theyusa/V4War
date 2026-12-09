@@ -9,7 +9,7 @@ import io.nekohasekai.sagernet.ktx.runOnIoDispatcher
 import io.nekohasekai.sagernet.outbound.config.ConfigGenerator
 import io.nekohasekai.sagernet.outbound.json.JsonInput
 import io.nekohasekai.sagernet.outbound.json.JsonObject
-import io.throneproj.mobile.Instance
+import io.v4war.mobile.Instance
 import kotlinx.coroutines.delay
 import java.io.ByteArrayOutputStream
 import java.io.File

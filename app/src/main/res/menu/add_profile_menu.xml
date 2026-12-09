@@ -37,9 +37,6 @@
                             android:id="@+id/action_new_socks"
                             android:title="@string/action_socks" />
                         <item
-                            android:id="@+id/action_new_http"
-                            android:title="@string/action_http" />
-                        <item
                             android:id="@+id/action_new_ss"
                             android:title="@string/action_shadowsocks" />
                         <item
@@ -49,59 +46,8 @@
                             android:id="@+id/action_new_vless"
                             android:title="@string/action_vless" />
                         <item
-                            android:id="@+id/action_new_xray_vless"
-                            android:title="@string/action_vless_xray" />
-                        <item
                             android:id="@+id/action_new_trojan"
                             android:title="@string/action_trojan" />
-                        <item
-                            android:id="@+id/action_new_mieru"
-                            android:title="@string/action_mieru" />
-                        <item
-                            android:id="@+id/action_new_naive"
-                            android:title="@string/action_naive" />
-                        <item
-                            android:id="@+id/action_new_hysteria"
-                            android:title="@string/action_hysteria" />
-                        <item
-                            android:id="@+id/action_new_tuic"
-                            android:title="@string/action_tuic" />
-                        <item
-                            android:id="@+id/action_new_juicity"
-                            android:title="@string/action_juicity" />
-                        <item
-                            android:id="@+id/action_new_shadowtls"
-                            android:title="@string/action_shadowtls" />
-                        <item
-                            android:id="@+id/action_new_anytls"
-                            android:title="@string/action_anytls" />
-                        <item
-                            android:id="@+id/action_new_trusttunnel"
-                            android:title="@string/action_trusttunnel" />
-                        <item
-                            android:id="@+id/action_new_snell"
-                            android:title="@string/action_snell" />
-                        <item
-                            android:id="@+id/action_new_ssh"
-                            android:title="@string/action_ssh" />
-                        <item
-                            android:id="@+id/action_new_wg"
-                            android:title="@string/action_wireguard" />
-                        <item
-                            android:id="@+id/action_new_masque"
-                            android:title="@string/action_masque" />
-                        <item
-                            android:id="@+id/action_new_openvpn"
-                            android:title="@string/action_openvpn" />
-                        <item
-                            android:id="@+id/action_new_openconnect"
-                            android:title="@string/action_openconnect" />
-                        <item
-                            android:id="@+id/action_new_dnstt"
-                            android:title="@string/action_dnstt" />
-                        <item
-                            android:id="@+id/action_new_masterdns"
-                            android:title="@string/action_masterdns" />
                         <item
                             android:id="@+id/action_new_direct"
                             android:title="@string/action_direct" />

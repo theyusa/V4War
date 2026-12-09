@@ -12,11 +12,11 @@ import io.nekohasekai.sagernet.database.DataStore
 import io.nekohasekai.sagernet.ktx.*
 import io.nekohasekai.sagernet.ui.VpnRequestActivity
 import io.nekohasekai.sagernet.utils.PlatformNotifications
-import io.throneproj.mobile.Mobile
-import io.throneproj.mobile.RoutePrefix
-import io.throneproj.mobile.RoutePrefixIterator
-import io.throneproj.mobile.StringIterator
-import io.throneproj.mobile.TunOptions
+import io.v4war.mobile.Mobile
+import io.v4war.mobile.RoutePrefix
+import io.v4war.mobile.RoutePrefixIterator
+import io.v4war.mobile.StringIterator
+import io.v4war.mobile.TunOptions
 import java.net.InetAddress
 import android.net.VpnService as BaseVpnService
 

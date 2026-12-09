@@ -93,8 +93,8 @@ class AboutFragment : ToolbarFragment(R.layout.layout_about) {
             binding.aboutUpdateRow.visibility = View.GONE
         }
 
-        binding.textAboutCoreTitle.text = getString(R.string.version_x, "V4War Core")
-        binding.textAboutCoreValue.text = shortRef(BuildConfig.THRONE_CORE_REF)
+        binding.textAboutCoreTitle.text = getString(R.string.version_x, "V4War Lite Core")
+        binding.textAboutCoreValue.text = shortRef(BuildConfig.V4WAR_CORE_REF)
         binding.aboutCoreRow.setOnClickListener { copyCoreRef() }
         binding.aboutCoreRow.setOnLongClickListener {
             copyCoreRef()
@@ -149,7 +149,7 @@ class AboutFragment : ToolbarFragment(R.layout.layout_about) {
         if (ref.length == 40 && ref.all { it in '0'..'9' || it in 'a'..'f' }) ref.take(8) else ref
 
     private fun copyCoreRef() {
-        val copied = SagerNet.trySetPrimaryClip(BuildConfig.THRONE_CORE_REF)
+        val copied = SagerNet.trySetPrimaryClip(BuildConfig.V4WAR_CORE_REF)
         // Android 13+ confirms a clipboard copy itself
         if (copied && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) return
         snackbar(if (copied) R.string.grp_copied else R.string.action_export_err).show()

@@ -82,33 +82,15 @@ import io.nekohasekai.sagernet.outbound.Outbound
 import io.nekohasekai.sagernet.outbound.`import`.ImportReport
 import io.nekohasekai.sagernet.outbound.`import`.ProfileImport
 import io.nekohasekai.sagernet.route.OutboundIds
-import io.nekohasekai.sagernet.ui.profile.AnyTLSSettingsActivity
 import io.nekohasekai.sagernet.ui.profile.AutoSelectorSettingsActivity
 import io.nekohasekai.sagernet.ui.profile.ChainSettingsActivity
 import io.nekohasekai.sagernet.ui.profile.CustomSettingsActivity
 import io.nekohasekai.sagernet.ui.profile.DirectSettingsActivity
-import io.nekohasekai.sagernet.ui.profile.DnsttSettingsActivity
-import io.nekohasekai.sagernet.ui.profile.HttpSettingsActivity
-import io.nekohasekai.sagernet.ui.profile.HysteriaSettingsActivity
-import io.nekohasekai.sagernet.ui.profile.JuicitySettingsActivity
-import io.nekohasekai.sagernet.ui.profile.MasqueSettingsActivity
-import io.nekohasekai.sagernet.ui.profile.MasterDnsSettingsActivity
-import io.nekohasekai.sagernet.ui.profile.MieruSettingsActivity
-import io.nekohasekai.sagernet.ui.profile.NaiveSettingsActivity
-import io.nekohasekai.sagernet.ui.profile.OpenConnectSettingsActivity
-import io.nekohasekai.sagernet.ui.profile.OpenVpnSettingsActivity
-import io.nekohasekai.sagernet.ui.profile.SSHSettingsActivity
-import io.nekohasekai.sagernet.ui.profile.ShadowTLSSettingsActivity
 import io.nekohasekai.sagernet.ui.profile.ShadowsocksSettingsActivity
-import io.nekohasekai.sagernet.ui.profile.SnellSettingsActivity
 import io.nekohasekai.sagernet.ui.profile.SocksSettingsActivity
 import io.nekohasekai.sagernet.ui.profile.TrojanSettingsActivity
-import io.nekohasekai.sagernet.ui.profile.TrustTunnelSettingsActivity
-import io.nekohasekai.sagernet.ui.profile.TuicSettingsActivity
 import io.nekohasekai.sagernet.ui.profile.VMessSettingsActivity
 import io.nekohasekai.sagernet.ui.profile.VlessSettingsActivity
-import io.nekohasekai.sagernet.ui.profile.WireGuardSettingsActivity
-import io.nekohasekai.sagernet.ui.profile.XrayVlessSettingsActivity
 import io.nekohasekai.sagernet.ui.profile.profileSettingsIntent
 import io.nekohasekai.sagernet.ui.profiles.SubscriptionInfoCard
 import io.nekohasekai.sagernet.ui.route.RouteQuickSwitch
@@ -172,28 +154,10 @@ class HomeFragment : ToolbarFragment(R.layout.layout_home) {
         val MANUAL_PROFILE_OPTIONS: List<Triple<Int, Int, Class<*>>> = listOf(
             Triple(R.id.action_new_auto_selector, R.string.action_auto_selector, AutoSelectorSettingsActivity::class.java),
             Triple(R.id.action_new_socks, R.string.action_socks, SocksSettingsActivity::class.java),
-            Triple(R.id.action_new_http, R.string.action_http, HttpSettingsActivity::class.java),
             Triple(R.id.action_new_ss, R.string.action_shadowsocks, ShadowsocksSettingsActivity::class.java),
             Triple(R.id.action_new_vmess, R.string.action_vmess, VMessSettingsActivity::class.java),
             Triple(R.id.action_new_vless, R.string.action_vless, VlessSettingsActivity::class.java),
-            Triple(R.id.action_new_xray_vless, R.string.action_vless_xray, XrayVlessSettingsActivity::class.java),
             Triple(R.id.action_new_trojan, R.string.action_trojan, TrojanSettingsActivity::class.java),
-            Triple(R.id.action_new_mieru, R.string.action_mieru, MieruSettingsActivity::class.java),
-            Triple(R.id.action_new_naive, R.string.action_naive, NaiveSettingsActivity::class.java),
-            Triple(R.id.action_new_hysteria, R.string.action_hysteria, HysteriaSettingsActivity::class.java),
-            Triple(R.id.action_new_tuic, R.string.action_tuic, TuicSettingsActivity::class.java),
-            Triple(R.id.action_new_juicity, R.string.action_juicity, JuicitySettingsActivity::class.java),
-            Triple(R.id.action_new_shadowtls, R.string.action_shadowtls, ShadowTLSSettingsActivity::class.java),
-            Triple(R.id.action_new_anytls, R.string.action_anytls, AnyTLSSettingsActivity::class.java),
-            Triple(R.id.action_new_trusttunnel, R.string.action_trusttunnel, TrustTunnelSettingsActivity::class.java),
-            Triple(R.id.action_new_snell, R.string.action_snell, SnellSettingsActivity::class.java),
-            Triple(R.id.action_new_ssh, R.string.action_ssh, SSHSettingsActivity::class.java),
-            Triple(R.id.action_new_wg, R.string.action_wireguard, WireGuardSettingsActivity::class.java),
-            Triple(R.id.action_new_masque, R.string.action_masque, MasqueSettingsActivity::class.java),
-            Triple(R.id.action_new_openvpn, R.string.action_openvpn, OpenVpnSettingsActivity::class.java),
-            Triple(R.id.action_new_openconnect, R.string.action_openconnect, OpenConnectSettingsActivity::class.java),
-            Triple(R.id.action_new_dnstt, R.string.action_dnstt, DnsttSettingsActivity::class.java),
-            Triple(R.id.action_new_masterdns, R.string.action_masterdns, MasterDnsSettingsActivity::class.java),
             Triple(R.id.action_new_direct, R.string.action_direct, DirectSettingsActivity::class.java),
             Triple(R.id.action_new_config, R.string.custom_config, CustomSettingsActivity::class.java),
             Triple(R.id.action_new_chain, R.string.proxy_chain, ChainSettingsActivity::class.java),

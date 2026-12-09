@@ -1,6 +1,6 @@
 name: Android build
 description: >-
-  Shared build steps of ci.yml, preview.yml and release.yml: JDK 17, ThroneCore AAR + sing-box schema, routeprofiles
+  Shared build steps of ci.yml, preview.yml and release.yml: JDK 17, V4WarLiteCore AAR + sing-box schema, routeprofiles
   snapshot, sing-box dashboard, Gradle, then ./gradlew <tasks>. With sign=true, release builds are signed with the
   SIGNING_* secrets from the job environment; the build fails without them.
 inputs:
@@ -27,8 +27,8 @@ runs:
       with:
         distribution: temurin
         java-version: '17'
-    - name: ThroneCore AAR and schema
-      uses: ./.github/actions/throne-core
+    - name: V4WarLiteCore AAR and schema
+      uses: ./.github/actions/v4war-core
     - name: Fetch routeprofiles snapshot
       uses: ./.github/actions/routeprofiles
     - name: Fetch sing-box dashboard
@@ -40,12 +40,12 @@ runs:
     - name: Gradle build
       shell: bash
       env:
-        THRONE_CHANNEL: ${{ inputs.channel }}
-        THRONE_BUILD: ${{ inputs.build-number }}
-        THRONE_SIGN: ${{ inputs.sign }}
+        V4WAR_CHANNEL: ${{ inputs.channel }}
+        V4WAR_BUILD: ${{ inputs.build-number }}
+        V4WAR_SIGN: ${{ inputs.sign }}
       run: |
         set -euo pipefail
-        if [ "$THRONE_SIGN" = "true" ]; then
+        if [ "$V4WAR_SIGN" = "true" ]; then
           if [ -n "${SIGNING_KEYSTORE_B64:-}" ]; then
             : "${SIGNING_STORE_PASSWORD:?the SIGNING_STORE_PASSWORD secret is missing}"
             : "${SIGNING_KEY_ALIAS:?the SIGNING_KEY_ALIAS secret is missing}"

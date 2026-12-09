@@ -314,7 +314,7 @@ class ConfigGenerator @JvmOverloads constructor(
                     sets[tag] = entry
                     continue
                 }
-                val listed = if (entry == RuleSets.ADBLOCK_TAG) RuleSets.ADBLOCK_URL else routing.catalog.urlOf(entry)
+                val listed = routing.catalog.urlOf(entry)
                 if (listed == null) {
                     val ruleName = rule.name.ifBlank { "#${index + 1}" }
                     state.error = "Unknown rule-set \"$entry\" in rule \"$ruleName\" of routing profile \"${route.name}\""
@@ -473,7 +473,7 @@ class ConfigGenerator @JvmOverloads constructor(
         var chainCount = 0
         for ((_, outbound) in resolved) {
             if (outbound == null) continue
-            if (outbound.isXray()) xrayCount++
+            if (outbound.isXray(ctx)) xrayCount++
             if (outbound.type == "chain") chainCount++
         }
         // Reserved in one batch so no two candidates collide; every chain is assumed to transition twice (:2553-2554).
@@ -542,7 +542,7 @@ class ConfigGenerator @JvmOverloads constructor(
             }
             var singToXrayPort = -1
             var xrayToSingPort = -1
-            if (outbound.isXray()) singToXrayPort = xrayPorts[xrayPortIdx++]
+            if (outbound.isXray(ctx)) singToXrayPort = xrayPorts[xrayPortIdx++]
             if (outbound.type == "chain") {
                 singToXrayPort = xrayPorts[xrayPortIdx++]
                 xrayToSingPort = xrayPorts[xrayPortIdx++]
@@ -1145,6 +1145,18 @@ class ConfigGenerator @JvmOverloads constructor(
 
         appFamilyGuard(state)?.let { headRules.add(it) }
 
+        if (!state.forTest && settings.adblockEnable) {
+            servers.add(jsonObjectOf("tag" to "adblock-dns", "type" to "adblock"))
+            headRules.add(
+                jsonObjectOf(
+                    "preferred_by" to JsonArray.of("adblock-dns"),
+                    "action" to "route",
+                    "server" to "adblock-dns",
+                    "disable_cache" to true,
+                ),
+            )
+        }
+
         if (!state.forTest && settings.dnsPredefinedEnable) {
             val predefined = PredefinedDns.parse(settings.dnsPredefinedRules) ?: emptyList()
             for (entry in predefined) {
@@ -1439,7 +1451,6 @@ class ConfigGenerator @JvmOverloads constructor(
      */
     private fun getRouteRules(state: BuildState, route: RouteProfile, sourceIndexes: MutableList<Int>? = null): JsonArray {
         val out = JsonArray()
-        var addedAdblock = false
         for ((index, rule) in route.rules.withIndex()) {
             val type = RuleType.ofId(rule.type)
             if (type == RuleType.ENDPOINT_PREFERRED_BY) continue
@@ -1463,35 +1474,19 @@ class ConfigGenerator @JvmOverloads constructor(
             }
             // The core refuses a route-options rule left without options ("empty route option action").
             if (stripped && json.string("action") == "route-options" && ROUTE_OPTION_KEYS.none { json.contains(it) }) continue
-            if (!addedAdblock && settings.adblockEnable && json.string("action") == "route") {
-                out.add(adblockRule())
-                sourceIndexes?.add(-1)
-                addedAdblock = true
-            }
             out.add(json)
             sourceIndexes?.add(index)
-        }
-        if (!addedAdblock && settings.adblockEnable) {
-            out.add(adblockRule())
-            sourceIndexes?.add(-1)
         }
         return out
     }
 
-    private fun adblockRule(): JsonObject = jsonObjectOf("action" to "reject", "rule_set" to JsonArray.of(RuleSets.ADBLOCK_TAG))
-
     /**
-     * buildRuleSetArray (:1916-1955): the profile's sets, then adblock; always present. No update_interval or
-     * http_client, so the core refreshes each set every 24 h through route.final, as on the desktop. A deferred start
-     * ([GeneratorSettings.deferRuleSets], Android-only) adds an empty initial_path and a download through `proxy`.
+     * buildRuleSetArray (:1916-1955): the profile's remote rule-sets; AdBlock runs in-process via Go `adblock-dns`.
      */
     private fun buildRuleSetArray(state: BuildState): JsonArray {
         val out = JsonArray()
         val sets = state.prerequisites.ruleSets
         for ((tag, url) in sets) out.add(remoteRuleSet(tag, url))
-        if (settings.adblockEnable && !sets.containsKey(RuleSets.ADBLOCK_TAG)) {
-            out.add(remoteRuleSet(RuleSets.ADBLOCK_TAG, RuleSets.mirrorLink(RuleSets.ADBLOCK_URL, settings.rulesetMirror)))
-        }
         return out
     }
 

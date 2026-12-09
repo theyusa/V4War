@@ -17,8 +17,8 @@ import io.nekohasekai.sagernet.database.SagerDatabase
 import io.nekohasekai.sagernet.database.SortInput
 import io.nekohasekai.sagernet.ktx.Logs
 import io.nekohasekai.sagernet.ktx.app
-import io.throneproj.mobile.Mobile
-import io.throneproj.mobile.SpeedTestResult
+import io.v4war.mobile.Mobile
+import io.v4war.mobile.SpeedTestResult
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.coroutineScope

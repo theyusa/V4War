@@ -3,8 +3,8 @@ package io.nekohasekai.sagernet.bg
 import io.nekohasekai.sagernet.ktx.Logs
 import io.nekohasekai.sagernet.ktx.readableMessage
 import io.nekohasekai.sagernet.outbound.json.jsonObjectOf
-import io.throneproj.mobile.Mobile
-import io.throneproj.mobile.WarpRegisterRequest
+import io.v4war.mobile.Mobile
+import io.v4war.mobile.WarpRegisterRequest
 
 /**
  * :bg side of ICoreService.warpRegister (rpc/warp.go through core/mobile/warp.go). Blocks the binder thread for at

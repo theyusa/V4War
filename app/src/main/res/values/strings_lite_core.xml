@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="core_type">Core Backend</string>
+    <string name="core_type_auto">Auto</string>
+    <string name="core_type_sing_box">sing-box</string>
+    <string name="core_type_xray">Xray-core</string>
+    <string name="transport_xhttp_mode">XHTTP Mode</string>
+    <string name="transport_xhttp_padding">XHTTP Padding Bytes</string>
+    <string name="transport_xhttp_no_grpc_header">XHTTP No gRPC Header</string>
+    <string name="vless_encryption_label">VLESS Encryption (Xray)</string>
+    <string name="plugin_profile_summary">External protocol plugin</string>
+    <string name="plugin_required_error">%1$s requires an installable protocol plugin.</string>
+</resources>

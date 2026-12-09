@@ -127,6 +127,9 @@ object SettingsRegistry {
     @JvmField
     val WARP_MODES = listOf("wireguard", "masque", "amnezia")
 
+    @JvmField
+    val CORE_TYPES = listOf("auto", "sing-box", "xray")
+
     /** defaultTunPrivateRanges (SettingsRepo.h:18-21). */
     @JvmField
     val DEFAULT_PRIVATE_RANGES = listOf(
@@ -401,6 +404,7 @@ object SettingsRegistry {
     /** Generated on first use when empty (SettingsRepo.cpp:15-19). */
     @JvmField val CORE_BOX_API_SECRET = string("core_box_api_secret", "")
     @JvmField val CORE_DNS_IN_PORT = int("core_dns_in_port", 5533, SettingValidators::isPort)
+    @JvmField val DEFAULT_CORE = oneOf("default_core", "auto", CORE_TYPES)
     /** 0 XHTTP only, 1 XHTTP and Reality, 2 all VLESS (Const.hpp:70-75). */
     @JvmField val XRAY_VLESS_PREFERENCE = int("xray_vless_preference", 1) { it in 0..2 }
     /** Where geoip.dat / geosite.dat come from when an Xray config needs them (SettingsRepo.h:305-307). */

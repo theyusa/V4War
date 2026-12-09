@@ -9,6 +9,14 @@
     <PreferenceCategory
         app:title="@string/proxy_cat">
         <moe.matsuri.nb4a.ui.SimpleMenuPreference
+            app:icon="@drawable/ic_baseline_layers_24"
+            app:key="coreType"
+            app:title="@string/core_type"
+            app:entries="@array/core_type_entry"
+            app:entryValues="@array/core_type_value"
+            app:defaultValue="auto"
+            app:useSimpleSummaryProvider="true" />
+        <moe.matsuri.nb4a.ui.SimpleMenuPreference
             app:icon="@drawable/ic_baseline_nfc_24"
             app:key="version"
             app:title="@string/protocol_version"
