@@ -1,0 +1,69 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="adblock_title">AdBlock &amp; DNS Guard</string>
+    <string name="adblock_tab_overview">Overview</string>
+    <string name="adblock_tab_lists">Filter Lists</string>
+    <string name="adblock_tab_rules">Rules</string>
+    <string name="adblock_tab_logs">DNS Log</string>
+
+    <string name="adblock_protection_title">DNS AdBlock Protection</string>
+    <string name="adblock_protection_desc">Blocks ads, trackers &amp; malware at DNS level for sing-box and Xray without restarting VPN.</string>
+    <string name="adblock_status_active">ACTIVE</string>
+    <string name="adblock_status_paused">PAUSED</string>
+    <string name="adblock_status_standby">STANDBY</string>
+
+    <string name="adblock_stat_blocked">Blocked</string>
+    <string name="adblock_stat_queries">DNS Queries</string>
+    <string name="adblock_stat_active_rules">Active Rules</string>
+    <string name="adblock_stat_whitelisted">Whitelisted</string>
+    <string name="adblock_stat_block_rate">Block rate: %1$d%%</string>
+    <string name="adblock_last_updated_fmt">Last updated: %1$s</string>
+    <string name="adblock_never_updated">Never synced yet</string>
+    <string name="adblock_update_now">Update Now</string>
+    <string name="adblock_reset_stats">Reset Stats</string>
+
+    <string name="adblock_categories_summary_title">Active Filter Coverage</string>
+    <string name="adblock_categories_summary_desc">Rules are deduplicated and hot-reloaded directly into the core DNS pipeline.</string>
+    <string name="adblock_cat_all">All</string>
+    <string name="adblock_cat_ads">Ads</string>
+    <string name="adblock_cat_trackers">Trackers</string>
+    <string name="adblock_cat_security">Security</string>
+    <string name="adblock_cat_regional">Regional</string>
+    <string name="adblock_cat_custom">Custom</string>
+
+    <string name="adblock_add_custom_url">Add Custom URL</string>
+    <string name="adblock_list_name_hint">List Name</string>
+    <string name="adblock_list_url_hint">https://example.com/hosts.txt</string>
+    <string name="adblock_list_rules_fmt">%1$d rules</string>
+    <string name="adblock_list_builtin">Built-in</string>
+    <string name="adblock_list_added">Filter list added &amp; synced</string>
+    <string name="adblock_list_invalid">Enter a valid name and http(s) URL</string>
+
+    <string name="adblock_curated_title">Banking, e-Devlet &amp; Payment Passthrough</string>
+    <string name="adblock_curated_desc">Automatically bypasses blocking for %1$d trusted banking, government, and 3D Secure domains.</string>
+    <string name="adblock_add_rule_title">Add Custom Rule or Whitelist</string>
+    <string name="adblock_rule_hint">||ads.example.com^, @@||ok.com^, *.track.io, domain.com</string>
+    <string name="adblock_rule_mode_block">Block</string>
+    <string name="adblock_rule_mode_allow">Allow</string>
+    <string name="adblock_rule_mode_whitelist">Whitelist</string>
+    <string name="adblock_rule_add_btn">Add</string>
+    <string name="adblock_rule_invalid">Invalid domain or rule syntax</string>
+    <string name="adblock_rule_added">Rule applied &amp; hot-reloaded</string>
+    <string name="adblock_rules_filter_all">All</string>
+    <string name="adblock_rules_filter_block">Block</string>
+    <string name="adblock_rules_filter_allow">Allow</string>
+    <string name="adblock_rules_filter_whitelist">Whitelist</string>
+    <string name="adblock_rules_empty">No custom rules or whitelist entries match this filter.</string>
+
+    <string name="adblock_log_search_hint">Search queried domains…</string>
+    <string name="adblock_log_filter_all">All</string>
+    <string name="adblock_log_filter_blocked">Blocked</string>
+    <string name="adblock_log_filter_allowed">Allowed</string>
+    <string name="adblock_log_clear">Clear</string>
+    <string name="adblock_log_badge_blocked">BLOCKED</string>
+    <string name="adblock_log_badge_allowed">ALLOWED</string>
+    <string name="adblock_log_action_allow">Allow</string>
+    <string name="adblock_log_action_block">Block</string>
+    <string name="adblock_log_empty">No DNS queries recorded yet. Start VPN to monitor live queries.</string>
+    <string name="adblock_domain_copied">Domain copied to clipboard</string>
+</resources>
