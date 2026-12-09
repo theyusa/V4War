@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<PreferenceScreen xmlns:app="http://schemas.android.com/apk/res-auto">
+    <PreferenceCategory app:title="@string/cag_plugins">
+        <Preference
+            app:icon="@drawable/ic_baseline_extension_24"
+            app:key="installedPlugins"
+            app:persistent="false"
+            app:title="@string/plugins_installed_title" />
+    </PreferenceCategory>
+
+    <PreferenceCategory app:title="@string/cag_backup_diagnostics">
+        <Preference
+            app:icon="@drawable/ic_baseline_folder_open_24"
+            app:key="settingsBackup"
+            app:persistent="false"
+            app:summary="@string/settings_backup_sum"
+            app:title="@string/settings_backup" />
+        <Preference
+            app:icon="@drawable/ic_file_cloud_queue"
+            app:key="settingsWebdav"
+            app:persistent="false"
+            app:summary="@string/webdav_settings_sum"
+            app:title="@string/webdav_settings" />
+        <Preference
+            app:fragment="io.nekohasekai.sagernet.ui.settings.DiagnosticsFragment"
+            app:icon="@drawable/ic_baseline_bug_report_24"
+            app:key="settingsDiagnostics"
+            app:persistent="false"
+            app:summary="@string/settings_diagnostics_sum"
+            app:title="@string/settings_diagnostics" />
+    </PreferenceCategory>
+
+    <PreferenceCategory app:title="@string/cag_reset">
+        <Preference
+            app:icon="@drawable/baseline_undo_24"
+            app:key="resetSettings"
+            app:persistent="false"
+            app:title="@string/reset_settings" />
+    </PreferenceCategory>
+</PreferenceScreen>

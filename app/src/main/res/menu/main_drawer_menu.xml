@@ -25,6 +25,12 @@
             android:title="@string/menu_route" />
 
         <item
+            android:id="@+id/nav_adblock"
+            android:checkable="false"
+            android:icon="@drawable/ic_baseline_block_24"
+            android:title="@string/menu_adblock" />
+
+        <item
             android:id="@+id/nav_settings"
             android:icon="@drawable/ic_action_settings"
             android:title="@string/settings" />

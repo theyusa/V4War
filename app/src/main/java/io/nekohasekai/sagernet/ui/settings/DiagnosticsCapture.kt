@@ -213,7 +213,7 @@ object DiagnosticsCapture {
                 "v4war_version" to SagerNet.appVersionNameForDisplay,
                 "version_code" to BuildConfig.VERSION_CODE,
                 "build_type" to if (BuildConfig.DEBUG) "debug" else "release",
-                "core_ref" to BuildConfig.THRONE_CORE_REF,
+                "core_ref" to BuildConfig.V4WAR_CORE_REF,
                 "os" to "Android ${Build.VERSION.RELEASE} (SDK ${Build.VERSION.SDK_INT})",
                 "device" to "${Build.MANUFACTURER} ${Build.MODEL}",
                 "cpu_abi" to (UpdateChecker.installedAbi(app) ?: "unknown"),

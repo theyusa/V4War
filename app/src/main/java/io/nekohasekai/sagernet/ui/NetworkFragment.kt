@@ -29,7 +29,7 @@ class NetworkFragment : Fragment(R.layout.layout_network) {
         val iconView: ImageView,
         val chevronView: ImageView,
         val iconRes: Int,
-        val destination: Class<*>,
+        val destinationClassName: String,
     )
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
@@ -69,70 +69,77 @@ class NetworkFragment : Fragment(R.layout.layout_network) {
                 binding.lanSharingIcon,
                 binding.lanSharingChevron,
                 R.drawable.ic_hardware_router,
-                LanSharingActivity::class.java,
+                LanSharingActivity::class.java.name,
             ),
             ToolCardSpec(
                 binding.dnsLeakCard,
                 binding.dnsLeakIcon,
                 binding.dnsLeakChevron,
                 R.drawable.ic_action_dns,
-                DnsLeakActivity::class.java,
+                DnsLeakActivity::class.java.name,
             ),
             ToolCardSpec(
                 binding.natDiscoveryCard,
                 binding.natDiscoveryIcon,
                 binding.natDiscoveryChevron,
                 R.drawable.ic_baseline_nat_24,
-                StunActivity::class.java,
+                StunActivity::class.java.name,
             ),
             ToolCardSpec(
                 binding.cellularNetworkCard,
                 binding.cellularNetworkIcon,
                 binding.cellularNetworkChevron,
                 R.drawable.ic_device_data_usage,
-                CellularNetworkActivity::class.java,
+                CellularNetworkActivity::class.java.name,
             ),
             ToolCardSpec(
                 binding.networkInterfacesCard,
                 binding.networkInterfacesIcon,
                 binding.networkInterfacesChevron,
                 R.drawable.ic_baseline_layers_24,
-                NetworkInterfacesActivity::class.java,
+                NetworkInterfacesActivity::class.java.name,
             ),
             ToolCardSpec(
                 binding.ipLookupCard,
                 binding.ipLookupIcon,
                 binding.ipLookupChevron,
                 R.drawable.ic_test_ip_24,
-                IpLookupActivity::class.java,
+                IpLookupActivity::class.java.name,
             ),
             ToolCardSpec(
                 binding.dnsLookupCard,
                 binding.dnsLookupIcon,
                 binding.dnsLookupChevron,
                 R.drawable.ic_baseline_manage_search_24,
-                DnsLookupActivity::class.java,
+                DnsLookupActivity::class.java.name,
             ),
             ToolCardSpec(
                 binding.localPingCard,
                 binding.localPingIcon,
                 binding.localPingChevron,
                 R.drawable.ic_test_latency_24,
-                LocalPingActivity::class.java,
+                LocalPingActivity::class.java.name,
             ),
             ToolCardSpec(
                 binding.connectivityTestCard,
                 binding.connectivityTestIcon,
                 binding.connectivityTestChevron,
                 R.drawable.baseline_public_24,
-                ConnectivityTestActivity::class.java,
+                ConnectivityTestActivity::class.java.name,
             ),
             ToolCardSpec(
                 binding.trafficUsageCard,
                 binding.trafficUsageIcon,
                 binding.trafficUsageChevron,
                 R.drawable.ic_baseline_multiline_chart_24,
-                TrafficUsageActivity::class.java,
+                TrafficUsageActivity::class.java.name,
+            ),
+            ToolCardSpec(
+                binding.gpsLocatorCard,
+                binding.gpsLocatorIcon,
+                binding.gpsLocatorChevron,
+                R.drawable.ic_baseline_location_on_24,
+                "io.nekohasekai.sagernet.ui.gps.GpsLocatorActivity",
             ),
         )
 
@@ -157,7 +164,7 @@ class NetworkFragment : Fragment(R.layout.layout_network) {
             }
             spec.card.setOnClickListener {
                 val clickCtx = context ?: return@setOnClickListener
-                startActivity(Intent(clickCtx, spec.destination))
+                startActivity(Intent().setClassName(clickCtx, spec.destinationClassName))
             }
         }
     }

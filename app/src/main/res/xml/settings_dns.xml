@@ -6,6 +6,16 @@
         app:key="dnsRouteOverride"
         app:persistent="false"
         app:selectable="false" />
+
+    <PreferenceCategory app:title="@string/menu_adblock">
+        <Preference
+            app:icon="@drawable/ic_baseline_block_24"
+            app:key="openAdBlock"
+            app:persistent="false"
+            app:summary="@string/settings_adblock_card_sum"
+            app:title="@string/menu_adblock" />
+    </PreferenceCategory>
+
     <PreferenceCategory
         app:key="dnsServers"
         app:title="@string/cag_dns_servers">
@@ -31,12 +41,6 @@
             app:key="direct_dns_disable_ipv6"
             app:summary="@string/dns_disable_ipv6_sum"
             app:title="@string/direct_dns_disable_ipv6" />
-        <EditTextPreference
-            app:dialogMessage="@string/underlying_dns_sum"
-            app:icon="@drawable/ic_action_dns"
-            app:key="core_box_underlying_dns"
-            app:title="@string/underlying_dns"
-            app:useSimpleSummaryProvider="true" />
         <moe.matsuri.nb4a.ui.SimpleMenuPreference
             app:entries="@array/dns_final_out_entries"
             app:entryValues="@array/dns_final_out_values"
@@ -69,34 +73,5 @@
             app:key="dns_use_hosts"
             app:summary="@string/dns_use_hosts_sum"
             app:title="@string/dns_use_hosts" />
-        <SwitchPreference
-            app:icon="@drawable/ic_baseline_transform_24"
-            app:key="dns_predefined_enable"
-            app:title="@string/dns_predefined_enable" />
-        <io.nekohasekai.sagernet.ui.settings.StringListPreference
-            app:dialogMessage="@string/dns_predefined_rules_dialog_message"
-            app:icon="@drawable/ic_baseline_rule_folder_24"
-            app:key="dns_predefined_rules"
-            app:title="@string/dns_predefined_rules" />
-    </PreferenceCategory>
-
-    <PreferenceCategory app:title="@string/cag_advanced">
-        <Preference
-            app:fragment="io.nekohasekai.sagernet.ui.settings.DnsAdvancedSettingsFragment"
-            app:icon="@drawable/ic_baseline_tune_24"
-            app:key="dnsAdvanced"
-            app:summary="@string/dns_advanced_sum"
-            app:title="@string/dns_advanced" />
-        <SwitchPreference
-            app:icon="@drawable/ic_baseline_code_24"
-            app:key="use_dns_object"
-            app:summary="@string/use_dns_object_sum"
-            app:title="@string/use_dns_object" />
-        <moe.matsuri.nb4a.ui.EditConfigPreference
-            app:icon="@drawable/ic_baseline_layers_24"
-            app:jsonAllowEmpty="true"
-            app:jsonSchema="#/$defs/DNS"
-            app:key="dns_object"
-            app:title="@string/dns_object" />
     </PreferenceCategory>
 </PreferenceScreen>

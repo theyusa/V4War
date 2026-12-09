@@ -10,10 +10,10 @@ import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
 import android.text.InputType
-import android.view.View
 import android.view.ViewGroup
 import android.widget.EditText
 import android.widget.FrameLayout
+import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.net.toUri
 import androidx.lifecycle.Lifecycle
@@ -41,11 +41,12 @@ import java.util.Date
 import java.util.Locale
 
 /**
- * Material 3 Expressive App Update screen:
- * auto-check toggle, pre-release toggle, optional GitHub API token, unknown-sources install permission,
- * Shizuku silent install toggle + runtime state, instant check + last-checked date, and Obtainium tracking.
+ * Shared binder for App Update preferences (auto-check, pre-release, GitHub token, unknown sources,
+ * Shizuku silent install, instant check, and Obtainium tracking), reused by both
+ * [AppearanceSettingsFragment] (Screen 5) and [AppUpdateSettingsFragment] (deep-linked from About).
+ * Must be constructed as a property of the host fragment so [unknownSourcesLauncher] registers before start.
  */
-class AppUpdateSettingsFragment : SettingsScreenFragment(R.xml.settings_app_update) {
+internal class AppUpdatePreferenceBinder(private val fragment: SettingsScreenFragment) {
 
     private lateinit var autoCheckPref: SwitchPreference
     private lateinit var betaPref: SwitchPreference
@@ -55,7 +56,7 @@ class AppUpdateSettingsFragment : SettingsScreenFragment(R.xml.settings_app_upda
     private lateinit var checkNowPref: Preference
     private lateinit var obtainiumPref: Preference
 
-    private val unknownSourcesLauncher = registerForActivityResult(
+    private val unknownSourcesLauncher = fragment.registerForActivityResult(
         ActivityResultContracts.StartActivityForResult()
     ) {
         refreshRuntimeStates()
@@ -70,14 +71,14 @@ class AppUpdateSettingsFragment : SettingsScreenFragment(R.xml.settings_app_upda
         }
     }
 
-    override fun bind() {
-        autoCheckPref = pref(Key.UPDATE_CHECK_AUTO)
-        betaPref = pref(SettingsRegistry.ALLOW_BETA_UPDATE.key)
-        githubTokenPref = pref(Key.UPDATE_GITHUB_TOKEN)
-        allowInstallPref = pref(KEY_ALLOW_INSTALLING_APPS)
-        shizukuPref = pref(Key.UPDATE_INSTALL_SHIZUKU)
-        checkNowPref = pref(KEY_CHECK_UPDATES_NOW)
-        obtainiumPref = pref(KEY_TRACK_IN_OBTAINIUM)
+    fun bind() {
+        autoCheckPref = fragment.findPreference(Key.UPDATE_CHECK_AUTO)!!
+        betaPref = fragment.findPreference(SettingsRegistry.ALLOW_BETA_UPDATE.key)!!
+        githubTokenPref = fragment.findPreference(Key.UPDATE_GITHUB_TOKEN)!!
+        allowInstallPref = fragment.findPreference(KEY_ALLOW_INSTALLING_APPS)!!
+        shizukuPref = fragment.findPreference(Key.UPDATE_INSTALL_SHIZUKU)!!
+        checkNowPref = fragment.findPreference(KEY_CHECK_UPDATES_NOW)!!
+        obtainiumPref = fragment.findPreference(KEY_TRACK_IN_OBTAINIUM)!!
 
         if (!BuildConfig.IN_APP_UPDATER) {
             autoCheckPref.isVisible = false
@@ -110,7 +111,7 @@ class AppUpdateSettingsFragment : SettingsScreenFragment(R.xml.settings_app_upda
                 refreshRuntimeStates()
                 return@setOnPreferenceChangeListener false
             }
-            if (!ShizukuBackend.isShizukuGranted(requireContext())) {
+            if (!ShizukuBackend.isShizukuGranted(fragment.requireContext())) {
                 runCatching { Shizuku.requestPermission(SHIZUKU_PERMISSION_REQ_CODE) }
                 return@setOnPreferenceChangeListener false
             }
@@ -118,10 +119,11 @@ class AppUpdateSettingsFragment : SettingsScreenFragment(R.xml.settings_app_upda
         }
 
         checkNowPref.setOnPreferenceClickListener {
+            val ctx = fragment.requireContext()
             if (BuildConfig.IN_APP_UPDATER) {
-                UpdateActivity.start(requireContext())
+                UpdateActivity.start(ctx)
             } else {
-                requireContext().launchCustomTab(UpdateChecker.RELEASES_PAGE)
+                ctx.launchCustomTab(UpdateChecker.RELEASES_PAGE)
             }
             true
         }
@@ -132,11 +134,10 @@ class AppUpdateSettingsFragment : SettingsScreenFragment(R.xml.settings_app_upda
         }
     }
 
-    override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
-        super.onViewCreated(view, savedInstanceState)
+    fun onViewCreated() {
         runCatching { Shizuku.addRequestPermissionResultListener(shizukuPermissionListener) }
-        viewLifecycleOwner.lifecycleScope.launch {
-            viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+        fragment.viewLifecycleOwner.lifecycleScope.launch {
+            fragment.viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
                 UpdateManager.state.collect {
                     refreshLastCheckedSummary()
                 }
@@ -144,30 +145,24 @@ class AppUpdateSettingsFragment : SettingsScreenFragment(R.xml.settings_app_upda
         }
     }
 
-    override fun onDestroyView() {
+    fun onDestroyView() {
         runCatching { Shizuku.removeRequestPermissionResultListener(shizukuPermissionListener) }
-        super.onDestroyView()
     }
 
-    override fun onResume() {
-        super.onResume()
-        refreshRuntimeStates()
-    }
-
-    private fun refreshRuntimeStates() {
-        if (!::githubTokenPref.isInitialized || !isAdded) return
-        val context = requireContext()
+    fun refreshRuntimeStates() {
+        if (!::githubTokenPref.isInitialized || !fragment.isAdded) return
+        val context = fragment.requireContext()
 
         val token = DataStore.updateGithubToken.trim()
         githubTokenPref.summary = if (token.isEmpty()) {
-            getString(R.string.app_update_github_token_not_set)
+            context.getString(R.string.app_update_github_token_not_set)
         } else {
             val suffix = if (token.length >= 4) token.takeLast(4) else token
-            getString(R.string.app_update_github_token_set, suffix)
+            context.getString(R.string.app_update_github_token_set, suffix)
         }
 
         val canInstall = Build.VERSION.SDK_INT < 26 || context.packageManager.canRequestPackageInstalls()
-        allowInstallPref.summary = getString(
+        allowInstallPref.summary = context.getString(
             if (canInstall) R.string.app_update_allow_install_granted
             else R.string.app_update_allow_install_denied
         )
@@ -176,20 +171,16 @@ class AppUpdateSettingsFragment : SettingsScreenFragment(R.xml.settings_app_upda
         val shizukuRunning = shizukuInstalled && ShizukuBackend.isShizukuRunning()
         val shizukuGranted = shizukuRunning && ShizukuBackend.isShizukuGranted(context)
         shizukuPref.isEnabled = shizukuRunning
-        if (!shizukuRunning) {
-            shizukuPref.isChecked = false
-        } else {
-            shizukuPref.isChecked = DataStore.updateInstallShizuku && shizukuGranted
-        }
+        shizukuPref.isChecked = if (!shizukuRunning) false else DataStore.updateInstallShizuku && shizukuGranted
         shizukuPref.summary = when {
-            !shizukuInstalled -> getString(R.string.app_update_shizuku_not_installed)
-            !shizukuRunning -> getString(R.string.app_update_shizuku_not_running)
-            !shizukuGranted -> getString(R.string.app_update_shizuku_needs_permission)
-            else -> getString(R.string.app_update_shizuku_ready)
+            !shizukuInstalled -> context.getString(R.string.app_update_shizuku_not_installed)
+            !shizukuRunning -> context.getString(R.string.app_update_shizuku_not_running)
+            !shizukuGranted -> context.getString(R.string.app_update_shizuku_needs_permission)
+            else -> context.getString(R.string.app_update_shizuku_ready)
         }
 
         val obtainiumPkg = findInstalledPackage(context, OBTAINIUM_PACKAGES)
-        obtainiumPref.summary = getString(
+        obtainiumPref.summary = context.getString(
             if (obtainiumPkg != null) R.string.app_update_obtainium_installed_sum
             else R.string.app_update_obtainium_copy_sum
         )
@@ -198,29 +189,30 @@ class AppUpdateSettingsFragment : SettingsScreenFragment(R.xml.settings_app_upda
     }
 
     private fun refreshLastCheckedSummary() {
-        if (!::checkNowPref.isInitialized || !isAdded) return
+        if (!::checkNowPref.isInitialized || !fragment.isAdded) return
+        val context = fragment.requireContext()
         val lastCheckMs = DataStore.updateLastCheckTime
         checkNowPref.summary = if (lastCheckMs > 0L) {
             val formatted = SimpleDateFormat("yyyy-MM-dd", Locale.getDefault()).format(Date(lastCheckMs))
-            getString(R.string.app_update_last_checked, formatted)
+            context.getString(R.string.app_update_last_checked, formatted)
         } else {
-            getString(R.string.app_update_never_checked)
+            context.getString(R.string.app_update_never_checked)
         }
     }
 
     private fun showGithubTokenDialog() {
-        val context = requireContext()
+        val context = fragment.requireContext()
         val editText = EditText(context).apply {
             setText(DataStore.updateGithubToken)
             setSelection(text.length)
-            hint = getString(R.string.app_update_github_token_hint)
+            hint = context.getString(R.string.app_update_github_token_hint)
             inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD
             isSingleLine = true
         }
         val container = FrameLayout(context).apply {
-            val padH = dp2px(24)
-            val padV = dp2px(12)
-            setPadding(padH, padV, padH, dp2px(4))
+            val padH = fragment.dp2px(24)
+            val padV = fragment.dp2px(12)
+            setPadding(padH, padV, padH, fragment.dp2px(4))
             addView(
                 editText,
                 FrameLayout.LayoutParams(
@@ -229,7 +221,7 @@ class AppUpdateSettingsFragment : SettingsScreenFragment(R.xml.settings_app_upda
                 ),
             )
         }
-        MaterialAlertDialogBuilder(context)
+        val dialog = MaterialAlertDialogBuilder(context)
             .setTitle(R.string.app_update_github_token_title)
             .setMessage(R.string.app_update_github_token_dialog_message)
             .setView(container)
@@ -242,13 +234,17 @@ class AppUpdateSettingsFragment : SettingsScreenFragment(R.xml.settings_app_upda
                 refreshRuntimeStates()
             }
             .setNegativeButton(android.R.string.cancel, null)
-            .show()
+            .create()
+        dialog.setOnShowListener {
+            ExpressiveSettingsHelper.styleExpressiveAlertDialog(dialog)
+        }
+        dialog.show()
     }
 
     private fun openUnknownSourcesSettings() {
-        val context = requireContext()
+        val context = fragment.requireContext()
         if (Build.VERSION.SDK_INT < 26) {
-            toast(R.string.app_update_allow_install_granted)
+            Toast.makeText(context, R.string.app_update_allow_install_granted, Toast.LENGTH_SHORT).show()
             return
         }
         val intent = Intent(
@@ -256,11 +252,13 @@ class AppUpdateSettingsFragment : SettingsScreenFragment(R.xml.settings_app_upda
             "package:${context.packageName}".toUri(),
         )
         runCatching { unknownSourcesLauncher.launch(intent) }
-            .onFailure { toast(R.string.update_permission_message) }
+            .onFailure {
+                Toast.makeText(context, R.string.update_permission_message, Toast.LENGTH_SHORT).show()
+            }
     }
 
     private fun openInObtainium() {
-        val context = requireContext()
+        val context = fragment.requireContext()
         val obtainiumPkg = findInstalledPackage(context, OBTAINIUM_PACKAGES)
         if (obtainiumPkg != null) {
             val obtainiumUri = "obtainium://add/${Uri.encode(UpdateChecker.RELEASES_PAGE)}".toUri()
@@ -269,7 +267,7 @@ class AppUpdateSettingsFragment : SettingsScreenFragment(R.xml.settings_app_upda
                 addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             }
             val launched = runCatching {
-                startActivity(intent)
+                fragment.startActivity(intent)
                 true
             }.getOrDefault(false)
             if (launched) return
@@ -277,12 +275,11 @@ class AppUpdateSettingsFragment : SettingsScreenFragment(R.xml.settings_app_upda
 
         val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
         clipboard?.setPrimaryClip(ClipData.newPlainText(context.getString(R.string.app_name), UpdateChecker.RELEASES_PAGE))
-        toast(R.string.app_update_obtainium_copied)
+        Toast.makeText(context, R.string.app_update_obtainium_copied, Toast.LENGTH_SHORT).show()
     }
 
-    private fun isAnyPackageInstalled(context: Context, packages: List<String>): Boolean {
-        return findInstalledPackage(context, packages) != null
-    }
+    private fun isAnyPackageInstalled(context: Context, packages: List<String>): Boolean =
+        findInstalledPackage(context, packages) != null
 
     @Suppress("DEPRECATION")
     private fun findInstalledPackage(context: Context, packages: List<String>): String? {
@@ -308,5 +305,30 @@ class AppUpdateSettingsFragment : SettingsScreenFragment(R.xml.settings_app_upda
         const val SHIZUKU_PERMISSION_REQ_CODE = 4091
         val SHIZUKU_PACKAGES = listOf("moe.shizuku.privileged.api")
         val OBTAINIUM_PACKAGES = listOf("dev.imranr.obtainium", "dev.imranr.obtainium.fdroid")
+    }
+}
+
+/**
+ * Standalone App Update sub-screen kept for direct navigation from [io.nekohasekai.sagernet.ui.AboutFragment].
+ */
+class AppUpdateSettingsFragment : SettingsScreenFragment(R.xml.settings_app_update) {
+
+    private val appUpdateBinder = AppUpdatePreferenceBinder(this)
+
+    override fun bind() = appUpdateBinder.bind()
+
+    override fun onViewCreated(view: android.view.View, savedInstanceState: Bundle?) {
+        super.onViewCreated(view, savedInstanceState)
+        appUpdateBinder.onViewCreated()
+    }
+
+    override fun onDestroyView() {
+        appUpdateBinder.onDestroyView()
+        super.onDestroyView()
+    }
+
+    override fun onResume() {
+        super.onResume()
+        appUpdateBinder.refreshRuntimeStates()
     }
 }
