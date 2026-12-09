@@ -12,6 +12,7 @@ import androidx.activity.addCallback
 import androidx.activity.result.contract.ActivityResultContract
 import androidx.appcompat.app.AlertDialog
 import androidx.core.content.ContextCompat
+import androidx.core.graphics.ColorUtils
 import androidx.core.view.isVisible
 import androidx.core.widget.addTextChangedListener
 import androidx.lifecycle.lifecycleScope
@@ -27,9 +28,11 @@ import io.nekohasekai.sagernet.databinding.LayoutRuleSetItemBinding
 import io.nekohasekai.sagernet.databinding.LayoutRuleSetPickerBinding
 import io.nekohasekai.sagernet.ktx.crossFadeFrom
 import io.nekohasekai.sagernet.ktx.dp2px
+import io.nekohasekai.sagernet.ktx.getColorAttr
 import io.nekohasekai.sagernet.route.RuleSetCatalog
 import io.nekohasekai.sagernet.route.RuleSets
 import io.nekohasekai.sagernet.ui.ThemedActivity
+import io.nekohasekai.sagernet.utils.Theme
 import io.nekohasekai.sagernet.widget.applyListInsets
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -208,14 +211,13 @@ class RuleSetPickerActivity : ThemedActivity() {
 
     private inner class RowHolder(val binding: LayoutRuleSetItemBinding) : RecyclerView.ViewHolder(binding.root) {
         private lateinit var row: Row
+        private val nameColors = binding.name.textColors
         private val sourceColors = binding.source.textColors
 
         init {
-            binding.root.setOnClickListener {
+            binding.card.setOnClickListener {
                 if (!selected.remove(row.entry)) selected.add(row.entry)
-                val checked = row.entry in selected
-                binding.check.isChecked = checked
-                binding.root.isChecked = checked
+                applyCheckedState(row.entry in selected)
                 updateSubtitle()
             }
         }
@@ -231,18 +233,43 @@ class RuleSetPickerActivity : ThemedActivity() {
                 Kind.URL -> getString(R.string.rule_set_url_source, row.source)
                 Kind.UNKNOWN -> getString(R.string.rule_set_unknown)
             }
-            if (row.kind == Kind.UNKNOWN) {
-                binding.source.setTextColor(ContextCompat.getColor(this@RuleSetPickerActivity, R.color.color_route_block))
-            } else {
-                binding.source.setTextColor(sourceColors)
-            }
-            val checked = row.entry in selected
+            applyCheckedState(row.entry in selected)
+        }
+
+        private fun applyCheckedState(checked: Boolean) {
             binding.check.isChecked = checked
-            binding.root.isChecked = checked
-            val strokePx = io.nekohasekai.sagernet.utils.Theme.resolveCardStrokeWidthPx(this@RuleSetPickerActivity).toInt()
+            binding.card.isChecked = checked
+
+            val onSelectedContainer = if (checked) {
+                getColorAttr(com.google.android.material.R.attr.colorOnSecondaryContainer).takeIf { it != 0 }
+            } else {
+                null
+            }
+            if (onSelectedContainer != null) {
+                binding.name.setTextColor(onSelectedContainer)
+            } else {
+                binding.name.setTextColor(nameColors)
+            }
+            when {
+                row.kind == Kind.UNKNOWN -> {
+                    binding.source.setTextColor(
+                        ContextCompat.getColor(this@RuleSetPickerActivity, R.color.color_route_block),
+                    )
+                }
+
+                onSelectedContainer != null -> {
+                    binding.source.setTextColor(ColorUtils.setAlphaComponent(onSelectedContainer, 210))
+                }
+
+                else -> {
+                    binding.source.setTextColor(sourceColors)
+                }
+            }
+
+            val strokePx = Theme.resolveCardStrokeWidthPx(this@RuleSetPickerActivity, selected = checked).toInt()
+            binding.card.strokeWidth = strokePx
             if (strokePx > 0) {
-                binding.root.strokeWidth = strokePx
-                binding.root.strokeColor = io.nekohasekai.sagernet.utils.Theme.resolveCardStrokeColor(
+                binding.card.strokeColor = Theme.resolveCardStrokeColor(
                     this@RuleSetPickerActivity,
                     selected = checked,
                 )

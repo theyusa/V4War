@@ -1,64 +1,74 @@
 <?xml version="1.0" encoding="utf-8"?>
-<com.google.android.material.listitem.ListItemCardView xmlns:android="http://schemas.android.com/apk/res/android"
+<com.google.android.material.listitem.ListItemLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
-    style="@style/Widget.Material3.ListItemCardView.Segmented"
+    android:id="@+id/item_layout"
+    style="@style/Widget.Material3.ListItemLayout"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:layout_marginHorizontal="12dp"
-    android:layout_marginVertical="2dp"
-    android:checkable="true"
-    android:focusable="true">
+    android:paddingHorizontal="12dp"
+    android:paddingVertical="2dp">
 
-    <com.google.android.material.listitem.ListItemLayout
-        android:id="@+id/item_layout"
-        style="@style/Widget.Material3.ListItemLayout"
+    <com.google.android.material.listitem.ListItemCardView
+        android:id="@+id/card"
+        style="@style/Widget.Material3.ListItemCardView.Segmented"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:gravity="center_vertical"
-        android:minHeight="56dp"
-        android:orientation="horizontal"
-        android:paddingStart="12dp"
-        android:paddingTop="6dp"
-        android:paddingEnd="16dp"
-        android:paddingBottom="6dp">
-
-        <com.google.android.material.checkbox.MaterialCheckBox
-            android:id="@+id/check"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:clickable="false"
-            android:focusable="false"
-            android:focusableInTouchMode="false" />
+        android:checkable="true"
+        android:clickable="true"
+        android:focusable="true"
+        app:contentPaddingBottom="6dp"
+        app:contentPaddingLeft="12dp"
+        app:contentPaddingRight="16dp"
+        app:contentPaddingTop="6dp"
+        app:swipeEnabled="false">
 
         <LinearLayout
-            android:layout_width="0dp"
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginStart="8dp"
-            android:layout_weight="1"
-            android:orientation="vertical">
+            android:gravity="center_vertical"
+            android:minHeight="44dp"
+            android:orientation="horizontal">
 
-            <TextView
-                android:id="@+id/name"
+            <com.google.android.material.checkbox.MaterialCheckBox
+                android:id="@+id/check"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:ellipsize="middle"
-                android:singleLine="true"
-                android:textAppearance="@style/TextAppearance.SagerNet.ListItem"
-                android:textColor="?android:attr/textColorPrimary"
-                tools:text="geosite-ir" />
+                android:clickable="false"
+                android:focusable="false"
+                android:focusableInTouchMode="false" />
 
-            <TextView
-                android:id="@+id/source"
-                android:layout_width="wrap_content"
+            <LinearLayout
+                android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:ellipsize="end"
-                android:singleLine="true"
-                android:textAppearance="@style/TextAppearance.SagerNet.ListItemSecondary"
-                android:textColor="?android:attr/textColorSecondary"
-                tools:text="Chocolate4U/Iran-sing-box-rules" />
+                android:layout_marginStart="8dp"
+                android:layout_weight="1"
+                android:orientation="vertical">
+
+                <TextView
+                    android:id="@+id/name"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:ellipsize="middle"
+                    android:singleLine="true"
+                    android:textAppearance="@style/TextAppearance.SagerNet.ListItem"
+                    android:textColor="?android:attr/textColorPrimary"
+                    tools:text="geosite-ir" />
+
+                <TextView
+                    android:id="@+id/source"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:ellipsize="end"
+                    android:singleLine="true"
+                    android:textAppearance="@style/TextAppearance.SagerNet.ListItemSecondary"
+                    android:textColor="?android:attr/textColorSecondary"
+                    tools:text="Chocolate4U/Iran-sing-box-rules" />
+
+            </LinearLayout>
 
         </LinearLayout>
 
-    </com.google.android.material.listitem.ListItemLayout>
+    </com.google.android.material.listitem.ListItemCardView>
 
-</com.google.android.material.listitem.ListItemCardView>
+</com.google.android.material.listitem.ListItemLayout>

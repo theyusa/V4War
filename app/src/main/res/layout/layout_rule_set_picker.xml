@@ -28,7 +28,8 @@
                 <com.google.android.material.card.MaterialCardView
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_margin="4dp">
+                    android:layout_marginHorizontal="12dp"
+                    android:layout_marginVertical="4dp">
 
                     <LinearLayout
                         android:layout_width="match_parent"
@@ -63,15 +64,6 @@
                     </LinearLayout>
 
                 </com.google.android.material.card.MaterialCardView>
-
-                <com.google.android.material.tabs.TabLayout
-                    android:id="@+id/rule_set_tabs"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:background="@android:color/transparent"
-                    app:tabGravity="fill"
-                    app:tabMode="fixed"
-                    app:tabIndicatorFullWidth="false" />
 
             </LinearLayout>
 
@@ -114,6 +106,7 @@
         android:scrollbarSize="0dp"
         android:visibility="gone"
         app:fastScrollAutoHide="true"
+        app:fastScrollPopupBgColor="?attr/colorPrimary"
         app:fastScrollPopupTextColor="?attr/colorOnPrimary"
         app:fastScrollThumbColor="?colorPrimary"
         app:fastScrollThumbInactiveColor="?colorPrimary"
