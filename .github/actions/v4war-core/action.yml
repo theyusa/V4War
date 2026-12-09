@@ -1,28 +1,22 @@
-name: Build V4WarLiteCore AAR
+name: Fetch or Build V4WarLiteCore AAR
 description: >-
-  Builds app/libs/V4WarLiteCore.aar and generates app/src/main/assets/schema/sing-box.json (with the Android build tags)
-  from theyusa/v4war-lite-core at the V4WAR_CORE_REF pinned in nb4a.properties. Both are cached on the resolved commit and
-  the core build script.
+  Resolves app/libs/V4WarLiteCore.aar and app/src/main/assets/schema/sing-box.json from cache or the prebuilt
+  theyusa/v4war-lite-core release (aar-$REF), falling back to building from source with gomobile at V4WAR_CORE_REF
+  pinned in nb4a.properties.
 runs:
   using: composite
   steps:
-    - name: Checkout V4War Lite Core
+    - name: Resolve V4War Lite Core ref
       shell: bash
       run: |
         set -euo pipefail
         REF=$(sed -n 's/^V4WAR_CORE_REF=//p' nb4a.properties | tr -d '\r[:space:]')
         test -n "$REF"
-        CORE_DIR="$(dirname "$GITHUB_WORKSPACE")/v4war-lite-core"
-        rm -rf "$CORE_DIR"
-        git init -q "$CORE_DIR"
-        git -C "$CORE_DIR" remote add origin https://github.com/theyusa/v4war-lite-core
-        git -C "$CORE_DIR" fetch -q --depth 1 origin "$REF"
-        git -C "$CORE_DIR" checkout -q --detach FETCH_HEAD
+        RESOLVED=$(git ls-remote https://github.com/theyusa/v4war-lite-core "$REF" | awk 'NR==1{print $1}')
+        SHA="${RESOLVED:-$REF}"
         {
           echo "V4WAR_CORE_REF=$REF"
-          echo "CORE_DIR=$CORE_DIR"
-          echo "V4WAR_CORE_SHA=$(git -C "$CORE_DIR" rev-parse HEAD)"
-          echo "V4WAR_CORE_SCRIPT_SHA=$(sha256sum "$CORE_DIR/script/build_android.sh" | cut -d' ' -f1)"
+          echo "V4WAR_CORE_SHA=$SHA"
         } >> "$GITHUB_ENV"
     - name: V4WarLiteCore cache
       id: cache
@@ -31,15 +25,64 @@ runs:
         path: |
           app/libs/V4WarLiteCore.aar
           app/src/main/assets/schema/sing-box.json
-        key: v4war-core-${{ env.V4WAR_CORE_REF }}-${{ env.V4WAR_CORE_SHA }}-${{ env.V4WAR_CORE_SCRIPT_SHA }}-${{ hashFiles('.github/actions/v4war-core/action.yml') }}
-    - name: Install Golang
+        key: v4war-core-${{ env.V4WAR_CORE_REF }}-${{ env.V4WAR_CORE_SHA }}-${{ hashFiles('.github/actions/v4war-core/action.yml') }}
+    - name: Download prebuilt V4WarLiteCore release
+      id: release
       if: steps.cache.outputs.cache-hit != 'true'
+      shell: bash
+      env:
+        GH_TOKEN: ${{ github.token }}
+      run: |
+        set -euo pipefail
+        DL_DIR="$RUNNER_TEMP/v4war-core-release"
+        rm -rf "$DL_DIR"
+        mkdir -p "$DL_DIR"
+        DOWNLOADED=false
+        for CANDIDATE in "$V4WAR_CORE_REF" "$V4WAR_CORE_SHA"; do
+          [ -n "$CANDIDATE" ] || continue
+          if gh release download "aar-$CANDIDATE" \
+            -R theyusa/v4war-lite-core \
+            -p "V4WarLiteCore.aar" \
+            -p "sing-box.json" \
+            --dir "$DL_DIR" \
+            --clobber; then
+            if [ -s "$DL_DIR/V4WarLiteCore.aar" ] && [ -s "$DL_DIR/sing-box.json" ]; then
+              mkdir -p app/libs app/src/main/assets/schema
+              mv "$DL_DIR/V4WarLiteCore.aar" app/libs/V4WarLiteCore.aar
+              mv "$DL_DIR/sing-box.json" app/src/main/assets/schema/sing-box.json
+              DOWNLOADED=true
+              echo "Downloaded prebuilt V4WarLiteCore.aar and sing-box.json from release aar-$CANDIDATE"
+              break
+            fi
+          fi
+        done
+        if [ "$DOWNLOADED" != "true" ]; then
+          echo "::notice::No complete release found for aar-$V4WAR_CORE_REF in theyusa/v4war-lite-core; falling back to source build"
+        fi
+        echo "downloaded=$DOWNLOADED" >> "$GITHUB_OUTPUT"
+    - name: Checkout V4War Lite Core (fallback)
+      if: steps.cache.outputs.cache-hit != 'true' && steps.release.outputs.downloaded != 'true'
+      shell: bash
+      run: |
+        set -euo pipefail
+        CORE_DIR="$(dirname "$GITHUB_WORKSPACE")/v4war-lite-core"
+        rm -rf "$CORE_DIR"
+        git init -q "$CORE_DIR"
+        git -C "$CORE_DIR" remote add origin https://github.com/theyusa/v4war-lite-core
+        git -C "$CORE_DIR" fetch -q --depth 1 origin "$V4WAR_CORE_REF"
+        git -C "$CORE_DIR" checkout -q --detach FETCH_HEAD
+        {
+          echo "CORE_DIR=$CORE_DIR"
+          echo "V4WAR_CORE_SHA=$(git -C "$CORE_DIR" rev-parse HEAD)"
+        } >> "$GITHUB_ENV"
+    - name: Install Golang
+      if: steps.cache.outputs.cache-hit != 'true' && steps.release.outputs.downloaded != 'true'
       uses: actions/setup-go@v7
       with:
         go-version: '1.27.3'
         cache: false
     - name: Go module cache
-      if: steps.cache.outputs.cache-hit != 'true'
+      if: steps.cache.outputs.cache-hit != 'true' && steps.release.outputs.downloaded != 'true'
       uses: actions/cache@v6
       with:
         path: ~/go/pkg/mod
@@ -47,20 +90,20 @@ runs:
         restore-keys: |
           go-mod-v4war-${{ runner.os }}-
     - name: Setup Java
-      if: steps.cache.outputs.cache-hit != 'true'
+      if: steps.cache.outputs.cache-hit != 'true' && steps.release.outputs.downloaded != 'true'
       uses: actions/setup-java@v6
       with:
         distribution: temurin
         java-version: '17'
     - name: Install Android NDK
-      if: steps.cache.outputs.cache-hit != 'true'
+      if: steps.cache.outputs.cache-hit != 'true' && steps.release.outputs.downloaded != 'true'
       shell: bash
       run: |
         set -euo pipefail
         echo y | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "ndk;28.2.13676358"
         echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/28.2.13676358" >> "$GITHUB_ENV"
     - name: Install gomobile
-      if: steps.cache.outputs.cache-hit != 'true'
+      if: steps.cache.outputs.cache-hit != 'true' && steps.release.outputs.downloaded != 'true'
       shell: bash
       run: |
         set -euo pipefail
@@ -68,12 +111,12 @@ runs:
         go install github.com/sagernet/gomobile/cmd/gobind@v0.1.13
         echo "$(go env GOPATH)/bin" >> "$GITHUB_PATH"
     - name: Build V4WarLiteCore AAR
-      if: steps.cache.outputs.cache-hit != 'true'
+      if: steps.cache.outputs.cache-hit != 'true' && steps.release.outputs.downloaded != 'true'
       shell: bash
       working-directory: ${{ env.CORE_DIR }}
       run: DEST="$GITHUB_WORKSPACE/app/libs" bash script/build_android.sh
     - name: Generate sing-box schema
-      if: steps.cache.outputs.cache-hit != 'true'
+      if: steps.cache.outputs.cache-hit != 'true' && steps.release.outputs.downloaded != 'true'
       shell: bash
       working-directory: ${{ env.CORE_DIR }}/core
       run: |
