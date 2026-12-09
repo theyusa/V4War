@@ -60,6 +60,12 @@
         android:name="android.hardware.location"
         android:required="false" />
 
+    <queries>
+        <intent>
+            <action android:name="io.v4war.lite.plugin.ACTION_PROTOCOL_PLUGIN" />
+        </intent>
+    </queries>
+
     <application
         android:name="io.nekohasekai.sagernet.SagerNet"
         android:allowBackup="true"
