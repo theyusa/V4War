@@ -210,9 +210,9 @@ internal class AppUpdatePreferenceBinder(private val fragment: SettingsScreenFra
             isSingleLine = true
         }
         val container = FrameLayout(context).apply {
-            val padH = fragment.dp2px(24)
-            val padV = fragment.dp2px(12)
-            setPadding(padH, padV, padH, fragment.dp2px(4))
+            val padH = dp2px(24)
+            val padV = dp2px(12)
+            setPadding(padH, padV, padH, dp2px(4))
             addView(
                 editText,
                 FrameLayout.LayoutParams(

@@ -103,7 +103,7 @@ internal object SubscriptionRoute {
     private fun parseRoute(input: String, counts: Counts): RouteProfile? {
         var text = input
         if (text.isEmpty() || text.equals("off", ignoreCase = true)) return null
-        if (text.startsWith(RouteShare.ROUTE_LINK_PREFIX, ignoreCase = true)) return fromThroneShare(text, counts)
+        if (RouteShare.isRouteShareLink(text)) return fromThroneShare(text, counts)
 
         val marker = text.indexOf(ROUTING_MARKER, ignoreCase = true)
         if (marker >= 0) {

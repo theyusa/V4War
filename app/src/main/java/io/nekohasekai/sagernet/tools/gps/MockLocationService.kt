@@ -596,7 +596,7 @@ class MockLocationService : Service() {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
                 verticalAccuracyMeters = if (provider == LocationManager.GPS_PROVIDER) 4.0f else 15.0f
                 speedAccuracyMetersPerSecond = 0.5f
-                bearingAccuracyMeters = 2.0f
+                bearingAccuracyDegrees = 2.0f
             }
         }
     }

@@ -48,6 +48,7 @@ import io.nekohasekai.sagernet.tools.gps.GpsRepository
 import io.nekohasekai.sagernet.tools.gps.GpxKmlCodec
 import io.nekohasekai.sagernet.tools.gps.MockLocationService
 import io.nekohasekai.sagernet.tools.gps.MockLocationSetupHelper
+import io.nekohasekai.sagernet.tools.gps.MockLocationState
 import io.nekohasekai.sagernet.tools.gps.NominatimGeocoder
 import io.nekohasekai.sagernet.tools.gps.RouteSimulator
 import io.nekohasekai.sagernet.tools.gps.SavedRoute

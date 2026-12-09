@@ -21,10 +21,10 @@ object RouteImports {
 
     fun isRouteLink(text: String): Boolean {
         val t = text.trim()
-        return t.startsWith(RouteShare.ROUTE_LINK_PREFIX, true) || t.startsWith(RouteShare.REMOTE_ROUTE_LINK_PREFIX, true)
+        return RouteShare.isRouteShareLink(t) || RouteShare.isRemoteRouteShareLink(t)
     }
 
-    fun isRemoteRouteLink(text: String) = text.trim().startsWith(RouteShare.REMOTE_ROUTE_LINK_PREFIX, true)
+    fun isRemoteRouteLink(text: String) = RouteShare.isRemoteRouteShareLink(text.trim())
 
     /** The entries of a throne://remoteroute link, or null after showing why it is invalid (FromRemoteRoutesLink). */
     fun remoteEntries(context: Context, text: String): List<RouteShare.RemoteEntry>? = try {

@@ -33,11 +33,14 @@ object SubscribeFlows {
 
     private const val MAX_IMPORT_FILE_SIZE = 50L * 1024 * 1024
 
+    private fun isAppDeepLink(text: String): Boolean =
+        text.startsWith("v4war://", ignoreCase = true) || text.startsWith("throne://", ignoreCase = true)
+
     /** Text from the clipboard, a scan or a share: http(s) URL → the desktop's 3-way choice, links/documents → import into [gid] (current group when negative). */
     fun importText(activity: FragmentActivity, text: String, gid: Long = -1L) {
         val content = text.trim()
         if (content.isEmpty()) return
-        if (content.startsWith("throne://")) {
+        if (isAppDeepLink(content)) {
             openDeepLink(activity, content, gid)
             return
         }
@@ -57,13 +60,13 @@ object SubscribeFlows {
         val batch = ArrayList<String>()
         for (payload in payloads.map { it.trim() }.filter { it.isNotEmpty() }) {
             val single = payload.startsWith("http://") || payload.startsWith("https://") ||
-                payload.startsWith("throne://") || subscribeLink(payload) != null
+                isAppDeepLink(payload) || subscribeLink(payload) != null
             if (single) importText(activity, payload, gid) else batch.add(payload)
         }
         if (batch.isNotEmpty()) importInto(activity, batch.joinToString("\n"), gid)
     }
 
-    /** "Add this subscription?" with the "Auto update" checkbox (throne://addsub, clash://install-config). */
+    /** "Add this subscription?" with the "Auto update" checkbox (v4war://addsub, throne://addsub, clash://install-config). */
     fun addSubscription(activity: FragmentActivity, url: String, name: String) {
         val link = url.trim()
         if (link.isEmpty()) {
@@ -90,8 +93,8 @@ object SubscribeFlows {
     }
 
     /**
-     * throne://addsub/<base64 of "url#name"> (handle_deeplink_impl) or clash://install-config?url=&name=;
-     * null for any other text. An addsub link whose payload does not decode is null too (the desktop ignores it).
+     * v4war://addsub/<base64 of "url#name"> or legacy throne://addsub/<base64 of "url#name"> (handle_deeplink_impl)
+     * or clash://install-config?url=&name=; null for any other text. An addsub link whose payload does not decode is null too.
      */
     fun subscribeLink(text: String): SubscribeLink? {
         val content = text.trim()
@@ -100,7 +103,7 @@ object SubscribeFlows {
             val uri = Uri.parse(content)
             return SubscribeLink(uri.getQueryParameter("url").orEmpty(), uri.getQueryParameter("name").orEmpty())
         }
-        if (!content.startsWith("throne://")) return null
+        if (!isAppDeepLink(content)) return null
         val uri = Uri.parse(content)
         if (!uri.host.equals("addsub", ignoreCase = true)) return null
         val path = uri.path ?: return null

@@ -12,9 +12,17 @@ import io.nekohasekai.sagernet.validation.vtr
 
 /** The desktop's route share formats (RouteProfile.cpp). */
 object RouteShare {
-    const val ROUTE_LINK_PREFIX = "throne://route/"
-    const val REMOTE_ROUTE_LINK_PREFIX = "throne://remoteroute/"
+    const val ROUTE_LINK_PREFIX = "v4war://route/"
+    const val LEGACY_ROUTE_LINK_PREFIX = "throne://route/"
+    const val REMOTE_ROUTE_LINK_PREFIX = "v4war://remoteroute/"
+    const val LEGACY_REMOTE_ROUTE_LINK_PREFIX = "throne://remoteroute/"
     private const val KIND = "throne-route-profile"
+
+    fun isRouteShareLink(text: String): Boolean =
+        text.startsWith(ROUTE_LINK_PREFIX, ignoreCase = true) || text.startsWith(LEGACY_ROUTE_LINK_PREFIX, ignoreCase = true)
+
+    fun isRemoteRouteShareLink(text: String): Boolean =
+        text.startsWith(REMOTE_ROUTE_LINK_PREFIX, ignoreCase = true) || text.startsWith(LEGACY_REMOTE_ROUTE_LINK_PREFIX, ignoreCase = true)
 
     /** The keys a rule object may carry: name, type, outbound and disabled besides the ones [setField] reads. */
     private val RULE_KEYS = setOf(
@@ -70,14 +78,19 @@ object RouteShare {
     fun fromShareInput(text: String, profileIdByName: (String) -> Long?, env: RuleEnv = RuleEnv.stored()): Imported {
         var input = text.trim()
         if (input.isEmpty()) return failure("Empty input")
-        if (input.startsWith(ROUTE_LINK_PREFIX, ignoreCase = true)) {
-            input = UrlText.deepLinkPayload(input, ROUTE_LINK_PREFIX.length)
+        val routePrefixLen = when {
+            input.startsWith(ROUTE_LINK_PREFIX, ignoreCase = true) -> ROUTE_LINK_PREFIX.length
+            input.startsWith(LEGACY_ROUTE_LINK_PREFIX, ignoreCase = true) -> LEGACY_ROUTE_LINK_PREFIX.length
+            else -> 0
+        }
+        if (routePrefixLen > 0) {
+            input = UrlText.deepLinkPayload(input, routePrefixLen)
             if (input.isEmpty()) return failure("Deep link has no data")
         }
         val doc = parseDocument(input)
             ?: parseDocument(String(Base64Strict.decodeLenient(input, urlSafe = true), Charsets.UTF_8))
             ?: parseDocument(String(Base64Strict.decodeLenient(input, urlSafe = false), Charsets.UTF_8))
-            ?: return failure("Input is not valid JSON, base64, or a Throne route link")
+            ?: return failure("Input is not valid JSON, base64, or a V4War route link")
         val warnings = ArrayList<String>()
         return when (doc) {
             is JsonObject -> fromObject(doc, warnings, profileIdByName, env)
@@ -92,8 +105,12 @@ object RouteShare {
      */
     fun fromRemoteRoutesLink(text: String): List<RemoteEntry>? {
         val input = text.trim()
-        if (!input.startsWith(REMOTE_ROUTE_LINK_PREFIX, ignoreCase = true)) return null
-        val base64 = UrlText.deepLinkPayload(input, REMOTE_ROUTE_LINK_PREFIX.length)
+        val remotePrefixLen = when {
+            input.startsWith(REMOTE_ROUTE_LINK_PREFIX, ignoreCase = true) -> REMOTE_ROUTE_LINK_PREFIX.length
+            input.startsWith(LEGACY_REMOTE_ROUTE_LINK_PREFIX, ignoreCase = true) -> LEGACY_REMOTE_ROUTE_LINK_PREFIX.length
+            else -> return null
+        }
+        val base64 = UrlText.deepLinkPayload(input, remotePrefixLen)
         if (base64.isEmpty()) throw IllegalArgumentException("Deep link has no data")
         val data = Base64Strict.decodeToString(base64)
         if (data.isEmpty()) throw IllegalArgumentException("Base64 is invalid.")
