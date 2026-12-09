@@ -1,0 +1,308 @@
+package io.nekohasekai.sagernet.ui.adblock
+
+import android.text.format.DateUtils
+import android.view.LayoutInflater
+import android.view.View
+import android.view.ViewGroup
+import androidx.recyclerview.widget.DiffUtil
+import androidx.recyclerview.widget.ListAdapter
+import androidx.recyclerview.widget.RecyclerView
+import io.nekohasekai.sagernet.R
+import io.nekohasekai.sagernet.adblock.CustomRuleEntity
+import io.nekohasekai.sagernet.adblock.CustomRuleType
+import io.nekohasekai.sagernet.adblock.DnsLogEntity
+import io.nekohasekai.sagernet.adblock.FilterCategory
+import io.nekohasekai.sagernet.adblock.FilterListEntity
+import io.nekohasekai.sagernet.adblock.WhitelistDomainEntity
+import io.nekohasekai.sagernet.databinding.ItemAdblockDnsLogBinding
+import io.nekohasekai.sagernet.databinding.ItemAdblockFilterListBinding
+import io.nekohasekai.sagernet.databinding.ItemAdblockRuleBinding
+import io.nekohasekai.sagernet.ui.settings.ExpressiveSettingsHelper
+import io.nekohasekai.sagernet.utils.HapticHelper
+import java.text.NumberFormat
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+
+class FilterListAdapter(
+    private val onToggle: (FilterListEntity, Boolean) -> Unit,
+    private val onDelete: (FilterListEntity) -> Unit,
+) : ListAdapter<FilterListEntity, FilterListAdapter.ViewHolder>(DIFF) {
+
+    override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): ViewHolder {
+        val binding = ItemAdblockFilterListBinding.inflate(LayoutInflater.from(parent.context), parent, false)
+        return ViewHolder(binding)
+    }
+
+    override fun onBindViewHolder(holder: ViewHolder, position: Int) {
+        holder.bind(getItem(position))
+    }
+
+    inner class ViewHolder(private val binding: ItemAdblockFilterListBinding) :
+        RecyclerView.ViewHolder(binding.root) {
+
+        fun bind(item: FilterListEntity) {
+            val ctx = binding.root.context
+            ExpressiveSettingsHelper.styleExpressiveCard(binding.cardFilterListItem, cornerRadiusDp = 18f)
+
+            val iconRes = when (item.category) {
+                FilterCategory.SECURITY -> R.drawable.ic_baseline_security_24
+                FilterCategory.TRACKERS -> R.drawable.ic_baseline_filter_list_24
+                FilterCategory.REGIONAL -> R.drawable.baseline_public_24
+                FilterCategory.ADS -> R.drawable.ic_baseline_block_24
+                FilterCategory.CUSTOM -> R.drawable.ic_baseline_view_list_24
+            }
+            ExpressiveSettingsHelper.applySquircleIcon(binding.iconFilterCategory, iconRes, sizeDp = 36, iconSizeDp = 18)
+
+            binding.textListName.text = item.name
+            binding.badgeListCategory.text = item.category.name
+            val badgeAccent = when (item.category) {
+                FilterCategory.SECURITY -> ExpressiveSettingsHelper.resolveSemanticColor(
+                    ctx,
+                    ExpressiveSettingsHelper.SemanticRole.ERROR,
+                )
+                FilterCategory.TRACKERS -> ExpressiveSettingsHelper.resolveSemanticColor(
+                    ctx,
+                    ExpressiveSettingsHelper.SemanticRole.WARNING,
+                )
+                FilterCategory.REGIONAL -> ExpressiveSettingsHelper.resolveSemanticColor(
+                    ctx,
+                    ExpressiveSettingsHelper.SemanticRole.INFO,
+                )
+                else -> ExpressiveSettingsHelper.resolveAccentColor(ctx)
+            }
+            ExpressiveSettingsHelper.styleExpressiveBadge(binding.badgeListCategory, badgeAccent, cornerRadiusDp = 8f)
+
+            binding.textListDesc.text = item.description.ifBlank { item.url }
+            val numFmt = NumberFormat.getIntegerInstance()
+            val rulesText = ctx.getString(R.string.adblock_list_rules_fmt, item.ruleCount)
+            val updatedText = if (item.lastUpdated > 0L) {
+                DateUtils.getRelativeTimeSpanString(
+                    item.lastUpdated,
+                    System.currentTimeMillis(),
+                    DateUtils.MINUTE_IN_MILLIS,
+                ).toString()
+            } else {
+                ctx.getString(R.string.adblock_never_updated)
+            }
+            binding.textListMeta.text = if (item.ruleCount > 0) {
+                "${numFmt.format(item.ruleCount)} rules • $updatedText"
+            } else {
+                "$rulesText • $updatedText"
+            }
+
+            binding.btnDeleteList.visibility = if (item.isBuiltIn) View.GONE else View.VISIBLE
+            binding.btnDeleteList.setOnClickListener {
+                HapticHelper.perform(ctx, it, HapticHelper.HapticKind.TAP)
+                onDelete(item)
+            }
+
+            binding.switchListEnabled.setOnCheckedChangeListener(null)
+            binding.switchListEnabled.isChecked = item.enabled
+            binding.switchListEnabled.setOnCheckedChangeListener { buttonView, isChecked ->
+                HapticHelper.perform(ctx, buttonView, HapticHelper.HapticKind.TOGGLE)
+                onToggle(item, isChecked)
+            }
+        }
+    }
+
+    companion object {
+        private val DIFF = object : DiffUtil.ItemCallback<FilterListEntity>() {
+            override fun areItemsTheSame(oldItem: FilterListEntity, newItem: FilterListEntity) =
+                oldItem.id == newItem.id
+
+            override fun areContentsTheSame(oldItem: FilterListEntity, newItem: FilterListEntity) =
+                oldItem == newItem
+        }
+    }
+}
+
+sealed class RuleListEntry {
+    abstract val stableId: String
+
+    data class CustomRuleItem(val rule: CustomRuleEntity) : RuleListEntry() {
+        override val stableId: String = "rule:${rule.id}"
+    }
+
+    data class WhitelistItem(val entry: WhitelistDomainEntity) : RuleListEntry() {
+        override val stableId: String = "wl:${entry.domain}"
+    }
+}
+
+class RuleOrWhitelistAdapter(
+    private val onToggleRule: (CustomRuleEntity, Boolean) -> Unit,
+    private val onDeleteRule: (CustomRuleEntity) -> Unit,
+    private val onToggleWhitelist: (WhitelistDomainEntity, Boolean) -> Unit,
+    private val onDeleteWhitelist: (WhitelistDomainEntity) -> Unit,
+) : ListAdapter<RuleListEntry, RuleOrWhitelistAdapter.ViewHolder>(DIFF) {
+
+    override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): ViewHolder {
+        val binding = ItemAdblockRuleBinding.inflate(LayoutInflater.from(parent.context), parent, false)
+        return ViewHolder(binding)
+    }
+
+    override fun onBindViewHolder(holder: ViewHolder, position: Int) {
+        holder.bind(getItem(position))
+    }
+
+    inner class ViewHolder(private val binding: ItemAdblockRuleBinding) :
+        RecyclerView.ViewHolder(binding.root) {
+
+        fun bind(item: RuleListEntry) {
+            val ctx = binding.root.context
+            ExpressiveSettingsHelper.styleExpressiveCard(binding.cardRuleItem, cornerRadiusDp = 16f)
+
+            when (item) {
+                is RuleListEntry.CustomRuleItem -> {
+                    val rule = item.rule
+                    val isAllow = rule.type == CustomRuleType.ALLOW
+                    binding.badgeRuleType.text = if (isAllow) "ALLOW" else "BLOCK"
+                    val role = if (isAllow) {
+                        ExpressiveSettingsHelper.SemanticRole.SUCCESS
+                    } else {
+                        ExpressiveSettingsHelper.SemanticRole.ERROR
+                    }
+                    ExpressiveSettingsHelper.styleExpressiveBadge(
+                        binding.badgeRuleType,
+                        ExpressiveSettingsHelper.resolveSemanticColor(ctx, role),
+                        cornerRadiusDp = 8f,
+                    )
+                    binding.textRulePattern.text = rule.pattern
+                    binding.textRuleNote.visibility = View.GONE
+                    binding.btnDeleteRule.visibility = View.VISIBLE
+
+                    binding.switchRuleEnabled.setOnCheckedChangeListener(null)
+                    binding.switchRuleEnabled.isChecked = rule.enabled
+                    binding.switchRuleEnabled.setOnCheckedChangeListener { btn, checked ->
+                        HapticHelper.perform(ctx, btn, HapticHelper.HapticKind.TOGGLE)
+                        onToggleRule(rule, checked)
+                    }
+                    binding.btnDeleteRule.setOnClickListener {
+                        HapticHelper.perform(ctx, it, HapticHelper.HapticKind.TAP)
+                        onDeleteRule(rule)
+                    }
+                }
+
+                is RuleListEntry.WhitelistItem -> {
+                    val wl = item.entry
+                    binding.badgeRuleType.text = if (wl.isCuratedPassthrough) "PASSTHROUGH" else "WHITELIST"
+                    val role = if (wl.isCuratedPassthrough) {
+                        ExpressiveSettingsHelper.SemanticRole.INFO
+                    } else {
+                        ExpressiveSettingsHelper.SemanticRole.SUCCESS
+                    }
+                    ExpressiveSettingsHelper.styleExpressiveBadge(
+                        binding.badgeRuleType,
+                        ExpressiveSettingsHelper.resolveSemanticColor(ctx, role),
+                        cornerRadiusDp = 8f,
+                    )
+                    binding.textRulePattern.text = wl.domain
+                    if (wl.note.isNotBlank()) {
+                        binding.textRuleNote.text = wl.note
+                        binding.textRuleNote.visibility = View.VISIBLE
+                    } else {
+                        binding.textRuleNote.visibility = View.GONE
+                    }
+                    binding.btnDeleteRule.visibility = if (wl.isCuratedPassthrough) View.GONE else View.VISIBLE
+
+                    binding.switchRuleEnabled.setOnCheckedChangeListener(null)
+                    binding.switchRuleEnabled.isChecked = wl.enabled
+                    binding.switchRuleEnabled.setOnCheckedChangeListener { btn, checked ->
+                        HapticHelper.perform(ctx, btn, HapticHelper.HapticKind.TOGGLE)
+                        onToggleWhitelist(wl, checked)
+                    }
+                    binding.btnDeleteRule.setOnClickListener {
+                        HapticHelper.perform(ctx, it, HapticHelper.HapticKind.TAP)
+                        onDeleteWhitelist(wl)
+                    }
+                }
+            }
+        }
+    }
+
+    companion object {
+        private val DIFF = object : DiffUtil.ItemCallback<RuleListEntry>() {
+            override fun areItemsTheSame(oldItem: RuleListEntry, newItem: RuleListEntry) =
+                oldItem.stableId == newItem.stableId
+
+            override fun areContentsTheSame(oldItem: RuleListEntry, newItem: RuleListEntry) =
+                oldItem == newItem
+        }
+    }
+}
+
+class DnsLogAdapter(
+    private val onQuickToggle: (DnsLogEntity) -> Unit,
+    private val onCopyDomain: (String) -> Unit,
+) : ListAdapter<DnsLogEntity, DnsLogAdapter.ViewHolder>(DIFF) {
+
+    private val timeFormat = SimpleDateFormat("HH:mm:ss", Locale.getDefault())
+
+    override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): ViewHolder {
+        val binding = ItemAdblockDnsLogBinding.inflate(LayoutInflater.from(parent.context), parent, false)
+        return ViewHolder(binding)
+    }
+
+    override fun onBindViewHolder(holder: ViewHolder, position: Int) {
+        holder.bind(getItem(position))
+    }
+
+    inner class ViewHolder(private val binding: ItemAdblockDnsLogBinding) :
+        RecyclerView.ViewHolder(binding.root) {
+
+        fun bind(item: DnsLogEntity) {
+            val ctx = binding.root.context
+            ExpressiveSettingsHelper.styleExpressiveCard(binding.cardDnsLogItem, cornerRadiusDp = 16f)
+
+            binding.textLogDomain.text = item.domain
+            val role = if (item.blocked) {
+                ExpressiveSettingsHelper.SemanticRole.ERROR
+            } else {
+                ExpressiveSettingsHelper.SemanticRole.SUCCESS
+            }
+            binding.badgeLogStatus.text = ctx.getString(
+                if (item.blocked) R.string.adblock_log_badge_blocked else R.string.adblock_log_badge_allowed,
+            )
+            ExpressiveSettingsHelper.styleExpressiveBadge(
+                binding.badgeLogStatus,
+                ExpressiveSettingsHelper.resolveSemanticColor(ctx, role),
+                cornerRadiusDp = 8f,
+            )
+
+            val formattedTime = synchronized(timeFormat) { timeFormat.format(Date(item.timestampMs)) }
+            binding.textLogMeta.text = if (item.blockReason.isNotBlank()) {
+                "$formattedTime • ${item.blockReason}"
+            } else {
+                formattedTime
+            }
+
+            binding.btnLogQuickAction.text = ctx.getString(
+                if (item.blocked) R.string.adblock_log_action_allow else R.string.adblock_log_action_block,
+            )
+            ExpressiveSettingsHelper.styleOutlinedButton(binding.btnLogQuickAction)
+            binding.btnLogQuickAction.setOnClickListener {
+                HapticHelper.perform(ctx, it, HapticHelper.HapticKind.TAP)
+                onQuickToggle(item)
+            }
+            binding.root.setOnClickListener {
+                HapticHelper.perform(ctx, it, HapticHelper.HapticKind.TAP)
+                onCopyDomain(item.domain)
+            }
+        }
+    }
+
+    companion object {
+        private val DIFF = object : DiffUtil.ItemCallback<DnsLogEntity>() {
+            override fun areItemsTheSame(oldItem: DnsLogEntity, newItem: DnsLogEntity): Boolean {
+                return if (oldItem.id != 0L && newItem.id != 0L) {
+                    oldItem.id == newItem.id
+                } else {
+                    oldItem.timestampMs == newItem.timestampMs && oldItem.domain == newItem.domain
+                }
+            }
+
+            override fun areContentsTheSame(oldItem: DnsLogEntity, newItem: DnsLogEntity) =
+                oldItem == newItem
+        }
+    }
+}

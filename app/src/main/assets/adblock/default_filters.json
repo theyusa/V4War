@@ -1,0 +1,114 @@
+{
+  "version": 1,
+  "filters": [
+    {
+      "name": "AdGuard DNS Filter",
+      "url": "https://adguardteam.github.io/AdGuardSDNSFilter/Filters/filter.txt",
+      "category": "ADS",
+      "enabled": true,
+      "description": "Comprehensive mobile, web, and in-app ad & tracker filter by AdGuard."
+    },
+    {
+      "name": "OISD Small",
+      "url": "https://small.oisd.nl/",
+      "category": "ADS",
+      "enabled": true,
+      "description": "Lightweight, low false-positive blocklist ideal for mobile devices."
+    },
+    {
+      "name": "OISD Big",
+      "url": "https://big.oisd.nl/",
+      "category": "ADS",
+      "enabled": false,
+      "description": "Extended OISD blocklist with broader ad, tracking, and telemetry coverage."
+    },
+    {
+      "name": "StevenBlack Unified Hosts",
+      "url": "https://raw.githubusercontent.com/StevenBlack/hosts/master/hosts",
+      "category": "ADS",
+      "enabled": false,
+      "description": "Classic unified hosts file consolidating adware and malware domains."
+    },
+    {
+      "name": "HaGeZi Multi Light",
+      "url": "https://cdn.jsdelivr.net/gh/hagezi/dns-blocklists@latest/adblock/light.txt",
+      "category": "TRACKERS",
+      "enabled": false,
+      "description": "Minimal tracker, metric, and telemetry protection with ultra-low breakage."
+    },
+    {
+      "name": "HaGeZi Multi Pro",
+      "url": "https://cdn.jsdelivr.net/gh/hagezi/dns-blocklists@latest/adblock/pro.txt",
+      "category": "TRACKERS",
+      "enabled": false,
+      "description": "Balanced aggressive protection against ads, trackers, and referral domains."
+    },
+    {
+      "name": "EasyPrivacy DNS",
+      "url": "https://v.firebog.net/hosts/Easyprivacy.txt",
+      "category": "TRACKERS",
+      "enabled": false,
+      "description": "Privacy-focused list targeting analytics scripts and behavioral trackers."
+    },
+    {
+      "name": "HaGeZi Threat Intelligence",
+      "url": "https://cdn.jsdelivr.net/gh/hagezi/dns-blocklists@latest/adblock/tif.mini.txt",
+      "category": "SECURITY",
+      "enabled": true,
+      "description": "Blocks active malware, phishing, scam, and C2 infrastructure domains."
+    },
+    {
+      "name": "Phishing Army Blocklist",
+      "url": "https://phishing.army/download/phishing_army_blocklist.txt",
+      "category": "SECURITY",
+      "enabled": false,
+      "description": "Curated feed of verified phishing and credential-harvesting domains."
+    },
+    {
+      "name": "Turk-Adlist Regional",
+      "url": "https://raw.githubusercontent.com/bkrucarci/turk-adlist/master/hosts",
+      "category": "REGIONAL",
+      "enabled": false,
+      "description": "Turkish regional ad networks, popups, and local tracker domains."
+    }
+  ],
+  "curatedPassthroughWhitelist": [
+    { "domain": "turkiye.gov.tr", "note": "e-Devlet Kapisi" },
+    { "domain": "giris.turkiye.gov.tr", "note": "e-Devlet Auth" },
+    { "domain": "edevlet.gov.tr", "note": "e-Devlet" },
+    { "domain": "gib.gov.tr", "note": "Gelir Idaresi Baskanligi" },
+    { "domain": "ivd.gib.gov.tr", "note": "Interaktif Vergi Dairesi" },
+    { "domain": "enabiz.gov.tr", "note": "e-Nabiz" },
+    { "domain": "mhrs.gov.tr", "note": "MHRS" },
+    { "domain": "uyap.gov.tr", "note": "UYAP" },
+    { "domain": "nvi.gov.tr", "note": "Nufus ve Vatandaslik" },
+    { "domain": "sgk.gov.tr", "note": "SGK" },
+    { "domain": "ziraatbank.com.tr", "note": "Ziraat Bankasi" },
+    { "domain": "garantibbva.com.tr", "note": "Garanti BBVA" },
+    { "domain": "isbank.com.tr", "note": "Turkiye Is Bankasi" },
+    { "domain": "yapikredi.com.tr", "note": "Yapi Kredi" },
+    { "domain": "akbank.com", "note": "Akbank" },
+    { "domain": "qnbfinansbank.com", "note": "QNB" },
+    { "domain": "denizbank.com", "note": "DenizBank" },
+    { "domain": "vakifbank.com.tr", "note": "VakifBank" },
+    { "domain": "halkbank.com.tr", "note": "Halkbank" },
+    { "domain": "kuveytturk.com.tr", "note": "Kuveyt Turk" },
+    { "domain": "albarakaturk.com.tr", "note": "Albaraka Turk" },
+    { "domain": "enpara.com", "note": "Enpara" },
+    { "domain": "papara.com", "note": "Papara" },
+    { "domain": "tosla.com", "note": "Tosla" },
+    { "domain": "naysapp.com.tr", "note": "Nays" },
+    { "domain": "bkm.com.tr", "note": "Bankalararasi Kart Merkezi" },
+    { "domain": "troyodeme.com", "note": "TROY Payment" },
+    { "domain": "iyzico.com", "note": "iyzico Payments" },
+    { "domain": "paytr.com", "note": "PayTR Payments" },
+    { "domain": "stripe.com", "note": "Stripe Payments" },
+    { "domain": "checkout.stripe.com", "note": "Stripe Checkout" },
+    { "domain": "paypal.com", "note": "PayPal" },
+    { "domain": "visa.com", "note": "Visa 3DS" },
+    { "domain": "mastercard.com", "note": "Mastercard 3DS" },
+    { "domain": "accounts.google.com", "note": "Google Account Auth" },
+    { "domain": "login.microsoftonline.com", "note": "Microsoft Auth" },
+    { "domain": "appleid.apple.com", "note": "Apple ID Auth" }
+  ]
+}

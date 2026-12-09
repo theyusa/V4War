@@ -1,0 +1,714 @@
+package io.nekohasekai.sagernet.adblock
+
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
+import androidx.core.content.ContextCompat
+import io.nekohasekai.sagernet.database.DataStore
+import io.nekohasekai.sagernet.ktx.Logs
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
+import org.json.JSONObject
+import java.io.File
+import java.lang.reflect.Proxy
+import java.util.ArrayDeque
+import java.util.concurrent.atomic.AtomicInteger
+import java.util.concurrent.atomic.AtomicLong
+
+data class AdBlockStats(
+    val enabled: Boolean = false,
+    val totalQueries: Long = 0L,
+    val blockedQueries: Long = 0L,
+    val adRuleCount: Int = 0,
+    val securityRuleCount: Int = 0,
+    val whitelistCount: Int = 0,
+    val customAllowCount: Int = 0,
+    val customBlockCount: Int = 0,
+    val lastUpdatedMs: Long = 0L,
+    val coreBound: Boolean = false,
+) {
+    val activeBlockRuleCount: Int get() = adRuleCount + securityRuleCount + customBlockCount
+    val blockRatePercent: Int
+        get() = if (totalQueries <= 0L) 0 else ((blockedQueries * 100L) / totalQueries).toInt().coerceIn(0, 100)
+}
+
+interface AdBlockEngineBridge {
+    val isAvailable: Boolean
+    fun setEnabled(enabled: Boolean)
+    fun loadLists(
+        adFile: String,
+        securityFile: String,
+        whitelistFile: String,
+        customAllowFile: String,
+        customBlockFile: String,
+    )
+    fun setLogCallback(callback: ((domain: String, blocked: Boolean, reason: String, timestampMs: Long) -> Unit)?)
+    fun statsJson(): String?
+    fun clearStats()
+}
+
+/**
+ * Compile-safe reflection bridge to `io.v4war.mobile.Mobile` (V4WarLiteCore.aar).
+ * Falls back gracefully when running in unit tests, main process, or before the AAR is dropped into app/libs.
+ */
+object MobileReflectionBridge : AdBlockEngineBridge {
+
+    private const val MOBILE_CLASS = "io.v4war.mobile.Mobile"
+    private const val CALLBACK_CLASS = "io.v4war.mobile.AdBlockLogCallback"
+
+    private val mobileClass: Class<*>? by lazy {
+        runCatching { Class.forName(MOBILE_CLASS) }.getOrNull()
+    }
+
+    private val callbackClass: Class<*>? by lazy {
+        runCatching { Class.forName(CALLBACK_CLASS) }.getOrNull()
+    }
+
+    override val isAvailable: Boolean
+        get() = mobileClass != null
+
+    override fun setEnabled(enabled: Boolean) {
+        val cls = mobileClass ?: return
+        runCatching {
+            val method = cls.getMethod("adblockSetEnabled", Boolean::class.javaPrimitiveType)
+            method.invoke(null, enabled)
+        }.onFailure { Logs.w("Mobile.adblockSetEnabled failed", it) }
+    }
+
+    override fun loadLists(
+        adFile: String,
+        securityFile: String,
+        whitelistFile: String,
+        customAllowFile: String,
+        customBlockFile: String,
+    ) {
+        val cls = mobileClass ?: return
+        runCatching {
+            val method = cls.getMethod(
+                "adblockLoadLists",
+                String::class.java,
+                String::class.java,
+                String::class.java,
+                String::class.java,
+                String::class.java,
+            )
+            method.invoke(null, adFile, securityFile, whitelistFile, customAllowFile, customBlockFile)
+        }.onFailure { Logs.w("Mobile.adblockLoadLists failed", it) }
+    }
+
+    override fun setLogCallback(
+        callback: ((domain: String, blocked: Boolean, reason: String, timestampMs: Long) -> Unit)?,
+    ) {
+        val cls = mobileClass ?: return
+        val cbInterface = callbackClass ?: return
+        runCatching {
+            val method = cls.getMethod("adblockSetLogCallback", cbInterface)
+            if (callback == null) {
+                method.invoke(null, null)
+                return
+            }
+            val proxy = Proxy.newProxyInstance(
+                cbInterface.classLoader,
+                arrayOf(cbInterface),
+            ) { _, calledMethod, args ->
+                if (calledMethod.name == "onDnsQuery" && args != null && args.size >= 4) {
+                    val domain = args[0]?.toString().orEmpty()
+                    val blocked = (args[1] as? Boolean) ?: false
+                    val reason = args[2]?.toString().orEmpty()
+                    val timestampMs = (args[3] as? Long) ?: System.currentTimeMillis()
+                    callback(domain, blocked, reason, timestampMs)
+                }
+                null
+            }
+            method.invoke(null, proxy)
+        }.onFailure { Logs.w("Mobile.adblockSetLogCallback failed", it) }
+    }
+
+    override fun statsJson(): String? {
+        val cls = mobileClass ?: return null
+        return runCatching {
+            val method = cls.getMethod("adblockStatsJson")
+            method.invoke(null) as? String
+        }.getOrNull()
+    }
+
+    override fun clearStats() {
+        val cls = mobileClass ?: return
+        runCatching {
+            val method = cls.getMethod("adblockClearStats")
+            method.invoke(null)
+        }.onFailure { Logs.w("Mobile.adblockClearStats failed", it) }
+    }
+}
+
+object AdBlockController {
+
+    const val ACTION_ADBLOCK_RELOAD = "io.nekohasekai.sagernet.adblock.RELOAD"
+    const val ACTION_ADBLOCK_CLEAR_STATS = "io.nekohasekai.sagernet.adblock.CLEAR_STATS"
+    const val EXTRA_ENABLED = "enabled"
+
+    private const val LIVE_LOG_MEMORY_CAP = 500
+    private const val DB_TRIM_INTERVAL = 50
+    private const val RUNTIME_STATS_FILE = "adblock/runtime_stats.json"
+
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+
+    @Volatile
+    private var bridge: AdBlockEngineBridge = MobileReflectionBridge
+
+    @Volatile
+    private var coreAttached = false
+
+    @Volatile
+    private var receiverRegistered = false
+
+    private val liveBufferLock = Any()
+    private val liveBuffer = ArrayDeque<DnsLogEntity>(LIVE_LOG_MEMORY_CAP)
+    private val pendingTrimCount = AtomicInteger(0)
+    private val localTotalQueries = AtomicLong(0L)
+    private val localBlockedQueries = AtomicLong(0L)
+    private val lastStatsWriteMs = AtomicLong(0L)
+
+    private val _stats = MutableStateFlow(AdBlockStats())
+    val stats: StateFlow<AdBlockStats> = _stats.asStateFlow()
+
+    private val _liveLogs = MutableStateFlow<List<DnsLogEntity>>(emptyList())
+    val liveLogs: StateFlow<List<DnsLogEntity>> = _liveLogs.asStateFlow()
+
+    private val _isUpdating = MutableStateFlow(false)
+    val isUpdating: StateFlow<Boolean> = _isUpdating.asStateFlow()
+
+    private val _lastUpdateMessage = MutableStateFlow<String?>(null)
+    val lastUpdateMessage: StateFlow<String?> = _lastUpdateMessage.asStateFlow()
+
+    /**
+     * Replaces the Go engine bridge (for JUnit tests).
+     */
+    fun setEngineBridgeForTesting(testBridge: AdBlockEngineBridge) {
+        bridge = testBridge
+    }
+
+    fun resetForTesting() {
+        bridge = MobileReflectionBridge
+        coreAttached = false
+        localTotalQueries.set(0L)
+        localBlockedQueries.set(0L)
+        synchronized(liveBufferLock) { liveBuffer.clear() }
+        _liveLogs.value = emptyList()
+        _stats.value = AdBlockStats()
+        _isUpdating.value = false
+        _lastUpdateMessage.value = null
+    }
+
+    /**
+     * Called from `:bg` process (`CoreRuntime.setup` / `BoxInstance`) when the Go core starts.
+     * Safe to call repeatedly across restarts; hot-reloads lists without restarting VPN.
+     */
+    fun attachCoreRuntime(context: Context) {
+        val appContext = context.applicationContext
+        coreAttached = true
+        registerCoreReceiver(appContext)
+        seedAndSyncCore(appContext, enabledOverride = isEnabled())
+        bridge.setLogCallback { domain, blocked, reason, timestampMs ->
+            onCoreDnsQuery(appContext, domain, blocked, reason, timestampMs)
+        }
+        AdBlockUpdateWorker.schedulePeriodic(appContext)
+    }
+
+    fun isEnabled(): Boolean = runCatching { DataStore.adblockEnable }.getOrDefault(_stats.value.enabled)
+
+    fun setEnabled(context: Context, enabled: Boolean) {
+        val appContext = context.applicationContext
+        runCatching { DataStore.adblockEnable = enabled }
+        _stats.value = _stats.value.copy(enabled = enabled)
+
+        if (bridge.isAvailable) {
+            bridge.setEnabled(enabled)
+            if (enabled) {
+                seedAndSyncCore(appContext, enabledOverride = true)
+            }
+            writeRuntimeStatsSnapshot(appContext)
+        } else {
+            sendCoreBroadcast(appContext, ACTION_ADBLOCK_RELOAD, enabled)
+        }
+    }
+
+    fun hotReload(context: Context) {
+        val appContext = context.applicationContext
+        if (bridge.isAvailable) {
+            seedAndSyncCore(appContext, enabledOverride = isEnabled())
+        } else {
+            refreshStats(appContext)
+            sendCoreBroadcast(appContext, ACTION_ADBLOCK_RELOAD, isEnabled())
+        }
+    }
+
+    fun toggleFilterList(context: Context, id: Long, enabled: Boolean) {
+        val appContext = context.applicationContext
+        scope.launch {
+            val db = AdBlockDatabase.getInstance(appContext)
+            db.filterListDao().setEnabled(id, enabled)
+            FilterListUpdater.recompileFromDatabase(appContext, db)
+            hotReload(appContext)
+        }
+    }
+
+    fun addCustomFilterList(
+        context: Context,
+        name: String,
+        url: String,
+        category: FilterCategory = FilterCategory.CUSTOM,
+        onComplete: ((Result<FilterListEntity>) -> Unit)? = null,
+    ) {
+        val appContext = context.applicationContext
+        val cleanName = name.trim()
+        val cleanUrl = url.trim()
+        if (cleanName.isEmpty() || (!cleanUrl.startsWith("http://") && !cleanUrl.startsWith("https://"))) {
+            onComplete?.invoke(Result.failure(IllegalArgumentException("Invalid filter list name or URL")))
+            return
+        }
+
+        scope.launch {
+            _isUpdating.value = true
+            try {
+                val db = AdBlockDatabase.getInstance(appContext)
+                val existing = db.filterListDao().getByUrl(cleanUrl)
+                val entity = if (existing != null) {
+                    val updated = existing.copy(name = cleanName, category = category, enabled = true)
+                    db.filterListDao().update(updated)
+                    updated
+                } else {
+                    val inserted = FilterListEntity(
+                        name = cleanName,
+                        url = cleanUrl,
+                        category = category,
+                        enabled = true,
+                        isBuiltIn = false,
+                        description = "Custom filter list",
+                    )
+                    val id = db.filterListDao().insert(inserted)
+                    inserted.copy(id = id)
+                }
+
+                FilterListUpdater.updateSingleList(appContext, db, entity)
+                FilterListUpdater.recompileFromDatabase(appContext, db)
+                hotReload(appContext)
+                _lastUpdateMessage.value = "Added & synced $cleanName"
+                onComplete?.invoke(Result.success(db.filterListDao().getById(entity.id) ?: entity))
+            } catch (e: Exception) {
+                Logs.w("Failed to add custom filter list", e)
+                _lastUpdateMessage.value = e.message ?: "Failed to download filter list"
+                onComplete?.invoke(Result.failure(e))
+            } finally {
+                _isUpdating.value = false
+            }
+        }
+    }
+
+    fun deleteCustomFilterList(context: Context, id: Long) {
+        val appContext = context.applicationContext
+        scope.launch {
+            val db = AdBlockDatabase.getInstance(appContext)
+            val target = db.filterListDao().getById(id) ?: return@launch
+            if (target.isBuiltIn) return@launch
+            db.filterListDao().deleteById(id)
+            runCatching { FilterListUpdater.rawFileForList(appContext, id).delete() }
+            FilterListUpdater.recompileFromDatabase(appContext, db)
+            hotReload(appContext)
+        }
+    }
+
+    fun updateAllListsNow(context: Context, onComplete: ((FilterListUpdater.UpdateSummary?) -> Unit)? = null) {
+        val appContext = context.applicationContext
+        if (_isUpdating.value) return
+        scope.launch {
+            _isUpdating.value = true
+            try {
+                val summary = FilterListUpdater.updateAllEnabled(appContext)
+                hotReload(appContext)
+                _lastUpdateMessage.value = if (summary.failedLists.isEmpty()) {
+                    "Updated ${summary.updatedCount} lists (${summary.compiled.totalBlockRules} rules)"
+                } else {
+                    "Updated ${summary.updatedCount}, ${summary.failedLists.size} failed"
+                }
+                onComplete?.invoke(summary)
+            } catch (e: Exception) {
+                Logs.w("AdBlock updateAllListsNow failed", e)
+                _lastUpdateMessage.value = e.message ?: "Filter update failed"
+                onComplete?.invoke(null)
+            } finally {
+                _isUpdating.value = false
+            }
+        }
+    }
+
+    fun addCustomRule(
+        context: Context,
+        rawPattern: String,
+        requestedType: CustomRuleType = CustomRuleType.BLOCK,
+    ): Boolean {
+        val parsed = FilterParser.parseCustomRule(rawPattern, requestedType) ?: return false
+        val appContext = context.applicationContext
+        val db = AdBlockDatabase.getInstance(appContext)
+        db.customRuleDao().insert(
+            CustomRuleEntity(
+                pattern = parsed.canonicalPattern,
+                type = parsed.type,
+                enabled = true,
+            ),
+        )
+        FilterListUpdater.recompileFromDatabase(appContext, db)
+        hotReload(appContext)
+        return true
+    }
+
+    fun toggleCustomRule(context: Context, id: Long, enabled: Boolean) {
+        val appContext = context.applicationContext
+        scope.launch {
+            val db = AdBlockDatabase.getInstance(appContext)
+            db.customRuleDao().setEnabled(id, enabled)
+            FilterListUpdater.recompileFromDatabase(appContext, db)
+            hotReload(appContext)
+        }
+    }
+
+    fun deleteCustomRule(context: Context, id: Long) {
+        val appContext = context.applicationContext
+        scope.launch {
+            val db = AdBlockDatabase.getInstance(appContext)
+            db.customRuleDao().deleteById(id)
+            FilterListUpdater.recompileFromDatabase(appContext, db)
+            hotReload(appContext)
+        }
+    }
+
+    fun addWhitelistDomain(context: Context, rawDomain: String, note: String = ""): Boolean {
+        val domain = FilterParser.normalizeDomain(rawDomain) ?: return false
+        val appContext = context.applicationContext
+        val db = AdBlockDatabase.getInstance(appContext)
+        db.whitelistDao().upsert(
+            WhitelistDomainEntity(
+                domain = domain,
+                isCuratedPassthrough = false,
+                enabled = true,
+                note = note.trim(),
+            ),
+        )
+        FilterListUpdater.recompileFromDatabase(appContext, db)
+        hotReload(appContext)
+        return true
+    }
+
+    fun toggleCuratedPassthrough(context: Context, enabled: Boolean) {
+        val appContext = context.applicationContext
+        scope.launch {
+            val db = AdBlockDatabase.getInstance(appContext)
+            db.whitelistDao().setCuratedEnabled(enabled)
+            FilterListUpdater.recompileFromDatabase(appContext, db)
+            hotReload(appContext)
+        }
+    }
+
+    fun toggleWhitelistDomain(context: Context, domain: String, enabled: Boolean) {
+        val appContext = context.applicationContext
+        scope.launch {
+            val db = AdBlockDatabase.getInstance(appContext)
+            db.whitelistDao().setEnabled(domain, enabled)
+            FilterListUpdater.recompileFromDatabase(appContext, db)
+            hotReload(appContext)
+        }
+    }
+
+    fun deleteWhitelistDomain(context: Context, domain: String) {
+        val appContext = context.applicationContext
+        scope.launch {
+            val db = AdBlockDatabase.getInstance(appContext)
+            db.whitelistDao().deleteByDomain(domain)
+            FilterListUpdater.recompileFromDatabase(appContext, db)
+            hotReload(appContext)
+        }
+    }
+
+    /**
+     * 1-tap Allow from Live DNS Log: removes conflicting block rule (if any), adds `@@||domain^`,
+     * recompiles custom_allow.txt, and hot-reloads Go engine immediately.
+     */
+    fun quickAllowDomain(context: Context, rawDomain: String): Boolean {
+        val domain = FilterParser.normalizeDomain(rawDomain) ?: return false
+        val appContext = context.applicationContext
+        val db = AdBlockDatabase.getInstance(appContext)
+        db.customRuleDao().deleteByPattern("||$domain^")
+        db.customRuleDao().deleteByPattern(domain)
+        db.customRuleDao().deleteByPattern("*.$domain")
+        db.customRuleDao().insert(
+            CustomRuleEntity(
+                pattern = "@@||$domain^",
+                type = CustomRuleType.ALLOW,
+                enabled = true,
+            ),
+        )
+        FilterListUpdater.recompileFromDatabase(appContext, db)
+        hotReload(appContext)
+        return true
+    }
+
+    /**
+     * 1-tap Block from Live DNS Log: removes conflicting allow rule/whitelist if any, adds `||domain^`,
+     * recompiles custom_block.txt, and hot-reloads Go engine immediately.
+     */
+    fun quickBlockDomain(context: Context, rawDomain: String): Boolean {
+        val domain = FilterParser.normalizeDomain(rawDomain) ?: return false
+        val appContext = context.applicationContext
+        val db = AdBlockDatabase.getInstance(appContext)
+        db.customRuleDao().deleteByPattern("@@||$domain^")
+        db.whitelistDao().setEnabled(domain, false)
+        db.customRuleDao().insert(
+            CustomRuleEntity(
+                pattern = "||$domain^",
+                type = CustomRuleType.BLOCK,
+                enabled = true,
+            ),
+        )
+        FilterListUpdater.recompileFromDatabase(appContext, db)
+        hotReload(appContext)
+        return true
+    }
+
+    fun clearLogs(context: Context) {
+        val appContext = context.applicationContext
+        synchronized(liveBufferLock) { liveBuffer.clear() }
+        _liveLogs.value = emptyList()
+        scope.launch {
+            AdBlockDatabase.getInstance(appContext).dnsLogDao().clearAll()
+        }
+    }
+
+    fun clearStats(context: Context) {
+        val appContext = context.applicationContext
+        localTotalQueries.set(0L)
+        localBlockedQueries.set(0L)
+        if (bridge.isAvailable) {
+            bridge.clearStats()
+            writeRuntimeStatsSnapshot(appContext)
+        } else {
+            writeLocalClearedSnapshot(appContext)
+            sendCoreBroadcast(appContext, ACTION_ADBLOCK_CLEAR_STATS, isEnabled())
+        }
+        refreshStats(appContext)
+    }
+
+    fun refreshStats(context: Context) {
+        val appContext = context.applicationContext
+        val db = AdBlockDatabase.getInstance(appContext)
+        val compiled = FilterListUpdater.readCompiledSummary(FilterListUpdater.compiledDir(appContext))
+        val lists = db.filterListDao().getAll()
+        val lastUpdated = lists.maxOfOrNull { it.lastUpdated } ?: 0L
+
+        val (total, blocked, bound) = readQueryCounters(appContext, db)
+        _stats.value = AdBlockStats(
+            enabled = isEnabled(),
+            totalQueries = total,
+            blockedQueries = blocked,
+            adRuleCount = compiled.adCount,
+            securityRuleCount = compiled.securityCount,
+            whitelistCount = compiled.whitelistCount,
+            customAllowCount = compiled.customAllowCount,
+            customBlockCount = compiled.customBlockCount,
+            lastUpdatedMs = lastUpdated,
+            coreBound = bound || coreAttached,
+        )
+    }
+
+    internal fun onCoreDnsQuery(
+        context: Context,
+        domain: String,
+        blocked: Boolean,
+        reason: String,
+        timestampMs: Long,
+    ) {
+        val cleanDomain = domain.trim().ifEmpty { return }
+        val ts = if (timestampMs > 0L) timestampMs else System.currentTimeMillis()
+        val entry = DnsLogEntity(
+            domain = cleanDomain,
+            blocked = blocked,
+            blockReason = reason.trim(),
+            timestampMs = ts,
+        )
+
+        localTotalQueries.incrementAndGet()
+        if (blocked) localBlockedQueries.incrementAndGet()
+
+        synchronized(liveBufferLock) {
+            if (liveBuffer.size >= LIVE_LOG_MEMORY_CAP) {
+                liveBuffer.removeLast()
+            }
+            liveBuffer.addFirst(entry)
+            _liveLogs.value = liveBuffer.toList()
+        }
+
+        scope.launch {
+            val db = AdBlockDatabase.getInstance(context)
+            db.dnsLogDao().insert(entry)
+            if (pendingTrimCount.incrementAndGet() >= DB_TRIM_INTERVAL) {
+                pendingTrimCount.set(0)
+                db.dnsLogDao().trimToCap(AdBlockDatabase.DNS_LOG_RING_CAPACITY)
+            }
+            val now = System.currentTimeMillis()
+            if (now - lastStatsWriteMs.get() >= 500L) {
+                lastStatsWriteMs.set(now)
+                writeRuntimeStatsSnapshot(context)
+            }
+        }
+    }
+
+    internal fun parseStatsJson(json: String?): Pair<Long, Long>? {
+        if (json.isNullOrBlank()) return null
+        return runCatching {
+            val obj = JSONObject(json)
+            val total = when {
+                obj.has("total_queries") -> obj.optLong("total_queries", 0L)
+                obj.has("totalQueries") -> obj.optLong("totalQueries", 0L)
+                obj.has("total") -> obj.optLong("total", 0L)
+                obj.has("queries") -> obj.optLong("queries", 0L)
+                else -> 0L
+            }
+            val blocked = when {
+                obj.has("blocked_queries") -> obj.optLong("blocked_queries", 0L)
+                obj.has("blockedQueries") -> obj.optLong("blockedQueries", 0L)
+                obj.has("blocked") -> obj.optLong("blocked", 0L)
+                else -> 0L
+            }
+            total.coerceAtLeast(0L) to blocked.coerceAtLeast(0L)
+        }.getOrNull()
+    }
+
+    private fun seedAndSyncCore(context: Context, enabledOverride: Boolean) {
+        val db = AdBlockDatabase.getInstance(context)
+        FilterListSeeder.seedIfNeeded(context, db)
+        val compiled = FilterListUpdater.ensureCompiledFilesExist(context, db)
+        if (bridge.isAvailable) {
+            bridge.loadLists(
+                adFile = compiled.adFile.absolutePath,
+                securityFile = compiled.securityFile.absolutePath,
+                whitelistFile = compiled.whitelistFile.absolutePath,
+                customAllowFile = compiled.customAllowFile.absolutePath,
+                customBlockFile = compiled.customBlockFile.absolutePath,
+            )
+            bridge.setEnabled(enabledOverride)
+            writeRuntimeStatsSnapshot(context)
+        }
+        refreshStats(context)
+    }
+
+    private fun readQueryCounters(context: Context, db: AdBlockDatabase): Triple<Long, Long, Boolean> {
+        if (bridge.isAvailable) {
+            val parsed = parseStatsJson(bridge.statsJson())
+            if (parsed != null) {
+                val total = maxOf(parsed.first, localTotalQueries.get())
+                val blocked = maxOf(parsed.second, localBlockedQueries.get())
+                return Triple(total, blocked, true)
+            }
+            return Triple(localTotalQueries.get(), localBlockedQueries.get(), true)
+        }
+
+        val snapshot = readRuntimeStatsSnapshot(context)
+        if (snapshot != null) {
+            return snapshot
+        }
+
+        val total = db.dnsLogDao().countAll().toLong()
+        val blocked = db.dnsLogDao().countBlocked().toLong()
+        return Triple(total, blocked, false)
+    }
+
+    private fun writeRuntimeStatsSnapshot(context: Context) {
+        val file = File(context.filesDir, RUNTIME_STATS_FILE).apply { parentFile?.mkdirs() }
+        val parsed = parseStatsJson(bridge.statsJson())
+        val total = maxOf(parsed?.first ?: 0L, localTotalQueries.get())
+        val blocked = maxOf(parsed?.second ?: 0L, localBlockedQueries.get())
+        val obj = JSONObject().apply {
+            put("total_queries", total)
+            put("blocked_queries", blocked)
+            put("core_bound", bridge.isAvailable)
+            put("updated_at_ms", System.currentTimeMillis())
+        }
+        runCatching { file.writeText(obj.toString(), Charsets.UTF_8) }
+    }
+
+    private fun writeLocalClearedSnapshot(context: Context) {
+        val file = File(context.filesDir, RUNTIME_STATS_FILE).apply { parentFile?.mkdirs() }
+        val obj = JSONObject().apply {
+            put("total_queries", 0L)
+            put("blocked_queries", 0L)
+            put("core_bound", false)
+            put("updated_at_ms", System.currentTimeMillis())
+        }
+        runCatching { file.writeText(obj.toString(), Charsets.UTF_8) }
+    }
+
+    private fun readRuntimeStatsSnapshot(context: Context): Triple<Long, Long, Boolean>? {
+        val file = File(context.filesDir, RUNTIME_STATS_FILE)
+        if (!file.exists()) return null
+        return runCatching {
+            val obj = JSONObject(file.readText(Charsets.UTF_8))
+            Triple(
+                obj.optLong("total_queries", 0L).coerceAtLeast(0L),
+                obj.optLong("blocked_queries", 0L).coerceAtLeast(0L),
+                obj.optBoolean("core_bound", false),
+            )
+        }.getOrNull()
+    }
+
+    private fun sendCoreBroadcast(context: Context, action: String, enabled: Boolean) {
+        runCatching {
+            val intent = Intent(action).apply {
+                setPackage(context.packageName)
+                putExtra(EXTRA_ENABLED, enabled)
+            }
+            context.sendBroadcast(intent)
+        }
+    }
+
+    private fun registerCoreReceiver(context: Context) {
+        if (receiverRegistered) return
+        synchronized(this) {
+            if (receiverRegistered) return
+            receiverRegistered = true
+            val receiver = object : BroadcastReceiver() {
+                override fun onReceive(ctx: Context, intent: Intent) {
+                    when (intent.action) {
+                        ACTION_ADBLOCK_RELOAD -> {
+                            val enabled = intent.getBooleanExtra(EXTRA_ENABLED, isEnabled())
+                            scope.launch {
+                                seedAndSyncCore(ctx.applicationContext, enabledOverride = enabled)
+                            }
+                        }
+                        ACTION_ADBLOCK_CLEAR_STATS -> {
+                            localTotalQueries.set(0L)
+                            localBlockedQueries.set(0L)
+                            bridge.clearStats()
+                            writeRuntimeStatsSnapshot(ctx.applicationContext)
+                            refreshStats(ctx.applicationContext)
+                        }
+                    }
+                }
+            }
+            val filter = IntentFilter().apply {
+                addAction(ACTION_ADBLOCK_RELOAD)
+                addAction(ACTION_ADBLOCK_CLEAR_STATS)
+            }
+            ContextCompat.registerReceiver(
+                context,
+                receiver,
+                filter,
+                ContextCompat.RECEIVER_NOT_EXPORTED,
+            )
+        }
+    }
+}
