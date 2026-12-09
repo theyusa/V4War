@@ -1,7 +1,6 @@
 package io.nekohasekai.sagernet.outbound
 
 import io.nekohasekai.sagernet.R
-import io.nekohasekai.sagernet.outbound.common.DnsTunnels
 import io.nekohasekai.sagernet.outbound.common.XrayChecks
 import io.nekohasekai.sagernet.outbound.common.normalizeXrayNetwork
 import io.nekohasekai.sagernet.outbound.common.xrayNetworks
@@ -10,9 +9,9 @@ import io.nekohasekai.sagernet.outbound.json.JsonObject
 import io.nekohasekai.sagernet.outbound.link.Base64Strict
 import io.nekohasekai.sagernet.outbound.link.LinkParser
 import io.nekohasekai.sagernet.outbound.link.LinkQuery
-import io.nekohasekai.sagernet.outbound.types.Http
 import io.nekohasekai.sagernet.outbound.types.Shadowsocks
 import io.nekohasekai.sagernet.outbound.types.Socks
+import io.nekohasekai.sagernet.plugin.PluginOutbound
 import io.nekohasekai.sagernet.validation.vtr
 import java.util.concurrent.ConcurrentHashMap
 
@@ -34,38 +33,46 @@ object OutboundFactory {
     @JvmField
     val DEFAULT_XRAY_VLESS_PREFERENCE: XrayVlessPreference = XrayVlessPreference.XhttpAndReality
 
-    /** Every factory string of OutboundFactory.cpp:35-61 (R2 §A). */
+    /** Every kept built-in factory string (plus `plugin` for external protocol plugins). */
     @JvmField
     val ALL_TYPES: List<String> = listOf(
-        "socks", "http", "shadowsocks", "chain", "autoselector", "vmess", "trojan", "vless", "xrayvless", "hysteria",
-        "tuic", "juicity", "trusttunnel", "anytls", "mieru", "snell", "shadowtls", "wireguard", "masque", "openvpn",
-        "openconnect", "tailscale", "ssh", "custom", "extracore", "naive", "direct", "dnstt", "masterdns",
+        "socks", "shadowsocks", "chain", "autoselector", "vmess", "trojan", "vless", "custom", "direct", "plugin",
     )
 
-    /** OutboundFactory.cpp:44 and the JSON alias of openvpn.cpp:157-158. */
-    private val TYPE_ALIASES = mapOf("hysteria2" to "hysteria", "openvpn-client" to "openvpn")
+    /** Maps legacy `xrayvless` rows to the unified `vless` model. */
+    private val TYPE_ALIASES = mapOf("xrayvless" to "vless")
 
     /** Not ported (tailscale) or desktop-only (extracore); always an [InvalidOutbound]. */
     @JvmField
     val UNSUPPORTED_TYPES: Set<String> = setOf("tailscale", "extracore")
 
-    /** Factory string to the class expected in io.nekohasekai.sagernet.outbound.types for the types other packages add. */
+    /** Factory string to the class expected in io.nekohasekai.sagernet.outbound.types. */
     @JvmField
     val CONVENTION_CLASSES: Map<String, String> = mapOf(
-        "vmess" to "Vmess", "trojan" to "Trojan", "vless" to "Vless", "xrayvless" to "XrayVless",
-        "hysteria" to "Hysteria", "tuic" to "Tuic", "juicity" to "Juicity", "trusttunnel" to "TrustTunnel",
-        "anytls" to "AnyTls", "mieru" to "Mieru", "snell" to "Snell", "shadowtls" to "ShadowTls",
-        "wireguard" to "WireGuard", "masque" to "Masque", "openvpn" to "OpenVpn", "openconnect" to "OpenConnect",
-        "ssh" to "Ssh", "custom" to "Custom", "naive" to "Naive", "direct" to "Direct", "chain" to "Chain",
-        "autoselector" to "AutoSelector", "dnstt" to "Dnstt", "masterdns" to "MasterDns",
+        "vmess" to "Vmess", "trojan" to "Trojan", "vless" to "Vless",
+        "custom" to "Custom", "direct" to "Direct", "chain" to "Chain",
+        "autoselector" to "AutoSelector",
+    )
+
+    /** Schemes from dropped built-in protocols that require an external protocol plugin APK unless one is installed. */
+    @JvmField
+    val PLUGIN_REQUIRED_SCHEMES: Map<String, String> = mapOf(
+        "hy2" to "Hysteria 2", "hysteria2" to "Hysteria 2", "hysteria" to "Hysteria",
+        "tuic" to "TUIC", "wg" to "WireGuard", "wireguard" to "WireGuard", "awg" to "AmneziaWG",
+        "naive+https" to "NaiveProxy", "naive+quic" to "NaiveProxy",
+        "anytls" to "AnyTLS", "juicity" to "Juicity", "tt" to "TrustTunnel",
+        "mieru" to "Mieru", "mierus" to "Mieru", "snell" to "Snell",
+        "shadowtls" to "ShadowTLS", "ssh" to "SSH", "http" to "HTTP Proxy", "https" to "HTTPS Proxy",
+        "dnst" to "DNSTT", "masterdns" to "MasterDNS", "stormdns" to "MasterDNS",
+        "slipnet" to "SlipNet", "slipnet-enc" to "SlipNet", "slipnet-bundle-enc" to "SlipNet",
     )
 
     private const val TYPES_PACKAGE = "io.nekohasekai.sagernet.outbound.types."
 
     private val builtin: Map<String, () -> Outbound> = mapOf<String, () -> Outbound>(
         "socks" to { Socks() },
-        "http" to { Http() },
         "shadowsocks" to { Shadowsocks() },
+        "plugin" to { PluginOutbound() },
     )
 
     private val registry = ConcurrentHashMap<String, () -> Outbound>()
@@ -116,26 +123,10 @@ object OutboundFactory {
     @JvmField
     val PROTOCOLS: List<Protocol> = listOf(
         Protocol("socks", listOf("socks5://", "socks4://", "socks4a://", "socks://"), listOf("socks"), listOf("socks5")),
-        Protocol("http", listOf("http://", "https://"), listOf("http"), listOf("http")),
         Protocol("shadowsocks", listOf("ss://"), listOf("shadowsocks"), listOf("ss")),
         Protocol("vmess", listOf("vmess://"), listOf("vmess"), listOf("vmess")),
         Protocol("vless", listOf("vless://"), listOf("vless"), listOf("vless")),
         Protocol("trojan", listOf("trojan://"), listOf("trojan"), listOf("trojan")),
-        Protocol("anytls", listOf("anytls://"), listOf("anytls"), listOf("anytls")),
-        Protocol("mieru", listOf("mierus://", "mieru://"), listOf("mieru"), emptyList()),
-        Protocol("snell", listOf("snell://"), listOf("snell"), listOf("snell")),
-        Protocol("hysteria", listOf("hysteria://", "hysteria2://", "hy2://"), listOf("hysteria", "hysteria2"), listOf("hysteria", "hysteria2")),
-        Protocol("tuic", listOf("tuic://"), listOf("tuic"), listOf("tuic")),
-        Protocol("juicity", listOf("juicity://"), listOf("juicity"), emptyList()),
-        Protocol("trusttunnel", listOf("tt://"), listOf("trusttunnel"), emptyList()),
-        Protocol("shadowtls", listOf("shadowtls://"), listOf("shadowtls"), emptyList()),
-        Protocol("wireguard", listOf("awg://", "wg://", "wireguard://"), listOf("wireguard"), listOf("wireguard")),
-        Protocol("masque", emptyList(), listOf("masque"), listOf("masque")),
-        Protocol("ssh", listOf("ssh://"), listOf("ssh"), listOf("ssh")),
-        Protocol("naive", listOf("naive+https://", "naive+quic://"), listOf("naive"), emptyList()),
-        // dnst:// links of the masterdns transport go to masterdns, see parseLink.
-        Protocol("dnstt", listOf("dnst://", "slipnet://", "slipnet-enc://", "slipnet-bundle-enc://"), listOf("dnstt"), emptyList()),
-        Protocol("masterdns", listOf("masterdns://", "stormdns://"), listOf("masterdns"), emptyList()),
     )
 
     /** typeForScheme (SubscriptionParser.cpp:69-76): case-sensitive prefix match. */
@@ -216,8 +207,12 @@ object OutboundFactory {
      */
     @JvmStatic
     fun fromJson(data: JsonObject): Outbound? {
-        val outbound = if (data.contains("protocol")) newByType("xray" + data.string("protocol"))
-        else newByType(data.string("type"))
+        val outbound = if (data.contains("protocol")) {
+            val proto = data.string("protocol").lowercase()
+            if (proto == "vless") newByType("vless") else newByType("xray$proto")
+        } else {
+            newByType(data.string("type"))
+        }
         if (outbound.invalid) return null
         outbound.parseFromJson(data)
         return outbound
@@ -247,13 +242,16 @@ object OutboundFactory {
     fun parseLink(line: String, preference: XrayVlessPreference = DEFAULT_XRAY_VLESS_PREFERENCE): Outbound? {
         if (line.startsWith("//") || line.startsWith("#") || line.length < 2) return null
         if (line.startsWith("json://")) return parseJsonLink(line, false)
-        if (line.startsWith("throne://add/", ignoreCase = true)) return parseJsonLink(line, true)
+        if (line.startsWith("v4war://add/", ignoreCase = true) || line.startsWith("throne://add/", ignoreCase = true)) {
+            return parseJsonLink(line, true)
+        }
         if (line.startsWith("vpn://", ignoreCase = true)) return null
         val profileType = typeForScheme(line) ?: return null
-        val outbound = if (line.startsWith("vless://") && useXrayVless(line, preference)) newByType("xrayvless")
-        else if (line.startsWith("dnst://") && DnsTunnels.linkTransport(line) == "masterdns") newByType("masterdns")
-        else newByType(profileType)
+        val outbound = newByType(profileType)
         if (!outbound.parseFromLink(line)) return null
+        if (line.startsWith("vless://") && useXrayVless(line, preference)) {
+            outbound.coreType = CoreType.XRAY.value
+        }
         return outbound
     }
 }

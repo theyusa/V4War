@@ -12,14 +12,11 @@ import io.nekohasekai.sagernet.ui.json.engine.SchemaStore
  */
 object ProfileJson {
 
-    private val TLS_KEYS = listOf(ExtraKey("/tls", "spoof_enabled"), ExtraKey("/tls/ech", "resolver"))
+    private val TLS_KEYS = listOf(ExtraKey("/tls", "spoof_enabled"), ExtraKey("/tls/ech", "resolver"), ExtraKey("", "core_type"))
 
     /** Root keys of the stored forms (the types' exportToJson) that sing-box does not have. */
-    private val THRONE_KEYS = mapOf(
-        "hysteria" to rootKeys("recv_window_conn", "recv_window", "disable_mtu_discovery"),
+    private val LITE_KEYS = mapOf(
         "socks" to rootKeys("uot"),
-        "openconnect" to rootKeys("only_advertised_routes", "otp_profile_id", "server_path", "tunnel_dns"),
-        "openvpn" to rootKeys("only_advertised_routes", "otp_profile_id", "tunnel_dns"),
     )
 
     private fun rootKeys(vararg keys: String) = keys.map { ExtraKey("", it) }
@@ -40,8 +37,8 @@ object ProfileJson {
     }
 
     fun relaxations(outbound: Outbound) = JsonRelaxations(
-        extraKeys = TLS_KEYS + (THRONE_KEYS[outbound.type] ?: emptyList()),
-        typeAliases = mapOf("openvpn" to "openvpn-client"),
+        extraKeys = TLS_KEYS + (LITE_KEYS[outbound.type] ?: emptyList()),
+        typeAliases = emptyMap(),
         unknownKeysAsWarnings = true,
     )
 }

@@ -17,6 +17,7 @@ class SocksSettingsActivity : BindingSettingsActivity<Socks>() {
 
     init {
         pbm.text("name")
+        pbm.text("coreType")
         pbm.text("server")
         pbm.int("serverPort")
         pbm.text("username")

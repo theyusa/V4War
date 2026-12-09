@@ -1,7 +1,7 @@
 package io.nekohasekai.sagernet.bg.autoselector
 
-import io.throneproj.mobile.Instance
-import io.throneproj.mobile.AutoSelectorStatus as CoreStatus
+import io.v4war.mobile.Instance
+import io.v4war.mobile.AutoSelectorStatus as CoreStatus
 
 /**
  * The running core's auto-selector [groupTag] (the desktop's QueryAutoSelectors / AutoSelectorAction RPC,

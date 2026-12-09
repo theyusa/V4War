@@ -7,9 +7,6 @@ import io.nekohasekai.sagernet.outbound.json.JsonInput
 import io.nekohasekai.sagernet.outbound.json.JsonObject
 import io.nekohasekai.sagernet.outbound.link.Base64Strict
 import io.nekohasekai.sagernet.outbound.link.LinkCodec
-import io.nekohasekai.sagernet.outbound.types.Dnstt
-import io.nekohasekai.sagernet.outbound.types.MasterDns
-import io.nekohasekai.sagernet.outbound.types.XrayVless
 import io.nekohasekai.sagernet.ui.json.engine.JsonTree
 import io.nekohasekai.sagernet.ui.json.engine.JsonType
 import io.nekohasekai.sagernet.ui.json.engine.JsonValue
@@ -49,20 +46,13 @@ object DnsTunnels {
 
     private val OPENSSH_MAGIC = "openssh-key-v1\u0000".toByteArray(Charsets.ISO_8859_1)
 
-    private fun isXdns(outbound: Outbound): Boolean = outbound is XrayVless && outbound.streamSetting.isXdns()
-
-    /** IsDnsTunnelProfile: includes Xray VLESS over mKCP with an xdns mask. */
+    /** IsDnsTunnelProfile: DNS tunnel types were removed from built-in protocols. */
     @JvmStatic
-    fun isDnsTunnelProfile(outbound: Outbound): Boolean = outbound is Dnstt || outbound is MasterDns || isXdns(outbound)
+    fun isDnsTunnelProfile(@Suppress("UNUSED_PARAMETER") outbound: Outbound): Boolean = false
 
     /** ProfileResolverSource. */
     @JvmStatic
-    fun profileResolverSource(outbound: Outbound): ResolverSource? = when {
-        outbound is Dnstt -> outbound.resolvers
-        outbound is MasterDns -> outbound.resolvers
-        outbound is XrayVless && outbound.streamSetting.isXdns() -> outbound.streamSetting.xdnsResolvers
-        else -> null
-    }
+    fun profileResolverSource(@Suppress("UNUSED_PARAMETER") outbound: Outbound): ResolverSource? = null
 
     private class DerElement(val tag: Int, val start: Int, val end: Int)
 

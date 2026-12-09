@@ -109,7 +109,7 @@ internal class ChainBuilder(
     private val warp: Outbound? = null,
 ) {
     /** usesXrayCore (generate.cpp:428-431). */
-    fun usesXrayCore(outbound: Outbound): Boolean = outbound.isXray() || outbound.isXrayFullConfig()
+    fun usesXrayCore(outbound: Outbound): Boolean = outbound.isXray(ctx) || outbound.isXrayFullConfig()
 
     /**
      * proxyPathUsesXray (:434-454): a chain when any hop does (its auto-selector hop as below), an auto-selector when
@@ -150,7 +150,7 @@ internal class ChainBuilder(
         for (id in hopIds) {
             val hop = profiles.get(id) ?: continue
             if (hop.isXrayFullConfig()) xrayFullConfig = true
-            val xray = hop.isXray()
+            val xray = hop.isXray(ctx)
             if (xray && !inXray) singToXray = true
             if (!xray && inXray) xrayToSing = true
             inXray = xray
@@ -166,7 +166,7 @@ internal class ChainBuilder(
         for (id in hopIds) {
             val hop = profiles.get(id) ?: return false
             if (hop.isXrayFullConfig() || hop.isExtraCore()) return false
-            val xray = hop.isXray()
+            val xray = hop.isXray(ctx)
             if (xray != inXray) transitions++
             inXray = xray
         }
@@ -237,15 +237,15 @@ internal class ChainBuilder(
             }
             val outbound = profiles.get(id) ?: return missingHopError(id, origin)
             if (outbound.invalid) return "Profile $id has a type this build cannot use: ${outbound.type}"
-            if (!inXray && outbound.isXray()) {
+            if (!inXray && outbound.isXray(ctx)) {
                 state.singToXrayTransitioned = true
                 scan.coreTransitions++
             }
-            if (inXray && !outbound.isXray()) {
+            if (inXray && !outbound.isXray(ctx)) {
                 state.xrayToSingTransitioned = true
                 scan.coreTransitions++
             }
-            inXray = outbound.isXray()
+            inXray = outbound.isXray(ctx)
             if (outbound.type == "chain") return "Chain in Chain is not allowed"
             // A selector resolves to a different member over time; a chain hop has to stay put.
             if (outbound.type == "autoselector") return "An auto selector cannot be used as a hop; it is not a fixed server"
@@ -257,7 +257,7 @@ internal class ChainBuilder(
                 scan.xrayFullConfigCount++
                 scan.xrayFullConfigIdx = hops.size
             }
-            if (outbound.isXray()) scan.xrayHopCount++
+            if (outbound.isXray(ctx)) scan.xrayHopCount++
             if (TypeAccess.isCustomFullConfig(outbound)) scan.hasCustomFullConfig = true
             hops.add(Hop(id, outbound))
         }
@@ -280,7 +280,7 @@ internal class ChainBuilder(
                 val custom = TypeAccess.asCustom(outbound) ?: return "Failed to cast to Custom for Xray full config hop"
                 if (custom.configObject().isEmpty()) return "Custom Xray full config is not valid JSON"
             } else {
-                val result = if (outbound.isXray()) outbound.buildXray(ctx) else outbound.buildChecked(ctx)
+                val result = if (outbound.isXray(ctx)) outbound.buildXray(ctx) else outbound.buildChecked(ctx)
                 if (!result.ok) return result.error
             }
         }
@@ -353,7 +353,7 @@ internal class ChainBuilder(
         val xrayHops = ArrayList<Hop>()
         val tailingSingHops = ArrayList<Hop>()
         for (hop in hops) {
-            if (hop.outbound.isXray()) xrayHops.add(hop)
+            if (hop.outbound.isXray(ctx)) xrayHops.add(hop)
             else if (xrayHops.isEmpty()) initialSingHops.add(hop)
             else tailingSingHops.add(hop)
         }

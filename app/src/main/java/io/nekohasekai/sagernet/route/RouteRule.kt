@@ -737,7 +737,7 @@ class RouteRule {
         private fun ruleSetProblem(value: String, catalog: RuleSetCatalog?): String {
             if (RuleSets.isUrl(value) && UrlText.parse(value)?.host?.isNotEmpty() == true) return ""
             if (catalog != null && catalog.size > 0) {
-                if (value == RuleSets.ADBLOCK_TAG || catalog.urlOf(value) != null) return ""
+                if (catalog.urlOf(value) != null) return ""
             } else if (!value.contains("://")) {
                 return ""
             }

@@ -2,8 +2,8 @@ package io.nekohasekai.sagernet.bg.test
 
 import io.nekohasekai.sagernet.bg.CoreRuntime
 import io.nekohasekai.sagernet.database.ProxyEntity
-import io.throneproj.mobile.IPTestHandler
-import io.throneproj.mobile.Mobile
+import io.v4war.mobile.IPTestHandler
+import io.v4war.mobile.Mobile
 
 /**
  * Egress IP and country tests (runIpProbe, TestRunner.cpp:234-293) through the exit lookup provider setting: results

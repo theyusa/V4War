@@ -1,5 +1,7 @@
 package io.nekohasekai.sagernet.bg.proto
 
+import io.nekohasekai.sagernet.SagerNet
+import io.nekohasekai.sagernet.adblock.AdBlockController
 import io.nekohasekai.sagernet.bg.AbstractInstance
 import io.nekohasekai.sagernet.bg.CoreRuntime
 import io.nekohasekai.sagernet.bg.RunningRouteRules
@@ -8,18 +10,22 @@ import io.nekohasekai.sagernet.bg.XrayGeoAssets
 import io.nekohasekai.sagernet.database.DataStore
 import io.nekohasekai.sagernet.database.ProxyEntity
 import io.nekohasekai.sagernet.database.RouteManager
+import io.nekohasekai.sagernet.database.SagerDatabase
 import io.nekohasekai.sagernet.ktx.Logs
 import io.nekohasekai.sagernet.ktx.isLoopbackPortFree
 import io.nekohasekai.sagernet.ktx.mkPort
 import io.nekohasekai.sagernet.ktx.readableMessage
+import io.nekohasekai.sagernet.outbound.Outbound
 import io.nekohasekai.sagernet.outbound.config.AutoSelectorBuild
 import io.nekohasekai.sagernet.outbound.config.GeneratedConfig
 import io.nekohasekai.sagernet.outbound.config.PortLease
 import io.nekohasekai.sagernet.outbound.types.Custom
+import io.nekohasekai.sagernet.plugin.PluginOutbound
+import io.nekohasekai.sagernet.plugin.PluginProcessGuard
 import io.nekohasekai.sagernet.utils.HotspotGatewayManager
-import io.throneproj.mobile.Instance
-import io.throneproj.mobile.Mobile
-import io.throneproj.mobile.StartOptions
+import io.v4war.mobile.Instance
+import io.v4war.mobile.Mobile
+import io.v4war.mobile.StartOptions
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.withContext
@@ -117,9 +123,13 @@ abstract class BoxInstance(
     }
 
     override fun launch() {
+        runCatching { AdBlockController.hotReload(SagerNet.application) }
+            .onFailure { Logs.w("adblock hotReload failed: ${it.message}") }
+        PluginProcessGuard.startForOutbounds(SagerNet.application, collectInvolvedOutbounds())
         try {
             box.start()
         } catch (error: Throwable) {
+            PluginProcessGuard.stopAll()
             Logs.w("box start failed for profile ${profile.id}: ${error.message}")
             box.localDNSFailure()?.let { throw LocalDnsFailedException(it.servers, error) }
             // Not offered again by a start that went without them, nor for a custom full config.
@@ -132,6 +142,17 @@ abstract class BoxInstance(
         if (deferRuleSets) DeferredRuleSets.afterStart(box, config.coreConfig)
     }
 
+    private fun collectInvolvedOutbounds(): List<Outbound> {
+        val outbounds = ArrayList<Outbound>()
+        outbounds.add(profile.outbound)
+        for (id in config.involvedProfileIds) {
+            if (id != profile.id) {
+                SagerDatabase.proxyDao.getById(id)?.outbound?.let { outbounds.add(it) }
+            }
+        }
+        return outbounds.filterIsInstance<PluginOutbound>()
+    }
+
     private fun isCustomFullConfig(): Boolean = (profile.outbound as? Custom)?.isFullConfig() == true
 
     override fun close() {
@@ -139,6 +160,7 @@ abstract class BoxInstance(
             boxOrNull?.let(CoreRuntime::detachRunning)
             boxOrNull?.close()
         } finally {
+            PluginProcessGuard.stopAll()
             ports.close()
         }
     }

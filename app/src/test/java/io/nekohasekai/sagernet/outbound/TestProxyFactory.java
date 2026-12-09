@@ -1,7 +1,7 @@
 package io.nekohasekai.sagernet.outbound;
 
 import go.Seq;
-import io.throneproj.mobile.InterfaceUpdateListener;
+import io.v4war.mobile.InterfaceUpdateListener;
 
 /**
  * Factory in a non-`moe.matsuri.nb4a` package returning package-private proxy wrappers

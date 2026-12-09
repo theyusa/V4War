@@ -12,8 +12,8 @@ import io.nekohasekai.sagernet.ktx.readableMessage
 import io.nekohasekai.sagernet.outbound.config.GeneratedConfig
 import io.nekohasekai.sagernet.outbound.config.PortLease
 import io.nekohasekai.sagernet.outbound.types.Custom
-import io.throneproj.mobile.Mobile
-import io.throneproj.mobile.TestRequest
+import io.v4war.mobile.Mobile
+import io.v4war.mobile.TestRequest
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async

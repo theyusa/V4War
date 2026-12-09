@@ -54,9 +54,9 @@ def run(*args, merge_stderr=False):
 
 def core_ref():
     for line in (ROOT / "nb4a.properties").read_text().splitlines():
-        if line.startswith("THRONE_CORE_REF="):
+        if line.startswith("V4WAR_CORE_REF="):
             return line.split("=", 1)[1].strip()
-    fail("THRONE_CORE_REF missing in nb4a.properties")
+    fail("V4WAR_CORE_REF missing in nb4a.properties")
 
 
 def signer_sha256(apksigner, apk):

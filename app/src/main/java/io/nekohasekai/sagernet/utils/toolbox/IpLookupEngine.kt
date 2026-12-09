@@ -9,8 +9,8 @@ import io.nekohasekai.sagernet.bg.proto.CoreConfigs
 import io.nekohasekai.sagernet.database.DataStore
 import io.nekohasekai.sagernet.ktx.appUserAgent
 import io.nekohasekai.sagernet.ktx.newHttpClient
-import io.throneproj.mobile.Mobile
-import io.throneproj.mobile.ResolveRequest
+import io.v4war.mobile.Mobile
+import io.v4war.mobile.ResolveRequest
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll

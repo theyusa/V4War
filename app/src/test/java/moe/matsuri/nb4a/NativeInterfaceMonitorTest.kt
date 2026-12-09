@@ -3,7 +3,7 @@ package moe.matsuri.nb4a
 import android.net.Network
 import io.nekohasekai.sagernet.outbound.TestProxyFactory
 import io.nekohasekai.sagernet.utils.NetworkListenerEngine
-import io.throneproj.mobile.InterfaceUpdateListener
+import io.v4war.mobile.InterfaceUpdateListener
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals

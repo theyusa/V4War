@@ -4,9 +4,13 @@ import io.nekohasekai.sagernet.R
 import io.nekohasekai.sagernet.outbound.BuildContext
 import io.nekohasekai.sagernet.outbound.import.ClashProxy
 import io.nekohasekai.sagernet.outbound.BuildResult
+import io.nekohasekai.sagernet.outbound.CoreType
 import io.nekohasekai.sagernet.outbound.Outbound
 import io.nekohasekai.sagernet.outbound.QtStrings
+import io.nekohasekai.sagernet.outbound.common.DualCoreBuilder
+import io.nekohasekai.sagernet.outbound.json.JsonArray
 import io.nekohasekai.sagernet.outbound.json.JsonObject
+import io.nekohasekai.sagernet.outbound.json.jsonObjectOf
 import io.nekohasekai.sagernet.outbound.link.Base64Strict
 import io.nekohasekai.sagernet.outbound.link.LinkBuilder
 import io.nekohasekai.sagernet.outbound.link.LinkParser
@@ -36,6 +40,10 @@ class Socks : Outbound("socks") {
     /** With version 4: SOCKS4a, the server resolves host names (plain SOCKS4 makes the core resolve them). */
     @JvmField var socks4a: Boolean = false
     @JvmField var uot: Boolean = false
+
+    override fun supportsCoreType(): Boolean = true
+    override fun effectiveCore(ctx: BuildContext): CoreType = DualCoreBuilder.resolveCore(this, ctx)
+    override fun isXray(): Boolean = effectiveCore(BuildContext.DEFAULT) == CoreType.XRAY
 
     /** parseSocksVersion (socks.cpp): build emits SOCKS5 for anything but 4, which is also the core's default. */
     private fun parseVersion(text: String) {
@@ -137,6 +145,19 @@ class Socks : Outbound("socks") {
         if (version == 4) obj["version"] = if (socks4a) "4a" else "4"
         if (uot) obj["udp_over_tcp"] = true
         return BuildResult(obj)
+    }
+
+    override fun buildXray(ctx: BuildContext): BuildResult {
+        if (version == 4) {
+            return BuildResult(JsonObject(), "SOCKS4 is only supported on sing-box; switch Core to Auto or sing-box.")
+        }
+        val entry = jsonObjectOf("address" to server, "port" to serverPort)
+        if (username.isNotEmpty() || password.isNotEmpty()) {
+            val user = jsonObjectOf("user" to username, "pass" to password)
+            entry["users"] = JsonArray.of(user)
+        }
+        val settings = jsonObjectOf("servers" to JsonArray.of(entry))
+        return DualCoreBuilder.buildOutbound("socks", settings, null, null, null, dial, ctx)
     }
 
     /** socks::DisplayType (socks.cpp). */

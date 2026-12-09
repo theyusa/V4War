@@ -8,10 +8,10 @@ import io.nekohasekai.sagernet.ktx.completeWith
 import io.nekohasekai.sagernet.outbound.json.JsonInput
 import io.nekohasekai.sagernet.outbound.json.JsonObject
 import io.nekohasekai.sagernet.outbound.types.Chain
-import io.throneproj.mobile.Instance
-import io.throneproj.mobile.Mobile
-import io.throneproj.mobile.TestRequest
-import io.throneproj.mobile.URLTestHandler
+import io.v4war.mobile.Instance
+import io.v4war.mobile.Mobile
+import io.v4war.mobile.TestRequest
+import io.v4war.mobile.URLTestHandler
 import kotlinx.coroutines.suspendCancellableCoroutine
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicInteger

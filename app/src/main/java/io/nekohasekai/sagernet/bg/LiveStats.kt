@@ -3,7 +3,7 @@ package io.nekohasekai.sagernet.bg
 import android.os.Process
 import android.os.SystemClock
 import io.nekohasekai.sagernet.aidl.LiveStatsBatch
-import io.throneproj.mobile.Instance
+import io.v4war.mobile.Instance
 import kotlin.random.Random
 
 /** Fixed-capacity ring of points (desktop SeriesBuffer): one time and [fields] values per point; index 0 is the oldest. */

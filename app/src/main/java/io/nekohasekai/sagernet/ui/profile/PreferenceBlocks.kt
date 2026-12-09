@@ -566,25 +566,28 @@ object TransportBlock {
         pbm.int("$prefix.max_early_data")
         pbm.text("$prefix.early_data_header_name")
         pbm.text("$prefix.service_name")
+        pbm.text("$prefix.xhttp.mode")
+        pbm.text("$prefix.xhttp.xPaddingBytes")
+        pbm.bool("$prefix.xhttp.noGRPCHeader")
     }
 
     fun setup(pf: PreferenceFragmentCompat, prefix: String = "transport") = with(pf) {
         numberInput("$prefix.max_early_data")
         multilineInput("$prefix.headers")
-        // the model stores "" for plain TCP; the menu needs a selectable value. Another stored type (quic, or one
-        // sing-box lacks) stays as it is and validate flags it, rather than becoming tcp on save.
+        // the model stores "" / "tcp" / "raw" for raw TCP; the menu uses "raw".
         findPreference<SimpleMenuPreference>("$prefix.type")?.let {
-            if (it.value.isNullOrEmpty()) it.value = "tcp"
+            if (it.value.isNullOrEmpty() || it.value == "tcp") it.value = "raw"
             it.keepUnlistedValue()
         }
         onMenu("$prefix.type") { type ->
-            val hostPath = type == "ws" || type == "http" || type == "httpupgrade"
+            val hostPath = type == "ws" || type == "http" || type == "httpupgrade" || type == "xhttp"
             setVisible(hostPath, "$prefix.host", "$prefix.path")
             setVisible(type == "http", "$prefix.method")
             setVisible(type == "ws" || type == "http" || type == "httpupgrade", "$prefix.headers")
             setVisible(type == "http" || type == "grpc", "$prefix.idle_timeout", "$prefix.ping_timeout")
             setVisible(type == "ws", "$prefix.max_early_data", "$prefix.early_data_header_name")
             setVisible(type == "grpc", "$prefix.service_name")
+            setVisible(type == "xhttp", "$prefix.xhttp.mode", "$prefix.xhttp.xPaddingBytes", "$prefix.xhttp.noGRPCHeader")
         }
     }
 }

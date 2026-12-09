@@ -18,7 +18,7 @@ import io.nekohasekai.sagernet.outbound.types.AutoSelector
 import io.nekohasekai.sagernet.outbound.types.Custom
 import io.nekohasekai.sagernet.route.RouteDns
 import io.nekohasekai.sagernet.route.RouteProfile
-import io.throneproj.mobile.Mobile
+import io.v4war.mobile.Mobile
 import java.util.concurrent.Callable
 import java.util.concurrent.Executors
 
@@ -190,6 +190,7 @@ object SettingsMapper {
             directDnsDisableIpv6 = dns?.directDnsDisableIpv6 ?: DataStore.directDnsDisableIpv6,
             useDnsObject = DataStore.useDnsObject,
             routeOwnsDns = dns != null,
+            defaultCore = DataStore.defaultCore,
         )
     }
 
@@ -252,7 +253,7 @@ object SettingsMapper {
                     }
                 }
 
-                outbound.isXray() -> {
+                outbound.isXray(ctx) -> {
                     val built = outbound.buildXray(ctx)
                     if (!built.ok) built.error else {
                         Mobile.checkXrayConfig(jsonObjectOf("outbounds" to JsonArray.of(built.json)).toCompact())

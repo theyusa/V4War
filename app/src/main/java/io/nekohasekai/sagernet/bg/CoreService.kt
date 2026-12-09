@@ -12,8 +12,8 @@ import io.nekohasekai.sagernet.bg.test.ChainStepRunner
 import io.nekohasekai.sagernet.bg.test.TestEngine
 import io.nekohasekai.sagernet.bg.test.TestSpec
 import io.nekohasekai.sagernet.group.SubscriptionQueue
-import io.throneproj.mobile.Mobile
-import io.throneproj.mobile.ResolveRequest
+import io.v4war.mobile.Mobile
+import io.v4war.mobile.ResolveRequest
 import org.json.JSONArray
 import org.json.JSONObject
 

@@ -9,29 +9,11 @@ import io.nekohasekai.sagernet.outbound.OutboundFactory
 fun settingsActivityFor(type: String): Class<out ProfileSettingsActivity<*>> =
     when (OutboundFactory.canonicalType(type)) {
         "socks" -> SocksSettingsActivity::class.java
-        "http" -> HttpSettingsActivity::class.java
         "shadowsocks" -> ShadowsocksSettingsActivity::class.java
         "vmess" -> VMessSettingsActivity::class.java
         "vless" -> VlessSettingsActivity::class.java
-        "xrayvless" -> XrayVlessSettingsActivity::class.java
         "trojan" -> TrojanSettingsActivity::class.java
-        "hysteria" -> HysteriaSettingsActivity::class.java
-        "tuic" -> TuicSettingsActivity::class.java
-        "juicity" -> JuicitySettingsActivity::class.java
-        "anytls" -> AnyTLSSettingsActivity::class.java
-        "shadowtls" -> ShadowTLSSettingsActivity::class.java
-        "ssh" -> SSHSettingsActivity::class.java
-        "naive" -> NaiveSettingsActivity::class.java
-        "mieru" -> MieruSettingsActivity::class.java
-        "snell" -> SnellSettingsActivity::class.java
-        "wireguard" -> WireGuardSettingsActivity::class.java
-        "trusttunnel" -> TrustTunnelSettingsActivity::class.java
-        "dnstt" -> DnsttSettingsActivity::class.java
-        "masterdns" -> MasterDnsSettingsActivity::class.java
         "direct" -> DirectSettingsActivity::class.java
-        "masque" -> MasqueSettingsActivity::class.java
-        "openvpn" -> OpenVpnSettingsActivity::class.java
-        "openconnect" -> OpenConnectSettingsActivity::class.java
         "chain" -> ChainSettingsActivity::class.java
         "autoselector" -> AutoSelectorSettingsActivity::class.java
         else -> CustomSettingsActivity::class.java

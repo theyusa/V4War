@@ -13,8 +13,8 @@ import io.nekohasekai.sagernet.outbound.types.Custom
  */
 internal object CoreSupport {
 
-    /** sing-box's V2Ray transports; empty and "tcp" mean none. */
-    private val SING_BOX_TRANSPORTS = setOf("", "tcp", "http", "ws", "quic", "grpc", "httpupgrade")
+    /** sing-box's V2Ray transports; empty, "raw" and "tcp" mean none. */
+    private val SING_BOX_TRANSPORTS = setOf("", "raw", "tcp", "http", "ws", "grpc", "httpupgrade", "xhttp")
 
     /** The Clash networks Transport.parseFromClash maps, to the transport types each may become. */
     private val CLASH_NETWORKS = mapOf(
@@ -22,17 +22,19 @@ internal object CoreSupport {
         "h2" to setOf("http"),
         "http" to setOf("http"),
         "grpc" to setOf("grpc"),
+        "xhttp" to setOf("xhttp"),
+        "splithttp" to setOf("xhttp"),
     )
 
     /** outboundConfigLoader; Xray matches protocols lower-cased. */
     private val XRAY_PROTOCOLS = setOf(
         "block", "blackhole", "loopback", "direct", "freedom", "http", "shadowsocks", "socks", "vless", "vmess",
-        "trojan", "hysteria", "dns", "wireguard",
+        "trojan", "dns",
     )
 
-    /** TransportProtocol.Build: h2, h3, http and quic are removed, anything else unknown (custom Xray outbounds). */
+    /** TransportProtocol.Build: unified 6 transports for Xray (plaintext http maps to raw+HTTP header). */
     private val XRAY_NETWORKS = setOf(
-        "raw", "tcp", "xhttp", "splithttp", "kcp", "mkcp", "grpc", "ws", "websocket", "httpupgrade", "hysteria", "xdrive",
+        "raw", "tcp", "xhttp", "splithttp", "grpc", "ws", "websocket", "httpupgrade", "http",
     )
 
     /** StreamConfig.Build: REALITY only over RAW, XHTTP and gRPC. */
@@ -69,7 +71,6 @@ internal object CoreSupport {
 
     private fun transportTypeProblem(type: String): String? = when {
         type in SING_BOX_TRANSPORTS -> null
-        type == "xhttp" || type == "splithttp" -> "XHTTP runs only in the Xray core, for VLESS"
         else -> "sing-box has no \"$type\" transport"
     }
 

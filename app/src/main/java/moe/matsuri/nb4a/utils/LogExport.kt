@@ -94,7 +94,7 @@ object LogExport {
                 "app       : ${SagerNet.appVersionNameForDisplay} (versionCode ${BuildConfig.VERSION_CODE}), " +
                         "flavor ${BuildConfig.FLAVOR}, $buildType, package ${BuildConfig.APPLICATION_ID}"
             )
-            appendLine("core      : V4War Core ${BuildConfig.THRONE_CORE_REF} (versions: the \"core:\" line of core.log)")
+            appendLine("core      : V4War Lite Core ${BuildConfig.V4WAR_CORE_REF} (versions: the \"core:\" line of core.log)")
             appendLine(
                 "android   : ${Build.VERSION.RELEASE} (SDK ${Build.VERSION.SDK_INT}), " +
                         "security patch ${Build.VERSION.SECURITY_PATCH}"

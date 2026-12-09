@@ -34,7 +34,7 @@ import io.nekohasekai.sagernet.utils.HotspotGatewayManager
 import io.nekohasekai.sagernet.utils.PlatformNotifications
 import io.nekohasekai.sagernet.utils.Socks5AuthFailure
 import io.nekohasekai.sagernet.utils.WifiStateAccess
-import io.throneproj.mobile.Instance
+import io.v4war.mobile.Instance
 import kotlinx.coroutines.*
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock

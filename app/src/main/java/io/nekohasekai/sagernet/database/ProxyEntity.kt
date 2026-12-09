@@ -130,8 +130,8 @@ data class ProxyEntity(
 
     fun isXray(): Boolean = outbound.isXray()
 
-    /** isVpnProfile (TestRunner.cpp:41-43): an OpenVPN or OpenConnect endpoint, whose tunnel can be up while a probe fails. */
-    fun isVpnProfile(): Boolean = type == "openvpn" || type == "openconnect"
+    /** Legacy desktop OpenVPN/OpenConnect VPN profiles were dropped from built-in protocols. */
+    fun isVpnProfile(): Boolean = false
 
     /** The desktop's duplicate key (Profile.cpp:87-90): the JSON link without the tag. */
     fun dedupKey(): String = exportJsonLink(strip = true)

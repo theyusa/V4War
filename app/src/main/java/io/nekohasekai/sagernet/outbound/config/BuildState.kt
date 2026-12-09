@@ -4,8 +4,6 @@ import io.nekohasekai.sagernet.outbound.Outbound
 import io.nekohasekai.sagernet.outbound.json.JsonArray
 import io.nekohasekai.sagernet.outbound.json.JsonObject
 import io.nekohasekai.sagernet.outbound.link.Hosts
-import io.nekohasekai.sagernet.outbound.types.Dnstt
-import io.nekohasekai.sagernet.outbound.types.MasterDns
 import java.util.TreeMap
 
 /** The tag vocabulary of generate.cpp:43-74. */
@@ -25,7 +23,7 @@ internal object Tags {
     const val MIXED_IN = "mixed-in"
     const val TUN_IN = "tun-in"
     const val SHARE_SOCKS_IN = "share-socks-in"
-    const val XRAY_FULL_CONFIG_IN = "throne-bridge"
+    const val XRAY_FULL_CONFIG_IN = "v4war-bridge"
 
     const val MAIN_CHAIN_PREFIX = "config"
     const val ROUTE_CHAIN_PREFIX = "route"
@@ -177,18 +175,7 @@ internal class BuildState(val forTest: Boolean, val ports: PortLease) {
     }
 
     /** collectDnsTunnelDomains (generate.cpp). */
-    fun collectDnsTunnelDomains(hop: Outbound) {
-        val domains = when (hop) {
-            is Dnstt -> listOf(hop.domain)
-            is MasterDns -> hop.domains
-            else -> return
-        }
-        for (domain in domains) {
-            // sing-box lower-cases the query name but matches domain_suffix entries verbatim.
-            val name = Hosts.toAceHost(domain.trim()).lowercase().removeSuffix(".")
-            if (name.isNotEmpty() && !dnsTunnelDomains.contains(name)) dnsTunnelDomains.add(name)
-        }
-    }
+    fun collectDnsTunnelDomains(@Suppress("UNUSED_PARAMETER") hop: Outbound) {}
 
     /** bridgeIngressMismatch (generate.cpp:209-213). */
     fun bridgeIngressMismatch(): String =

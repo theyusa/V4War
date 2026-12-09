@@ -3,17 +3,18 @@ package io.nekohasekai.sagernet.bg
 import android.app.Application
 import go.Seq
 import io.nekohasekai.sagernet.BuildConfig
+import io.nekohasekai.sagernet.adblock.AdBlockController
 import io.nekohasekai.sagernet.bg.test.TestEngine
 import io.nekohasekai.sagernet.outbound.json.JsonInput
-import io.throneproj.mobile.Instance
-import io.throneproj.mobile.LogSink
-import io.throneproj.mobile.Mobile
-import io.throneproj.mobile.SetupOptions
+import io.v4war.mobile.Instance
+import io.v4war.mobile.LogSink
+import io.v4war.mobile.Mobile
+import io.v4war.mobile.SetupOptions
 import moe.matsuri.nb4a.NativeInterface
 import moe.matsuri.nb4a.utils.CoreLog
 import java.io.File
 
-// Loaded only in the :bg process: everything here pulls the ThroneCore AAR (libthrone.so) in.
+// Loaded only in the :bg process: everything here pulls the V4WarLiteCore AAR (libv4war.so) in.
 object CoreRuntime {
 
     /** The core's working dir under filesDir, which relative paths of its config resolve against. */
@@ -63,6 +64,7 @@ object CoreRuntime {
         })
         CoreLog.write("[Info] core: sing-box ${Mobile.version()}, xray ${Mobile.xrayVersion()}, ${Mobile.goVersion()}")
         Mobile.setLogSink(CoreLogSink)
+        AdBlockController.attachCoreRuntime(app)
     }
 
     /**

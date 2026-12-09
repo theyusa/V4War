@@ -2,17 +2,26 @@ package io.nekohasekai.sagernet.outbound.types
 
 import io.nekohasekai.sagernet.R
 import io.nekohasekai.sagernet.outbound.BuildContext
-import io.nekohasekai.sagernet.outbound.import.ClashProxy
 import io.nekohasekai.sagernet.outbound.BuildResult
+import io.nekohasekai.sagernet.outbound.CoreType
 import io.nekohasekai.sagernet.outbound.Outbound
-import io.nekohasekai.sagernet.outbound.vPacketEncoding
+import io.nekohasekai.sagernet.outbound.SecurityInfo
+import io.nekohasekai.sagernet.outbound.SecurityLevel
+import io.nekohasekai.sagernet.outbound.common.DualCoreBuilder
 import io.nekohasekai.sagernet.outbound.common.Multiplex
+import io.nekohasekai.sagernet.outbound.common.TLS_UNSAFE_FINGERPRINT
 import io.nekohasekai.sagernet.outbound.common.Tls
 import io.nekohasekai.sagernet.outbound.common.Transport
+import io.nekohasekai.sagernet.outbound.common.XrayStreamSetting
+import io.nekohasekai.sagernet.outbound.common.normalizeXrayNetwork
 import io.nekohasekai.sagernet.outbound.common.tlsForTransport
+import io.nekohasekai.sagernet.outbound.import.ClashProxy
+import io.nekohasekai.sagernet.outbound.json.JsonArray
 import io.nekohasekai.sagernet.outbound.json.JsonObject
+import io.nekohasekai.sagernet.outbound.json.jsonObjectOf
 import io.nekohasekai.sagernet.outbound.link.LinkBuilder
 import io.nekohasekai.sagernet.outbound.link.LinkParser
+import io.nekohasekai.sagernet.outbound.vPacketEncoding
 import io.nekohasekai.sagernet.validation.Issue
 import io.nekohasekai.sagernet.validation.ParseDiag
 import io.nekohasekai.sagernet.validation.Severity
@@ -21,16 +30,14 @@ import io.nekohasekai.sagernet.validation.acceptOptional
 import io.nekohasekai.sagernet.validation.addIssue
 import io.nekohasekai.sagernet.validation.vtr
 
-/** vlessFlows (vless.h). */
-val vlessFlows = listOf("xtls-rprx-vision")
+/** vlessFlows (vless.h / xrayVless.h). */
+val vlessFlows = listOf("xtls-rprx-vision", "xtls-rprx-vision-udp443")
 
-/** Share links write none for no flow; the core knows only the empty value and matches names exactly. */
 private fun vlessImportFlow(raw: String): String {
     val value = raw.trim().lowercase()
     return if (value == "none") "" else value
 }
 
-/** Throne's own links write none for the empty encoding. */
 private fun vlessImportPacketEncoding(raw: String): String {
     val value = raw.trim()
     if (value == "none") return ""
@@ -39,34 +46,52 @@ private fun vlessImportPacketEncoding(raw: String): String {
     return ""
 }
 
-/** No flow is the core's default; an unknown one stops it and a misplaced Vision fails every connection. */
-private fun dropUnusableVlessFlow(v: Vless) {
+private fun dropUnusableVlessFlow(v: Vless, ctx: BuildContext = BuildContext.DEFAULT) {
     if (v.flow == "xtls-rprx-vision-udp443") return
-    if (!acceptOptional("flow", VlessChecks.vlessFlow(v.flow, v.tls.enabled, v.transport.type), v.flow)) v.flow = ""
+    val allowUdp443 = v.effectiveCore(ctx) == CoreType.XRAY
+    if (!acceptOptional("flow", VlessChecks.vlessFlow(v.flow, v.tls.enabled, v.transport.type, allowUdp443), v.flow)) {
+        v.flow = ""
+    }
 }
 
 /** The Checks of vless.h. */
 object VlessChecks {
-    /** sing-box takes only xtls-rprx-vision, and Vision works only on TLS (or REALITY) directly over TCP. */
+    /**
+     * Validates VLESS [flow]. `xtls-rprx-vision-udp443` is Xray-only; `xtls-rprx-vision` requires TLS/REALITY directly
+     * over raw/TCP.
+     */
     @JvmStatic
-    fun vlessFlow(flow: String, tlsEnabled: Boolean, transportType: String): String {
+    @JvmOverloads
+    fun vlessFlow(flow: String, tlsEnabled: Boolean, transportType: String, allowUdp443: Boolean = false): String {
         if (flow.isEmpty()) return ""
-        if (flow == "xtls-rprx-vision-udp443") return vtr(R.string.validation_vless_flow_udp443)
-        if (flow != "xtls-rprx-vision") return Validation.oneOf(flow, vlessFlows)
-        if (!tlsEnabled || !(transportType.isEmpty() || transportType == "tcp")) return vtr(R.string.validation_vless_flow_vision)
+        if (flow == "xtls-rprx-vision-udp443") {
+            if (!allowUdp443) return vtr(R.string.validation_vless_flow_udp443)
+            if (!tlsEnabled || !(transportType.isEmpty() || transportType == "tcp" || transportType == "raw")) {
+                return vtr(R.string.validation_vless_flow_vision)
+            }
+            return ""
+        }
+        if (flow != "xtls-rprx-vision") return Validation.oneOf(flow, listOf("xtls-rprx-vision"))
+        if (!tlsEnabled || !(transportType.isEmpty() || transportType == "tcp" || transportType == "raw")) {
+            return vtr(R.string.validation_vless_flow_vision)
+        }
         return ""
     }
 }
 
-/** vless, the sing-box one (include/configs/outbounds/vless.h, src/configs/outbounds/vless.cpp). */
+/** Unified VLESS outbound supporting both sing-box and Xray-core (merging former `xrayvless`). */
 class Vless : Outbound("vless") {
     @JvmField var uuid: String = ""
     @JvmField var flow: String = ""
+    @JvmField var encryption: String = "none"
     @JvmField var tls: Tls = Tls()
     @JvmField var packet_encoding: String = "xudp"
     @JvmField var multiplex: Multiplex = Multiplex()
     @JvmField var transport: Transport = Transport()
 
+    override fun supportsCoreType(): Boolean = true
+    override fun effectiveCore(ctx: BuildContext): CoreType = DualCoreBuilder.resolveCore(this, ctx)
+    override fun isXray(): Boolean = effectiveCore(BuildContext.DEFAULT) == CoreType.XRAY
     override fun hasTls(): Boolean = true
     override fun hasMux(): Boolean = true
     override fun hasTransport(): Boolean = true
@@ -74,7 +99,6 @@ class Vless : Outbound("vless") {
     override fun getMux(): Multiplex = multiplex
     override fun getTransport(): Transport = transport
 
-    /** vless::ParseFromLink (vless.cpp). */
     override fun parseFromLink(link: String): Boolean {
         val url = LinkParser.parse(link)
         if (!url.isValid) return false
@@ -83,6 +107,7 @@ class Vless : Outbound("vless") {
         uuid = url.userName
         if (serverPort == 0) serverPort = 443
         flow = vlessImportFlow(q.value("flow"))
+        encryption = q.value("encryption").trim().ifEmpty { "none" }
         transport.parseFromLink(url)
         tls.parseFromLink(url)
         val packetEncoding = q.value("packetEncoding")
@@ -92,7 +117,6 @@ class Vless : Outbound("vless") {
         return !(uuid.isEmpty() || server.isEmpty())
     }
 
-    /** vless::ParseFromClash (vless.cpp): `packet-encoding` is copied even when absent, like the desktop. */
     override fun parseFromClash(node: JsonObject): Boolean {
         val proxy = ClashProxy(node)
         if (proxy.type != "vless") return false
@@ -100,6 +124,8 @@ class Vless : Outbound("vless") {
         uuid = proxy.string("uuid")
         val clashFlow = proxy.string("flow")
         if (clashFlow.isNotEmpty()) flow = vlessImportFlow(clashFlow)
+        val enc = proxy.string("encryption").trim()
+        if (enc.isNotEmpty()) encryption = enc
         packet_encoding = vlessImportPacketEncoding(proxy.string("packet-encoding"))
         tls.parseFromClash(node, clashTlsOn(proxy))
         transport.parseFromClash(proxy)
@@ -108,16 +134,26 @@ class Vless : Outbound("vless") {
         return true
     }
 
-    /** vless::ParseFromJson (vless.cpp): also the DB loader, so only an import normalizes flow and packet encoding. */
+    /**
+     * Parses sing-box `type == "vless"`, legacy `type == "xrayvless"`, or normalized Xray `protocol == "vless"` JSON.
+     */
     override fun parseFromJson(obj: JsonObject): Boolean {
-        if (obj.isEmpty() || obj.string("type") != "vless") return false
-        super.parseFromJson(obj)
-        if (obj.contains("uuid")) uuid = obj.string("uuid")
-        if (obj.contains("flow")) flow = obj.string("flow")
-        if (obj.contains("packet_encoding")) packet_encoding = obj.string("packet_encoding")
-        if (obj.contains("tls")) tls.parseFromJson(obj.obj("tls"))
-        if (obj.contains("transport")) transport.parseFromJson(obj.obj("transport"))
-        if (obj.contains("multiplex")) multiplex.parseFromJson(obj.obj("multiplex"))
+        val t = obj.string("type")
+        val isLegacyXray = t == "xrayvless"
+        val isXrayProtocol = obj.string("protocol").equals("vless", ignoreCase = true)
+        if (obj.isEmpty() || (t != "vless" && !isLegacyXray && !isXrayProtocol)) return false
+
+        val src = if (isXrayProtocol && !obj.contains("server")) normalizeForParse(obj) ?: return false else obj
+        super.parseFromJson(src)
+        if (isLegacyXray && !src.contains("core_type")) coreType = CoreType.XRAY.value
+        if (src.contains("uuid")) uuid = src.string("uuid")
+        if (src.contains("flow")) flow = src.string("flow")
+        if (src.contains("encryption")) encryption = src.string("encryption").ifEmpty { "none" }
+        if (src.contains("packet_encoding")) packet_encoding = src.string("packet_encoding")
+        if (src.contains("tls")) tls.parseFromJson(src.obj("tls"))
+        if (src.contains("transport")) transport.parseFromJson(src.obj("transport"))
+        if (src.contains("multiplex")) multiplex.parseFromJson(src.obj("multiplex"))
+        if (src.contains("streamSettings")) parseXrayStreamSettings(src.obj("streamSettings"))
         if (ParseDiag.active()) {
             flow = vlessImportFlow(flow)
             packet_encoding = vlessImportPacketEncoding(packet_encoding)
@@ -126,15 +162,68 @@ class Vless : Outbound("vless") {
         return true
     }
 
-    /** vless::ExportToLink (vless.cpp): no dial-field query items. */
+    private fun parseXrayStreamSettings(streamObj: JsonObject) {
+        val stream = XrayStreamSetting()
+        if (!stream.parseFromJson(streamObj)) return
+        when (val net = normalizeXrayNetwork(stream.network)) {
+            "raw", "", "tcp" -> transport.type = "raw"
+            "ws" -> {
+                transport.type = "ws"
+                transport.path = stream.ws.path
+                transport.host = stream.ws.host
+                transport.max_early_data = stream.ws.ed
+                transport.headers = ArrayList(stream.ws.headers)
+            }
+            "httpupgrade" -> {
+                transport.type = "httpupgrade"
+                transport.path = stream.httpupgrade.path
+                transport.host = stream.httpupgrade.host
+                transport.headers = ArrayList(stream.httpupgrade.headers)
+            }
+            "grpc" -> {
+                transport.type = "grpc"
+                transport.service_name = stream.grpc.serviceName
+            }
+            "xhttp" -> {
+                transport.type = "xhttp"
+                transport.xhttp = stream.xhttp
+                transport.host = stream.xhttp.host
+                transport.path = stream.xhttp.path
+            }
+            else -> transport.type = net
+        }
+        when (stream.security.lowercase()) {
+            "tls" -> {
+                tls.enabled = true
+                tls.server_name = stream.tls.serverName
+                tls.insecure = stream.tls.allowInsecure
+                tls.alpn = ArrayList(stream.tls.alpn)
+                if (stream.tls.fingerprint.isNotEmpty() && stream.tls.fingerprint != TLS_UNSAFE_FINGERPRINT) {
+                    tls.utls.enabled = true
+                    tls.utls.fingerPrint = stream.tls.fingerprint
+                }
+            }
+            "reality" -> {
+                tls.enabled = true
+                tls.server_name = stream.reality.serverName
+                tls.reality.enabled = true
+                tls.reality.public_key = stream.reality.password
+                tls.reality.short_id = stream.reality.shortId
+                if (stream.reality.fingerprint.isNotEmpty()) {
+                    tls.utls.enabled = true
+                    tls.utls.fingerPrint = stream.reality.fingerprint
+                }
+            }
+        }
+    }
+
     override fun exportToLink(): String {
         val url = LinkBuilder("vless")
-        // a uuid missing from the link or JSON is a null QString on the desktop, which adds no user-info
         if (uuid.isNotEmpty()) url.setUserName(uuid)
         url.host = server
         url.port = serverPort
         if (name.isNotEmpty()) url.fragment = name
-        url.addQueryItem("encryption", "none")
+        url.addQueryItem("encryption", encryption.ifEmpty { "none" })
         if (flow.isNotEmpty()) url.addQueryItem("flow", flow)
         url.addQueryItems(tls.exportToLink())
         url.addQueryItems(transport.exportToLink(tls.enabled))
@@ -143,13 +232,13 @@ class Vless : Outbound("vless") {
         return url.build()
     }
 
-    /** vless::ExportToJson (vless.cpp): `packet_encoding` is always written. */
     override fun exportToJson(): JsonObject {
         val obj = JsonObject()
         obj["type"] = "vless"
         obj.merge(baseExportToJson())
         if (uuid.isNotEmpty()) obj["uuid"] = uuid
         if (flow.isNotEmpty()) obj["flow"] = flow
+        if (encryption.isNotEmpty() && encryption != "none") obj["encryption"] = encryption
         obj["packet_encoding"] = packet_encoding
         val tlsObj = tls.exportToJson()
         if (tlsObj.isNotEmpty()) obj["tls"] = tlsObj
@@ -160,8 +249,10 @@ class Vless : Outbound("vless") {
         return obj
     }
 
-    /** vless::Build (vless.cpp): the quic transport drops uTLS ([tlsForTransport]). */
     override fun build(ctx: BuildContext): BuildResult {
+        if (isVlessEncrypted(encryption)) {
+            return BuildResult(JsonObject(), "VLESS encryption is only supported on Xray-core; switch Core to Auto or Xray.")
+        }
         val obj = JsonObject()
         obj["type"] = "vless"
         obj.merge(baseBuild(ctx))
@@ -177,14 +268,69 @@ class Vless : Outbound("vless") {
         return BuildResult(obj)
     }
 
-    /** vless::DisplayType (vless.cpp). */
+    override fun buildXray(ctx: BuildContext): BuildResult {
+        val user = jsonObjectOf(
+            "id" to uuid,
+            "encryption" to encryption.ifEmpty { "none" },
+        )
+        if (flow.isNotEmpty()) user["flow"] = flow
+        val vnext = jsonObjectOf("address" to server, "port" to serverPort, "users" to JsonArray.of(user))
+        val settings = jsonObjectOf("vnext" to JsonArray.of(vnext))
+        return DualCoreBuilder.buildOutbound("vless", settings, transport, tls, multiplex, dial, ctx, flow)
+    }
+
     override fun displayType(): String = "VLESS"
 
-    /** vless::Validate (vless.cpp). */
     override fun validate(issues: MutableList<Issue>, ctx: BuildContext) {
         super.validate(issues, ctx)
         issues.addIssue(Severity.Error, "uuid", Validation.required(uuid))
-        issues.addIssue(Severity.Error, "flow", VlessChecks.vlessFlow(flow, tls.enabled, transport.type), flow)
+        val allowUdp443 = effectiveCore(ctx) == CoreType.XRAY
+        issues.addIssue(Severity.Error, "flow", VlessChecks.vlessFlow(flow, tls.enabled, transport.type, allowUdp443), flow)
         issues.addIssue(Severity.Error, "packet_encoding", Validation.oneOf(packet_encoding, vPacketEncoding), packet_encoding)
+    }
+
+    override fun security(): SecurityInfo {
+        val info = super.security()
+        if (info.level == SecurityLevel.None && isVlessEncrypted(encryption)) {
+            return info.copy(label = "Encrypted", level = SecurityLevel.Secure)
+        }
+        return info
+    }
+
+    companion object {
+        @JvmStatic
+        fun isVlessEncrypted(encryption: String): Boolean {
+            val trimmed = encryption.trim()
+            return trimmed.isNotEmpty() && !trimmed.equals("none", ignoreCase = true)
+        }
+
+        /** Normalizes an Xray `protocol == "vless"` outbound JSON object into [Vless.parseFromJson] shape. */
+        @JvmStatic
+        fun normalizeForParse(out: JsonObject): JsonObject? {
+            if (!out.string("protocol").equals("vless", ignoreCase = true)) return null
+            val settings = out.obj("settings")
+            val peer = if (settings.contains("address")) settings else {
+                settings.array("vnext").firstOrNull() as? JsonObject ?: return null
+            }
+            val user = if (peer.contains("users")) {
+                peer.array("users").firstOrNull() as? JsonObject ?: JsonObject()
+            } else {
+                peer
+            }
+            val normalized = JsonObject()
+            normalized["type"] = "vless"
+            normalized["core_type"] = CoreType.XRAY.value
+            val tag = out.string("tag")
+            if (tag.isNotEmpty()) normalized["tag"] = tag
+            normalized["server"] = peer.string("address")
+            normalized["server_port"] = peer.int("port")
+            normalized["uuid"] = user.string("id")
+            val enc = user.string("encryption")
+            if (enc.isNotEmpty()) normalized["encryption"] = enc
+            val flow = user.string("flow")
+            if (flow.isNotEmpty()) normalized["flow"] = flow
+            if (out.contains("streamSettings")) normalized["streamSettings"] = out.obj("streamSettings")
+            return normalized
+        }
     }
 }

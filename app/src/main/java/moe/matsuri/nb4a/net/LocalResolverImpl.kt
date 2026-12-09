@@ -8,8 +8,8 @@ import android.system.OsConstants
 import androidx.annotation.RequiresApi
 import io.nekohasekai.sagernet.SagerNet
 import io.nekohasekai.sagernet.ktx.Logs
-import io.throneproj.mobile.ExchangeContext
-import io.throneproj.mobile.LocalDNSTransport
+import io.v4war.mobile.ExchangeContext
+import io.v4war.mobile.LocalDNSTransport
 import java.net.InetAddress
 import java.net.UnknownHostException
 import java.util.concurrent.CountDownLatch

@@ -4,12 +4,16 @@ import io.nekohasekai.sagernet.R
 import io.nekohasekai.sagernet.outbound.BuildContext
 import io.nekohasekai.sagernet.outbound.import.ClashProxy
 import io.nekohasekai.sagernet.outbound.BuildResult
+import io.nekohasekai.sagernet.outbound.CoreType
 import io.nekohasekai.sagernet.outbound.Outbound
 import io.nekohasekai.sagernet.outbound.QtStrings
 import io.nekohasekai.sagernet.outbound.SecurityInfo
 import io.nekohasekai.sagernet.outbound.SecurityLevel
+import io.nekohasekai.sagernet.outbound.common.DualCoreBuilder
 import io.nekohasekai.sagernet.outbound.common.Multiplex
+import io.nekohasekai.sagernet.outbound.json.JsonArray
 import io.nekohasekai.sagernet.outbound.json.JsonObject
+import io.nekohasekai.sagernet.outbound.json.jsonObjectOf
 import io.nekohasekai.sagernet.outbound.link.Base64Strict
 import io.nekohasekai.sagernet.outbound.link.LinkBuilder
 import io.nekohasekai.sagernet.outbound.link.LinkCodec
@@ -139,6 +143,9 @@ class Shadowsocks : Outbound("shadowsocks") {
     @JvmField var uot: Boolean = false
     @JvmField var multiplex: Multiplex = Multiplex()
 
+    override fun supportsCoreType(): Boolean = true
+    override fun effectiveCore(ctx: BuildContext): CoreType = DualCoreBuilder.resolveCore(this, ctx)
+    override fun isXray(): Boolean = effectiveCore(BuildContext.DEFAULT) == CoreType.XRAY
     override fun hasMux(): Boolean = true
     override fun getMux(): Multiplex = multiplex
 
@@ -322,6 +329,24 @@ class Shadowsocks : Outbound("shadowsocks") {
         val muxObj = multiplex.build(ctx)
         if (muxObj.isNotEmpty()) obj["multiplex"] = muxObj
         return BuildResult(obj)
+    }
+
+    override fun buildXray(ctx: BuildContext): BuildResult {
+        if (plugin.isNotEmpty()) {
+            return BuildResult(
+                JsonObject(),
+                "Shadowsocks SIP003 plugins are only supported on sing-box; switch Core to Auto or sing-box.",
+            )
+        }
+        val entry = jsonObjectOf(
+            "address" to server,
+            "port" to serverPort,
+            "method" to method,
+            "password" to password,
+        )
+        if (uot) entry["uot"] = true
+        val settings = jsonObjectOf("servers" to JsonArray.of(entry))
+        return DualCoreBuilder.buildOutbound("shadowsocks", settings, null, null, multiplex, dial, ctx)
     }
 
     /** shadowsocks::DisplayType (shadowsocks.cpp). */

@@ -4,11 +4,13 @@ import io.nekohasekai.sagernet.R
 import io.nekohasekai.sagernet.outbound.BuildContext
 import io.nekohasekai.sagernet.outbound.import.ClashProxy
 import io.nekohasekai.sagernet.outbound.BuildResult
+import io.nekohasekai.sagernet.outbound.CoreType
 import io.nekohasekai.sagernet.outbound.Outbound
 import io.nekohasekai.sagernet.outbound.QtStrings
 import io.nekohasekai.sagernet.outbound.SecurityInfo
 import io.nekohasekai.sagernet.outbound.SecurityLevel
 import io.nekohasekai.sagernet.outbound.vPacketEncoding
+import io.nekohasekai.sagernet.outbound.common.DualCoreBuilder
 import io.nekohasekai.sagernet.outbound.common.Multiplex
 import io.nekohasekai.sagernet.outbound.common.Tls
 import io.nekohasekai.sagernet.outbound.common.Transport
@@ -17,8 +19,10 @@ import io.nekohasekai.sagernet.outbound.common.importTlsFingerprint
 import io.nekohasekai.sagernet.outbound.common.singBoxTransportType
 import io.nekohasekai.sagernet.outbound.common.splitCipherSuites
 import io.nekohasekai.sagernet.outbound.common.tlsForTransport
+import io.nekohasekai.sagernet.outbound.json.JsonArray
 import io.nekohasekai.sagernet.outbound.json.JsonInput
 import io.nekohasekai.sagernet.outbound.json.JsonObject
+import io.nekohasekai.sagernet.outbound.json.jsonObjectOf
 import io.nekohasekai.sagernet.outbound.link.Base64Strict
 import io.nekohasekai.sagernet.outbound.link.Hosts
 import io.nekohasekai.sagernet.outbound.link.LinkBuilder
@@ -66,6 +70,9 @@ class Vmess : Outbound("vmess") {
     @JvmField var transport: Transport = Transport()
     @JvmField var multiplex: Multiplex = Multiplex()
 
+    override fun supportsCoreType(): Boolean = true
+    override fun effectiveCore(ctx: BuildContext): CoreType = DualCoreBuilder.resolveCore(this, ctx)
+    override fun isXray(): Boolean = effectiveCore(BuildContext.DEFAULT) == CoreType.XRAY
     override fun hasTls(): Boolean = true
     override fun hasMux(): Boolean = true
     override fun hasTransport(): Boolean = true
@@ -144,8 +151,8 @@ class Vmess : Outbound("vmess") {
             tls.cipher_suites = importTlsCipherSuites(splitCipherSuites(objN.string("cs")), "cs")
         }
 
-        // throneExtra holds what the V2RayN schema cannot; the dummy authority only satisfies the URL parser
-        val extra = objN.string("throneExtra")
+        // v4warExtra (or legacy throneExtra) holds what the V2RayN schema cannot; the dummy authority only satisfies the URL parser
+        val extra = objN.string("v4warExtra").ifEmpty { objN.string("throneExtra") }
         if (extra.isNotEmpty()) {
             val extraLink = LinkParser.parse("vmess://x@127.0.0.1:1?$extra")
             transport.parseFromLink(extraLink)
@@ -232,7 +239,7 @@ class Vmess : Outbound("vmess") {
         obj["fp"] = tls.utls.fingerPrint
         if (tls.cipher_suites.isNotEmpty()) obj["cs"] = tls.cipher_suites.joinToString(":")
         if (tls.insecure) obj["allowInsecure"] = "1"
-        if (extra.isNotEmpty()) obj["throneExtra"] = LinkBuilder.formatQuery(extra)
+        if (extra.isNotEmpty()) obj["v4warExtra"] = LinkBuilder.formatQuery(extra)
         return "vmess://" + Base64Strict.encode(obj.toCompact())
     }
 
@@ -274,6 +281,14 @@ class Vmess : Outbound("vmess") {
         val muxObj = multiplex.build(ctx)
         if (muxObj.isNotEmpty()) obj["multiplex"] = muxObj
         return BuildResult(obj)
+    }
+
+    override fun buildXray(ctx: BuildContext): BuildResult {
+        val user = jsonObjectOf("id" to uuid, "security" to security.ifEmpty { "auto" })
+        if (alter_id > 0) user["alterId"] = alter_id
+        val vnext = jsonObjectOf("address" to server, "port" to serverPort, "users" to JsonArray.of(user))
+        val settings = jsonObjectOf("vnext" to JsonArray.of(vnext))
+        return DualCoreBuilder.buildOutbound("vmess", settings, transport, tls, multiplex, dial, ctx)
     }
 
     /** vmess::DisplayType (vmess.cpp). */
