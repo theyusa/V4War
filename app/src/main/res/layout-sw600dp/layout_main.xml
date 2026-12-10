@@ -29,6 +29,12 @@
             android:layout_weight="1"
             android:clipChildren="false">
 
+            <io.nekohasekai.sagernet.widget.LiveBackgroundView
+                android:id="@+id/live_background"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:visibility="gone" />
+
             <androidx.coordinatorlayout.widget.CoordinatorLayout
                 android:id="@+id/fragment_holder"
                 android:layout_width="match_parent"

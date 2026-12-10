@@ -728,26 +728,29 @@
     <string name="tri_state_off">Off</string>
     <string name="mux_state_custom">Custom</string>
 
-    <!-- settings screens (V4War Lite consolidated) -->
+    <!-- settings screens (V4War Lite reorganized) -->
     <string name="settings_general">General &amp; Connection</string>
-    <string name="settings_general_sum">Service mode, VPN/MTU, local proxy, battery &amp; behaviour</string>
-    <string name="settings_appearance">Appearance &amp; Updates</string>
-    <string name="settings_appearance_sum">Theme Studio, colors, haptics, notifications &amp; app updates</string>
+    <string name="settings_general_sum">Service mode, VPN/TUN, local proxy, battery &amp; behaviour</string>
+    <string name="settings_appearance">Appearance &amp; Notifications</string>
+    <string name="settings_appearance_sum">Theme Studio, colors, haptics, profile list &amp; notifications</string>
     <string name="settings_inbound">Inbound</string>
     <string name="settings_inbound_sum">Local proxy port, LAN access, authentication</string>
     <string name="settings_tun">TUN / VPN</string>
     <string name="settings_tun_sum">Stack, MTU, IPv6, private ranges, per-app proxy</string>
-    <string name="settings_routing">Routing &amp; Subscriptions</string>
-    <string name="settings_routing_sum">Route profiles, WARP, subscriptions &amp; speed testing</string>
+    <string name="settings_routing">Routing &amp; WARP</string>
+    <string name="settings_routing_sum">Route profiles, domain strategies, rulesets &amp; WARP</string>
     <string name="settings_dns">DNS</string>
-    <string name="settings_dns_sum">DNS servers, DNS routing &amp; FakeIP</string>
+    <string name="settings_dns_sum">Remote &amp; direct DNS, FakeIP, hosts, cache &amp; timeouts</string>
     <string name="settings_presets">Presets</string>
     <string name="settings_presets_sum">Multiplex, TLS fragment, uTLS, HTTP/2 and QUIC defaults</string>
-    <string name="settings_testing">Testing</string>
-    <string name="settings_testing_sum">Latency and speed tests</string>
+    <string name="settings_testing">Testing &amp; Diagnostics</string>
+    <string name="settings_testing_sum">Latency, speed tests, exit lookup &amp; diagnostics</string>
     <string name="settings_subscriptions_sum">Auto update, HWID, user agent, the app\'s own requests</string>
     <string name="settings_core">Core &amp; Security</string>
-    <string name="settings_core_sum">Default core, TLS, multiplex, log level &amp; traffic stats</string>
+    <string name="settings_core_sum">Default core, TLS, fragment, multiplex, Clash API &amp; NTP</string>
+    <string name="cag_subscriptions_testing">Subscriptions &amp; Testing</string>
+    <string name="dns_custom_address_hint">Custom DNS address</string>
+    <string name="dns_filter_all">All</string>
     <string name="settings_plugins_backup">Plugins, Backup &amp; Reset</string>
     <string name="settings_plugins_backup_sum">Protocol plugins, backup, WebDAV, diagnostics &amp; reset</string>
     <string name="settings_backup">Backup &amp; restore</string>
@@ -3397,4 +3400,10 @@
     <string name="hotspot_share_btn_stop">Stop</string>
     <string name="ruleset_download_after_vpn">Download rule-sets &amp; routes after VPN</string>
     <string name="ruleset_download_after_vpn_sum">Fetch custom .srs rule-sets and remote routes through the VPN tunnel instead of before connecting</string>
+    <string name="live_background">Live background</string>
+    <string name="live_background_off">Off</string>
+    <string name="live_background_wireframe">Geometric Wireframe</string>
+    <string name="live_background_shapes">Expressive Shapes</string>
+    <string name="live_background_aurora">Aurora Glow</string>
+    <string name="live_background_starfield">Starfield Particles</string>
 </resources>

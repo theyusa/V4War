@@ -169,6 +169,7 @@ class MainActivity : ThemedActivity(),
         binding.fab.imageTintList = ColorStateList.valueOf(fabIconColor)
         styleFloatingToolbarContainer(isAmoled = isAmoled, isBlackTheme = isBlackTheme)
         syncFloatingToolbarFabColor(DataStore.serviceState)
+        binding.root.findViewById<io.nekohasekai.sagernet.widget.LiveBackgroundView>(R.id.live_background)?.setStyle(DataStore.liveBackground)
         if (themeResId !in intArrayOf(
                 R.style.Theme_SagerNet_Black,
                 // The White theme and its night fallback read ?itemShapeFillColor too, so the selection stays visible
@@ -328,6 +329,7 @@ class MainActivity : ThemedActivity(),
 
     override fun onResume() {
         super.onResume()
+        binding.root.findViewById<io.nekohasekai.sagernet.widget.LiveBackgroundView>(R.id.live_background)?.setStyle(DataStore.liveBackground)
         MessageStore.setCurrentActivity(this)
         val currentTaskId = taskId
         resumeCheckJob?.cancel()

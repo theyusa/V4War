@@ -7,6 +7,7 @@ object Key {
     // Android-only keys of the configuration store; the desktop keys are in database.SettingsRegistry.
 
     const val APP_THEME = "appTheme"
+    const val LIVE_BACKGROUND = "liveBackground"
     const val USE_SYSTEM_THEME = "useSystemTheme"
     const val NIGHT_THEME = "nightTheme"
     const val AMOLED_THEME = "amoledTheme"
