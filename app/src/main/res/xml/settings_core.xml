@@ -24,6 +24,15 @@
             app:key="skip_cert"
             app:summary="@string/skip_cert_sum"
             app:title="@string/global_allow_insecure" />
+        <SwitchPreference
+            app:icon="@drawable/ic_baseline_security_24"
+            app:key="use_mozilla_certs"
+            app:title="@string/use_mozilla_certs" />
+        <SwitchPreference
+            app:icon="@drawable/ic_action_lock"
+            app:key="xray_use_system_ca"
+            app:summary="@string/xray_use_system_ca_sum"
+            app:title="@string/xray_use_system_ca" />
         <moe.matsuri.nb4a.ui.SimpleMenuPreference
             app:entries="@array/utls_fingerprint_preset_entries"
             app:entryValues="@array/utls_fingerprint_entry"
@@ -37,6 +46,20 @@
             app:key="fragment_default_on"
             app:summary="@string/tls_fragment_simple_sum"
             app:title="@string/tls_fragment" />
+        <EditTextPreference
+            app:dependency="fragment_default_on"
+            app:dialogMessage="@string/preset_fragment_size_message"
+            app:icon="@drawable/ic_baseline_texture_24"
+            app:key="fragment_size"
+            app:title="@string/fragment_size"
+            app:useSimpleSummaryProvider="true" />
+        <EditTextPreference
+            app:dependency="fragment_default_on"
+            app:dialogMessage="@string/preset_fragment_sleep_message"
+            app:icon="@drawable/ic_baseline_timelapse_24"
+            app:key="fragment_sleep"
+            app:title="@string/fragment_sleep"
+            app:useSimpleSummaryProvider="true" />
     </PreferenceCategory>
 
     <PreferenceCategory app:title="@string/cag_mux">
@@ -46,6 +69,25 @@
             app:key="mux_default_on"
             app:summary="@string/mux_simple_sum"
             app:title="@string/cag_mux" />
+        <moe.matsuri.nb4a.ui.SimpleMenuPreference
+            app:dependency="mux_default_on"
+            app:entries="@array/mux_protocol_preset"
+            app:entryValues="@array/mux_protocol_preset"
+            app:icon="@drawable/ic_baseline_layers_24"
+            app:key="mux_protocol"
+            app:title="@string/mux_type"
+            app:useSimpleSummaryProvider="true" />
+        <EditTextPreference
+            app:dependency="mux_default_on"
+            app:icon="@drawable/ic_baseline_low_priority_24"
+            app:key="mux_concurrency"
+            app:title="@string/mux_concurrency"
+            app:useSimpleSummaryProvider="true" />
+        <SwitchPreference
+            app:dependency="mux_default_on"
+            app:icon="@drawable/baseline_developer_board_24"
+            app:key="mux_padding"
+            app:title="@string/padding" />
     </PreferenceCategory>
 
     <PreferenceCategory app:title="@string/cag_statistics">
@@ -59,5 +101,57 @@
             app:key="disable_traffic_stats"
             app:summary="@string/disable_traffic_stats_sum"
             app:title="@string/disable_traffic_stats" />
+    </PreferenceCategory>
+
+    <PreferenceCategory app:title="@string/cag_clash_api">
+        <SwitchPreference
+            app:icon="@drawable/baseline_construction_24"
+            app:key="coreClashApiEnabled"
+            app:persistent="false"
+            app:summary="@string/enable_clash_api_summary"
+            app:title="@string/enable_clash_api" />
+        <EditTextPreference
+            app:icon="@drawable/ic_hardware_router"
+            app:key="coreClashApiPort"
+            app:persistent="false"
+            app:title="@string/listen_port" />
+        <EditTextPreference
+            app:icon="@drawable/ic_baseline_domain_24"
+            app:key="core_box_clash_listen_addr"
+            app:title="@string/listen_address"
+            app:useSimpleSummaryProvider="true" />
+        <EditTextPreference
+            app:icon="@drawable/ic_settings_password"
+            app:key="core_box_clash_api_secret"
+            app:title="@string/clash_api_secret" />
+    </PreferenceCategory>
+
+    <PreferenceCategory app:title="@string/cag_ntp">
+        <SwitchPreference
+            app:icon="@drawable/ic_baseline_timelapse_24"
+            app:key="enable_ntp"
+            app:summary="@string/enable_ntp_sum"
+            app:title="@string/enable_ntp" />
+        <EditTextPreference
+            app:icon="@drawable/ic_baseline_domain_24"
+            app:key="ntp_server_address"
+            app:title="@string/ntp_server_address"
+            app:useSimpleSummaryProvider="true" />
+        <EditTextPreference
+            app:icon="@drawable/ic_hardware_router"
+            app:key="ntp_server_port"
+            app:title="@string/ntp_server_port" />
+        <EditTextPreference
+            app:dialogMessage="@string/duration_dialog_message"
+            app:icon="@drawable/ic_baseline_alarm_24"
+            app:key="ntp_interval"
+            app:title="@string/ntp_interval" />
+        <moe.matsuri.nb4a.ui.SimpleMenuPreference
+            app:entries="@array/ntp_outbound_values"
+            app:entryValues="@array/ntp_outbound_values"
+            app:icon="@drawable/ic_baseline_alt_route_24"
+            app:key="ntp_outbound"
+            app:title="@string/ntp_outbound"
+            app:useSimpleSummaryProvider="true" />
     </PreferenceCategory>
 </PreferenceScreen>

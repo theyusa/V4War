@@ -8,12 +8,6 @@
             app:summary="@string/settings_general_sum"
             app:title="@string/settings_general" />
         <Preference
-            app:fragment="io.nekohasekai.sagernet.ui.settings.CoreSettingsFragment"
-            app:icon="@drawable/baseline_developer_board_24"
-            app:key="settingsCore"
-            app:summary="@string/settings_core_sum"
-            app:title="@string/settings_core" />
-        <Preference
             app:fragment="io.nekohasekai.sagernet.ui.settings.DnsSettingsFragment"
             app:icon="@drawable/ic_action_dns"
             app:key="settingsDns"
@@ -25,6 +19,27 @@
             app:key="settingsRouting"
             app:summary="@string/settings_routing_sum"
             app:title="@string/settings_routing" />
+        <Preference
+            app:fragment="io.nekohasekai.sagernet.ui.settings.CoreSettingsFragment"
+            app:icon="@drawable/baseline_developer_board_24"
+            app:key="settingsCore"
+            app:summary="@string/settings_core_sum"
+            app:title="@string/settings_core" />
+    </PreferenceCategory>
+
+    <PreferenceCategory app:title="@string/cag_subscriptions_testing">
+        <Preference
+            app:fragment="io.nekohasekai.sagernet.ui.settings.SubscriptionSettingsFragment"
+            app:icon="@drawable/ic_baseline_update_24"
+            app:key="settingsSubscriptions"
+            app:summary="@string/settings_subscriptions_sum"
+            app:title="@string/subscriptions" />
+        <Preference
+            app:fragment="io.nekohasekai.sagernet.ui.settings.TestingSettingsFragment"
+            app:icon="@drawable/ic_baseline_speed_24"
+            app:key="settingsTesting"
+            app:summary="@string/settings_testing_sum"
+            app:title="@string/settings_testing" />
     </PreferenceCategory>
 
     <PreferenceCategory app:title="@string/cag_common">
@@ -34,6 +49,12 @@
             app:key="settingsAppearance"
             app:summary="@string/settings_appearance_sum"
             app:title="@string/settings_appearance" />
+        <Preference
+            app:fragment="io.nekohasekai.sagernet.ui.settings.AppUpdateSettingsFragment"
+            app:icon="@drawable/ic_baseline_update_24"
+            app:key="settingsAppUpdate"
+            app:summary="@string/settings_app_update_sum"
+            app:title="@string/settings_app_update" />
         <Preference
             app:fragment="io.nekohasekai.sagernet.ui.settings.PluginsBackupSettingsFragment"
             app:icon="@drawable/ic_baseline_extension_24"

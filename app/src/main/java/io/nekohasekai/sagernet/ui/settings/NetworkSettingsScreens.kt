@@ -12,8 +12,6 @@ import io.nekohasekai.sagernet.database.RouteManager
 import io.nekohasekai.sagernet.database.SettingsRegistry
 import io.nekohasekai.sagernet.database.preference.EditTextPreferenceModifiers
 import io.nekohasekai.sagernet.group.RemoteRouteUpdater
-import io.nekohasekai.sagernet.group.SubscriptionScheduler
-import io.nekohasekai.sagernet.ktx.USER_AGENT
 import io.nekohasekai.sagernet.ui.MainActivity
 import io.nekohasekai.sagernet.ui.profile.keepUnlistedValue
 import io.nekohasekai.sagernet.ui.route.RouteQuickSwitch
@@ -29,18 +27,12 @@ import moe.matsuri.nb4a.ui.UrlTestPreference
 import kotlin.math.abs
 
 /**
- * Screen 4: Routing & Subscriptions (Route profiles, active route profile, domain strategies,
- * WARP Settings entry, subscription auto-update, User-Agent, update via proxy, URL test & speed test mode).
+ * Routing & WARP settings (Route profiles, active route profile, domain strategies,
+ * ruleset download, route auto-update, and WARP entry).
  */
 class RoutingSettingsFragment : SettingsScreenFragment(R.xml.settings_routing) {
 
     override fun bind() {
-        bindRouting()
-        bindSubscriptions()
-        bindTesting()
-    }
-
-    private fun bindRouting() {
         pref<Preference>(KEY_ROUTE_PROFILES).setOnPreferenceClickListener {
             (activity as? MainActivity)?.displayFragmentWithId(R.id.nav_route)
             true
@@ -73,33 +65,77 @@ class RoutingSettingsFragment : SettingsScreenFragment(R.xml.settings_routing) {
         )
     }
 
-    private fun bindSubscriptions() {
-        val userAgent = pref<EditTextPreference>(SettingsRegistry.USER_AGENT2.key)
-        userAgent.summaryProvider = DefaultSummaryProvider(USER_AGENT)
-        userAgent.setOnBindEditTextListener {
-            it.setSingleLine()
-            it.hint = USER_AGENT
+    private fun bindSignEncodedMinutes(
+        enabledKey: String,
+        intervalKey: String,
+        readMinutes: () -> Int,
+        writeMinutes: (Int) -> Unit,
+        defaultMinutes: Int,
+        onChanged: () -> Unit,
+    ) {
+        val enabled = pref<SwitchPreference>(enabledKey)
+        val interval = pref<EditTextPreference>(intervalKey)
+        fun minutes() = abs(readMinutes()).takeIf { it > 0 } ?: defaultMinutes
+
+        enabled.isChecked = readMinutes() > 0
+        interval.text = minutes().toString()
+        interval.isEnabled = enabled.isChecked
+        interval.summaryProvider = Preference.SummaryProvider<EditTextPreference> {
+            getString(R.string.auto_update_interval_sum, minutes())
         }
-        gateText(userAgent.key, SettingChecks::headerValue, reload = false)
+        interval.setOnBindEditTextListener(EditTextPreferenceModifiers.Number)
 
-        bindSignEncodedMinutes(
-            enabledKey = KEY_SUB_AUTO_UPDATE,
-            intervalKey = KEY_SUB_AUTO_UPDATE_INTERVAL,
-            readMinutes = { DataStore.subAutoUpdate },
-            writeMinutes = { DataStore.subAutoUpdate = it },
-            defaultMinutes = -SettingsRegistry.SUB_AUTO_UPDATE.default,
-            onChanged = { SubscriptionScheduler.schedule() },
-        )
-
-        pref<SwitchPreference>(SettingsRegistry.SUB_RESPECT_SERVER_INTERVAL.key).setOnPreferenceChangeListener { _, newValue ->
-            DataStore.subRespectServerInterval = newValue as Boolean
-            SubscriptionScheduler.schedule()
+        enabled.setOnPreferenceChangeListener { _, newValue ->
+            val on = newValue as Boolean
+            writeMinutes(if (on) minutes() else -minutes())
+            interval.isEnabled = on
+            onChanged()
             true
+        }
+        interval.setOnPreferenceChangeListener { _, newValue ->
+            val value = newValue?.toString()?.trim()?.toIntOrNull() ?: return@setOnPreferenceChangeListener false
+            writeMinutes(if (enabled.isChecked) value else -value)
+            onChanged()
+            true
+        }
+        validation.bind(interval.key, SettingChecks.autoUpdateMinutes).gate()
+    }
+
+    override fun onResume() {
+        super.onResume()
+        showCurrentRoute()
+    }
+
+    private fun showCurrentRoute() {
+        lifecycleScope.launch {
+            val name = withContext(Dispatchers.IO) { RouteManager.current().name }
+            findPreference<Preference>(KEY_CURRENT_ROUTE)?.summary = name
         }
     }
 
-    private fun bindTesting() {
+    private companion object {
+        const val KEY_ROUTE_AUTO_UPDATE = "routeAutoUpdateEnabled"
+        const val KEY_ROUTE_AUTO_UPDATE_INTERVAL = "routeAutoUpdateInterval"
+        const val KEY_ROUTE_PROFILES = "routeProfiles"
+        const val KEY_CURRENT_ROUTE = "currentRouteProfile"
+    }
+}
+
+/**
+ * Testing & Diagnostics settings (URL test, direct test URL, exit country lookup, speed test, and diagnostics).
+ */
+class TestingSettingsFragment : SettingsScreenFragment(R.xml.settings_testing) {
+
+    override fun bind() {
         bindUrlTest()
+        gateText(
+            SettingsRegistry.DIRECT_TEST_URL.key,
+            Validation.Rules.url(SettingChecks.HTTP),
+            reload = false,
+            invalid = R.string.speed_test_url_invalid,
+        ) { it.isEmpty() || SpeedTestSettings.isValidHttpUrl(it) }
+        pref<EditTextPreference>(SettingsRegistry.DIRECT_TEST_URL.key).summaryProvider =
+            DefaultSummaryProvider(getString(R.string.direct_test_url_empty))
 
         pref<SwitchPreference>(SettingsRegistry.EXIT_COUNTRY_LOOKUP.key).setOnPreferenceChangeListener { _, newValue ->
             if (newValue == false) ExitIp.clear()
@@ -156,62 +192,5 @@ class RoutingSettingsFragment : SettingsScreenFragment(R.xml.settings_routing) {
         validation.bind(urlTest.key) {
             problems(DataStore.testConcurrent.toString(), DataStore.urlTestTimeoutMs.toString()).joinToString("\n")
         }
-    }
-
-    private fun bindSignEncodedMinutes(
-        enabledKey: String,
-        intervalKey: String,
-        readMinutes: () -> Int,
-        writeMinutes: (Int) -> Unit,
-        defaultMinutes: Int,
-        onChanged: () -> Unit,
-    ) {
-        val enabled = pref<SwitchPreference>(enabledKey)
-        val interval = pref<EditTextPreference>(intervalKey)
-        fun minutes() = abs(readMinutes()).takeIf { it > 0 } ?: defaultMinutes
-
-        enabled.isChecked = readMinutes() > 0
-        interval.text = minutes().toString()
-        interval.isEnabled = enabled.isChecked
-        interval.summaryProvider = Preference.SummaryProvider<EditTextPreference> {
-            getString(R.string.auto_update_interval_sum, minutes())
-        }
-        interval.setOnBindEditTextListener(EditTextPreferenceModifiers.Number)
-
-        enabled.setOnPreferenceChangeListener { _, newValue ->
-            val on = newValue as Boolean
-            writeMinutes(if (on) minutes() else -minutes())
-            interval.isEnabled = on
-            onChanged()
-            true
-        }
-        interval.setOnPreferenceChangeListener { _, newValue ->
-            val value = newValue?.toString()?.trim()?.toIntOrNull() ?: return@setOnPreferenceChangeListener false
-            writeMinutes(if (enabled.isChecked) value else -value)
-            onChanged()
-            true
-        }
-        validation.bind(interval.key, SettingChecks.autoUpdateMinutes).gate()
-    }
-
-    override fun onResume() {
-        super.onResume()
-        showCurrentRoute()
-    }
-
-    private fun showCurrentRoute() {
-        lifecycleScope.launch {
-            val name = withContext(Dispatchers.IO) { RouteManager.current().name }
-            findPreference<Preference>(KEY_CURRENT_ROUTE)?.summary = name
-        }
-    }
-
-    private companion object {
-        const val KEY_ROUTE_AUTO_UPDATE = "routeAutoUpdateEnabled"
-        const val KEY_ROUTE_AUTO_UPDATE_INTERVAL = "routeAutoUpdateInterval"
-        const val KEY_SUB_AUTO_UPDATE = "subAutoUpdateEnabled"
-        const val KEY_SUB_AUTO_UPDATE_INTERVAL = "subAutoUpdateInterval"
-        const val KEY_ROUTE_PROFILES = "routeProfiles"
-        const val KEY_CURRENT_ROUTE = "currentRouteProfile"
     }
 }
