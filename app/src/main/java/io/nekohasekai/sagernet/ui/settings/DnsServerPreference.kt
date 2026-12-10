@@ -478,7 +478,12 @@ constructor(
         }
         root.addView(scrollView)
 
-        dialog.setContentView(root)
+        dialog.setContentView(
+            io.nekohasekai.sagernet.widget.LiveBackgroundView.wrapBottomSheetContent(
+                root,
+                dp(28).toFloat(),
+            ),
+        )
         dialog.behavior.apply {
             state = BottomSheetBehavior.STATE_EXPANDED
             skipCollapsed = true

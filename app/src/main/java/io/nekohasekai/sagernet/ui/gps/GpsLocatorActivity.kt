@@ -956,7 +956,12 @@ class GpsLocatorActivity : ThemedActivity() {
         btnOnline.setOnClickListener { runOnlineSearch() }
 
         renderSearchList(CityQuickIndex.search(this, ""))
-        dialog.setContentView(root)
+        dialog.setContentView(
+            io.nekohasekai.sagernet.widget.LiveBackgroundView.wrapBottomSheetContent(
+                root,
+                dp2px(28).toFloat(),
+            ),
+        )
         dialog.show()
     }
 
@@ -1131,7 +1136,12 @@ class GpsLocatorActivity : ThemedActivity() {
         }
 
         refreshList()
-        dialog.setContentView(root)
+        dialog.setContentView(
+            io.nekohasekai.sagernet.widget.LiveBackgroundView.wrapBottomSheetContent(
+                root,
+                dp2px(28).toFloat(),
+            ),
+        )
         dialog.show()
     }
 
@@ -1465,7 +1475,12 @@ class GpsLocatorActivity : ThemedActivity() {
         root.addView(footer)
 
         refreshSheet()
-        dialog.setContentView(root)
+        dialog.setContentView(
+            io.nekohasekai.sagernet.widget.LiveBackgroundView.wrapBottomSheetContent(
+                root,
+                dp2px(28).toFloat(),
+            ),
+        )
         dialog.show()
     }
 

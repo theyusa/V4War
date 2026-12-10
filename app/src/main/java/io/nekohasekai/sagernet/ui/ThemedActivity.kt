@@ -80,7 +80,13 @@ abstract class ThemedActivity : AppCompatActivity {
         val style = io.nekohasekai.sagernet.database.DataStore.liveBackground
         var bgView = content.findViewWithTag<io.nekohasekai.sagernet.widget.LiveBackgroundView>("global_live_bg")
         if (style == io.nekohasekai.sagernet.widget.LiveBackgroundView.STYLE_OFF) {
-            bgView?.setStyle(style)
+            if (bgView != null) {
+                bgView.setStyle(style)
+                findViewById<AppBarLayout>(R.id.appbar)?.setBackgroundColor(
+                    if (Theme.isBlackTheme(this)) Color.BLACK
+                    else getColorAttr(com.google.android.material.R.attr.colorSurface),
+                )
+            }
             return
         }
         if (bgView == null) {
@@ -94,6 +100,7 @@ abstract class ThemedActivity : AppCompatActivity {
             content.addView(bgView, 0)
         }
         bgView.setStyle(style)
+        findViewById<AppBarLayout>(R.id.appbar)?.setBackgroundColor(Color.TRANSPARENT)
     }
 
     private fun statusBarStyle(): SystemBarStyle {

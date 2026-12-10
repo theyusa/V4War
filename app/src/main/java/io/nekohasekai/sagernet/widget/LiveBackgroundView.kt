@@ -4,13 +4,18 @@ import android.animation.ValueAnimator
 import android.content.Context
 import android.graphics.Canvas
 import android.graphics.Color
+import android.graphics.Outline
 import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.RadialGradient
 import android.graphics.Shader
 import android.util.AttributeSet
 import android.view.View
+import android.view.ViewGroup
+import android.view.ViewOutlineProvider
+import android.view.Window
 import android.view.animation.LinearInterpolator
+import android.widget.FrameLayout
 import androidx.annotation.StringRes
 import androidx.core.graphics.ColorUtils
 import com.google.android.material.color.MaterialColors
@@ -77,8 +82,111 @@ class LiveBackgroundView @JvmOverloads constructor(
             StyleSpec(STYLE_CONSTELLATION, R.string.live_background_constellation, Category.SKY),
         )
 
+        const val TAG_OVERLAY = "overlay_live_bg"
+
         fun nameResFor(id: Int): Int =
             ALL_STYLES.firstOrNull { it.id == id }?.nameRes ?: R.string.live_background_off
+
+        fun syncOverlay(
+            container: ViewGroup,
+            style: Int = io.nekohasekai.sagernet.database.DataStore.liveBackground,
+            tag: String = TAG_OVERLAY,
+            visibleWhenActive: Boolean = true,
+            cornerRadiusPx: Float = 0f,
+            topCornersOnly: Boolean = false,
+        ): LiveBackgroundView? {
+            var bgView = container.findViewWithTag<LiveBackgroundView>(tag)
+            if (style == STYLE_OFF) {
+                bgView?.setStyle(STYLE_OFF)
+                return bgView
+            }
+            if (bgView == null) {
+                bgView = LiveBackgroundView(container.context).apply {
+                    this.tag = tag
+                    layoutParams = FrameLayout.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT,
+                        ViewGroup.LayoutParams.MATCH_PARENT,
+                    )
+                    if (cornerRadiusPx > 0f) {
+                        outlineProvider = object : ViewOutlineProvider() {
+                            override fun getOutline(view: View, outline: Outline) {
+                                val bottom = if (topCornersOnly) {
+                                    view.height + cornerRadiusPx.toInt()
+                                } else {
+                                    view.height
+                                }
+                                outline.setRoundRect(0, 0, view.width, bottom, cornerRadiusPx)
+                            }
+                        }
+                        clipToOutline = true
+                    }
+                }
+                container.addView(bgView, 0)
+            }
+            bgView.setStyle(style)
+            val targetVisibility = if (visibleWhenActive) VISIBLE else INVISIBLE
+            if (bgView.visibility != targetVisibility) {
+                bgView.visibility = targetVisibility
+            }
+            return bgView
+        }
+
+        fun wrapBottomSheetContent(
+            content: View,
+            topCornerRadiusPx: Float,
+            style: Int = io.nekohasekai.sagernet.database.DataStore.liveBackground,
+        ): View {
+            if (style == STYLE_OFF) return content
+            val ctx = content.context
+            val sheetBackground = content.background
+            val wrapper = FrameLayout(ctx).apply {
+                layoutParams = content.layoutParams ?: ViewGroup.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT,
+                )
+                background = sheetBackground
+                outlineProvider = object : ViewOutlineProvider() {
+                    override fun getOutline(view: View, outline: Outline) {
+                        outline.setRoundRect(
+                            0,
+                            0,
+                            view.width,
+                            view.height + topCornerRadiusPx.toInt(),
+                            topCornerRadiusPx,
+                        )
+                    }
+                }
+                clipToOutline = true
+            }
+            content.background = null
+            content.layoutParams = FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT,
+            )
+            syncOverlay(
+                container = wrapper,
+                style = style,
+                cornerRadiusPx = topCornerRadiusPx,
+                topCornersOnly = true,
+            )
+            wrapper.addView(content)
+            return wrapper
+        }
+
+        fun attachToDialogWindow(
+            window: Window?,
+            cornerRadiusPx: Float,
+            style: Int = io.nekohasekai.sagernet.database.DataStore.liveBackground,
+        ) {
+            if (style == STYLE_OFF) return
+            val content = window?.findViewById<ViewGroup>(android.R.id.content) ?: return
+            syncOverlay(
+                container = content,
+                style = style,
+                cornerRadiusPx = cornerRadiusPx,
+                topCornersOnly = false,
+            )
+        }
     }
 
     private var styleMode: Int = STYLE_OFF

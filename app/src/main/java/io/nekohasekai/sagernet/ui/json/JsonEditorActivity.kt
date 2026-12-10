@@ -489,11 +489,16 @@ class JsonEditorActivity : ThemedActivity() {
             val padding = (16 * resources.displayMetrics.density).toInt()
             setPadding(padding, padding, padding, padding / 2)
         }
-        dialog.setContentView(LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            addView(title)
-            addView(list)
-        })
+        dialog.setContentView(
+            io.nekohasekai.sagernet.widget.LiveBackgroundView.wrapBottomSheetContent(
+                LinearLayout(this).apply {
+                    orientation = LinearLayout.VERTICAL
+                    addView(title)
+                    addView(list)
+                },
+                (28 * resources.displayMetrics.density),
+            ),
+        )
         dialog.show()
     }
 

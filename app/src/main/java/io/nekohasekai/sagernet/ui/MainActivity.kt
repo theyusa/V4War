@@ -194,6 +194,7 @@ class MainActivity : ThemedActivity(),
         }
         navigation.setBackgroundColor(drawerBgColor)
         navigation.backgroundTintList = ColorStateList.valueOf(drawerBgColor)
+        syncMainLiveBackgroundSurfaces()
         ExpressiveSettingsHelper.applyDrawerMaskedIcons(navigation, this)
         navigation.getHeaderView(0)?.findViewById<android.widget.TextView>(R.id.drawerVersionBadge)?.text = "v${BuildConfig.VERSION_NAME}"
         navigation.setNavigationItemSelectedListener(this)
@@ -219,13 +220,21 @@ class MainActivity : ThemedActivity(),
         binding.drawerLayout.addDrawerListener(object : DrawerLayout.SimpleDrawerListener() {
             private var overDrawer = false
             override fun onDrawerOpened(drawerView: View) {
+                syncDrawerLiveBackground(drawerVisible = true)
                 syncDrawerCheckedItem(
                     supportFragmentManager.findFragmentById(R.id.fragment_holder)
                         ?: currentMainFragment,
                 )
             }
 
+            override fun onDrawerClosed(drawerView: View) {
+                syncDrawerLiveBackground(drawerVisible = false)
+            }
+
             override fun onDrawerSlide(drawerView: View, slideOffset: Float) {
+                if (slideOffset > 0f) {
+                    syncDrawerLiveBackground(drawerVisible = true)
+                }
                 if ((slideOffset > 0.5f) == overDrawer) return
                 overDrawer = !overDrawer
                 WindowCompat.getInsetsController(window, window.decorView).isAppearanceLightStatusBars =
@@ -332,18 +341,40 @@ class MainActivity : ThemedActivity(),
         val hideFromRecentApps: Boolean,
     )
 
-    override fun onResume() {
-        super.onResume()
-        if (DataStore.liveBackground != 0) {
-            binding.drawerLayout.setBackgroundColor(Color.TRANSPARENT)
+    private fun syncDrawerLiveBackground(drawerVisible: Boolean) {
+        val style = DataStore.liveBackground
+        io.nekohasekai.sagernet.widget.LiveBackgroundView.syncOverlay(
+            container = navigation,
+            style = style,
+            visibleWhenActive = drawerVisible,
+        )
+    }
+
+    private fun syncMainLiveBackgroundSurfaces() {
+        val liveEnabled = DataStore.liveBackground != io.nekohasekai.sagernet.widget.LiveBackgroundView.STYLE_OFF
+        val fallbackBg = if (Theme.isBlackTheme(this)) {
+            Color.BLACK
         } else {
-            val bg = com.google.android.material.color.MaterialColors.getColor(
+            MaterialColors.getColor(
                 binding.drawerLayout,
                 android.R.attr.colorBackground,
                 Color.BLACK,
             )
-            binding.drawerLayout.setBackgroundColor(bg)
         }
+        val surfaceBg = if (liveEnabled) Color.TRANSPARENT else fallbackBg
+        binding.drawerLayout.setBackgroundColor(surfaceBg)
+        binding.root.findViewById<View>(R.id.navigation_rail)?.setBackgroundColor(surfaceBg)
+        syncDrawerLiveBackground(drawerVisible = binding.drawerLayout.isDrawerOpen(GravityCompat.START))
+        val fragmentView = supportFragmentManager.findFragmentById(R.id.fragment_holder)?.view
+        if (fragmentView != null) {
+            fragmentView.setBackgroundColor(surfaceBg)
+            fragmentView.findViewById<View>(R.id.appbar)?.setBackgroundColor(surfaceBg)
+        }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        syncMainLiveBackgroundSurfaces()
         MessageStore.setCurrentActivity(this)
         val currentTaskId = taskId
         resumeCheckJob?.cancel()

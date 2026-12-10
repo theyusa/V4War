@@ -976,6 +976,10 @@ object ExpressiveSettingsHelper {
                 )
             }
             dialog.window?.setBackgroundDrawable(InsetDrawable(surfaceBg, inset))
+            io.nekohasekai.sagernet.widget.LiveBackgroundView.attachToDialogWindow(
+                dialog.window,
+                dp2px(28).toFloat(),
+            )
         }
         dialog.show()
     }
@@ -1005,6 +1009,10 @@ object ExpressiveSettingsHelper {
             )
         }
         dialog.window?.setBackgroundDrawable(InsetDrawable(surfaceBg, inset))
+        io.nekohasekai.sagernet.widget.LiveBackgroundView.attachToDialogWindow(
+            dialog.window,
+            dp2px(28).toFloat(),
+        )
 
         dialog.findViewById<ImageView>(android.R.id.icon)?.takeIf { it.visibility == View.VISIBLE }?.let { icon ->
             icon.drawable?.mutate()?.let { d ->
@@ -1292,7 +1300,12 @@ object ExpressiveSettingsHelper {
             root.addView(row)
         }
 
-        dialog.setContentView(root)
+        dialog.setContentView(
+            io.nekohasekai.sagernet.widget.LiveBackgroundView.wrapBottomSheetContent(
+                root,
+                dp(28).toFloat(),
+            ),
+        )
         dialog.show()
     }
 }
