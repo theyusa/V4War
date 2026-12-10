@@ -685,6 +685,18 @@ class GpsLocatorActivity : ThemedActivity() {
             else -> getString(R.string.gps_status_mocking)
         }
         binding.btnToggleMock.text = if (st.isMocking) getString(R.string.gps_stop_mock) else getString(R.string.gps_start_mock)
+        binding.btnToggleMock.setIconResource(
+            if (st.isMocking) R.drawable.ic_notification_stop else R.drawable.ic_baseline_location_on_24,
+        )
+        val btnBg = if (st.isMocking) {
+            ExpressiveSettingsHelper.resolveSemanticColor(this, ExpressiveSettingsHelper.SemanticRole.ERROR)
+        } else {
+            ExpressiveSettingsHelper.resolveAccentColor(this)
+        }
+        val btnFg = ExpressiveSettingsHelper.contrastOnColor(btnBg)
+        binding.btnToggleMock.backgroundTintList = android.content.res.ColorStateList.valueOf(btnBg)
+        binding.btnToggleMock.setTextColor(btnFg)
+        binding.btnToggleMock.iconTint = android.content.res.ColorStateList.valueOf(btnFg)
     }
 
     private fun renderRoutePlaybackBar() {

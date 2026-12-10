@@ -1283,11 +1283,11 @@ private fun attachPreferenceInfoHelper(list: androidx.recyclerview.widget.Recycl
             return
         }
 
-        val isLong = fullSummary.length > 44 || fullSummary.contains('\n')
+        val isLong = fullSummary.length > 90 || fullSummary.contains('\n')
         if (!isLong) {
             existingBtn?.visibility = View.GONE
             summaryView.visibility = View.VISIBLE
-            summaryView.maxLines = 2
+            summaryView.maxLines = 4
             return
         }
 

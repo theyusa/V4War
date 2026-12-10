@@ -142,25 +142,32 @@ import kotlin.math.hypot
  */
 class HomeFragment : ToolbarFragment(R.layout.layout_home) {
 
-    private companion object {
-        const val LIVE_POLL_MS = 1000L
-        const val CHART_WINDOW_MS = 60_000L
-        const val CHART_TICK_MS = 15_000L
-        const val STALE_MS = 3000L
-        const val PREFS_HOME_UI = "home_ui_prefs"
-        const val PREF_MASK_NETWORK_IP = "mask_network_ip"
-        const val MASKED_IP = "•••.•••.•••.•••"
+    companion object {
+        private const val LIVE_POLL_MS = 1000L
+        private const val CHART_WINDOW_MS = 60_000L
+        private const val CHART_TICK_MS = 15_000L
+        private const val STALE_MS = 3000L
+        private const val PREFS_HOME_UI = "home_ui_prefs"
+        private const val PREF_MASK_NETWORK_IP = "mask_network_ip"
+        private const val MASKED_IP = "•••.•••.•••.•••"
 
-        val MANUAL_PROFILE_OPTIONS: List<Triple<Int, Int, Class<*>>> = listOf(
-            Triple(R.id.action_new_auto_selector, R.string.action_auto_selector, AutoSelectorSettingsActivity::class.java),
-            Triple(R.id.action_new_socks, R.string.action_socks, SocksSettingsActivity::class.java),
-            Triple(R.id.action_new_ss, R.string.action_shadowsocks, ShadowsocksSettingsActivity::class.java),
-            Triple(R.id.action_new_vmess, R.string.action_vmess, VMessSettingsActivity::class.java),
-            Triple(R.id.action_new_vless, R.string.action_vless, VlessSettingsActivity::class.java),
-            Triple(R.id.action_new_trojan, R.string.action_trojan, TrojanSettingsActivity::class.java),
-            Triple(R.id.action_new_direct, R.string.action_direct, DirectSettingsActivity::class.java),
-            Triple(R.id.action_new_config, R.string.custom_config, CustomSettingsActivity::class.java),
-            Triple(R.id.action_new_chain, R.string.proxy_chain, ChainSettingsActivity::class.java),
+        data class ManualProfileOption(
+            val itemId: Int,
+            val titleRes: Int,
+            val iconRes: Int,
+            val activityClass: Class<*>,
+        )
+
+        val MANUAL_PROFILE_OPTIONS: List<ManualProfileOption> = listOf(
+            ManualProfileOption(R.id.action_new_auto_selector, R.string.action_auto_selector, R.drawable.ic_baseline_alt_route_24, AutoSelectorSettingsActivity::class.java),
+            ManualProfileOption(R.id.action_new_socks, R.string.action_socks, R.drawable.ic_baseline_lock_24, SocksSettingsActivity::class.java),
+            ManualProfileOption(R.id.action_new_ss, R.string.action_shadowsocks, R.drawable.ic_baseline_vpn_key_24, ShadowsocksSettingsActivity::class.java),
+            ManualProfileOption(R.id.action_new_vmess, R.string.action_vmess, R.drawable.ic_baseline_stream_24, VMessSettingsActivity::class.java),
+            ManualProfileOption(R.id.action_new_vless, R.string.action_vless, R.drawable.ic_baseline_security_24, VlessSettingsActivity::class.java),
+            ManualProfileOption(R.id.action_new_trojan, R.string.action_trojan, R.drawable.ic_notification_enhanced_encryption, TrojanSettingsActivity::class.java),
+            ManualProfileOption(R.id.action_new_direct, R.string.action_direct, R.drawable.baseline_public_24, DirectSettingsActivity::class.java),
+            ManualProfileOption(R.id.action_new_config, R.string.custom_config, R.drawable.ic_baseline_code_24, CustomSettingsActivity::class.java),
+            ManualProfileOption(R.id.action_new_chain, R.string.proxy_chain, R.drawable.ic_baseline_link_24, ChainSettingsActivity::class.java),
         )
     }
 
@@ -348,10 +355,18 @@ class HomeFragment : ToolbarFragment(R.layout.layout_home) {
         syncNetworkPrivacyIcon()
     }
 
+    private var lastObservedProfileId: Long = -1L
+
     override fun onResume() {
         super.onResume()
         currentState = DataStore.serviceState
         ExitIp.listener = exitIpListener
+        val activeId = activeTargetProfileId()
+        if (lastObservedProfileId != -1L && lastObservedProfileId != activeId) {
+            onProfileSelected()
+        } else {
+            lastObservedProfileId = activeId
+        }
         refreshAllCards()
     }
 
@@ -516,14 +531,22 @@ class HomeFragment : ToolbarFragment(R.layout.layout_home) {
     }
 
     fun onProfileSelected() {
+        lastObservedProfileId = activeTargetProfileId()
         lastUrlTestLatencyMs = 0
+        hasTestStatus = false
+        lastTestStatusText = null
+        ExitIp.clear()
         if (view == null) return
         updateStatusBanner()
         updateTestBarUi()
+        updateExitCountryUi()
         refreshNetworkEgressCard()
         refreshRunningModeCard()
         refreshSubscriptionCard()
         refreshTrafficTotals()
+        if (currentState == BaseService.State.Connected && activeTargetProfileId() > 0L) {
+            runConnectionTest()
+        }
     }
 
     private fun bindViews(view: View) {
@@ -2083,10 +2106,11 @@ class HomeFragment : ToolbarFragment(R.layout.layout_home) {
             3,
             R.string.add_profile_methods_manual_settings,
         ).setIcon(R.drawable.ic_baseline_tune_24)
-        MANUAL_PROFILE_OPTIONS.forEachIndexed { index, (itemId, titleRes, _) ->
-            manualSub.add(Menu.NONE, itemId, index, titleRes)
+        MANUAL_PROFILE_OPTIONS.forEachIndexed { index, option ->
+            manualSub.add(Menu.NONE, option.itemId, index, option.titleRes).setIcon(option.iconRes)
         }
 
+        popup.setForceShowIcon(true)
         enableMenuIcons(popup.menu)
         popup.setOnMenuItemClickListener { item ->
             when (item.itemId) {
@@ -2106,8 +2130,8 @@ class HomeFragment : ToolbarFragment(R.layout.layout_home) {
                 }
 
                 else -> {
-                    val option = MANUAL_PROFILE_OPTIONS.firstOrNull { it.first == item.itemId } ?: return@setOnMenuItemClickListener false
-                    startActivity(Intent(ctx, option.third))
+                    val option = MANUAL_PROFILE_OPTIONS.firstOrNull { it.itemId == item.itemId } ?: return@setOnMenuItemClickListener false
+                    startActivity(Intent(ctx, option.activityClass))
                     true
                 }
             }

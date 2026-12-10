@@ -12,64 +12,7 @@
             android:id="@+id/action_add"
             android:icon="@drawable/ic_action_note_add"
             android:title="@string/add_profile"
-            app:showAsAction="ifRoom">
-            <menu>
-                <item
-                    android:id="@+id/action_scan_qr_code"
-                    android:icon="@drawable/ic_baseline_camera_24"
-                    android:title="@string/add_profile_methods_scan_qr_code" />
-                <item
-                    android:id="@+id/action_import_clipboard"
-                    android:icon="@drawable/ic_content_copy"
-                    android:title="@string/action_import" />
-                <item
-                    android:id="@+id/action_import_file"
-                    android:icon="@drawable/ic_baseline_folder_open_24"
-                    android:title="@string/action_import_file" />
-                <item
-                    android:icon="@drawable/ic_baseline_tune_24"
-                    android:title="@string/add_profile_methods_manual_settings">
-                    <menu>
-                        <item
-                            android:id="@+id/action_new_auto_selector"
-                            android:icon="@drawable/ic_baseline_alt_route_24"
-                            android:title="@string/action_auto_selector" />
-                        <item
-                            android:id="@+id/action_new_socks"
-                            android:icon="@drawable/ic_baseline_lock_24"
-                            android:title="@string/action_socks" />
-                        <item
-                            android:id="@+id/action_new_ss"
-                            android:icon="@drawable/ic_baseline_vpn_key_24"
-                            android:title="@string/action_shadowsocks" />
-                        <item
-                            android:id="@+id/action_new_vmess"
-                            android:icon="@drawable/ic_baseline_stream_24"
-                            android:title="@string/action_vmess" />
-                        <item
-                            android:id="@+id/action_new_vless"
-                            android:icon="@drawable/ic_baseline_security_24"
-                            android:title="@string/action_vless" />
-                        <item
-                            android:id="@+id/action_new_trojan"
-                            android:icon="@drawable/ic_notification_enhanced_encryption"
-                            android:title="@string/action_trojan" />
-                        <item
-                            android:id="@+id/action_new_direct"
-                            android:icon="@drawable/baseline_public_24"
-                            android:title="@string/action_direct" />
-                        <item
-                            android:id="@+id/action_new_config"
-                            android:icon="@drawable/ic_baseline_code_24"
-                            android:title="@string/custom_config" />
-                        <item
-                            android:id="@+id/action_new_chain"
-                            android:icon="@drawable/ic_baseline_link_24"
-                            android:title="@string/proxy_chain" />
-                    </menu>
-                </item>
-            </menu>
-        </item>
+            app:showAsAction="ifRoom" />
 
         <item
             android:id="@+id/action_layout"

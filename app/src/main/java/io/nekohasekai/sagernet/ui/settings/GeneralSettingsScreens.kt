@@ -145,11 +145,27 @@ class GeneralSettingsFragment : SettingsScreenFragment(R.xml.settings_general) {
         }
 
         val appendHttpProxy = pref<SwitchPreference>(Key.APPEND_HTTP_PROXY)
+        val httpProxyBypass = pref<EditTextPreference>(Key.HTTP_PROXY_BYPASS)
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) {
             appendHttpProxy.isVisible = false
+            httpProxyBypass.isVisible = false
         }
 
-        reloadOn(SettingsRegistry.VPN_MTU.key, SettingsRegistry.VPN_IPV6.key, Key.APPEND_HTTP_PROXY)
+        val randomPort = pref<SwitchPreference>(SettingsRegistry.RANDOM_INBOUND_PORT.key)
+        port.isEnabled = !randomPort.isChecked
+        randomPort.setOnPreferenceChangeListener { _, newValue ->
+            port.isEnabled = !(newValue as Boolean)
+            needReload()
+            true
+        }
+
+        reloadOn(
+            SettingsRegistry.VPN_MTU.key,
+            SettingsRegistry.VPN_IPV6.key,
+            SettingsRegistry.ENABLE_TUN_ROUTING.key,
+            Key.APPEND_HTTP_PROXY,
+            Key.HTTP_PROXY_BYPASS,
+        )
     }
 
     private fun bindBehaviour() {
@@ -218,13 +234,12 @@ class GeneralSettingsFragment : SettingsScreenFragment(R.xml.settings_general) {
 }
 
 /**
- * Screen 5: Appearance & Updates (Theme Studio, colors, AMOLED/White, language, haptics,
- * profile/group list appearance, notifications, and App Updates).
+ * Appearance & Notifications (Theme Studio, colors, AMOLED/White, language, haptics,
+ * profile/group list appearance, and notifications).
  */
 class AppearanceSettingsFragment : SettingsScreenFragment(R.xml.settings_appearance) {
 
     private lateinit var notificationPermission: Preference
-    private val appUpdateBinder = AppUpdatePreferenceBinder(this)
 
     // After the write, so the service reads the new value.
     private val notificationListener = object : OnPreferenceDataStoreChangeListener {
@@ -250,6 +265,13 @@ class AppearanceSettingsFragment : SettingsScreenFragment(R.xml.settings_appeara
             applyPreferenceIconTint()
             applyThemeInstantly()
             true
+        }
+        findPreference<Preference>(Key.LIVE_BACKGROUND)?.apply {
+            summary = getString(io.nekohasekai.sagernet.widget.LiveBackgroundView.nameResFor(DataStore.liveBackground))
+            setOnPreferenceClickListener {
+                startActivity(android.content.Intent(requireContext(), BackgroundAnimationActivity::class.java))
+                true
+            }
         }
         pref<SwitchPreference>(Key.TINT_PREFERENCE_ICONS).setOnPreferenceChangeListener { _, newValue ->
             DataStore.tintPreferenceIcons = newValue as Boolean
@@ -301,18 +323,6 @@ class AppearanceSettingsFragment : SettingsScreenFragment(R.xml.settings_appeara
             openNotificationSettings()
             true
         }
-
-        appUpdateBinder.bind()
-    }
-
-    override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
-        super.onViewCreated(view, savedInstanceState)
-        appUpdateBinder.onViewCreated()
-    }
-
-    override fun onDestroyView() {
-        appUpdateBinder.onDestroyView()
-        super.onDestroyView()
     }
 
     override fun onDestroy() {
@@ -368,6 +378,11 @@ class AppearanceSettingsFragment : SettingsScreenFragment(R.xml.settings_appeara
 
     override fun onResume() {
         super.onResume()
+        findPreference<Preference>(Key.LIVE_BACKGROUND)?.summary =
+            getString(io.nekohasekai.sagernet.widget.LiveBackgroundView.nameResFor(DataStore.liveBackground))
+        findPreference<moe.matsuri.nb4a.ui.ThemeStudioPreference>("themeStudio")?.let {
+            listView?.adapter?.notifyItemChanged(0)
+        }
         if (::notificationPermission.isInitialized) {
             notificationPermission.setSummary(
                 if (NotificationManagerCompat.from(requireContext()).areNotificationsEnabled()) {
@@ -377,7 +392,6 @@ class AppearanceSettingsFragment : SettingsScreenFragment(R.xml.settings_appeara
                 }
             )
         }
-        appUpdateBinder.refreshRuntimeStates()
     }
 
     private fun openNotificationSettings() {

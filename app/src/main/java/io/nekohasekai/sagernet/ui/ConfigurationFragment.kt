@@ -527,6 +527,27 @@ class ConfigurationFragment : ToolbarFragment(R.layout.layout_group_list),
     }
 
     override fun onMenuItemClick(item: MenuItem): Boolean {
+        if (item.itemId == R.id.action_add) {
+            val anchor = toolbar?.findViewById<View>(R.id.action_add) ?: toolbar ?: return false
+            val popup = androidx.appcompat.widget.PopupMenu(requireContext(), anchor, android.view.Gravity.END)
+            if (requireContext().packageManager.hasSystemFeature(android.content.pm.PackageManager.FEATURE_CAMERA_ANY)) {
+                popup.menu.add(android.view.Menu.NONE, R.id.action_scan_qr_code, 0, R.string.add_profile_methods_scan_qr_code)
+                    .setIcon(R.drawable.ic_baseline_camera_24)
+            }
+            popup.menu.add(android.view.Menu.NONE, R.id.action_import_clipboard, 1, R.string.action_import)
+                .setIcon(R.drawable.ic_content_copy)
+            popup.menu.add(android.view.Menu.NONE, R.id.action_import_file, 2, R.string.action_import_file)
+                .setIcon(R.drawable.ic_baseline_folder_open_24)
+            val manualSub = popup.menu.addSubMenu(android.view.Menu.NONE, android.view.Menu.NONE, 3, R.string.add_profile_methods_manual_settings)
+                .setIcon(R.drawable.ic_baseline_tune_24)
+            HomeFragment.MANUAL_PROFILE_OPTIONS.forEachIndexed { index, option ->
+                manualSub.add(android.view.Menu.NONE, option.itemId, index, option.titleRes).setIcon(option.iconRes)
+            }
+            popup.setForceShowIcon(true)
+            popup.setOnMenuItemClickListener { chosen -> imports.onMenuItemClick(chosen) }
+            popup.show()
+            return true
+        }
         if (item.itemId == R.id.action_misc) {
             toolbar?.menu?.let(groupMenu::prepare)
             return false

@@ -110,7 +110,7 @@ object DataStore : OnPreferenceDataStoreChangeListener {
     var useSystemTheme by configurationStore.boolean(Key.USE_SYSTEM_THEME)
     var nightTheme by configurationStore.stringToInt(Key.NIGHT_THEME)
     var amoledTheme by configurationStore.boolean(Key.AMOLED_THEME)
-    var tintPreferenceIcons by configurationStore.boolean(Key.TINT_PREFERENCE_ICONS) { true }
+    var tintPreferenceIcons by configurationStore.boolean(Key.TINT_PREFERENCE_ICONS) { false }
     var hapticEnabled by configurationStore.boolean("haptic_enabled") { true }
     var hapticStrength by configurationStore.stringToInt("haptic_strength") { 2 }
     var appearancePreviewExpanded by configurationStore.boolean(Key.APPEARANCE_PREVIEW_EXPANDED) { true }

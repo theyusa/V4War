@@ -439,11 +439,21 @@ class ThemeStudioPreference @JvmOverloads constructor(
             strokeColor = if (isPure) selectedStrokeCol else boxStrokeCol
         }
 
+        val outerStack = FrameLayout(context)
+        val liveBg = io.nekohasekai.sagernet.widget.LiveBackgroundView(context).apply {
+            setStyle(DataStore.liveBackground)
+            layoutParams = FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT,
+                FrameLayout.LayoutParams.MATCH_PARENT,
+            )
+        }
         val inner = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp2px(12), dp2px(11), dp2px(12), dp2px(11))
         }
-        outerCard.addView(inner)
+        outerStack.addView(liveBg)
+        outerStack.addView(inner)
+        outerCard.addView(outerStack)
 
         // Top header bar inside mockup
         val topBar = LinearLayout(context).apply {

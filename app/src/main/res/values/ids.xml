@@ -8,4 +8,15 @@
     <item name="home_header_more_btn" type="id" />
     <item name="action_previous_server" type="id" />
     <item name="action_next_server" type="id" />
+    <item name="action_scan_qr_code" type="id" />
+    <item name="action_import_file" type="id" />
+    <item name="action_new_auto_selector" type="id" />
+    <item name="action_new_socks" type="id" />
+    <item name="action_new_ss" type="id" />
+    <item name="action_new_vmess" type="id" />
+    <item name="action_new_vless" type="id" />
+    <item name="action_new_trojan" type="id" />
+    <item name="action_new_direct" type="id" />
+    <item name="action_new_config" type="id" />
+    <item name="action_new_chain" type="id" />
 </resources>
