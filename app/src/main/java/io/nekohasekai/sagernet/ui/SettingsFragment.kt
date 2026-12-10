@@ -61,7 +61,9 @@ class SettingsFragment : ToolbarFragment(R.layout.layout_config_settings),
 
         val ctx = requireContext()
         val isAmoled = Theme.isBlackTheme(ctx)
-        val screenBg = if (isAmoled) Color.BLACK else ctx.getColorAttr(android.R.attr.colorBackground)
+        val screenBg = if (io.nekohasekai.sagernet.database.DataStore.liveBackground != 0) Color.TRANSPARENT
+        else if (isAmoled) Color.BLACK
+        else ctx.getColorAttr(android.R.attr.colorBackground)
         view.setBackgroundColor(screenBg)
 
         val appbar = view.findViewById<AppBarLayout>(R.id.appbar)

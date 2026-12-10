@@ -15,12 +15,6 @@
         android:layout_height="match_parent"
         android:clipChildren="false">
 
-        <io.nekohasekai.sagernet.widget.LiveBackgroundView
-            android:id="@+id/live_background"
-            android:layout_width="match_parent"
-            android:layout_height="match_parent"
-            android:visibility="gone" />
-
         <androidx.coordinatorlayout.widget.CoordinatorLayout
             android:id="@+id/fragment_holder"
             android:layout_width="match_parent"
@@ -186,9 +180,10 @@
         android:layout_gravity="start"
         app:headerLayout="@layout/layout_drawer_header"
         app:itemBackground="@drawable/bg_nav_item_box"
-        app:itemIconSize="36dp"
-        app:itemIconPadding="12dp"
-        app:itemMinHeight="52dp"
+        app:itemIconSize="30dp"
+        app:itemHorizontalPadding="24dp"
+        app:itemIconPadding="14dp"
+        app:itemMinHeight="50dp"
         app:itemTextColor="@color/navigation_icon"
         app:menu="@menu/main_drawer_menu" />
 
@@ -204,9 +199,10 @@
         android:layout_gravity="start"
         app:headerLayout="@layout/layout_drawer_header"
         app:itemBackground="@drawable/bg_nav_item_box"
-        app:itemIconSize="36dp"
-        app:itemIconPadding="12dp"
-        app:itemMinHeight="52dp"
+        app:itemIconSize="30dp"
+        app:itemHorizontalPadding="24dp"
+        app:itemIconPadding="14dp"
+        app:itemMinHeight="50dp"
         app:itemTextColor="@color/navigation_icon"
         app:menu="@menu/main_drawer_menu" />
 

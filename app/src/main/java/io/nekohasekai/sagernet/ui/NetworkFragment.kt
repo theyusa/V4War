@@ -38,7 +38,9 @@ class NetworkFragment : Fragment(R.layout.layout_network) {
         val ctx = requireContext()
         val isNight = Theme.usingNightMode(ctx)
         val isAmoled = Theme.isBlackTheme(ctx)
-        val screenBg = if (isAmoled) Color.BLACK else ctx.getColorAttr(android.R.attr.colorBackground)
+        val screenBg = if (io.nekohasekai.sagernet.database.DataStore.liveBackground != 0) Color.TRANSPARENT
+        else if (isAmoled) Color.BLACK
+        else ctx.getColorAttr(android.R.attr.colorBackground)
         view.setBackgroundColor(screenBg)
 
         val binding = LayoutNetworkBinding.bind(view)

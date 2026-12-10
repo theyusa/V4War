@@ -133,7 +133,9 @@ class BackupFragment : Fragment(R.layout.layout_backup) {
     private fun styleExpressiveUi(binding: LayoutBackupBinding, root: View) {
         val ctx = requireContext()
         val isAmoled = Theme.isBlackTheme(ctx)
-        val screenBg = if (isAmoled) Color.BLACK else ctx.getColorAttr(android.R.attr.colorBackground)
+        val screenBg = if (io.nekohasekai.sagernet.database.DataStore.liveBackground != 0) Color.TRANSPARENT
+        else if (isAmoled) Color.BLACK
+        else ctx.getColorAttr(android.R.attr.colorBackground)
         root.setBackgroundColor(screenBg)
 
         ExpressiveSettingsHelper.styleExpressiveCard(binding.backupLocalCard, cornerRadiusDp = 20f)

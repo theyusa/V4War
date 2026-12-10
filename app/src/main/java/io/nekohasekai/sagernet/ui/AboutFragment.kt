@@ -35,7 +35,9 @@ class AboutFragment : ToolbarFragment(R.layout.layout_about) {
 
         val ctx = requireContext()
         val binding = LayoutAboutBinding.bind(view)
-        val screenBg = if (Theme.isBlackTheme(ctx)) Color.BLACK else ctx.getColorAttr(android.R.attr.colorBackground)
+        val screenBg = if (io.nekohasekai.sagernet.database.DataStore.liveBackground != 0) Color.TRANSPARENT
+        else if (Theme.isBlackTheme(ctx)) Color.BLACK
+        else ctx.getColorAttr(android.R.attr.colorBackground)
         view.setBackgroundColor(screenBg)
 
         val appbar = view.findViewById<AppBarLayout>(R.id.appbar)
@@ -72,7 +74,9 @@ class AboutFragment : ToolbarFragment(R.layout.layout_about) {
         ExpressiveSettingsHelper.applySquircleIcon(binding.iconAboutLicense, R.drawable.ic_baseline_menu_book_24, sizeDp = 36, iconSizeDp = 19)
         ExpressiveSettingsHelper.styleExpressiveNestedBox(binding.boxLicense, cornerRadiusDp = 14f)
 
-        binding.textAboutVersionValue.text = SagerNet.appVersionNameForDisplay
+        val abi = Build.SUPPORTED_ABIS.firstOrNull() ?: "universal"
+        binding.textAboutVersionValue.text =
+            "${SagerNet.appVersionNameForDisplay} (${BuildConfig.VERSION_CODE}) · $abi · Android ${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT})"
         binding.aboutVersionRow.setOnClickListener {
             requireContext().launchCustomTab(UpdateChecker.RELEASES_PAGE)
         }
@@ -94,7 +98,7 @@ class AboutFragment : ToolbarFragment(R.layout.layout_about) {
         }
 
         binding.textAboutCoreTitle.text = getString(R.string.version_x, "V4War Lite Core")
-        binding.textAboutCoreValue.text = shortRef(BuildConfig.V4WAR_CORE_REF)
+        binding.textAboutCoreValue.text = "Sing-box & Xray · Ref ${shortRef(BuildConfig.V4WAR_CORE_REF)}"
         binding.aboutCoreRow.setOnClickListener { copyCoreRef() }
         binding.aboutCoreRow.setOnLongClickListener {
             copyCoreRef()

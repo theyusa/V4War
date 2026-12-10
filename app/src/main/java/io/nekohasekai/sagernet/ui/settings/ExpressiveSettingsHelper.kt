@@ -588,7 +588,9 @@ object ExpressiveSettingsHelper {
 
     fun attachActivityFloatingHeader(activity: AppCompatActivity, root: View, title: CharSequence) {
         val isAmoled = Theme.isBlackTheme(activity)
-        val screenBg = if (isAmoled) Color.BLACK else activity.getColorAttr(android.R.attr.colorBackground)
+        val screenBg = if (DataStore.liveBackground != 0) Color.TRANSPARENT
+        else if (isAmoled) Color.BLACK
+        else activity.getColorAttr(android.R.attr.colorBackground)
         root.setBackgroundColor(screenBg)
 
         val appbar = root.findViewById<AppBarLayout>(R.id.appbar)
@@ -1223,7 +1225,8 @@ fun PreferenceFragmentCompat.applyExpressiveSettingsStyle() {
             if (bg != 0) bg else if (isNight) 0xFF121413.toInt() else 0xFFF0F4F1.toInt()
         }
     }
-    list.setBackgroundColor(screenBg)
+    val effectiveListBg = if (DataStore.liveBackground != 0) Color.TRANSPARENT else screenBg
+    list.setBackgroundColor(effectiveListBg)
 
     var hasExpressiveDeco = false
     for (i in 0 until list.itemDecorationCount) {

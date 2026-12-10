@@ -69,6 +69,33 @@ abstract class ThemedActivity : AppCompatActivity {
         uiMode = resources.configuration.uiMode
     }
 
+    override fun onPostCreate(savedInstanceState: Bundle?) {
+        super.onPostCreate(savedInstanceState)
+        syncLiveBackground()
+    }
+
+    private fun syncLiveBackground() {
+        if (isDialog) return
+        val content = findViewById<android.view.ViewGroup>(android.R.id.content) ?: return
+        val style = io.nekohasekai.sagernet.database.DataStore.liveBackground
+        var bgView = content.findViewWithTag<io.nekohasekai.sagernet.widget.LiveBackgroundView>("global_live_bg")
+        if (style == io.nekohasekai.sagernet.widget.LiveBackgroundView.STYLE_OFF) {
+            bgView?.setStyle(style)
+            return
+        }
+        if (bgView == null) {
+            bgView = io.nekohasekai.sagernet.widget.LiveBackgroundView(this).apply {
+                tag = "global_live_bg"
+                layoutParams = android.widget.FrameLayout.LayoutParams(
+                    android.widget.FrameLayout.LayoutParams.MATCH_PARENT,
+                    android.widget.FrameLayout.LayoutParams.MATCH_PARENT,
+                )
+            }
+            content.addView(bgView, 0)
+        }
+        bgView.setStyle(style)
+    }
+
     private fun statusBarStyle(): SystemBarStyle {
         val isDark = Theme.isBlackTheme(this)
         val isLightSurface = !isDark && ColorUtils.calculateLuminance(getColorAttr(com.google.android.material.R.attr.colorSurface)) > 0.45
@@ -90,6 +117,7 @@ abstract class ThemedActivity : AppCompatActivity {
 
     override fun onResume() {
         super.onResume()
+        syncLiveBackground()
         val currentUseSystemTheme = Theme.useSystemTheme()
         val currentAppTheme = Theme.appTheme()
         val currentCustomColor = Theme.customThemeColor()
