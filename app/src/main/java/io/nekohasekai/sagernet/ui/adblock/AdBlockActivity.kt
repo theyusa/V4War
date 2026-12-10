@@ -14,6 +14,7 @@ import android.view.View
 import android.widget.LinearLayout
 import android.widget.ProgressBar
 import android.widget.TextView
+import androidx.activity.OnBackPressedCallback
 import androidx.core.graphics.ColorUtils
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
@@ -105,6 +106,8 @@ class AdBlockActivity : ThemedActivity() {
     private var appsFilterMode: AppsFilterMode = AppsFilterMode.USER
     private var appSearchQuery: String = ""
     private var sortAppsByBypassed: Boolean = false
+    private var isShowingAppsSubView: Boolean = false
+    private var showRulesSubTab: Boolean = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -126,6 +129,20 @@ class AdBlockActivity : ThemedActivity() {
         setupAppsTab()
         setupLogsTab()
         setupSettingsTab()
+
+        onBackPressedDispatcher.addCallback(
+            this,
+            object : OnBackPressedCallback(true) {
+                override fun handleOnBackPressed() {
+                    if (isShowingAppsSubView) {
+                        closeAppsSubView()
+                    } else {
+                        isEnabled = false
+                        onBackPressedDispatcher.onBackPressed()
+                    }
+                }
+            },
+        )
 
         lifecycleScope.launch(Dispatchers.IO) {
             FilterListSeeder.seedIfNeeded(applicationContext, db)
@@ -153,16 +170,29 @@ class AdBlockActivity : ThemedActivity() {
         ExpressiveSettingsHelper.styleExpressiveCard(ov.cardActivityChart, cornerRadiusDp = 20f)
         ExpressiveSettingsHelper.styleExpressiveCard(ov.cardBlockReasons, cornerRadiusDp = 20f)
         ExpressiveSettingsHelper.styleExpressiveCard(ov.cardTopDomains, cornerRadiusDp = 20f)
-        ExpressiveSettingsHelper.applySquircleIcon(ov.iconAdBlockHero, R.drawable.ic_baseline_security_24, sizeDp = 42, iconSizeDp = 22)
+        ExpressiveSettingsHelper.applySquircleIcon(ov.iconAdBlockHero, R.drawable.ic_baseline_security_24, sizeDp = 46, iconSizeDp = 24)
         ExpressiveSettingsHelper.styleExpressiveNestedBox(ov.boxStatBlocked, cornerRadiusDp = 14f, strokeAlpha = 160)
         ExpressiveSettingsHelper.styleExpressiveNestedBox(ov.boxStatQueries, cornerRadiusDp = 14f, strokeAlpha = 160)
         ExpressiveSettingsHelper.styleExpressiveNestedBox(ov.boxStatRules, cornerRadiusDp = 14f, strokeAlpha = 160)
         ExpressiveSettingsHelper.styleExpressiveNestedBox(ov.boxStatWhitelist, cornerRadiusDp = 14f, strokeAlpha = 160)
+        val successColor = ExpressiveSettingsHelper.resolveSemanticColor(this, ExpressiveSettingsHelper.SemanticRole.SUCCESS)
+        val infoColor = ExpressiveSettingsHelper.resolveSemanticColor(this, ExpressiveSettingsHelper.SemanticRole.INFO)
+        ov.iconStatBlocked.setColorFilter(errorColor)
+        ov.iconStatQueries.setColorFilter(accent)
+        ov.iconStatRules.setColorFilter(infoColor)
+        ov.iconStatWhitelist.setColorFilter(successColor)
+        ov.progressBlockRate.progressTintList = android.content.res.ColorStateList.valueOf(errorColor)
+        ov.progressBlockRate.progressBackgroundTintList = android.content.res.ColorStateList.valueOf(
+            ColorUtils.setAlphaComponent(accent, 36),
+        )
         ExpressiveSettingsHelper.stylePrimaryButton(ov.btnUpdateNow)
         ExpressiveSettingsHelper.styleOutlinedButton(ov.btnResetStats)
         ExpressiveSettingsHelper.styleExpressiveChips(ov.chipGroupChartRange)
         ov.textLegendTotal.setTextColor(accent)
         ov.textLegendBlocked.setTextColor(errorColor)
+
+        // Filters sub-toggle (Lists vs Rules)
+        ExpressiveSettingsHelper.styleExpressiveChips(binding.chipGroupFiltersSubTab)
 
         // Lists tab
         val lt = binding.tabLists
@@ -181,9 +211,10 @@ class AdBlockActivity : ThemedActivity() {
         ExpressiveSettingsHelper.styleExpressiveChips(rt.chipGroupAddMode)
         ExpressiveSettingsHelper.styleExpressiveChips(rt.chipGroupRulesFilter)
 
-        // Apps tab
+        // Apps sub-view
         val ap = binding.tabApps
         ap.recyclerApps.applyListInsets()
+        ExpressiveSettingsHelper.styleOutlinedButton(ap.btnAppsBackToSettings)
         ExpressiveSettingsHelper.styleExpressiveCard(ap.cardAppsSearch, cornerRadiusDp = 18f)
         ExpressiveSettingsHelper.styleOutlinedButton(ap.btnAppSortToggle)
         ExpressiveSettingsHelper.styleExpressiveChips(ap.chipGroupAppsFilter)
@@ -201,8 +232,10 @@ class AdBlockActivity : ThemedActivity() {
         val st = binding.tabSettings
         st.scrollAdBlockSettings.applyListInsets()
         ExpressiveSettingsHelper.styleExpressiveCard(st.cardProtectionLevel, cornerRadiusDp = 20f)
+        ExpressiveSettingsHelper.styleExpressiveCard(st.cardAppManagement, cornerRadiusDp = 20f)
         ExpressiveSettingsHelper.styleExpressiveCard(st.cardDohBypass, cornerRadiusDp = 20f)
         ExpressiveSettingsHelper.styleExpressiveCard(st.cardAutoUpdate, cornerRadiusDp = 20f)
+        ExpressiveSettingsHelper.applySquircleIcon(st.iconAppManagement, R.drawable.ic_navigation_apps, sizeDp = 38, iconSizeDp = 20)
         ExpressiveSettingsHelper.applySquircleIcon(st.iconDohBypass, R.drawable.ic_baseline_https_24, sizeDp = 38, iconSizeDp = 20)
         ExpressiveSettingsHelper.styleExpressiveChips(st.chipGroupProtection)
         ExpressiveSettingsHelper.styleExpressiveChips(st.chipGroupUpdateInterval)
@@ -213,34 +246,57 @@ class AdBlockActivity : ThemedActivity() {
         val tabs = binding.tabAdBlock
         tabs.addTab(tabs.newTab().setText(R.string.adblock_tab_overview))
         tabs.addTab(tabs.newTab().setText(R.string.adblock_tab_lists))
-        tabs.addTab(tabs.newTab().setText(R.string.adblock_tab_rules))
-        tabs.addTab(tabs.newTab().setText(R.string.adblock_tab_apps))
         tabs.addTab(tabs.newTab().setText(R.string.adblock_tab_logs))
         tabs.addTab(tabs.newTab().setText(R.string.adblock_tab_settings))
+
+        binding.chipGroupFiltersSubTab.setOnCheckedStateChangeListener { _, checkedIds ->
+            HapticHelper.perform(this, binding.chipGroupFiltersSubTab, HapticHelper.HapticKind.SELECTION)
+            showRulesSubTab = checkedIds.firstOrNull() == R.id.chipSubTabRules
+            binding.tabLists.root.visibility = if (showRulesSubTab) View.GONE else View.VISIBLE
+            binding.tabRules.root.visibility = if (showRulesSubTab) View.VISIBLE else View.GONE
+        }
 
         tabs.addOnTabSelectedListener(object : TabLayout.OnTabSelectedListener {
             override fun onTabSelected(tab: TabLayout.Tab) {
                 HapticHelper.perform(this@AdBlockActivity, tabs, HapticHelper.HapticKind.SELECTION)
+                isShowingAppsSubView = false
                 showTab(tab.position)
             }
 
             override fun onTabUnselected(tab: TabLayout.Tab) = Unit
-            override fun onTabReselected(tab: TabLayout.Tab) = Unit
+            override fun onTabReselected(tab: TabLayout.Tab) {
+                if (tab.position == 3 && isShowingAppsSubView) {
+                    closeAppsSubView()
+                }
+            }
         })
         showTab(0)
     }
 
     private fun showTab(position: Int) {
         binding.tabOverview.root.visibility = if (position == 0) View.VISIBLE else View.GONE
-        binding.tabLists.root.visibility = if (position == 1) View.VISIBLE else View.GONE
-        binding.tabRules.root.visibility = if (position == 2) View.VISIBLE else View.GONE
-        binding.tabApps.root.visibility = if (position == 3) View.VISIBLE else View.GONE
-        binding.tabLogs.root.visibility = if (position == 4) View.VISIBLE else View.GONE
-        binding.tabSettings.root.visibility = if (position == 5) View.VISIBLE else View.GONE
+        binding.tabFiltersContainer.visibility = if (position == 1) View.VISIBLE else View.GONE
+        if (position == 1) {
+            binding.tabLists.root.visibility = if (showRulesSubTab) View.GONE else View.VISIBLE
+            binding.tabRules.root.visibility = if (showRulesSubTab) View.VISIBLE else View.GONE
+        }
+        binding.tabLogs.root.visibility = if (position == 2) View.VISIBLE else View.GONE
+        binding.tabSettings.root.visibility = if (position == 3 && !isShowingAppsSubView) View.VISIBLE else View.GONE
+        binding.tabApps.root.visibility = if (position == 3 && isShowingAppsSubView) View.VISIBLE else View.GONE
+    }
 
-        if (position == 3 && !appsLoaded) {
+    private fun openAppsSubView() {
+        isShowingAppsSubView = true
+        showTab(3)
+        if (!appsLoaded) {
             loadInstalledApps()
         }
+    }
+
+    private fun closeAppsSubView() {
+        isShowingAppsSubView = false
+        updateAppsBypassBadge()
+        showTab(3)
     }
 
     private fun setupOverviewTab() {
@@ -432,12 +488,17 @@ class AdBlockActivity : ThemedActivity() {
 
     private fun setupAppsTab() {
         val ap = binding.tabApps
+        ap.btnAppsBackToSettings.setOnClickListener {
+            HapticHelper.perform(this, it, HapticHelper.HapticKind.TAP)
+            closeAppsSubView()
+        }
         appAdapter = AdBlockAppAdapter { app, bypassed ->
             AdBlockController.toggleBypassApp(applicationContext, app.packageName, bypassed)
             allApps = allApps.map {
                 if (it.packageName == app.packageName) it.copy(isBypassed = bypassed) else it
             }
             renderAppsList()
+            updateAppsBypassBadge()
             if (DataStore.serviceState.connected) {
                 snackbar(R.string.adblock_apps_reconnect_hint).show()
             }
@@ -589,6 +650,12 @@ class AdBlockActivity : ThemedActivity() {
     private fun setupSettingsTab() {
         val st = binding.tabSettings
 
+        st.cardAppManagement.setOnClickListener {
+            HapticHelper.perform(this, it, HapticHelper.HapticKind.TAP)
+            openAppsSubView()
+        }
+        updateAppsBypassBadge()
+
         val currentLevel = runCatching { DataStore.adblockProtectionLevel }.getOrDefault(AdBlockController.PROTECTION_STANDARD)
         val protectionChipId = when (currentLevel) {
             AdBlockController.PROTECTION_BASIC -> R.id.chipProtectBasic
@@ -605,6 +672,7 @@ class AdBlockActivity : ThemedActivity() {
                 else -> AdBlockController.PROTECTION_STANDARD
             }
             updateProtectionDescription(newLevel)
+            renderProtectionBadge(newLevel)
             if (newLevel != DataStore.adblockProtectionLevel) {
                 AdBlockController.applyProtectionLevel(applicationContext, newLevel) {
                     runOnUiThread {
@@ -662,6 +730,30 @@ class AdBlockActivity : ThemedActivity() {
             else -> R.string.adblock_settings_protection_standard_desc
         }
         binding.tabSettings.textProtectionDesc.setText(descRes)
+    }
+
+    private fun updateAppsBypassBadge() {
+        val count = runCatching { DataStore.adblockBypassApps.size }.getOrDefault(0)
+        val badge = binding.tabSettings.textAppsBypassBadge
+        badge.text = getString(R.string.adblock_settings_apps_badge_fmt, count)
+        val role = if (count > 0) {
+            ExpressiveSettingsHelper.SemanticRole.INFO
+        } else {
+            ExpressiveSettingsHelper.SemanticRole.NEUTRAL
+        }
+        val color = ExpressiveSettingsHelper.resolveSemanticColor(this, role)
+        ExpressiveSettingsHelper.styleExpressiveBadge(badge, color, cornerRadiusDp = 10f)
+    }
+
+    private fun renderProtectionBadge(level: String) {
+        val levelLabel = when (level) {
+            AdBlockController.PROTECTION_BASIC -> getString(R.string.adblock_settings_protection_basic)
+            AdBlockController.PROTECTION_STRICT -> getString(R.string.adblock_settings_protection_strict)
+            else -> getString(R.string.adblock_settings_protection_standard)
+        }
+        binding.tabOverview.badgeProtectionLevel.text = getString(R.string.adblock_hero_level_fmt, levelLabel)
+        val accent = ExpressiveSettingsHelper.resolveAccentColor(this)
+        ExpressiveSettingsHelper.styleExpressiveBadge(binding.tabOverview.badgeProtectionLevel, accent, cornerRadiusDp = 10f)
     }
 
     private fun observeState() {
@@ -747,9 +839,12 @@ class AdBlockActivity : ThemedActivity() {
         ov.badgeAdBlockState.text = getString(badgeRes)
         val badgeColor = ExpressiveSettingsHelper.resolveSemanticColor(this, role)
         ExpressiveSettingsHelper.styleExpressiveBadge(ov.badgeAdBlockState, badgeColor, cornerRadiusDp = 10f)
+        val currentLevel = runCatching { DataStore.adblockProtectionLevel }.getOrDefault(AdBlockController.PROTECTION_STANDARD)
+        renderProtectionBadge(currentLevel)
 
         ov.textBlockedCount.text = numFmt.format(stats.blockedQueries)
         ov.textBlockRate.text = getString(R.string.adblock_stat_block_rate, stats.blockRatePercent)
+        ov.progressBlockRate.progress = stats.blockRatePercent.coerceIn(0, 100)
         ov.textTotalQueries.text = numFmt.format(stats.totalQueries)
         ov.textCoreEngineStatus.text = if (stats.coreBound && vpnConnected) {
             "sing-box & Xray DNS Guard"

@@ -1,12 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="adblock_title">AdBlock &amp; DNS Koruması</string>
-    <string name="adblock_tab_overview">Genel Bakış</string>
-    <string name="adblock_tab_lists">Filtre Listeleri</string>
+    <string name="adblock_tab_overview">Genel</string>
+    <string name="adblock_tab_lists">Filtreler</string>
     <string name="adblock_tab_rules">Kurallar</string>
     <string name="adblock_tab_apps">Uygulamalar</string>
-    <string name="adblock_tab_logs">DNS Günlüğü</string>
+    <string name="adblock_tab_logs">Kayıtlar</string>
     <string name="adblock_tab_settings">Ayarlar</string>
+    <string name="adblock_subtab_lists">Filtre Listeleri</string>
+    <string name="adblock_subtab_rules">Özel Kurallar</string>
+    <string name="adblock_hero_level_fmt">%1$s Koruma</string>
 
     <string name="adblock_protection_title">DNS Reklam Koruması</string>
     <string name="adblock_protection_desc">VPN\'i yeniden başlatmadan hem sing-box hem Xray için reklam, izleyici ve zararlı alan adlarını engeller.</string>
@@ -122,4 +125,8 @@
     <string name="adblock_settings_interval_manual">Manuel</string>
     <string name="adblock_settings_wifi_only">Yalnızca Wi-Fi / Sınırsız Ağda Güncelle</string>
     <string name="adblock_settings_sync_all">Etkin Listeleri Şimdi İndir ve Eşitle</string>
+    <string name="adblock_settings_apps_title">Uygulama Yönetimi</string>
+    <string name="adblock_settings_apps_desc">AdBlock filtresini atlayacak uygulamaları seçin</string>
+    <string name="adblock_settings_apps_badge_fmt">%1$d istisna</string>
+    <string name="adblock_apps_back_to_settings">Ayarlara Dön</string>
 </resources>

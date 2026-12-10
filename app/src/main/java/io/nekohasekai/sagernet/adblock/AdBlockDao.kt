@@ -104,6 +104,9 @@ interface WhitelistDao {
 
     @Query("DELETE FROM whitelist_domains WHERE domain = :domain")
     fun deleteByDomain(domain: String)
+
+    @Query("DELETE FROM whitelist_domains WHERE is_curated_passthrough = 1 AND domain IN (:domains)")
+    fun deleteCuratedByDomains(domains: List<String>)
 }
 
 @Dao

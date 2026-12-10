@@ -2,11 +2,14 @@
 <resources>
     <string name="adblock_title">AdBlock &amp; DNS Guard</string>
     <string name="adblock_tab_overview">Overview</string>
-    <string name="adblock_tab_lists">Filter Lists</string>
+    <string name="adblock_tab_lists">Filters</string>
     <string name="adblock_tab_rules">Rules</string>
     <string name="adblock_tab_apps">Apps</string>
     <string name="adblock_tab_logs">DNS Log</string>
     <string name="adblock_tab_settings">Settings</string>
+    <string name="adblock_subtab_lists">Filter Lists</string>
+    <string name="adblock_subtab_rules">Custom Rules</string>
+    <string name="adblock_hero_level_fmt">%1$s Protection</string>
 
     <string name="adblock_protection_title">DNS AdBlock Protection</string>
     <string name="adblock_protection_desc">Blocks ads, trackers &amp; malware at DNS level for sing-box and Xray without restarting VPN.</string>
@@ -60,8 +63,8 @@
     <string name="adblock_list_added">Filter list added &amp; synced</string>
     <string name="adblock_list_invalid">Enter a valid name and http(s) URL</string>
 
-    <string name="adblock_curated_title">Banking, e-Devlet &amp; Payment Passthrough</string>
-    <string name="adblock_curated_desc">Automatically bypasses blocking for %1$d trusted banking, government, and 3D Secure domains.</string>
+    <string name="adblock_curated_title">Banking &amp; Payment Passthrough</string>
+    <string name="adblock_curated_desc">Automatically bypasses blocking for %1$d trusted banking, authentication, and 3D Secure domains.</string>
     <string name="adblock_add_rule_title">Add Custom Rule or Whitelist</string>
     <string name="adblock_rule_hint">||ads.example.com^, @@||ok.com^, *.track.io, domain.com</string>
     <string name="adblock_rule_mode_block">Block</string>
@@ -122,4 +125,8 @@
     <string name="adblock_settings_interval_manual">Manual</string>
     <string name="adblock_settings_wifi_only">Update on Wi-Fi / Unmetered Only</string>
     <string name="adblock_settings_sync_all">Download &amp; Sync Enabled Filters Now</string>
+    <string name="adblock_settings_apps_title">App Management</string>
+    <string name="adblock_settings_apps_desc">Choose apps that bypass AdBlock filtering</string>
+    <string name="adblock_settings_apps_badge_fmt">%1$d bypassed</string>
+    <string name="adblock_apps_back_to_settings">Back to Settings</string>
 </resources>

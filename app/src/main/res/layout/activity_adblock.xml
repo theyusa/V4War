@@ -36,19 +36,19 @@
             android:layout_width="match_parent"
             android:layout_height="40dp"
             android:background="@android:color/transparent"
-            app:tabGravity="start"
+            app:tabGravity="fill"
             app:tabIconTint="?android:attr/textColorSecondary"
             app:tabIndicator="@drawable/bg_expressive_tab_indicator"
             app:tabIndicatorAnimationMode="elastic"
             app:tabIndicatorFullWidth="true"
             app:tabIndicatorGravity="stretch"
             app:tabInlineLabel="true"
-            app:tabMode="scrollable"
-            app:tabPaddingEnd="14dp"
-            app:tabPaddingStart="14dp"
+            app:tabMode="fixed"
+            app:tabPaddingEnd="4dp"
+            app:tabPaddingStart="4dp"
             app:tabRippleColor="@android:color/transparent"
             app:tabSelectedTextColor="?attr/primaryOrTextPrimary"
-            app:tabTextAppearance="@style/TextAppearance.MaterialComponents.Subtitle2"
+            app:tabTextAppearance="@style/TextAppearance.MaterialComponents.Caption"
             app:tabTextColor="?android:attr/textColorSecondary"
             app:tabUnboundedRipple="false" />
     </FrameLayout>
@@ -64,19 +64,58 @@
             android:layout_width="match_parent"
             android:layout_height="match_parent" />
 
-        <include
-            android:id="@+id/tabLists"
-            layout="@layout/activity_adblock_tab_lists"
+        <LinearLayout
+            android:id="@+id/tabFiltersContainer"
             android:layout_width="match_parent"
             android:layout_height="match_parent"
-            android:visibility="gone" />
+            android:orientation="vertical"
+            android:visibility="gone">
 
-        <include
-            android:id="@+id/tabRules"
-            layout="@layout/activity_adblock_tab_rules"
-            android:layout_width="match_parent"
-            android:layout_height="match_parent"
-            android:visibility="gone" />
+            <com.google.android.material.chip.ChipGroup
+                android:id="@+id/chipGroupFiltersSubTab"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:paddingHorizontal="16dp"
+                android:paddingBottom="4dp"
+                app:selectionRequired="true"
+                app:singleLine="true"
+                app:singleSelection="true">
+
+                <com.google.android.material.chip.Chip
+                    android:id="@+id/chipSubTabLists"
+                    style="@style/Widget.MaterialComponents.Chip.Filter"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:checked="true"
+                    android:text="@string/adblock_subtab_lists" />
+
+                <com.google.android.material.chip.Chip
+                    android:id="@+id/chipSubTabRules"
+                    style="@style/Widget.MaterialComponents.Chip.Filter"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/adblock_subtab_rules" />
+            </com.google.android.material.chip.ChipGroup>
+
+            <FrameLayout
+                android:layout_width="match_parent"
+                android:layout_height="0dp"
+                android:layout_weight="1">
+
+                <include
+                    android:id="@+id/tabLists"
+                    layout="@layout/activity_adblock_tab_lists"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent" />
+
+                <include
+                    android:id="@+id/tabRules"
+                    layout="@layout/activity_adblock_tab_rules"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:visibility="gone" />
+            </FrameLayout>
+        </LinearLayout>
 
         <include
             android:id="@+id/tabApps"

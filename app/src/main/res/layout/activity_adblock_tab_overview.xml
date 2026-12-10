@@ -42,8 +42,8 @@
 
                     <ImageView
                         android:id="@+id/iconAdBlockHero"
-                        android:layout_width="42dp"
-                        android:layout_height="42dp"
+                        android:layout_width="46dp"
+                        android:layout_height="46dp"
                         android:layout_marginEnd="12dp"
                         android:importantForAccessibility="no" />
 
@@ -53,36 +53,47 @@
                         android:layout_weight="1"
                         android:orientation="vertical">
 
+                        <TextView
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:fontFamily="sans-serif-medium"
+                            android:text="@string/adblock_protection_title"
+                            android:textColor="?android:attr/textColorPrimary"
+                            android:textSize="15.5sp" />
+
                         <LinearLayout
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
+                            android:layout_marginTop="4dp"
                             android:gravity="center_vertical"
                             android:orientation="horizontal">
-
-                            <TextView
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:fontFamily="sans-serif-medium"
-                                android:text="@string/adblock_protection_title"
-                                android:textColor="?android:attr/textColorPrimary"
-                                android:textSize="15.5sp" />
 
                             <TextView
                                 android:id="@+id/badgeAdBlockState"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:layout_marginStart="8dp"
                                 android:fontFamily="sans-serif-medium"
                                 android:paddingHorizontal="8dp"
                                 android:paddingVertical="2dp"
                                 android:textSize="10.5sp"
                                 tools:text="ACTIVE" />
+
+                            <TextView
+                                android:id="@+id/badgeProtectionLevel"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginStart="6dp"
+                                android:fontFamily="sans-serif-medium"
+                                android:paddingHorizontal="8dp"
+                                android:paddingVertical="2dp"
+                                android:textSize="10.5sp"
+                                tools:text="Standard Protection" />
                         </LinearLayout>
 
                         <TextView
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:layout_marginTop="4dp"
+                            android:layout_marginTop="5dp"
                             android:lineSpacingMultiplier="1.15"
                             android:text="@string/adblock_protection_desc"
                             android:textColor="?android:attr/textColorSecondary"
@@ -139,12 +150,27 @@
                         android:orientation="vertical"
                         android:padding="12dp">
 
-                        <TextView
+                        <LinearLayout
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="@string/adblock_stat_blocked"
-                            android:textColor="?android:attr/textColorSecondary"
-                            android:textSize="11.5sp" />
+                            android:gravity="center_vertical"
+                            android:orientation="horizontal">
+
+                            <ImageView
+                                android:id="@+id/iconStatBlocked"
+                                android:layout_width="14dp"
+                                android:layout_height="14dp"
+                                android:layout_marginEnd="5dp"
+                                android:importantForAccessibility="no"
+                                android:src="@drawable/ic_baseline_block_24" />
+
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="@string/adblock_stat_blocked"
+                                android:textColor="?android:attr/textColorSecondary"
+                                android:textSize="11.5sp" />
+                        </LinearLayout>
 
                         <TextView
                             android:id="@+id/textBlockedCount"
@@ -176,12 +202,27 @@
                         android:orientation="vertical"
                         android:padding="12dp">
 
-                        <TextView
+                        <LinearLayout
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="@string/adblock_stat_queries"
-                            android:textColor="?android:attr/textColorSecondary"
-                            android:textSize="11.5sp" />
+                            android:gravity="center_vertical"
+                            android:orientation="horizontal">
+
+                            <ImageView
+                                android:id="@+id/iconStatQueries"
+                                android:layout_width="14dp"
+                                android:layout_height="14dp"
+                                android:layout_marginEnd="5dp"
+                                android:importantForAccessibility="no"
+                                android:src="@drawable/ic_action_dns" />
+
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="@string/adblock_stat_queries"
+                                android:textColor="?android:attr/textColorSecondary"
+                                android:textSize="11.5sp" />
+                        </LinearLayout>
 
                         <TextView
                             android:id="@+id/textTotalQueries"
@@ -220,12 +261,27 @@
                         android:orientation="vertical"
                         android:padding="12dp">
 
-                        <TextView
+                        <LinearLayout
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="@string/adblock_stat_active_rules"
-                            android:textColor="?android:attr/textColorSecondary"
-                            android:textSize="11.5sp" />
+                            android:gravity="center_vertical"
+                            android:orientation="horizontal">
+
+                            <ImageView
+                                android:id="@+id/iconStatRules"
+                                android:layout_width="14dp"
+                                android:layout_height="14dp"
+                                android:layout_marginEnd="5dp"
+                                android:importantForAccessibility="no"
+                                android:src="@drawable/ic_baseline_filter_list_24" />
+
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="@string/adblock_stat_active_rules"
+                                android:textColor="?android:attr/textColorSecondary"
+                                android:textSize="11.5sp" />
+                        </LinearLayout>
 
                         <TextView
                             android:id="@+id/textActiveRules"
@@ -248,12 +304,27 @@
                         android:orientation="vertical"
                         android:padding="12dp">
 
-                        <TextView
+                        <LinearLayout
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="@string/adblock_stat_whitelisted"
-                            android:textColor="?android:attr/textColorSecondary"
-                            android:textSize="11.5sp" />
+                            android:gravity="center_vertical"
+                            android:orientation="horizontal">
+
+                            <ImageView
+                                android:id="@+id/iconStatWhitelist"
+                                android:layout_width="14dp"
+                                android:layout_height="14dp"
+                                android:layout_marginEnd="5dp"
+                                android:importantForAccessibility="no"
+                                android:src="@drawable/ic_baseline_https_24" />
+
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="@string/adblock_stat_whitelisted"
+                                android:textColor="?android:attr/textColorSecondary"
+                                android:textSize="11.5sp" />
+                        </LinearLayout>
 
                         <TextView
                             android:id="@+id/textWhitelistCount"
@@ -267,6 +338,15 @@
                             tools:text="37" />
                     </LinearLayout>
                 </LinearLayout>
+
+                <ProgressBar
+                    android:id="@+id/progressBlockRate"
+                    style="?android:attr/progressBarStyleHorizontal"
+                    android:layout_width="match_parent"
+                    android:layout_height="6dp"
+                    android:layout_marginTop="10dp"
+                    android:max="100"
+                    android:progress="0" />
 
                 <TextView
                     android:id="@+id/textTodaySummary"

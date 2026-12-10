@@ -68,6 +68,14 @@ class AdBlockActivityChartView @JvmOverloads constructor(
         textAlign = Paint.Align.CENTER
     }
 
+    private val dotPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.FILL
+    }
+    private val yLabelPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        textSize = 9.5f * spDensity
+        textAlign = Paint.Align.RIGHT
+    }
+
     private val totalPath = Path()
     private val blockedPath = Path()
     private val totalFillPath = Path()
@@ -94,8 +102,9 @@ class AdBlockActivityChartView @JvmOverloads constructor(
         totalStrokePaint.color = accentColor
         blockedStrokePaint.color = blockedColor
         labelPaint.color = labelColor
+        yLabelPaint.color = withAlpha(labelColor, 200)
         emptyPaint.color = labelColor
-        gridPaint.color = Color.argb(42, Color.red(labelColor), Color.green(labelColor), Color.blue(labelColor))
+        gridPaint.color = withAlpha(labelColor, 42)
         invalidate()
     }
 
@@ -110,7 +119,23 @@ class AdBlockActivityChartView @JvmOverloads constructor(
             return
         }
 
-        val padLeft = 14f * density
+        val stepMs = if (isHourly) 3_600_000L else 86_400_000L
+        val series: List<TimeBucketStat> = when (buckets.size) {
+            1 -> {
+                val center = buckets[0]
+                listOf(
+                    TimeBucketStat(center.bucket - 2 * stepMs, 0, 0),
+                    TimeBucketStat(center.bucket - stepMs, 0, 0),
+                    center,
+                    TimeBucketStat(center.bucket + stepMs, 0, 0),
+                    TimeBucketStat(center.bucket + 2 * stepMs, 0, 0),
+                )
+            }
+            2 -> listOf(TimeBucketStat(buckets[0].bucket - stepMs, 0, 0)) + buckets
+            else -> buckets
+        }
+
+        val padLeft = 36f * density
         val padRight = 14f * density
         val padTop = 12f * density
         val padBottom = 24f * density
@@ -118,22 +143,27 @@ class AdBlockActivityChartView @JvmOverloads constructor(
         val chartH = (h - padTop - padBottom).coerceAtLeast(1f)
         val bottomY = padTop + chartH
 
+        val rawMax = max(1, series.maxOf { max(it.total, it.blocked) })
+        val maxVal = rawMax.toFloat()
+
         for (i in 0..2) {
             val gy = padTop + (chartH * i / 2f)
             canvas.drawLine(padLeft, gy, padLeft + chartW, gy, gridPaint)
+            val tickVal = when (i) {
+                0 -> formatCompactCount(rawMax)
+                1 -> formatCompactCount(max(1, rawMax / 2))
+                else -> "0"
+            }
+            canvas.drawText(tickVal, padLeft - 6f * density, gy + 3.5f * density, yLabelPaint)
         }
 
-        val maxVal = max(1f, buckets.maxOf { max(it.total, it.blocked) }.toFloat())
+        val stepX = if (series.size > 1) chartW / (series.size - 1) else chartW
 
-        // If there is only a single bucket, duplicate endpoint visually so a smooth curve renders cleanly.
-        val pointsCount = if (buckets.size == 1) 2 else buckets.size
-        val stepX = if (pointsCount > 1) chartW / (pointsCount - 1) else chartW
+        val totalPts = ArrayList<Pair<Float, Float>>(series.size)
+        val blockedPts = ArrayList<Pair<Float, Float>>(series.size)
 
-        val totalPts = ArrayList<Pair<Float, Float>>(pointsCount)
-        val blockedPts = ArrayList<Pair<Float, Float>>(pointsCount)
-
-        for (i in 0 until pointsCount) {
-            val item = buckets[if (buckets.size == 1) 0 else i]
+        for (i in series.indices) {
+            val item = series[i]
             val x = padLeft + stepX * i
             val yTotal = bottomY - (item.total.toFloat() / maxVal) * chartH
             val yBlocked = bottomY - (item.blocked.toFloat() / maxVal) * chartH
@@ -168,23 +198,36 @@ class AdBlockActivityChartView @JvmOverloads constructor(
         canvas.drawPath(totalPath, totalStrokePaint)
         canvas.drawPath(blockedPath, blockedStrokePaint)
 
-        // Draw up to 5 evenly spaced X-axis time labels.
-        val labelCount = minOf(5, buckets.size)
-        val fmt = if (isHourly) hourFormatter else dayFormatter
-        val labelY = h - 6f * density
-        if (labelCount == 1) {
-            val label = synchronized(fmt) { fmt.format(Date(buckets[0].bucket)) }
-            canvas.drawText(label, w / 2f, labelY, labelPaint)
-        } else {
-            val step = (buckets.size - 1).toFloat() / (labelCount - 1)
-            for (k in 0 until labelCount) {
-                val idx = (k * step).toInt().coerceIn(0, buckets.lastIndex)
-                val item = buckets[idx]
-                val x = (padLeft + stepX * idx).coerceIn(padLeft + 18f * density, w - padRight - 18f * density)
-                val label = synchronized(fmt) { fmt.format(Date(item.bucket)) }
-                canvas.drawText(label, x, labelY, labelPaint)
+        val dotRadius = 3f * density
+        for (i in series.indices) {
+            if (series[i].total > 0) {
+                dotPaint.color = accentColor
+                canvas.drawCircle(totalPts[i].first, totalPts[i].second, dotRadius, dotPaint)
+            }
+            if (series[i].blocked > 0) {
+                dotPaint.color = blockedColor
+                canvas.drawCircle(blockedPts[i].first, blockedPts[i].second, dotRadius, dotPaint)
             }
         }
+
+        // Draw up to 5 evenly spaced X-axis time labels.
+        val labelCount = minOf(5, series.size)
+        val fmt = if (isHourly) hourFormatter else dayFormatter
+        val labelY = h - 6f * density
+        val step = (series.size - 1).toFloat() / (labelCount - 1)
+        for (k in 0 until labelCount) {
+            val idx = (k * step).toInt().coerceIn(0, series.lastIndex)
+            val item = series[idx]
+            val x = (padLeft + stepX * idx).coerceIn(padLeft + 14f * density, w - padRight - 14f * density)
+            val label = synchronized(fmt) { fmt.format(Date(item.bucket)) }
+            canvas.drawText(label, x, labelY, labelPaint)
+        }
+    }
+
+    private fun formatCompactCount(value: Int): String = when {
+        value >= 1_000_000 -> String.format(Locale.US, "%.1fM", value / 1_000_000f)
+        value >= 1_000 -> String.format(Locale.US, "%.1fk", value / 1_000f)
+        else -> value.toString()
     }
 
     private fun buildSmoothPaths(

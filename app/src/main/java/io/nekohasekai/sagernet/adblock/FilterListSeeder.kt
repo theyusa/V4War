@@ -2,6 +2,7 @@ package io.nekohasekai.sagernet.adblock
 
 import android.content.Context
 import org.json.JSONObject
+import java.util.Locale
 
 object FilterListSeeder {
 
@@ -10,9 +11,13 @@ object FilterListSeeder {
     data class SeedConfig(
         val filters: List<FilterListEntity>,
         val whitelist: List<WhitelistDomainEntity>,
+        val excludedCuratedDomains: List<String> = emptyList(),
     )
 
-    fun parseSeedConfig(jsonText: String): SeedConfig {
+    fun parseSeedConfig(
+        jsonText: String,
+        languageCode: String = Locale.getDefault().language,
+    ): SeedConfig {
         val root = JSONObject(jsonText)
         val filtersJson = root.optJSONArray("filters")
         val filters = buildList {
@@ -49,21 +54,27 @@ object FilterListSeeder {
         }
 
         val whitelistJson = root.optJSONArray("curatedPassthroughWhitelist")
-        val whitelist = buildList {
-            if (whitelistJson != null) {
-                for (i in 0 until whitelistJson.length()) {
-                    val item = whitelistJson.get(i)
-                    val domain: String
-                    val note: String
-                    if (item is JSONObject) {
-                        domain = FilterParser.normalizeDomain(item.getString("domain")).orEmpty()
-                        note = item.optString("note", "").trim()
-                    } else {
-                        domain = FilterParser.normalizeDomain(item.toString()).orEmpty()
-                        note = ""
-                    }
-                    if (domain.isNotEmpty()) {
-                        add(
+        val whitelist = mutableListOf<WhitelistDomainEntity>()
+        val excludedCuratedDomains = mutableListOf<String>()
+        if (whitelistJson != null) {
+            for (i in 0 until whitelistJson.length()) {
+                val item = whitelistJson.get(i)
+                val domain: String
+                val note: String
+                val region: String
+                if (item is JSONObject) {
+                    domain = FilterParser.normalizeDomain(item.getString("domain")).orEmpty()
+                    note = item.optString("note", "").trim()
+                    region = item.optString("region", "").trim()
+                } else {
+                    domain = FilterParser.normalizeDomain(item.toString()).orEmpty()
+                    note = ""
+                    region = ""
+                }
+                if (domain.isNotEmpty()) {
+                    val regionMatches = region.isEmpty() || region.equals(languageCode, ignoreCase = true)
+                    if (regionMatches) {
+                        whitelist.add(
                             WhitelistDomainEntity(
                                 domain = domain,
                                 isCuratedPassthrough = true,
@@ -71,18 +82,28 @@ object FilterListSeeder {
                                 note = note,
                             ),
                         )
+                    } else {
+                        excludedCuratedDomains.add(domain)
                     }
                 }
             }
         }
 
-        return SeedConfig(filters = filters, whitelist = whitelist)
+        return SeedConfig(
+            filters = filters,
+            whitelist = whitelist,
+            excludedCuratedDomains = excludedCuratedDomains,
+        )
     }
 
     fun seedIfNeeded(context: Context, db: AdBlockDatabase = AdBlockDatabase.getInstance(context)) {
         val jsonText = context.assets.open(ASSET_PATH).bufferedReader(Charsets.UTF_8).use { it.readText() }
-        val config = parseSeedConfig(jsonText)
+        val lang = context.resources.configuration.locales.get(0)?.language ?: Locale.getDefault().language
+        val config = parseSeedConfig(jsonText, lang)
         db.filterListDao().insertAll(config.filters)
+        if (config.excludedCuratedDomains.isNotEmpty()) {
+            db.whitelistDao().deleteCuratedByDomains(config.excludedCuratedDomains)
+        }
         db.whitelistDao().insertIgnoreAll(config.whitelist)
     }
 }

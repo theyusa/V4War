@@ -829,119 +829,148 @@
     "curatedPassthroughWhitelist":  [
                                         {
                                             "domain":  "turkiye.gov.tr",
-                                            "note":  "e-Devlet Kapisi"
+                                            "note":  "e-Devlet Kapisi",
+                                            "region":  "tr"
                                         },
                                         {
                                             "domain":  "giris.turkiye.gov.tr",
-                                            "note":  "e-Devlet Auth"
+                                            "note":  "e-Devlet Auth",
+                                            "region":  "tr"
                                         },
                                         {
                                             "domain":  "edevlet.gov.tr",
-                                            "note":  "e-Devlet"
+                                            "note":  "e-Devlet",
+                                            "region":  "tr"
                                         },
                                         {
                                             "domain":  "gib.gov.tr",
-                                            "note":  "Gelir Idaresi Baskanligi"
+                                            "note":  "Gelir Idaresi Baskanligi",
+                                            "region":  "tr"
                                         },
                                         {
                                             "domain":  "ivd.gib.gov.tr",
-                                            "note":  "Interaktif Vergi Dairesi"
+                                            "note":  "Interaktif Vergi Dairesi",
+                                            "region":  "tr"
                                         },
                                         {
                                             "domain":  "enabiz.gov.tr",
-                                            "note":  "e-Nabiz"
+                                            "note":  "e-Nabiz",
+                                            "region":  "tr"
                                         },
                                         {
                                             "domain":  "mhrs.gov.tr",
-                                            "note":  "MHRS"
+                                            "note":  "MHRS",
+                                            "region":  "tr"
                                         },
                                         {
                                             "domain":  "uyap.gov.tr",
-                                            "note":  "UYAP"
+                                            "note":  "UYAP",
+                                            "region":  "tr"
                                         },
                                         {
                                             "domain":  "nvi.gov.tr",
-                                            "note":  "Nufus ve Vatandaslik"
+                                            "note":  "Nufus ve Vatandaslik",
+                                            "region":  "tr"
                                         },
                                         {
                                             "domain":  "sgk.gov.tr",
-                                            "note":  "SGK"
+                                            "note":  "SGK",
+                                            "region":  "tr"
                                         },
                                         {
                                             "domain":  "ziraatbank.com.tr",
-                                            "note":  "Ziraat Bankasi"
+                                            "note":  "Ziraat Bankasi",
+                                            "region":  "tr"
                                         },
                                         {
                                             "domain":  "garantibbva.com.tr",
-                                            "note":  "Garanti BBVA"
+                                            "note":  "Garanti BBVA",
+                                            "region":  "tr"
                                         },
                                         {
                                             "domain":  "isbank.com.tr",
-                                            "note":  "Turkiye Is Bankasi"
+                                            "note":  "Turkiye Is Bankasi",
+                                            "region":  "tr"
                                         },
                                         {
                                             "domain":  "yapikredi.com.tr",
-                                            "note":  "Yapi Kredi"
+                                            "note":  "Yapi Kredi",
+                                            "region":  "tr"
                                         },
                                         {
                                             "domain":  "akbank.com",
-                                            "note":  "Akbank"
+                                            "note":  "Akbank",
+                                            "region":  "tr"
                                         },
                                         {
                                             "domain":  "qnbfinansbank.com",
-                                            "note":  "QNB"
+                                            "note":  "QNB",
+                                            "region":  "tr"
                                         },
                                         {
                                             "domain":  "denizbank.com",
-                                            "note":  "DenizBank"
+                                            "note":  "DenizBank",
+                                            "region":  "tr"
                                         },
                                         {
                                             "domain":  "vakifbank.com.tr",
-                                            "note":  "VakifBank"
+                                            "note":  "VakifBank",
+                                            "region":  "tr"
                                         },
                                         {
                                             "domain":  "halkbank.com.tr",
-                                            "note":  "Halkbank"
+                                            "note":  "Halkbank",
+                                            "region":  "tr"
                                         },
                                         {
                                             "domain":  "kuveytturk.com.tr",
-                                            "note":  "Kuveyt Turk"
+                                            "note":  "Kuveyt Turk",
+                                            "region":  "tr"
                                         },
                                         {
                                             "domain":  "albarakaturk.com.tr",
-                                            "note":  "Albaraka Turk"
+                                            "note":  "Albaraka Turk",
+                                            "region":  "tr"
                                         },
                                         {
                                             "domain":  "enpara.com",
-                                            "note":  "Enpara"
+                                            "note":  "Enpara",
+                                            "region":  "tr"
                                         },
                                         {
                                             "domain":  "papara.com",
-                                            "note":  "Papara"
+                                            "note":  "Papara",
+                                            "region":  "tr"
                                         },
                                         {
                                             "domain":  "tosla.com",
-                                            "note":  "Tosla"
+                                            "note":  "Tosla",
+                                            "region":  "tr"
                                         },
                                         {
                                             "domain":  "naysapp.com.tr",
-                                            "note":  "Nays"
+                                            "note":  "Nays",
+                                            "region":  "tr"
                                         },
                                         {
                                             "domain":  "bkm.com.tr",
-                                            "note":  "Bankalararasi Kart Merkezi"
+                                            "note":  "Bankalararasi Kart Merkezi",
+                                            "region":  "tr"
                                         },
                                         {
                                             "domain":  "troyodeme.com",
-                                            "note":  "TROY Payment"
+                                            "note":  "TROY Payment",
+                                            "region":  "tr"
                                         },
                                         {
                                             "domain":  "iyzico.com",
-                                            "note":  "iyzico Payments"
+                                            "note":  "iyzico Payments",
+                                            "region":  "tr"
                                         },
                                         {
                                             "domain":  "paytr.com",
-                                            "note":  "PayTR Payments"
+                                            "note":  "PayTR Payments",
+                                            "region":  "tr"
                                         },
                                         {
                                             "domain":  "stripe.com",
