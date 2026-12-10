@@ -7,18 +7,18 @@ import io.nekohasekai.sagernet.R
 import io.nekohasekai.sagernet.ktx.Logs
 import io.nekohasekai.sagernet.ui.MainActivity
 
-// Entry for a .thrbackup opened from outside (VIEW/SEND intents).
+// Entry for a .v4wbackup or .thrbackup opened from outside (VIEW/SEND intents).
 object BackupEntry {
 
     private var pending: Uri? = null
 
     /**
-     * True when [uri] starts with the "THRN" magic; then Tools › Backup opens with the restore dialog for it. The
-     * magic is read on the calling thread.
+     * True when [uri] starts with "THRN" or "V4WE" magic; then Tools › Backup opens with the restore dialog for it.
+     * The magic is read on the calling thread.
      */
     fun open(activity: FragmentActivity, uri: Uri): Boolean {
         val backup = try {
-            activity.contentResolver.openInputStream(uri)?.use { ThrBackup.hasMagic(it) } == true
+            activity.contentResolver.openInputStream(uri)?.use { EncryptedBackup.hasAnyBackupMagic(it) } == true
         } catch (e: Exception) {
             Logs.w("open backup $uri", e)
             false

@@ -265,9 +265,10 @@ class ConfigurationFragment : ToolbarFragment(R.layout.layout_group_list),
         pager = view.findViewById(R.id.group_pager)
         groupProgress = view.findViewById(R.id.group_progress)
         runtimeStatus = view.findViewById(R.id.runtime_status)
+        ExpressiveSettingsHelper.styleExpressiveNestedBox(runtimeStatus, cornerRadiusDp = 12f, strokeAlpha = 110)
         panelContainer = view.findViewById(R.id.test_panel_container)
         tabContainer.applyInsetMargin(horizontal = true)
-        runtimeStatus.applyInsetPadding(horizontal = true)
+        runtimeStatus.applyInsetMargin(horizontal = true)
         // the panel keeps its content above the navigation bar, the stats bar and the FAB itself
         panelContainer.applyInsetMargin(horizontal = true)
         val card = SubscriptionInfoCard(view.findViewById(R.id.subscription_card))
@@ -442,6 +443,7 @@ class ConfigurationFragment : ToolbarFragment(R.layout.layout_group_list),
             }
         }
         if (select) {
+            toolbar.menu.findItem(R.id.action_smart_connect)?.isVisible = false
             toolbar.menu.findItem(R.id.action_add)?.isVisible = false
             toolbar.menu.findItem(R.id.action_misc)?.isVisible = false
             arguments?.getInt(ARG_TITLE)?.takeIf { it != 0 }?.let(toolbar::setTitle)
@@ -532,6 +534,10 @@ class ConfigurationFragment : ToolbarFragment(R.layout.layout_group_list),
     }
 
     override fun onMenuItemClick(item: MenuItem): Boolean {
+        if (item.itemId == R.id.action_smart_connect) {
+            SmartConnectHelper.open(requireActivity(), currentGroupId)
+            return true
+        }
         if (item.itemId == R.id.action_add) {
             val anchor = toolbar?.findViewById<View>(R.id.action_add) ?: toolbar ?: return false
             val popup = androidx.appcompat.widget.PopupMenu(requireContext(), anchor, android.view.Gravity.END)
@@ -543,7 +549,9 @@ class ConfigurationFragment : ToolbarFragment(R.layout.layout_group_list),
                 .setIcon(R.drawable.ic_content_copy)
             popup.menu.add(android.view.Menu.NONE, R.id.action_import_file, 2, R.string.action_import_file)
                 .setIcon(R.drawable.ic_baseline_folder_open_24)
-            val manualSub = popup.menu.addSubMenu(android.view.Menu.NONE, android.view.Menu.NONE, 3, R.string.add_profile_methods_manual_settings)
+            popup.menu.add(android.view.Menu.NONE, R.id.action_new_auto_selector, 3, R.string.smart_connect_title)
+                .setIcon(R.drawable.ic_baseline_alt_route_24)
+            val manualSub = popup.menu.addSubMenu(android.view.Menu.NONE, android.view.Menu.NONE, 4, R.string.add_profile_methods_manual_settings)
                 .setIcon(R.drawable.ic_baseline_tune_24)
             HomeFragment.MANUAL_PROFILE_OPTIONS.forEachIndexed { index, option ->
                 manualSub.add(android.view.Menu.NONE, option.itemId, index, option.titleRes).setIcon(option.iconRes)

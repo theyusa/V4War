@@ -10,7 +10,8 @@ enum class GroupSortMethod {
     RAW, BY_TYPE, BY_ADDRESS, BY_NAME, BY_TEST_RESULT, BY_ID, BY_TRAFFIC, BY_SECURITY,
 
     /** BY_TEST_RESULT pinned to latency, whatever the group's test_sort_by. */
-    BY_LATENCY;
+    BY_LATENCY,
+    BY_COUNTRY;
 
     companion object {
         /** GroupsRepo.cpp groupFromJson: a value no method has reads as RAW. */
@@ -46,7 +47,7 @@ object GroupSort {
     /** Group.cpp sortReads. */
     fun reads(method: GroupSortMethod, input: SortInput): Boolean = when (method) {
         GroupSortMethod.RAW, GroupSortMethod.BY_ID -> false
-        GroupSortMethod.BY_TEST_RESULT, GroupSortMethod.BY_LATENCY ->
+        GroupSortMethod.BY_TEST_RESULT, GroupSortMethod.BY_LATENCY, GroupSortMethod.BY_COUNTRY ->
             input == SortInput.MEMBERSHIP || input == SortInput.TEST_RESULT
 
         GroupSortMethod.BY_TRAFFIC -> input == SortInput.MEMBERSHIP || input == SortInput.TRAFFIC
@@ -316,6 +317,14 @@ object GroupSort {
                 method == GroupSortMethod.BY_TYPE -> SortKey(text = profile.outbound.displayType())
                 method == GroupSortMethod.BY_NAME -> SortKey(text = profile.outbound.name)
                 method == GroupSortMethod.BY_ADDRESS -> SortKey(text = profile.outbound.displayAddress())
+                method == GroupSortMethod.BY_COUNTRY -> {
+                    val code = countryCodeForSort(profile.testCountry, profile.outbound.name)
+                    if (code.isNotEmpty()) {
+                        SortKey(level = 0, number = latencyKey(profile.latency).toDouble(), text = "$code\u0000${profile.outbound.name}")
+                    } else {
+                        SortKey(level = 1, number = latencyKey(profile.latency).toDouble(), text = profile.outbound.name)
+                    }
+                }
                 method == GroupSortMethod.BY_SECURITY -> profile.outbound.effectiveSecurity(skipCert).let {
                     SortKey(level = it.level.ordinal, text = it.transport + it.label)
                 }
@@ -345,6 +354,12 @@ object GroupSort {
 
         private fun ascending(a: SortKey, b: SortKey): Boolean {
             if (a.level != b.level) return a.level < b.level
+            if (method == GroupSortMethod.BY_COUNTRY) {
+                val c = a.text.substringBefore('\u0000').compareTo(b.text.substringBefore('\u0000'))
+                if (c != 0) return c < 0
+                if (a.number != b.number) return a.number < b.number
+                return a.text < b.text
+            }
             if (a.number != b.number) return a.number < b.number
             return a.text < b.text
         }
@@ -398,6 +413,30 @@ object GroupSort {
         latency == ProxyEntity.LATENCY_CONNECT_ONLY -> 99998
         latency < 0 -> 99999
         else -> latency
+    }
+
+    /** Extracts a 2-letter country code from [testCountry] or a flag emoji inside [name]. */
+    @JvmStatic
+    fun countryCodeForSort(testCountry: String?, name: String): String {
+        val raw = testCountry.orEmpty().trim().uppercase()
+        if (raw.length == 2 && raw[0] in 'A'..'Z' && raw[1] in 'A'..'Z') return raw
+        var i = 0
+        var prev = -1
+        while (i < name.length) {
+            val cp = name.codePointAt(i)
+            i += Character.charCount(cp)
+            if (cp in 0x1F1E6..0x1F1FF) {
+                if (prev != -1) {
+                    val c1 = ('A'.code + (prev - 0x1F1E6)).toChar()
+                    val c2 = ('A'.code + (cp - 0x1F1E6)).toChar()
+                    return "$c1$c2"
+                }
+                prev = cp
+            } else {
+                prev = -1
+            }
+        }
+        return ""
     }
 
     /** Group.cpp:55-71: "12.3Mbps" as bits per second, "N/A" = -1, anything else 0. */

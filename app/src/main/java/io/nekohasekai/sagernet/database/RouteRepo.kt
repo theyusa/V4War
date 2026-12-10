@@ -86,7 +86,7 @@ object RouteRepo {
             errors.add("$SRS_LIST: ${e.readableMessage}")
         }
         val names = try {
-            listProfileBranch()
+            listProfileBranch(viaProxy)
         } catch (e: Exception) {
             Logs.w("routeprofiles listing: ${e.readableMessage}")
             null
@@ -94,7 +94,10 @@ object RouteRepo {
         val profileDir = File(cacheDir, PROFILE_DIR)
         for (name in names) {
             try {
-                writeAtomically(File(profileDir, name), fetchText(RuleSets.mirrorLink(PROFILE_URL_PREFIX + name, mirror)).body)
+                writeAtomically(
+                    File(profileDir, name),
+                    fetchText(RuleSets.mirrorLink(PROFILE_URL_PREFIX + name, mirror), viaProxy = viaProxy).body,
+                )
             } catch (e: Exception) {
                 errors.add("$name: ${e.readableMessage}")
             }
@@ -103,8 +106,8 @@ object RouteRepo {
         return errors.takeIf { it.isNotEmpty() }?.joinToString("\n")
     }
 
-    private fun listProfileBranch(): List<String>? {
-        val listing = JsonInput.parseValue(fetchText(LISTING_URL).body) as? JsonArray ?: return null
+    private fun listProfileBranch(viaProxy: Boolean): List<String>? {
+        val listing = JsonInput.parseValue(fetchText(LISTING_URL, viaProxy = viaProxy).body) as? JsonArray ?: return null
         val names = listing.mapNotNull { item ->
             val entry = item as? JsonObject ?: return@mapNotNull null
             entry.string("name").takeIf { entry.string("type") == "file" && isPlainFileName(it) }

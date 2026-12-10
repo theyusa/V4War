@@ -56,6 +56,8 @@ import io.nekohasekai.sagernet.SagerNet
 import io.nekohasekai.sagernet.aidl.LiveStatsBatch
 import io.nekohasekai.sagernet.aidl.SpeedDisplayData
 import io.nekohasekai.sagernet.bg.BaseService
+import io.nekohasekai.sagernet.bg.autoselector.AutoSelectorClient
+import io.nekohasekai.sagernet.bg.autoselector.AutoSelectorStatus
 import io.nekohasekai.sagernet.database.DataStore
 import io.nekohasekai.sagernet.database.ProfileManager
 import io.nekohasekai.sagernet.database.ProxyEntity
@@ -234,6 +236,12 @@ class HomeFragment : ToolbarFragment(R.layout.layout_home) {
     private var appProxyBadge: TextView? = null
     private var appProxyModeText: TextView? = null
     private var appProxyMetaText: TextView? = null
+
+    private var cardSmartConnect: MaterialCardView? = null
+    private var smartConnectIcon: ImageView? = null
+    private var smartConnectValue: TextView? = null
+    private var smartConnectSubtitle: TextView? = null
+    private var smartConnectBadge: TextView? = null
 
     private var cardHotspotShare: MaterialCardView? = null
     private var hotspotIcon: ImageView? = null
@@ -443,6 +451,11 @@ class HomeFragment : ToolbarFragment(R.layout.layout_home) {
         appProxyBadge = null
         appProxyModeText = null
         appProxyMetaText = null
+        cardSmartConnect = null
+        smartConnectIcon = null
+        smartConnectValue = null
+        smartConnectSubtitle = null
+        smartConnectBadge = null
         cardHotspotShare = null
         hotspotIcon = null
         hotspotSubtitle = null
@@ -613,6 +626,12 @@ class HomeFragment : ToolbarFragment(R.layout.layout_home) {
         appProxyModeText = view.findViewById(R.id.home_app_proxy_mode_text)
         appProxyMetaText = view.findViewById(R.id.home_app_proxy_meta_text)
 
+        cardSmartConnect = view.findViewById(R.id.home_card_smart_connect)
+        smartConnectIcon = view.findViewById(R.id.home_smart_connect_icon)
+        smartConnectValue = view.findViewById(R.id.home_smart_connect_value)
+        smartConnectSubtitle = view.findViewById(R.id.home_smart_connect_subtitle)
+        smartConnectBadge = view.findViewById(R.id.home_smart_connect_badge)
+
         cardHotspotShare = view.findViewById(R.id.home_card_hotspot_share)
         hotspotIcon = view.findViewById(R.id.home_hotspot_icon)
         hotspotSubtitle = view.findViewById(R.id.home_hotspot_subtitle)
@@ -666,6 +685,7 @@ class HomeFragment : ToolbarFragment(R.layout.layout_home) {
             cardConnChart,
             cardRouting,
             cardAppProxy,
+            cardSmartConnect,
             cardHotspotShare,
             cardDiagStun,
             cardDiagDnsLeak,
@@ -887,6 +907,10 @@ class HomeFragment : ToolbarFragment(R.layout.layout_home) {
             refreshNetworkEgressCard()
         }
         cardAppProxy?.setOnClickListener { v -> launchActivity(v, AppManagerActivity::class.java) }
+        cardSmartConnect?.setOnClickListener { v ->
+            context?.let { c -> HapticHelper.perform(c, v, HapticHelper.HapticKind.TAP) }
+            activity?.let { act -> SmartConnectHelper.open(act) }
+        }
         cardHotspotShare?.setOnClickListener { v -> launchActivity(v, LanSharingActivity::class.java) }
 
         val openProfiles = View.OnClickListener { v ->
@@ -990,7 +1014,83 @@ class HomeFragment : ToolbarFragment(R.layout.layout_home) {
         updateSpeedChart(running)
         updateCpuRamUi(running)
         refreshTrafficTotals()
+        refreshSmartConnectCard()
         refreshHotspotShareCard()
+    }
+
+    private fun refreshSmartConnectCard() {
+        val ctx = context ?: return
+        val valueTv = smartConnectValue ?: return
+        val subtitle = smartConnectSubtitle ?: return
+        val badge = smartConnectBadge ?: return
+        val icon = smartConnectIcon
+
+        val accent = ExpressiveSettingsHelper.resolveAccentColor(ctx)
+        val iconAccent = if (Theme.isMonochromeBlack(ctx)) Color.WHITE else accent
+        val secondaryInk = ctx.getColorAttr(android.R.attr.textColorSecondary)
+        val nestedBg = Theme.resolveNestedBoxBackground(ctx)
+        val isNight = Theme.usingNightMode(ctx)
+        val isAnyAmoled = Theme.isAnyAmoled(ctx) || Theme.isMonochromeBlack(ctx)
+
+        icon?.setColorFilter(iconAccent)
+
+        fun styleBadge(active: Boolean) {
+            badge.setTextColor(if (active) iconAccent else secondaryInk)
+            badge.background = GradientDrawable().apply {
+                shape = GradientDrawable.RECTANGLE
+                cornerRadius = dp2px(6).toFloat()
+                setColor(
+                    if (active) ColorUtils.setAlphaComponent(iconAccent, if (isNight) 42 else 28)
+                    else nestedBg
+                )
+                if (active) {
+                    setStroke(dp2px(1), ColorUtils.setAlphaComponent(iconAccent, if (isAnyAmoled) 140 else 88))
+                }
+            }
+        }
+
+        val live = AutoSelectorClient.status.value
+        if (live.phase != AutoSelectorStatus.PHASE_IDLE && live.selectorId > 0) {
+            valueTv.text = live.selectedName.ifBlank { getString(R.string.smart_connect_tile_auto) }
+            subtitle.text = if (live.membersTotal > 0) {
+                getString(R.string.smart_connect_tile_alive, live.membersAlive, live.membersTotal)
+            } else {
+                getString(R.string.smart_connect_badge_probing)
+            }
+            badge.text = if (live.corePhase == "probing" || live.phase == AutoSelectorStatus.PHASE_MEASURING) {
+                getString(R.string.smart_connect_badge_probing)
+            } else {
+                getString(R.string.smart_connect_badge_active)
+            }
+            styleBadge(true)
+            return
+        }
+
+        viewLifecycleOwner.lifecycleScope.launch {
+            val snap = SmartConnectHelper.loadSnapshot()
+            if (view == null) return@launch
+            val first = snap.selectors.firstOrNull()
+            if (first != null) {
+                val isSelected = first.id == snap.selectedProxyId
+                valueTv.text = first.displayName().removePrefix("Smart Connect · ").ifBlank { first.displayName() }
+                subtitle.text = if (isSelected) {
+                    getString(R.string.smart_connect_badge_selected)
+                } else {
+                    getString(R.string.smart_connect_badge_ready)
+                }
+                badge.text = if (isSelected) {
+                    getString(R.string.smart_connect_badge_active)
+                } else {
+                    getString(R.string.smart_connect_badge_ready)
+                }
+                styleBadge(isSelected)
+            } else {
+                valueTv.text = getString(R.string.smart_connect_tile_auto)
+                subtitle.text = getString(R.string.smart_connect_tile_hint)
+                badge.text = getString(R.string.smart_connect_badge_setup)
+                styleBadge(false)
+            }
+        }
     }
 
     private fun activeTargetProfileId(): Long =
@@ -1076,7 +1176,17 @@ class HomeFragment : ToolbarFragment(R.layout.layout_home) {
                 return@launch
             }
             statusEditBtn?.isVisible = true
-            subtitleTv.text = entity.displayName()
+            val liveSel = AutoSelectorClient.status.value
+            val activeSmartServer = if (
+                entity.type == "autoselector" &&
+                liveSel.phase != AutoSelectorStatus.PHASE_IDLE &&
+                liveSel.selectedName.isNotBlank()
+            ) {
+                liveSel.selectedName
+            } else {
+                null
+            }
+            subtitleTv.text = activeSmartServer ?: entity.displayName()
             val typeLabel = entity.displayType().trim()
             if (typeLabel.isNotEmpty()) {
                 val chipAccent = if (Theme.isMonochromeBlack(currentCtx)) {
@@ -1315,14 +1425,11 @@ class HomeFragment : ToolbarFragment(R.layout.layout_home) {
 
             val activeRuleCount = route.rules.count { !it.disabled && !it.isEmpty() }
             val ruleSummary = if (activeRuleCount > 0) {
-                getString(R.string.home_route_rules_active, activeRuleCount)
+                getString(R.string.home_route_rules_short, activeRuleCount)
             } else {
                 getString(R.string.home_route_default_only)
             }
-            val warpLabel = getString(
-                if (warpEnabled) R.string.home_hotspot_active else R.string.hotspot_share_status_off,
-            )
-            routeSummaryText?.text = "$ruleSummary · WARP: $warpLabel"
+            routeSummaryText?.text = if (warpEnabled) "$ruleSummary · WARP" else ruleSummary
         }
     }
 
@@ -1912,6 +2019,12 @@ class HomeFragment : ToolbarFragment(R.layout.layout_home) {
     private fun startLivePollLoop() {
         viewLifecycleOwner.lifecycleScope.launch {
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+                launch {
+                    AutoSelectorClient.status.collect {
+                        refreshSmartConnectCard()
+                        updateStatusBanner()
+                    }
+                }
                 while (true) {
                     val service = (activity as? MainActivity)?.connection?.service
                     if (service != null) {

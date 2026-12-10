@@ -353,10 +353,18 @@ object AutoSelectorRuntime {
             }
             return
         }
-        Logs.w("[Auto selector] Every running profile stopped working — rebuilding from the next best candidates.")
-        post(R.string.autosel_notice_exhausted)
         scope.launch(Dispatchers.IO) {
-            val stale = AutoSelectorProfiles.load(run.build.selectorId)?.lastBuilt ?: run.build.memberIds
+            val selector = AutoSelectorProfiles.load(run.build.selectorId)
+            val builtSet = run.build.memberIds.toHashSet()
+            val hasUntriedCandidates = selector != null && selector.pool.any { it !in builtSet }
+            if (!hasUntriedCandidates) {
+                Logs.i("[Auto selector] All candidates are already in the running pool — rechecking in place without restarting VPN.")
+                runCatching { run.core.recheck() }.onFailure { Logs.w(it) }
+                return@launch
+            }
+            Logs.w("[Auto selector] Every running profile stopped working — rebuilding from the next best candidates.")
+            post(R.string.autosel_notice_exhausted)
+            val stale = selector.lastBuilt.ifEmpty { run.build.memberIds }
             withContext(Dispatchers.Main) { if (current() === run) rebuild(run, stale) }
         }
     }
@@ -529,10 +537,14 @@ object AutoSelectorRuntime {
             if (this.run !== run) return
             run.sample = sample
             // "untested" has not failed, only not been reached; "suspect" passes the probes a re-rank would repeat.
-            val usable = sample.members.count { it.isUsable || it.state == AutoSelectorStatus.STATE_UNTESTED || it.isSuspect }
-            // A suspended core (dropped Wi-Fi) must never count as an exhausted pool, nor one paused for device idle.
-            val everythingDead = usable == 0 && sample.membersProbed > 0 && !sample.suspended && !idle &&
-                sample.phase != "starting"
+            val usable = sample.members.count {
+                it.isUsable || it.state == AutoSelectorStatus.STATE_UNTESTED || it.isSuspect || it.averageMs > 0
+            }
+            // A suspended core (dropped Wi-Fi) must never count as an exhausted pool, nor one paused for device idle
+            // or still probing.
+            val everythingDead = usable == 0 && sample.membersAlive == 0 && sample.membersProbed > 0 &&
+                sample.probesInFlight == 0 && !sample.suspended && !idle &&
+                sample.phase != "starting" && sample.phase != "probing"
             if (!everythingDead) {
                 run.exhaustedSinceMs = 0
             } else if (run.exhaustedSinceMs == 0L) {

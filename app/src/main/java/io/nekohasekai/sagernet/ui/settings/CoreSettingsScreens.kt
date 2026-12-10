@@ -125,6 +125,15 @@ class CoreSettingsFragment : SettingsScreenFragment(R.xml.settings_core) {
             true
         }
 
+        val dnsInPort = pref<EditTextPreference>(SettingsRegistry.CORE_DNS_IN_PORT.key)
+        dnsInPort.setOnBindEditTextListener(EditTextPreferenceModifiers.Port)
+        gateText(
+            dnsInPort.key,
+            SettingChecks.listenPort(SettingChecks.Listener.DNS),
+            invalid = R.string.invalid_port,
+            valid = SettingValidators::isPort,
+        )
+
         bindClashApi()
         bindNtp()
     }

@@ -9,6 +9,12 @@
             app:showAsAction="always" />
 
         <item
+            android:id="@+id/action_smart_connect"
+            android:icon="@drawable/ic_baseline_alt_route_24"
+            android:title="@string/smart_connect_title"
+            app:showAsAction="always" />
+
+        <item
             android:id="@+id/action_add"
             android:icon="@drawable/ic_action_note_add"
             android:title="@string/add_profile"
@@ -130,6 +136,9 @@
                                 <item
                                     android:id="@+id/action_sort_name"
                                     android:title="@string/profiles_sort_name" />
+                                <item
+                                    android:id="@+id/action_sort_country"
+                                    android:title="@string/profiles_sort_country" />
                                 <item
                                     android:id="@+id/action_sort_test_result"
                                     android:title="@string/profiles_sort_test_result">

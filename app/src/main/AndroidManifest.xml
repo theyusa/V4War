@@ -174,7 +174,7 @@
                 <action android:name="android.service.quicksettings.action.QS_TILE_PREFERENCES" />
             </intent-filter>
 
-            <!-- .thrbackup files (BackupEntry checks the "THRN" magic, so a mismatch is harmless) -->
+            <!-- .v4wbackup / .thrbackup files (BackupEntry checks "V4WE" / "THRN" magic) -->
             <intent-filter android:label="@string/backup_open_label">
                 <action android:name="android.intent.action.VIEW" />
 
@@ -184,6 +184,10 @@
                 <data android:scheme="file" />
                 <data android:host="*" />
                 <data android:mimeType="*/*" />
+                <data android:pathPattern=".*\\.v4wbackup" />
+                <data android:pathPattern=".*\\..*\\.v4wbackup" />
+                <data android:pathPattern=".*\\..*\\..*\\.v4wbackup" />
+                <data android:pathPattern=".*\\..*\\..*\\..*\\.v4wbackup" />
                 <data android:pathPattern=".*\\.thrbackup" />
                 <data android:pathPattern=".*\\..*\\.thrbackup" />
                 <data android:pathPattern=".*\\..*\\..*\\.thrbackup" />
@@ -197,6 +201,10 @@
                 <data android:scheme="content" />
                 <data android:scheme="file" />
                 <data android:host="*" />
+                <data android:pathPattern=".*\\.v4wbackup" />
+                <data android:pathPattern=".*\\..*\\.v4wbackup" />
+                <data android:pathPattern=".*\\..*\\..*\\.v4wbackup" />
+                <data android:pathPattern=".*\\..*\\..*\\..*\\.v4wbackup" />
                 <data android:pathPattern=".*\\.thrbackup" />
                 <data android:pathPattern=".*\\..*\\.thrbackup" />
                 <data android:pathPattern=".*\\..*\\..*\\.thrbackup" />

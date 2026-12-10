@@ -8,12 +8,15 @@ import android.content.res.ColorStateList
 import android.graphics.Color
 import android.net.Uri
 import android.os.Bundle
+import android.text.InputType
 import android.text.format.DateUtils
 import android.text.format.Formatter
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.ArrayAdapter
+import android.widget.EditText
+import android.widget.LinearLayout
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.StringRes
@@ -34,6 +37,8 @@ import io.nekohasekai.sagernet.bg.BaseService
 import io.nekohasekai.sagernet.database.DataStore
 import io.nekohasekai.sagernet.database.backup.BackupExport
 import io.nekohasekai.sagernet.database.backup.BackupRestore
+import io.nekohasekai.sagernet.database.backup.BackupTemp
+import io.nekohasekai.sagernet.database.backup.EncryptedBackup
 import io.nekohasekai.sagernet.database.backup.ThrBackup
 import io.nekohasekai.sagernet.database.backup.WebDavBackup
 import io.nekohasekai.sagernet.databinding.LayoutBackupBinding
@@ -42,6 +47,7 @@ import io.nekohasekai.sagernet.databinding.LayoutProgressBinding
 import io.nekohasekai.sagernet.databinding.LayoutWebdavBackupItemBinding
 import io.nekohasekai.sagernet.ktx.Logs
 import io.nekohasekai.sagernet.ktx.app
+import io.nekohasekai.sagernet.ktx.dp2px
 import io.nekohasekai.sagernet.ktx.getColorAttr
 import io.nekohasekai.sagernet.ktx.onMainDispatcher
 import io.nekohasekai.sagernet.ktx.readableMessage
@@ -81,7 +87,7 @@ class BackupFragment : Fragment(R.layout.layout_backup) {
             if (restore != null) arguments = bundleOf(ARG_RESTORE to restore.toString())
         }
 
-        fun fileName(): String = "V4War-backup-${SimpleDateFormat("yyyyMMdd-HHmmss", Locale.US).format(Date())}.thrbackup"
+        fun fileName(): String = "V4War-backup-${SimpleDateFormat("yyyyMMdd-HHmmss", Locale.US).format(Date())}.v4wbackup"
     }
 
     private var binding: LayoutBackupBinding? = null
@@ -91,9 +97,16 @@ class BackupFragment : Fragment(R.layout.layout_backup) {
 
     /** The backup the restore dialog shows; discarded when the dialog goes away without a restore. */
     private var pending: BackupRestore.Loaded? = null
+    private var pendingExportPassword: CharArray? = null
 
     private val saveBackup = registerForActivityResult(SaveDocument(MIME)) { uri ->
-        if (uri != null) createTo(uri)
+        val password = pendingExportPassword
+        pendingExportPassword = null
+        if (uri != null) {
+            createTo(uri, password)
+        } else {
+            password?.fill('\u0000')
+        }
     }
 
     private val pickBackup = registerForActivityResult(ActivityResultContracts.GetContent()) { uri ->
@@ -114,14 +127,24 @@ class BackupFragment : Fragment(R.layout.layout_backup) {
         )
 
         binding.backupCreate.setOnClickListener {
-            if (selection() != null) startFilesForResult(saveBackup, fileName())
+            val sel = selection() ?: return@setOnClickListener
+            resolveExportPassword { password ->
+                pendingExportPassword = password
+                startFilesForResult(saveBackup, fileName())
+            }
         }
-        binding.backupShare.setOnClickListener { selection()?.let(::share) }
+        binding.backupShare.setOnClickListener {
+            val sel = selection() ?: return@setOnClickListener
+            resolveExportPassword { password -> share(sel, password) }
+        }
         binding.backupRestore.setOnClickListener { startFilesForResult(pickBackup, "*/*") }
         binding.webdavSettings.setOnClickListener {
             startActivity(Intent(requireContext(), WebDAVSettingsActivity::class.java))
         }
-        binding.backupToWebdav.setOnClickListener { selection()?.let(::uploadToWebDav) }
+        binding.backupToWebdav.setOnClickListener {
+            val sel = selection() ?: return@setOnClickListener
+            resolveExportPassword { password -> uploadToWebDav(sel, password) }
+        }
         binding.restoreFromWebdav.setOnClickListener { restoreFromWebDav() }
 
         val restore = arguments?.getString(ARG_RESTORE)
@@ -152,7 +175,7 @@ class BackupFragment : Fragment(R.layout.layout_backup) {
             arrayOf(intArrayOf(android.R.attr.state_checked), intArrayOf()),
             intArrayOf(seedAccent, textSecondary),
         )
-        listOf(binding.backupProfiles, binding.backupRoutes, binding.backupSettings).forEach { cb ->
+        listOf(binding.backupProfiles, binding.backupRoutes, binding.backupSettings, binding.backupEncrypt).forEach { cb ->
             CompoundButtonCompat.setButtonTintList(cb, checkTint)
         }
 
@@ -171,6 +194,8 @@ class BackupFragment : Fragment(R.layout.layout_backup) {
         restoreDialog = null
         pending?.discard()
         pending = null
+        pendingExportPassword?.fill('\u0000')
+        pendingExportPassword = null
         progress?.dismiss()
         progress = null
         binding = null
@@ -198,27 +223,79 @@ class BackupFragment : Fragment(R.layout.layout_backup) {
         return selection
     }
 
-    private fun createTo(uri: Uri) {
-        val selection = selection() ?: return
+    private fun resolveExportPassword(onReady: (CharArray?) -> Unit) {
+        if (binding?.backupEncrypt?.isChecked != true) {
+            onReady(null)
+            return
+        }
+        val ctx = requireContext()
+        val pad = dp2px(20)
+        val container = LinearLayout(ctx).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(pad, dp2px(12), pad, 0)
+        }
+        val passInput = EditText(ctx).apply {
+            hint = getString(R.string.backup_password_hint)
+            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD
+            isSingleLine = true
+        }
+        val confirmInput = EditText(ctx).apply {
+            hint = getString(R.string.backup_password_confirm_hint)
+            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD
+            isSingleLine = true
+        }
+        container.addView(passInput)
+        container.addView(confirmInput)
+        val dialog = MaterialAlertDialogBuilder(ctx)
+            .setTitle(R.string.backup_password_title)
+            .setView(container)
+            .setPositiveButton(android.R.string.ok, null)
+            .setNegativeButton(android.R.string.cancel, null)
+            .showExpressive()
+        dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
+            val p1 = passInput.text?.toString().orEmpty()
+            val p2 = confirmInput.text?.toString().orEmpty()
+            when {
+                p1.isEmpty() -> passInput.error = getString(R.string.backup_password_empty)
+                p1 != p2 -> confirmInput.error = getString(R.string.backup_password_mismatch)
+                else -> {
+                    dialog.dismiss()
+                    onReady(p1.toCharArray())
+                }
+            }
+        }
+    }
+
+    private fun createTo(uri: Uri, password: CharArray?) {
+        val selection = selection() ?: run {
+            password?.fill('\u0000')
+            return
+        }
         runTask(R.string.backup_creating, R.string.backup_failed, work = {
-            app.contentResolver.openOutputStream(uri)?.use { BackupExport.write(selection, it) }
-                ?: error("cannot write $uri")
+            try {
+                app.contentResolver.openOutputStream(uri)?.use { BackupExport.write(selection, it, password) }
+                    ?: error("cannot write $uri")
+            } finally {
+                password?.fill('\u0000')
+            }
         }) {
             snackbar(getString(R.string.backup_created, included(selection))).show()
         }
     }
 
-    private fun share(selection: BackupExport.Selection) {
+    private fun share(selection: BackupExport.Selection, password: CharArray?) {
         runTask(R.string.backup_creating, R.string.backup_failed, work = {
             val dir = File(app.cacheDir, SHARE_DIR).apply { mkdirs() }
             val stale = System.currentTimeMillis() - 10 * 60_000L
             dir.listFiles()?.forEach { if (it.lastModified() < stale) it.delete() }
             val file = File(dir, fileName())
             try {
-                file.outputStream().use { BackupExport.write(selection, it) }
+                file.outputStream().use { BackupExport.write(selection, it, password) }
             } catch (e: Exception) {
                 file.delete()
                 throw e
+            } finally {
+                password?.fill('\u0000')
             }
             file
         }) { file ->
@@ -236,17 +313,21 @@ class BackupFragment : Fragment(R.layout.layout_backup) {
         }
     }
 
-    private fun uploadToWebDav(selection: BackupExport.Selection) {
-        val dav = webDav() ?: return
+    private fun uploadToWebDav(selection: BackupExport.Selection, password: CharArray?) {
+        val dav = webDav() ?: run {
+            password?.fill('\u0000')
+            return
+        }
         runTask(R.string.webdav_uploading, R.string.webdav_backup_failed, work = {
-            val file = File(app.cacheDir, "thrupload-${System.currentTimeMillis()}.thrbackup")
+            val file = File(app.cacheDir, "v4wupload-${System.currentTimeMillis()}.v4wbackup")
             try {
-                file.outputStream().use { BackupExport.write(selection, it) }
+                file.outputStream().use { BackupExport.write(selection, it, password) }
                 val parts = ThrBackup.Parts(
                     profiles = selection.profiles, routes = selection.routes, settings = selection.settings
                 )
                 dav.upload(file, parts)
             } finally {
+                password?.fill('\u0000')
                 file.delete()
             }
         }) { upload ->
@@ -268,14 +349,69 @@ class BackupFragment : Fragment(R.layout.layout_backup) {
     // ------------------------------------------------------------------------------------------------ restore
 
     /** Parses [uri] (any name, any MIME type: only the magic counts) and shows the restore dialog. */
-    private fun openBackup(uri: Uri) {
+    private fun openBackup(uri: Uri, password: CharArray? = null) {
         if (busy) {
+            password?.fill('\u0000')
             snackbar(R.string.restore_in_progress).show()
             return
         }
-        runTask(R.string.backup_reading, R.string.backup_restore_failed, work = {
-            app.contentResolver.openInputStream(uri)?.use { BackupRestore.load(it) } ?: error("cannot read $uri")
+        runTaskHandled(R.string.backup_reading, R.string.backup_restore_failed, work = {
+            try {
+                app.contentResolver.openInputStream(uri)?.use { BackupRestore.load(it, password) }
+                    ?: error("cannot read $uri")
+            } finally {
+                password?.fill('\u0000')
+            }
+        }, onError = { e ->
+            when (e) {
+                is EncryptedBackup.PasswordRequiredException -> promptDecryptPassword(wrongPassword = false) { pass ->
+                    openBackup(uri, pass)
+                }
+
+                is EncryptedBackup.WrongPasswordException -> promptDecryptPassword(wrongPassword = true) { pass ->
+                    openBackup(uri, pass)
+                }
+
+                else -> false
+            }
         }) { showRestoreDialog(it) }
+    }
+
+    private fun promptDecryptPassword(
+        wrongPassword: Boolean,
+        onCancel: () -> Unit = {},
+        onSubmit: (CharArray) -> Unit,
+    ): Boolean {
+        val ctx = context ?: return false
+        val pad = dp2px(20)
+        val container = LinearLayout(ctx).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(pad, dp2px(12), pad, 0)
+        }
+        val passInput = EditText(ctx).apply {
+            hint = getString(R.string.backup_password_hint)
+            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD
+            isSingleLine = true
+            if (wrongPassword) error = getString(R.string.backup_error_wrong_password)
+        }
+        container.addView(passInput)
+        val dialog = MaterialAlertDialogBuilder(ctx)
+            .setTitle(R.string.backup_decrypt_title)
+            .setView(container)
+            .setPositiveButton(android.R.string.ok, null)
+            .setNegativeButton(android.R.string.cancel) { _, _ -> onCancel() }
+            .setOnCancelListener { onCancel() }
+            .showExpressive()
+        dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
+            val entered = passInput.text?.toString().orEmpty()
+            if (entered.isEmpty()) {
+                passInput.error = getString(R.string.backup_password_empty)
+                return@setOnClickListener
+            }
+            dialog.dismiss()
+            onSubmit(entered.toCharArray())
+        }
+        return true
     }
 
     /** The folder's backups, newest first; a tap shows the backup's details. */
@@ -321,8 +457,10 @@ class BackupFragment : Fragment(R.layout.layout_backup) {
             .setTitle(backupDate(entry))
             .setMessage(details + note)
             .setPositiveButton(R.string.backup_restore) { _, _ ->
-                runTask(R.string.webdav_downloading, R.string.webdav_restore_failed, work = { dav.download(entry) }) {
-                    showRestoreDialog(it, entry.deviceName)
+                runTask(R.string.webdav_downloading, R.string.webdav_restore_failed, work = {
+                    dav.downloadToFile(entry)
+                }) { downloadedFile ->
+                    openDownloadedWebDavFile(downloadedFile, entry.deviceName)
                 }
             }
             .setNeutralButton(R.string.webdav_delete) { _, _ -> deleteFromWebDav(dav, entry) }
@@ -531,8 +669,47 @@ class BackupFragment : Fragment(R.layout.layout_backup) {
 
     // ------------------------------------------------------------------------------------------------ helpers
 
+    private fun openDownloadedWebDavFile(file: File, deviceName: String, password: CharArray? = null) {
+        runTaskHandled(R.string.backup_reading, R.string.webdav_restore_failed, work = {
+            try {
+                BackupRestore.load(file, password)
+            } finally {
+                password?.fill('\u0000')
+            }
+        }, onError = { e ->
+            when (e) {
+                is EncryptedBackup.PasswordRequiredException -> promptDecryptPassword(
+                    wrongPassword = false,
+                    onCancel = { BackupTemp.delete(file) },
+                ) { pass -> openDownloadedWebDavFile(file, deviceName, pass) }
+
+                is EncryptedBackup.WrongPasswordException -> promptDecryptPassword(
+                    wrongPassword = true,
+                    onCancel = { BackupTemp.delete(file) },
+                ) { pass -> openDownloadedWebDavFile(file, deviceName, pass) }
+
+                else -> {
+                    BackupTemp.delete(file)
+                    false
+                }
+            }
+        }) { loaded ->
+            BackupTemp.delete(file)
+            showRestoreDialog(loaded, deviceName)
+        }
+    }
+
     /** [work] off the main thread under a progress dialog, then [done] or [failure] (`%s` = the error), while the view lives. */
-    private fun <T> runTask(@StringRes text: Int, @StringRes failure: Int, work: suspend () -> T, done: (T) -> Unit) {
+    private fun <T> runTask(@StringRes text: Int, @StringRes failure: Int, work: suspend () -> T, done: (T) -> Unit) =
+        runTaskHandled(text, failure, work, onError = { false }, done = done)
+
+    private fun <T> runTaskHandled(
+        @StringRes text: Int,
+        @StringRes failure: Int,
+        work: suspend () -> T,
+        onError: (Throwable) -> Boolean,
+        done: (T) -> Unit,
+    ) {
         if (busy) {
             snackbar(R.string.backup_in_progress).show()
             return
@@ -542,16 +719,23 @@ class BackupFragment : Fragment(R.layout.layout_backup) {
         viewLifecycleOwner.lifecycleScope.launch {
             try {
                 val value = withContext(Dispatchers.IO) { work() }
-                done(value)
-            } catch (e: kotlinx.coroutines.CancellationException) {
-                throw e
-            } catch (e: Throwable) {
-                Logs.w(e)
-                alert(app.getString(failure, describe(e)))
-            } finally {
-                busy = false
                 progress?.dismiss()
                 progress = null
+                busy = false
+                done(value)
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                progress?.dismiss()
+                progress = null
+                busy = false
+                throw e
+            } catch (e: Throwable) {
+                progress?.dismiss()
+                progress = null
+                busy = false
+                if (!onError(e)) {
+                    Logs.w(e)
+                    alert(app.getString(failure, describe(e)))
+                }
             }
         }
     }
@@ -564,6 +748,7 @@ class BackupFragment : Fragment(R.layout.layout_backup) {
     }
 
     private fun describe(e: Throwable): String = when (e) {
+        is EncryptedBackup.WrongPasswordException -> app.getString(R.string.backup_error_wrong_password)
         is ThrBackup.FormatException -> when (e.kind) {
             ThrBackup.Kind.NOT_BACKUP -> app.getString(R.string.backup_error_not_backup)
             ThrBackup.Kind.UNSUPPORTED_VERSION -> app.getString(R.string.backup_error_version, e.version)

@@ -1010,42 +1010,14 @@ class ConfigGenerator @JvmOverloads constructor(
         }
 
         val group = jsonObjectOf(
-            "type" to "auto-selector",
+            "type" to "urltest",
             "tag" to groupTag,
             "outbounds" to memberTags,
             "url" to selector.testURL.ifEmpty { settings.testUrl },
             "interval" to "${selector.intervalSec}s",
-            "bench_interval" to "${selector.benchIntervalSec}s",
-            "watch_interval" to "${selector.watchIntervalSec}s",
-            "active_size" to selector.activeSize,
-            "sampling" to selector.sampling,
             "tolerance" to selector.toleranceMs,
-            "expected" to selector.expected,
-            "dial_retries" to selector.dialRetries,
             "interrupt_exist_connections" to selector.interruptOnSwitch,
         )
-        if (warm.isNotEmpty()) group["warm"] = warm
-        if (pinnedTag.isNotEmpty()) group["pinned"] = pinnedTag
-        if (selector.maxRTTms > 0) group["max_rtt"] = "${selector.maxRTTms}ms"
-        // Never the latency test URL: that one is fetched through the proxy and is routinely blocked directly.
-        val connectivityUrl = selector.connectivityURL.ifEmpty { settings.directTestUrl }
-        if (connectivityUrl.isNotEmpty()) group["connectivity_url"] = connectivityUrl
-        if (viaUpstream) group["upstream"] = request.upstreamTag
-        if (selector.balance) {
-            group["balance"] = true
-            group["balance_mode"] = selector.balanceMode
-            group["balance_interval"] = "${selector.balanceIntervalSec}s"
-        }
-        if (selector.prioritized) {
-            group["strategy"] = AutoSelector.STRATEGY_PRIORITY
-            group["tiers"] = JsonArray().also { tiers -> tierTags.forEach { tiers.add(it) } }
-            group["failback_checks"] = selector.failbackChecks
-            group["failback_delay"] = "${selector.failbackDelaySec}s"
-            if (selector.failbackInterrupt) group["failback_interrupt"] = true
-        }
-        if (selector.passive) {
-            group["passive"] = jsonObjectOf("enabled" to true, "site_memory" to "${selector.siteMemoryMins}m")
-        }
         state.outbounds.add(group)
         state.autoSelector = AutoSelectorBuild(
             groupTag = groupTag,

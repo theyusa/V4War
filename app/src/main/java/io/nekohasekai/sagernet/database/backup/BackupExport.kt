@@ -21,12 +21,14 @@ import io.nekohasekai.sagernet.ktx.app
 import io.nekohasekai.sagernet.outbound.json.JsonArray
 import io.nekohasekai.sagernet.outbound.json.JsonInput
 import io.nekohasekai.sagernet.outbound.json.JsonValues
+import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.OutputStream
 import java.util.concurrent.Callable
 
 /**
- * Writes a `.thrbackup` the desktop restores (R10 §8.7): the desktop DDL for every table in a temporary SQLite file,
+ * Writes a `.v4wbackup` (desktop-compatible `THRN` container, optionally wrapped in `V4WE` AES-256-GCM encryption):
+ * the desktop DDL for every table in a temporary SQLite file,
  * the chosen parts copied by column name from one consistent snapshot of SagerDatabase, `profiles_json` from
  * `user_order`, `groups_order` from `display_order`, `entity_ids` from `sqlite_sequence`, the settings without the
  * device-local keys and with the selection translated (`current_group`, `current_route_id`, `remember_id`), the
@@ -39,8 +41,9 @@ object BackupExport {
         fun any(): Boolean = profiles || routes || settings
     }
 
-    /** Writes the backup to [out]: the database entry and nothing else. */
-    fun write(selection: Selection, out: OutputStream) {
+    /** Writes the backup to [out]: plain `THRN` when [password] is null/empty, or `V4WE` AES-256-GCM encrypted. */
+    @JvmOverloads
+    fun write(selection: Selection, out: OutputStream, password: CharArray? = null) {
         if (!selection.any()) error(app.getString(R.string.backup_select_part))
         BackupTemp.cleanStale()
         val temp = BackupTemp.newFile(BackupTemp.EXPORT)
@@ -51,7 +54,13 @@ object BackupExport {
             val meta = ThrBackup.androidMeta(
                 parts, BuildConfig.VERSION_NAME, DataStore.deviceId, DataStore.effectiveDeviceName()
             )
-            ThrBackup.write(out, meta, files)
+            if (password != null && password.isNotEmpty()) {
+                val plain = ByteArrayOutputStream()
+                ThrBackup.write(plain, meta, files)
+                EncryptedBackup.encrypt(plain.toByteArray(), password, out)
+            } else {
+                ThrBackup.write(out, meta, files)
+            }
         } finally {
             BackupTemp.delete(temp)
         }

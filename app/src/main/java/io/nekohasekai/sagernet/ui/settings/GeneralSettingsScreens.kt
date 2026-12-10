@@ -33,6 +33,7 @@ import io.nekohasekai.sagernet.database.preference.OnPreferenceDataStoreChangeLi
 import io.nekohasekai.sagernet.ktx.needReload
 import io.nekohasekai.sagernet.ktx.remove
 import io.nekohasekai.sagernet.ui.AppManagerActivity
+import io.nekohasekai.sagernet.ui.GroupSettingsActivity
 import io.nekohasekai.sagernet.ui.MainActivity
 import io.nekohasekai.sagernet.utils.AlwaysOnVpn
 import io.nekohasekai.sagernet.utils.AppLocale
@@ -157,6 +158,23 @@ class GeneralSettingsFragment : SettingsScreenFragment(R.xml.settings_general) {
             httpProxyBypass.isVisible = false
         }
 
+        val inboundAuth = pref<SwitchPreference>(SettingsRegistry.INBOUND_AUTH.key)
+        pref<EditTextPreference>(SettingsRegistry.INBOUND_PASS.key).summaryProvider =
+            GroupSettingsActivity.PasswordSummaryProvider
+        fun syncHttpProxyWithAuth(authOn: Boolean) {
+            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return
+            appendHttpProxy.isEnabled = !authOn
+            appendHttpProxy.setSummary(
+                if (authOn) R.string.append_http_proxy_auth_on else R.string.append_http_proxy_sum
+            )
+        }
+        syncHttpProxyWithAuth(inboundAuth.isChecked)
+        inboundAuth.setOnPreferenceChangeListener { _, newValue ->
+            syncHttpProxyWithAuth(newValue as Boolean)
+            needReload()
+            true
+        }
+
         val randomPort = pref<SwitchPreference>(SettingsRegistry.RANDOM_INBOUND_PORT.key)
         port.isEnabled = !randomPort.isChecked
         randomPort.setOnPreferenceChangeListener { _, newValue ->
@@ -169,6 +187,8 @@ class GeneralSettingsFragment : SettingsScreenFragment(R.xml.settings_general) {
             SettingsRegistry.VPN_MTU.key,
             SettingsRegistry.VPN_IPV6.key,
             SettingsRegistry.ENABLE_TUN_ROUTING.key,
+            SettingsRegistry.INBOUND_USER.key,
+            SettingsRegistry.INBOUND_PASS.key,
             Key.APPEND_HTTP_PROXY,
             Key.HTTP_PROXY_BYPASS,
         )

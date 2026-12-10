@@ -109,6 +109,23 @@
                         android:paddingStart="6dp"
                         android:text="@string/backup_part_settings"
                         android:textSize="14.5sp" />
+
+                    <View
+                        android:id="@+id/backup_divider_3"
+                        android:layout_width="match_parent"
+                        android:layout_height="1dp"
+                        android:alpha="0.22"
+                        android:background="?attr/colorOutline" />
+
+                    <CheckBox
+                        android:id="@+id/backup_encrypt"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:minHeight="44dp"
+                        android:checked="false"
+                        android:paddingStart="6dp"
+                        android:text="@string/backup_encrypt_password"
+                        android:textSize="14.5sp" />
                 </LinearLayout>
 
                 <LinearLayout

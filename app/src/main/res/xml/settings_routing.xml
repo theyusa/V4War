@@ -31,6 +31,14 @@
             app:key="ruleset_download_after_vpn"
             app:summary="@string/ruleset_download_after_vpn_sum"
             app:title="@string/ruleset_download_after_vpn" />
+        <moe.matsuri.nb4a.ui.SimpleMenuPreference
+            app:defaultValue="1"
+            app:entries="@array/ruleset_mirror_entries"
+            app:entryValues="@array/int_array_6"
+            app:icon="@drawable/ic_file_cloud_queue"
+            app:key="ruleset_mirror"
+            app:title="@string/ruleset_mirror"
+            app:useSimpleSummaryProvider="true" />
         <SwitchPreference
             app:icon="@drawable/ic_baseline_update_24"
             app:key="routeAutoUpdateEnabled"
@@ -41,6 +49,24 @@
             app:key="routeAutoUpdateInterval"
             app:persistent="false"
             app:title="@string/auto_update_interval" />
+    </PreferenceCategory>
+
+    <PreferenceCategory app:title="@string/xray_geo_assets">
+        <Preference
+            app:icon="@drawable/baseline_public_24"
+            app:key="xrayGeoSource"
+            app:persistent="false"
+            app:title="@string/xray_geo_source" />
+        <EditTextPreference
+            app:icon="@drawable/ic_baseline_domain_24"
+            app:key="xray_geoip_url"
+            app:title="@string/xray_geo_geoip_url"
+            app:useSimpleSummaryProvider="true" />
+        <EditTextPreference
+            app:icon="@drawable/ic_baseline_domain_24"
+            app:key="xray_geosite_url"
+            app:title="@string/xray_geo_geosite_url"
+            app:useSimpleSummaryProvider="true" />
     </PreferenceCategory>
 
     <PreferenceCategory app:title="@string/cag_warp">

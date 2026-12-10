@@ -73,6 +73,22 @@
             app:summary="@string/allow_access_sum"
             app:title="@string/allow_access" />
         <SwitchPreference
+            app:icon="@drawable/ic_settings_password"
+            app:key="inbound_auth"
+            app:summary="@string/inbound_auth_sum"
+            app:title="@string/inbound_auth" />
+        <EditTextPreference
+            app:dependency="inbound_auth"
+            app:icon="@drawable/ic_baseline_person_24"
+            app:key="inbound_user"
+            app:title="@string/username"
+            app:useSimpleSummaryProvider="true" />
+        <EditTextPreference
+            app:dependency="inbound_auth"
+            app:icon="@drawable/ic_action_lock"
+            app:key="inbound_pass"
+            app:title="@string/password" />
+        <SwitchPreference
             app:icon="@drawable/ic_baseline_http_24"
             app:key="appendHttpProxy"
             app:summary="@string/append_http_proxy_sum"

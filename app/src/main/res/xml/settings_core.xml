@@ -9,6 +9,20 @@
             app:key="default_core"
             app:title="@string/default_core"
             app:useSimpleSummaryProvider="true" />
+        <moe.matsuri.nb4a.ui.SimpleMenuPreference
+            app:defaultValue="1"
+            app:entries="@array/xray_vless_preference_entries"
+            app:entryValues="@array/int_array_3"
+            app:icon="@drawable/ic_baseline_alt_route_24"
+            app:key="xray_vless_preference"
+            app:title="@string/xray_vless_preference"
+            app:useSimpleSummaryProvider="true" />
+        <EditTextPreference
+            app:dialogMessage="@string/dns_in_port_dialog_message"
+            app:icon="@drawable/ic_action_dns"
+            app:key="core_dns_in_port"
+            app:title="@string/dns_in_port"
+            app:useSimpleSummaryProvider="true" />
         <moe.matsuri.nb4a.ui.LongClickListPreference
             app:entries="@array/log_level"
             app:entryValues="@array/log_level"

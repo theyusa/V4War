@@ -5,13 +5,16 @@ import androidx.lifecycle.lifecycleScope
 import androidx.preference.EditTextPreference
 import androidx.preference.Preference
 import androidx.preference.SwitchPreference
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import io.nekohasekai.sagernet.R
 import io.nekohasekai.sagernet.SpeedTestSettings
+import io.nekohasekai.sagernet.bg.XrayGeoAssets
 import io.nekohasekai.sagernet.database.DataStore
 import io.nekohasekai.sagernet.database.RouteManager
 import io.nekohasekai.sagernet.database.SettingsRegistry
 import io.nekohasekai.sagernet.database.preference.EditTextPreferenceModifiers
 import io.nekohasekai.sagernet.group.RemoteRouteUpdater
+import io.nekohasekai.sagernet.ktx.showExpressive
 import io.nekohasekai.sagernet.ui.MainActivity
 import io.nekohasekai.sagernet.ui.profile.keepUnlistedValue
 import io.nekohasekai.sagernet.ui.route.RouteQuickSwitch
@@ -64,6 +67,65 @@ class RoutingSettingsFragment : SettingsScreenFragment(R.xml.settings_routing) {
             defaultMinutes = -SettingsRegistry.ROUTE_AUTO_UPDATE.default,
             onChanged = { RemoteRouteUpdater.schedule() },
         )
+
+        bindXrayGeoAssets()
+    }
+
+    private fun bindXrayGeoAssets() {
+        val sourcePref = pref<Preference>(KEY_XRAY_GEO_SOURCE)
+        val geoipPref = pref<EditTextPreference>(SettingsRegistry.XRAY_GEOIP_URL.key)
+        val geositePref = pref<EditTextPreference>(SettingsRegistry.XRAY_GEOSITE_URL.key)
+
+        fun updateSourceSummary() {
+            val geoip = XrayGeoAssets.urlOf(XrayGeoAssets.GEOIP)
+            val geosite = XrayGeoAssets.urlOf(XrayGeoAssets.GEOSITE)
+            val matched = XrayGeoAssets.PROVIDERS.firstOrNull { it.geoip == geoip && it.geosite == geosite }
+            sourcePref.summary = matched?.name ?: getString(R.string.xray_geo_source_custom)
+        }
+
+        fun bindGeoUrl(pref: EditTextPreference, defaultUrl: String) {
+            pref.summaryProvider = DefaultSummaryProvider(defaultUrl)
+            pref.setOnBindEditTextListener { editText ->
+                editText.inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_URI
+                editText.setSingleLine()
+            }
+            pref.setOnPreferenceChangeListener { _, newValue ->
+                val raw = newValue?.toString()?.trim().orEmpty()
+                if (raw.isNotEmpty() && !XrayGeoAssets.isValidUrl(raw)) {
+                    toast(R.string.xray_geo_invalid_url, raw)
+                    return@setOnPreferenceChangeListener false
+                }
+                if (pref.key == SettingsRegistry.XRAY_GEOIP_URL.key) DataStore.xrayGeoipUrl = raw
+                else DataStore.xrayGeositeUrl = raw
+                updateSourceSummary()
+                true
+            }
+        }
+
+        bindGeoUrl(geoipPref, SettingsRegistry.XRAY_GEOIP_URL.default)
+        bindGeoUrl(geositePref, SettingsRegistry.XRAY_GEOSITE_URL.default)
+        updateSourceSummary()
+
+        sourcePref.setOnPreferenceClickListener {
+            val providers = XrayGeoAssets.PROVIDERS
+            val geoip = XrayGeoAssets.urlOf(XrayGeoAssets.GEOIP)
+            val geosite = XrayGeoAssets.urlOf(XrayGeoAssets.GEOSITE)
+            val checked = providers.indexOfFirst { it.geoip == geoip && it.geosite == geosite }
+            MaterialAlertDialogBuilder(requireContext())
+                .setTitle(R.string.xray_geo_source)
+                .setSingleChoiceItems(providers.map { it.name }.toTypedArray(), checked) { dialog, which ->
+                    val chosen = providers[which]
+                    DataStore.xrayGeoipUrl = chosen.geoip
+                    DataStore.xrayGeositeUrl = chosen.geosite
+                    geoipPref.text = chosen.geoip
+                    geositePref.text = chosen.geosite
+                    updateSourceSummary()
+                    dialog.dismiss()
+                }
+                .setNegativeButton(android.R.string.cancel, null)
+                .showExpressive()
+            true
+        }
     }
 
     private fun bindSignEncodedMinutes(
@@ -119,6 +181,7 @@ class RoutingSettingsFragment : SettingsScreenFragment(R.xml.settings_routing) {
         const val KEY_ROUTE_AUTO_UPDATE_INTERVAL = "routeAutoUpdateInterval"
         const val KEY_ROUTE_PROFILES = "routeProfiles"
         const val KEY_CURRENT_ROUTE = "currentRouteProfile"
+        const val KEY_XRAY_GEO_SOURCE = "xrayGeoSource"
     }
 }
 

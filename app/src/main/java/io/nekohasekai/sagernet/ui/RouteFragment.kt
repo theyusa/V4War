@@ -12,15 +12,19 @@ import android.view.MenuItem
 import android.view.View
 import android.view.ViewGroup
 import android.widget.FrameLayout
+import android.widget.ImageView
+import android.widget.TextView
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.widget.PopupMenu
 import androidx.appcompat.widget.Toolbar
+import androidx.core.content.res.ResourcesCompat
 import androidx.core.view.isGone
 import androidx.core.view.isVisible
 import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.RecyclerView
+import com.google.android.material.card.MaterialCardView
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.textfield.TextInputEditText
 import com.google.android.material.textfield.TextInputLayout
@@ -69,6 +73,7 @@ import java.util.concurrent.atomic.AtomicBoolean
 class RouteFragment : ToolbarFragment(R.layout.layout_route), Toolbar.OnMenuItemClickListener {
 
     private lateinit var list: RecyclerView
+    private var updateRuleSetsTile: View? = null
     private val adapter = ProfileAdapter()
     private val onRoutesChanged: () -> Unit = { reload() }
     private var progressDialog: AlertDialog? = null
@@ -89,9 +94,9 @@ class RouteFragment : ToolbarFragment(R.layout.layout_route), Toolbar.OnMenuItem
         super.onViewCreated(view, savedInstanceState)
         toolbar?.setTitle(R.string.menu_route)
         toolbar?.inflateMenu(R.menu.route_menu)
-        toolbar?.menu?.findItem(R.id.action_route_scan)?.isVisible =
-            requireContext().packageManager.hasSystemFeature(PackageManager.FEATURE_CAMERA_ANY)
+        val hasCamera = requireContext().packageManager.hasSystemFeature(PackageManager.FEATURE_CAMERA_ANY)
         toolbar?.setOnMenuItemClickListener(this)
+        bindTopActionBar(view, hasCamera)
         list = view.findViewById(R.id.route_list)
         list.applyListInsets()
         list.layoutManager = FixedLinearLayoutManager(list)
@@ -103,6 +108,7 @@ class RouteFragment : ToolbarFragment(R.layout.layout_route), Toolbar.OnMenuItem
 
     override fun onDestroyView() {
         RouteManager.removeListener(onRoutesChanged)
+        updateRuleSetsTile = null
         progressDialog?.dismiss()
         progressDialog = null
         super.onDestroyView()
@@ -110,8 +116,60 @@ class RouteFragment : ToolbarFragment(R.layout.layout_route), Toolbar.OnMenuItem
 
     /** "Update rule-sets" needs a running service (actionUpdate_Rule_Sets is enabled only while a profile runs). */
     fun onServiceStateChanged() {
-        toolbar?.menu?.findItem(R.id.action_route_update_rule_sets)?.isEnabled =
-            DataStore.serviceState.started && !ruleSetUpdateBusy
+        val enabled = DataStore.serviceState.started && !ruleSetUpdateBusy
+        toolbar?.menu?.findItem(R.id.action_route_update_rule_sets)?.isEnabled = enabled
+        updateRuleSetsTile?.apply {
+            isEnabled = enabled
+            alpha = if (enabled) 1f else 0.42f
+        }
+    }
+
+    private fun bindTopActionBar(view: View, hasCamera: Boolean) {
+        val ctx = requireContext()
+        val accent = io.nekohasekai.sagernet.ui.settings.ExpressiveSettingsHelper.resolveAccentColor(ctx)
+        val isNight = io.nekohasekai.sagernet.utils.Theme.usingNightMode(ctx)
+        val badgeContainer = androidx.core.graphics.ColorUtils.setAlphaComponent(accent, if (isNight) 44 else 32)
+        val badgeIconColor = accent
+        val nestedBg = io.nekohasekai.sagernet.utils.Theme.resolveNestedBoxBackground(ctx)
+
+        val scanTile = view.findViewById<View>(R.id.tile_route_scan)
+        scanTile?.isVisible = hasCamera
+        updateRuleSetsTile = view.findViewById(R.id.tile_route_update_rule_sets)
+
+        data class TileSpec(val tileId: Int, val iconRes: Int, val titleRes: Int, val actionId: Int)
+        val specs = listOf(
+            TileSpec(R.id.tile_route_tester, R.drawable.ic_baseline_manage_search_24, R.string.route_tile_tester, R.id.action_route_tester),
+            TileSpec(R.id.tile_route_import, R.drawable.ic_action_note_add, R.string.route_tile_import, R.id.action_route_import),
+            TileSpec(R.id.tile_route_scan, R.drawable.ic_baseline_grid_view_24, R.string.route_tile_scan, R.id.action_route_scan),
+            TileSpec(R.id.tile_route_download, R.drawable.ic_baseline_download_24, R.string.route_tile_download, R.id.action_route_download),
+            TileSpec(R.id.tile_route_update_all, R.drawable.ic_baseline_update_24, R.string.route_tile_update_all, R.id.action_route_update_all),
+            TileSpec(R.id.tile_route_update_rule_sets, R.drawable.ic_baseline_refresh_24, R.string.route_tile_update_rule_sets, R.id.action_route_update_rule_sets),
+            TileSpec(R.id.tile_route_refresh_repo, R.drawable.ic_file_cloud_queue, R.string.route_tile_refresh_repo, R.id.action_route_refresh_repo),
+            TileSpec(R.id.tile_routing_settings, R.drawable.ic_action_settings, R.string.route_tile_settings, R.id.action_routing_settings),
+        )
+        for (spec in specs) {
+            val tile = view.findViewById<View>(spec.tileId) ?: continue
+            if (tile is MaterialCardView) {
+                tile.setCardBackgroundColor(nestedBg)
+            }
+            val iconView = tile.findViewById<ImageView>(R.id.tile_icon)
+            val labelView = tile.findViewById<TextView>(R.id.tile_label)
+            labelView.setText(spec.titleRes)
+            ResourcesCompat.getDrawable(ctx.resources, spec.iconRes, null)?.let { raw ->
+                iconView.setImageDrawable(
+                    io.nekohasekai.sagernet.ui.settings.ExpressiveSettingsHelper.createMaskedIcon(
+                        ctx,
+                        raw,
+                        badgeContainer,
+                        badgeIconColor,
+                        sizeDp = 26,
+                        iconSizeDp = 15,
+                        shape = io.nekohasekai.sagernet.ui.settings.ExpressiveShape.SQUIRCLE,
+                    ),
+                )
+            }
+            tile.setOnClickListener { handleAction(spec.actionId) }
+        }
     }
 
     private fun reload() {
@@ -126,8 +184,10 @@ class RouteFragment : ToolbarFragment(R.layout.layout_route), Toolbar.OnMenuItem
         }
     }
 
-    override fun onMenuItemClick(item: MenuItem): Boolean {
-        when (item.itemId) {
+    override fun onMenuItemClick(item: MenuItem): Boolean = handleAction(item.itemId)
+
+    private fun handleAction(itemId: Int): Boolean {
+        when (itemId) {
             R.id.action_route_new_structured -> newProfile(remote = false)
             R.id.action_route_new_remote -> newProfile(remote = true)
             R.id.action_route_import -> importFromClipboard()

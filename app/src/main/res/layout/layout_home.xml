@@ -640,7 +640,7 @@
 
             </LinearLayout>
 
-            <!-- Row 5: Compact 2x1 Routing + 2x1 App Proxy Cards (50% / 50%) -->
+            <!-- Row 5: Compact 3-Column Bento Row: Routing + App Proxy + Smart Connect -->
             <LinearLayout
                 android:id="@+id/home_bento_row_compact"
                 android:layout_width="match_parent"
@@ -662,7 +662,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="match_parent"
                         android:orientation="vertical"
-                        android:paddingHorizontal="10dp"
+                        android:paddingHorizontal="8dp"
                         android:paddingVertical="8dp">
 
                         <LinearLayout
@@ -673,8 +673,8 @@
 
                             <ImageView
                                 android:id="@+id/home_icon_running_mode"
-                                android:layout_width="15dp"
-                                android:layout_height="15dp"
+                                android:layout_width="13dp"
+                                android:layout_height="13dp"
                                 android:contentDescription="@null"
                                 android:src="@drawable/ic_maps_directions"
                                 app:tint="?attr/colorPrimary" />
@@ -683,7 +683,7 @@
                                 android:id="@+id/home_title_running_mode"
                                 android:layout_width="0dp"
                                 android:layout_height="wrap_content"
-                                android:layout_marginStart="6dp"
+                                android:layout_marginStart="4dp"
                                 android:layout_weight="1"
                                 android:ellipsize="end"
                                 android:fontFamily="sans-serif-medium"
@@ -691,20 +691,20 @@
                                 android:maxLines="1"
                                 android:text="@string/menu_route"
                                 android:textColor="?android:attr/textColorPrimary"
-                                android:textSize="12.5sp" />
+                                android:textSize="11.5sp" />
 
                             <TextView
                                 android:id="@+id/home_route_mode_badge"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:layout_marginStart="4dp"
+                                android:layout_marginStart="3dp"
                                 android:fontFamily="sans-serif-medium"
                                 android:includeFontPadding="false"
                                 android:maxLines="1"
-                                android:paddingHorizontal="6dp"
-                                android:paddingVertical="2dp"
+                                android:paddingHorizontal="4dp"
+                                android:paddingVertical="1.5dp"
                                 android:textColor="?android:attr/textColorSecondary"
-                                android:textSize="10.5sp"
+                                android:textSize="9.5sp"
                                 tools:text="Proxy" />
 
                         </LinearLayout>
@@ -713,13 +713,13 @@
                             android:id="@+id/home_mode_pill_rule_text"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:layout_marginTop="4dp"
+                            android:layout_marginTop="5dp"
                             android:ellipsize="end"
                             android:fontFamily="sans-serif-medium"
                             android:includeFontPadding="false"
                             android:maxLines="1"
                             android:textColor="?android:attr/textColorPrimary"
-                            android:textSize="12.5sp"
+                            android:textSize="12sp"
                             tools:text="Default" />
 
                         <TextView
@@ -731,8 +731,8 @@
                             android:includeFontPadding="false"
                             android:maxLines="1"
                             android:textColor="?android:attr/textColorSecondary"
-                            android:textSize="11sp"
-                            tools:text="3 active rules" />
+                            android:textSize="10.5sp"
+                            tools:text="1 rule" />
 
                     </LinearLayout>
 
@@ -752,7 +752,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="match_parent"
                         android:orientation="vertical"
-                        android:paddingHorizontal="10dp"
+                        android:paddingHorizontal="8dp"
                         android:paddingVertical="8dp">
 
                         <LinearLayout
@@ -763,8 +763,8 @@
 
                             <ImageView
                                 android:id="@+id/home_icon_app_proxy"
-                                android:layout_width="15dp"
-                                android:layout_height="15dp"
+                                android:layout_width="13dp"
+                                android:layout_height="13dp"
                                 android:contentDescription="@null"
                                 android:src="@drawable/ic_navigation_apps"
                                 app:tint="?android:attr/textColorPrimary" />
@@ -773,7 +773,7 @@
                                 android:id="@+id/home_title_app_proxy"
                                 android:layout_width="0dp"
                                 android:layout_height="wrap_content"
-                                android:layout_marginStart="6dp"
+                                android:layout_marginStart="4dp"
                                 android:layout_weight="1"
                                 android:ellipsize="end"
                                 android:fontFamily="sans-serif-medium"
@@ -781,20 +781,20 @@
                                 android:maxLines="1"
                                 android:text="@string/home_app_proxy_title"
                                 android:textColor="?android:attr/textColorPrimary"
-                                android:textSize="12.5sp" />
+                                android:textSize="11.5sp" />
 
                             <TextView
                                 android:id="@+id/home_app_proxy_badge"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:layout_marginStart="4dp"
+                                android:layout_marginStart="3dp"
                                 android:fontFamily="sans-serif-medium"
                                 android:includeFontPadding="false"
                                 android:maxLines="1"
-                                android:paddingHorizontal="6dp"
-                                android:paddingVertical="2dp"
+                                android:paddingHorizontal="4dp"
+                                android:paddingVertical="1.5dp"
                                 android:textColor="?android:attr/textColorSecondary"
-                                android:textSize="10.5sp"
+                                android:textSize="9.5sp"
                                 tools:text="Off" />
 
                         </LinearLayout>
@@ -803,13 +803,13 @@
                             android:id="@+id/home_app_proxy_mode_text"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:layout_marginTop="4dp"
+                            android:layout_marginTop="5dp"
                             android:ellipsize="end"
                             android:fontFamily="sans-serif-medium"
                             android:includeFontPadding="false"
                             android:maxLines="1"
                             android:textColor="?android:attr/textColorPrimary"
-                            android:textSize="12.5sp"
+                            android:textSize="12sp"
                             tools:text="All Apps" />
 
                         <TextView
@@ -821,8 +821,98 @@
                             android:includeFontPadding="false"
                             android:maxLines="1"
                             android:textColor="?android:attr/textColorSecondary"
-                            android:textSize="11sp"
-                            tools:text="All device traffic routed" />
+                            android:textSize="10.5sp"
+                            tools:text="All traffic" />
+
+                    </LinearLayout>
+
+                </com.google.android.material.card.MaterialCardView>
+
+                <com.google.android.material.card.MaterialCardView
+                    android:id="@+id/home_card_smart_connect"
+                    android:layout_width="0dp"
+                    android:layout_height="match_parent"
+                    android:layout_marginStart="6dp"
+                    android:layout_weight="1"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:foreground="?attr/selectableItemBackground">
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent"
+                        android:orientation="vertical"
+                        android:paddingHorizontal="8dp"
+                        android:paddingVertical="8dp">
+
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:gravity="center_vertical"
+                            android:orientation="horizontal">
+
+                            <ImageView
+                                android:id="@+id/home_smart_connect_icon"
+                                android:layout_width="13dp"
+                                android:layout_height="13dp"
+                                android:contentDescription="@null"
+                                android:src="@drawable/ic_baseline_alt_route_24"
+                                app:tint="?attr/colorPrimary" />
+
+                            <TextView
+                                android:id="@+id/home_smart_connect_title"
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_marginStart="4dp"
+                                android:layout_weight="1"
+                                android:ellipsize="end"
+                                android:fontFamily="sans-serif-medium"
+                                android:includeFontPadding="false"
+                                android:maxLines="1"
+                                android:text="@string/smart_connect_short_title"
+                                android:textColor="?android:attr/textColorPrimary"
+                                android:textSize="11.5sp" />
+
+                            <TextView
+                                android:id="@+id/home_smart_connect_badge"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginStart="3dp"
+                                android:fontFamily="sans-serif-medium"
+                                android:includeFontPadding="false"
+                                android:maxLines="1"
+                                android:paddingHorizontal="4dp"
+                                android:paddingVertical="1.5dp"
+                                android:textColor="?android:attr/textColorSecondary"
+                                android:textSize="9.5sp"
+                                tools:text="Active" />
+
+                        </LinearLayout>
+
+                        <TextView
+                            android:id="@+id/home_smart_connect_value"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="5dp"
+                            android:ellipsize="end"
+                            android:fontFamily="sans-serif-medium"
+                            android:includeFontPadding="false"
+                            android:maxLines="1"
+                            android:text="@string/smart_connect_tile_auto"
+                            android:textColor="?android:attr/textColorPrimary"
+                            android:textSize="12sp" />
+
+                        <TextView
+                            android:id="@+id/home_smart_connect_subtitle"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="2dp"
+                            android:ellipsize="end"
+                            android:includeFontPadding="false"
+                            android:maxLines="1"
+                            android:text="@string/smart_connect_tile_hint"
+                            android:textColor="?android:attr/textColorSecondary"
+                            android:textSize="10.5sp" />
 
                     </LinearLayout>
 
@@ -1451,9 +1541,10 @@
                                 android:ellipsize="end"
                                 android:fontFamily="sans-serif-medium"
                                 android:includeFontPadding="false"
-                                android:maxLines="1"
+                                android:lineSpacingExtra="1dp"
+                                android:maxLines="2"
                                 android:textColor="?android:attr/textColorPrimary"
-                                android:textSize="13.5sp"
+                                android:textSize="13sp"
                                 tools:text="[openproxylist.com] 16196041" />
 
                             <LinearLayout

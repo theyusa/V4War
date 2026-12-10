@@ -25,6 +25,7 @@ import io.nekohasekai.sagernet.outbound.json.JsonArray
 import io.nekohasekai.sagernet.outbound.json.JsonInput
 import io.nekohasekai.sagernet.outbound.json.JsonValues
 import io.nekohasekai.sagernet.route.RouteProfile
+import java.io.ByteArrayInputStream
 import java.io.File
 import java.io.InputStream
 
@@ -48,17 +49,34 @@ object BackupRestore {
         fun discard() = BackupTemp.delete(database)
     }
 
-    /** Parses a container from [input], streaming the database entry into a temporary file. */
-    fun load(input: InputStream): Loaded {
+    /** Parses a container from [input] (plain `THRN` or password-encrypted `V4WE`), streaming the database entry into a temporary file. */
+    @JvmOverloads
+    fun load(input: InputStream, password: CharArray? = null): Loaded {
         BackupTemp.cleanStale()
         val file = BackupTemp.newFile(BackupTemp.RESTORE)
         try {
-            return Loaded(ThrBackup.read(input, file), file)
+            val (kind, stream) = EncryptedBackup.sniff(input)
+            val contents = when (kind) {
+                EncryptedBackup.MagicKind.ENCRYPTED_V4WE -> {
+                    if (password == null || password.isEmpty()) {
+                        throw EncryptedBackup.PasswordRequiredException()
+                    }
+                    val plainBytes = EncryptedBackup.decrypt(stream, password)
+                    ThrBackup.read(ByteArrayInputStream(plainBytes), file)
+                }
+
+                EncryptedBackup.MagicKind.PLAIN_THRN,
+                EncryptedBackup.MagicKind.UNKNOWN -> ThrBackup.read(stream, file)
+            }
+            return Loaded(contents, file)
         } catch (e: Throwable) {
             BackupTemp.delete(file)
             throw e
         }
     }
+
+    fun load(file: File, password: CharArray? = null): Loaded =
+        file.inputStream().buffered().use { load(it, password) }
 
     /** The desktop's available parts: OTP, the desktop's tray icons and older Android icon packs are never restored here. */
     fun available(contents: ThrBackup.Contents): Choice = Choice(

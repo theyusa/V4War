@@ -148,34 +148,47 @@ class WebDavBackup private constructor(private val base: HttpUrl, private val se
     }
 
     /**
-     * Downloads and parses [entry]. An indexed entry's size and SHA-256 must match the whole file, so a backup replaced
-     * or damaged since it was recorded is refused.
+     * Downloads [entry] into a temporary file while verifying its size and SHA-256 against the index.
+     * Caller owns the returned [File] and should delete it with [BackupTemp.delete] when done.
      */
-    fun download(entry: Entry): BackupRestore.Loaded {
+    fun downloadToFile(entry: Entry): File {
         val request = request(fileUrl(entry.file)).get().build()
         return client.newCall(request).execute().use { response ->
             requireOk(response)
             val body = response.body ?: throw IOException(app.getString(R.string.webdav_server_error))
             val digest = MessageDigest.getInstance("SHA-256")
-            Measured(body.byteStream(), digest).use { input ->
-                val loaded = BackupRestore.load(input)
-                if (entry.expectedSize >= 0 || entry.expectedSha256.isNotEmpty()) {
-                    val matches = try {
-                        // ThrBackup.read stops after the last entry: the digest has to cover the trailing bytes too.
-                        input.drain()
-                        (entry.expectedSize < 0 || input.count == entry.expectedSize) &&
+            BackupTemp.cleanStale()
+            val tempFile = BackupTemp.newFile("webdav")
+            try {
+                Measured(body.byteStream(), digest).use { input ->
+                    tempFile.outputStream().use { out -> input.copyTo(out) }
+                    if (entry.expectedSize >= 0 || entry.expectedSha256.isNotEmpty()) {
+                        val matches = (entry.expectedSize < 0 || input.count == entry.expectedSize) &&
                             (entry.expectedSha256.isEmpty() || hex(digest.digest()) == entry.expectedSha256)
-                    } catch (e: Throwable) {
-                        loaded.discard()
-                        throw e
-                    }
-                    if (!matches) {
-                        loaded.discard()
-                        throw IOException(app.getString(R.string.webdav_backup_mismatch))
+                        if (!matches) {
+                            throw IOException(app.getString(R.string.webdav_backup_mismatch))
+                        }
                     }
                 }
-                loaded
+                tempFile
+            } catch (e: Throwable) {
+                BackupTemp.delete(tempFile)
+                throw e
             }
+        }
+    }
+
+    /**
+     * Downloads and parses [entry]. An indexed entry's size and SHA-256 must match the whole file, so a backup replaced
+     * or damaged since it was recorded is refused.
+     */
+    @JvmOverloads
+    fun download(entry: Entry, password: CharArray? = null): BackupRestore.Loaded {
+        val tempFile = downloadToFile(entry)
+        return try {
+            BackupRestore.load(tempFile, password)
+        } finally {
+            BackupTemp.delete(tempFile)
         }
     }
 
@@ -401,7 +414,7 @@ class WebDavBackup private constructor(private val base: HttpUrl, private val se
                         val url = href?.let { directory.resolve(it) }
                         val name = url?.pathSegments?.lastOrNull { it.isNotEmpty() }
                         if (!collection && url != null && name != null && url.encodedPath.trimEnd('/') != self &&
-                            name.endsWith(EXTENSION, ignoreCase = true)
+                            hasBackupExtension(name)
                         ) {
                             out.add(Listed(name, size, modified))
                         }
@@ -443,7 +456,8 @@ class WebDavBackup private constructor(private val base: HttpUrl, private val se
     }
 
     companion object {
-        const val EXTENSION = ".thrbackup"
+        const val EXTENSION = ".v4wbackup"
+        const val LEGACY_EXTENSION = ".thrbackup"
         const val INDEX_FILE = "throne_backups.json"
 
         const val PART_PROFILES = "profiles"
@@ -482,11 +496,11 @@ class WebDavBackup private constructor(private val base: HttpUrl, private val se
             return WebDavBackup(base, path.split('/').filter { it.isNotBlank() })
         }
 
-        /** `throne_backup_<version>_<UTC yyyyMMdd_HHmmss>_<4 hex>.thrbackup`: two devices may upload in one second. */
+        /** `v4war_backup_<version>_<UTC yyyyMMdd_HHmmss>_<4 hex>.v4wbackup`: two devices may upload in one second. */
         fun fileName(date: Date = Date()): String {
             val version = BuildConfig.VERSION_NAME.replace(UNSAFE_VERSION, "-")
             val random = Integer.toHexString(Random.nextInt(0x10000)).padStart(4, '0')
-            return "throne_backup_${version}_${utc(STAMP_FORMAT).format(date)}_$random$EXTENSION"
+            return "v4war_backup_${version}_${utc(STAMP_FORMAT).format(date)}_$random$EXTENSION"
         }
 
         /** Server-supplied text for display: control characters (line breaks too) become spaces, at most 200 chars. */
@@ -494,9 +508,12 @@ class WebDavBackup private constructor(private val base: HttpUrl, private val se
             for (c in text) append(if (c.isISOControl()) ' ' else c)
         }.trim().take(DISPLAY_MAX)
 
-        /** An index `file` the client may build a URL from: a bare `*.thrbackup` name. */
+        fun hasBackupExtension(name: String): Boolean =
+            name.endsWith(EXTENSION, ignoreCase = true) || name.endsWith(LEGACY_EXTENSION, ignoreCase = true)
+
+        /** An index `file` the client may build a URL from: a bare `*.v4wbackup` or `*.thrbackup` name. */
         private fun isSafeName(name: String): Boolean =
-            '/' !in name && '\\' !in name && name != "." && name != ".." && name.endsWith(EXTENSION, ignoreCase = true)
+            '/' !in name && '\\' !in name && name != "." && name != ".." && hasBackupExtension(name)
 
         private fun utc(pattern: String) = SimpleDateFormat(pattern, Locale.US).apply {
             timeZone = TimeZone.getTimeZone("UTC")
