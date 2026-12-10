@@ -64,7 +64,9 @@ object CoreRuntime {
             logMaxLines = LOG_QUEUE_LINES
             debug = BuildConfig.DEBUG
         })
-        CoreLog.write("[Info] core: sing-box ${Mobile.version()}, xray ${Mobile.xrayVersion()}, ${Mobile.goVersion()}")
+        val coreSummary = "sing-box ${Mobile.version()} · xray ${Mobile.xrayVersion()} · ${Mobile.goVersion()}"
+        CoreLog.write("[Info] core: $coreSummary")
+        runCatching { File(app.filesDir, "core_versions.txt").writeText(coreSummary) }
         Mobile.setLogSink(CoreLogSink)
         AdBlockController.attachCoreRuntime(app, CoreAdBlockBridge)
     }

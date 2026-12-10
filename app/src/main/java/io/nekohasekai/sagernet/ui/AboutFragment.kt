@@ -136,6 +136,19 @@ class AboutFragment : ToolbarFragment(R.layout.layout_about) {
 
         val appContext = requireContext().applicationContext
         viewLifecycleOwner.lifecycleScope.launch {
+            val coreVersions = withContext(Dispatchers.IO) {
+                val cache = java.io.File(appContext.filesDir, "core_versions.txt")
+                val cached = runCatching { if (cache.isFile) cache.readText().trim() else "" }.getOrDefault("")
+                cached.ifEmpty {
+                    runCatching {
+                        val line = "sing-box ${io.v4war.mobile.Mobile.version()} · xray ${io.v4war.mobile.Mobile.xrayVersion()} · ${io.v4war.mobile.Mobile.goVersion()}"
+                        cache.writeText(line)
+                        line
+                    }.getOrDefault("Sing-box & Xray")
+                }
+            }
+            binding.textAboutCoreValue.text = "$coreVersions\nRef ${shortRef(BuildConfig.V4WAR_CORE_REF)}"
+
             val license = withContext(Dispatchers.IO) {
                 runCatching {
                     appContext.assets.open("LICENSE").bufferedReader().use { it.readText() }
