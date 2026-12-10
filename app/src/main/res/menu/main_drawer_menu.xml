@@ -27,7 +27,7 @@
         <item
             android:id="@+id/nav_adblock"
             android:checkable="false"
-            android:icon="@drawable/ic_baseline_block_24"
+            android:icon="@drawable/ic_adblock_shield_24"
             android:title="@string/menu_adblock" />
 
         <item

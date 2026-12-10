@@ -2,23 +2,20 @@
 <selector xmlns:android="http://schemas.android.com/apk/res/android">
     <item android:state_checked="true">
         <shape android:shape="rectangle">
-            <corners android:radius="16dp" />
+            <corners android:radius="24dp" />
             <solid android:color="@color/nav_item_fill" />
-            <stroke android:width="1.2dp" android:color="?attr/primaryOrTextPrimary" />
         </shape>
     </item>
     <item android:state_pressed="true">
         <shape android:shape="rectangle">
-            <corners android:radius="16dp" />
+            <corners android:radius="24dp" />
             <solid android:color="?attr/colorControlHighlight" />
-            <stroke android:width="?attr/cardStrokeWidth" android:color="@color/nav_item_stroke" />
         </shape>
     </item>
     <item>
         <shape android:shape="rectangle">
-            <corners android:radius="16dp" />
+            <corners android:radius="24dp" />
             <solid android:color="@android:color/transparent" />
-            <stroke android:width="?attr/cardStrokeWidth" android:color="@color/nav_item_stroke" />
         </shape>
     </item>
 </selector>

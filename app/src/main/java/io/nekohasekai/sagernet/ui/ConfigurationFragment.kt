@@ -420,6 +420,22 @@ class ConfigurationFragment : ToolbarFragment(R.layout.layout_group_list),
     private fun setUpToolbar() {
         val toolbar = toolbar ?: return
         toolbar.inflateMenu(R.menu.add_profile_menu)
+        runCatching {
+            val menu = toolbar.menu
+            val method = menu.javaClass.getDeclaredMethod("setOptionalIconsVisible", Boolean::class.javaPrimitiveType)
+            method.isAccessible = true
+            method.invoke(menu, true)
+            for (i in 0 until menu.size()) {
+                menu.getItem(i).subMenu?.let { sub ->
+                    runCatching { method.invoke(sub, true) }
+                    for (j in 0 until sub.size()) {
+                        sub.getItem(j).subMenu?.let { nested ->
+                            runCatching { method.invoke(nested, true) }
+                        }
+                    }
+                }
+            }
+        }
         if (select) {
             toolbar.menu.findItem(R.id.action_add)?.isVisible = false
             toolbar.menu.findItem(R.id.action_misc)?.isVisible = false

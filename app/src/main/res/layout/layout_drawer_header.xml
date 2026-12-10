@@ -14,10 +14,10 @@
         android:id="@+id/drawerHeaderCard"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        app:cardBackgroundColor="@android:color/transparent"
-        app:cardCornerRadius="18dp"
+        app:cardBackgroundColor="?attr/cardElevatedSurfaceColor"
+        app:cardCornerRadius="24dp"
         app:cardElevation="0dp"
-        app:strokeColor="@color/nav_item_stroke"
+        app:strokeColor="?attr/colorOutlineVariant"
         app:strokeWidth="?attr/cardStrokeWidth">
 
         <LinearLayout

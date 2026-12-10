@@ -166,14 +166,19 @@
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/group_update"
-            style="?attr/borderlessButtonStyle"
+            style="@style/Widget.Material3Expressive.Button.TonalButton"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_gravity="end"
-            android:layout_marginEnd="8dp"
+            android:layout_marginEnd="12dp"
+            android:layout_marginBottom="10dp"
+            android:minHeight="36dp"
+            android:paddingHorizontal="14dp"
             android:text="@string/grp_update_subscription"
-            android:textColor="?android:textColorSecondary"
+            android:textSize="12.5sp"
             android:visibility="gone"
+            app:icon="@drawable/ic_baseline_refresh_24"
+            app:iconSize="16dp"
             tools:visibility="visible" />
 
     </LinearLayout>

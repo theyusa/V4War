@@ -573,6 +573,7 @@ class MainActivity : ThemedActivity(),
                 committed = true
                 if (currentMainFragment === fragment) {
                     supportFragmentManager.beginTransaction()
+                        .setCustomAnimations(R.anim.m3_expressive_enter, R.anim.m3_expressive_exit)
                         .replace(R.id.fragment_holder, fragment)
                         .commitAllowingStateLoss()
                     syncMainControls(fragment, showWhenConnected = false, animate = true)
@@ -595,6 +596,7 @@ class MainActivity : ThemedActivity(),
             drawer.closeDrawers()
         } else {
             supportFragmentManager.beginTransaction()
+                .setCustomAnimations(R.anim.m3_expressive_enter, R.anim.m3_expressive_exit)
                 .replace(R.id.fragment_holder, fragment)
                 .commitAllowingStateLoss()
             drawer?.closeDrawers()

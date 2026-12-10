@@ -364,10 +364,25 @@ class RouteFragment : ToolbarFragment(R.layout.layout_route), Toolbar.OnMenuItem
                 message(R.string.route_download_profiles, getString(R.string.route_download_empty))
                 return@launch
             }
-            val countries = Array<CharSequence>(bundles.size) { bundles[it].country }
+            val labels = bundles.map { "${it.country} (${it.entries.size})" }
+            val adapter = object : android.widget.ArrayAdapter<String>(
+                activity,
+                android.R.layout.select_dialog_item,
+                labels,
+            ) {
+                override fun getView(position: Int, convertView: View?, parent: ViewGroup): View {
+                    val tv = super.getView(position, convertView, parent) as android.widget.TextView
+                    tv.setCompoundDrawablesRelativeWithIntrinsicBounds(R.drawable.baseline_public_24, 0, R.drawable.ic_chevron_right_24, 0)
+                    tv.compoundDrawablePadding = (14 * resources.displayMetrics.density).toInt()
+                    val tint = com.google.android.material.color.MaterialColors.getColor(tv, androidx.appcompat.R.attr.colorPrimary, tv.currentTextColor)
+                    tv.compoundDrawablesRelative.firstOrNull()?.setTint(tint)
+                    return tv
+                }
+            }
             MaterialAlertDialogBuilder(activity)
+                .setIcon(R.drawable.ic_baseline_download_24)
                 .setTitle(R.string.route_download_profiles)
-                .setItems(countries) { _, which -> RouteImports.promptRemote(activity, bundles[which].entries) }
+                .setAdapter(adapter) { _, which -> RouteImports.promptRemote(activity, bundles[which].entries) }
                 .setNegativeButton(android.R.string.cancel, null)
                 .show()
         }
