@@ -1410,11 +1410,13 @@ class ConfigGenerator @JvmOverloads constructor(
                 RouteRuleOriginKind.RESOLVE,
             )
         }
-        append(jsonObjectOf("protocol" to "dns", "action" to "hijack-dns"), RouteRuleOriginKind.DNS_HIJACK)
+        val dnsHijackRule = jsonObjectOf("protocol" to "dns", "action" to "hijack-dns")
+        append(dnsHijackRule, RouteRuleOriginKind.DNS_HIJACK)
         if (!state.forTest) append(jsonObjectOf("inbound" to Tags.DNS_IN, "action" to "reject"), RouteRuleOriginKind.DNS_INBOUND_REJECT)
         // The build copy lacks the disabled rules; an origin names a rule by its place in the stored profile.
         val storedIndexes = routing.profile?.rules?.withIndex()?.filter { !it.value.disabled }?.map { it.index }.orEmpty()
         for ((i, rule) in profileRules.withIndex()) {
+            if (rule == dnsHijackRule) continue
             rules.add(rule)
             val source = sourceIndexes[i]
             origins.add(

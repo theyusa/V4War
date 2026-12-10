@@ -48,7 +48,7 @@ jobs:
             TAG="$INPUT_TAG"
             PUBLISH="true"
           else
-            TAG="v$VERSION_NAME"
+            TAG="lite-v$VERSION_NAME"
             PUBLISH="$INPUT_PUBLISH"
             if [ "$PUBLISH" = "true" ] && git ls-remote --exit-code --tags origin "refs/tags/$TAG" > /dev/null; then
               echo "::error::$TAG already exists: raise VERSION_NAME in nb4a.properties for a new release"
@@ -71,7 +71,7 @@ jobs:
         if: steps.version.outputs.publish != 'true'
         uses: actions/upload-artifact@v7
         with:
-          name: V4War-${{ steps.version.outputs.tag }}
+          name: V4War-Lite-${{ steps.version.outputs.tag }}
           path: dist/
           if-no-files-found: error
           retention-days: 14
