@@ -2,6 +2,10 @@
 <resources>
     <!-- Entry / Network Tools Fragment Cards -->
     <string name="network_tools_open">Aç</string>
+    <string name="tools_category_sharing">Paylaşım &amp; İzleme</string>
+    <string name="tools_category_diagnostics">Teşhis &amp; Test</string>
+    <string name="tools_category_lookup">Sorgulama</string>
+    <string name="tools_category_network_system">Ağ &amp; Sistem</string>
     <string name="stun_test">NAT davranış keşfi</string>
     <string name="stun_test_summary">Mevcut ağın UDP eşlemelerini ve gelen yanıtları nasıl işlediğini denetler. Sesli/görüntülü aramaların, WebRTC ve eşler arası (P2P) oyunların doğrudan bağlanıp bağlanamayacağını açıklar.</string>
     <string name="cellular_network_title">Hücresel ağ menüsü</string>

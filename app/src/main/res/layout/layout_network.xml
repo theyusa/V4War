@@ -4,762 +4,223 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:clipToPadding="false"
-    android:paddingTop="6dp"
-    android:paddingBottom="120dp">
+    android:paddingTop="8dp"
+    android:paddingBottom="104dp">
 
     <LinearLayout
         android:id="@+id/tools_network_cards_container"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:orientation="vertical"
-        android:paddingTop="2dp">
+        android:orientation="vertical">
 
-        <!-- LAN Sharing & Hotspot Gateway -->
-        <com.google.android.material.card.MaterialCardView
-            android:id="@+id/lan_sharing_card"
+        <!-- Category 1: Sharing & Monitoring -->
+        <TextView
+            android:id="@+id/header_sharing"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginStart="16dp"
-            android:layout_marginTop="1dp"
-            android:layout_marginEnd="16dp"
-            android:layout_marginBottom="3dp"
-            android:clickable="true"
-            android:focusable="true"
-            app:cardBackgroundColor="?attr/cardElevatedSurfaceColor"
-            app:cardCornerRadius="16dp"
+            android:paddingStart="16dp"
+            android:paddingTop="4dp"
+            android:paddingEnd="16dp"
+            android:paddingBottom="8dp"
+            android:text="@string/tools_category_sharing"
+            android:textAppearance="@style/TextAppearance.Material3.TitleSmall"
+            android:textColor="?attr/colorOnSurfaceVariant" />
+
+        <com.google.android.material.card.MaterialCardView
+            android:id="@+id/group_sharing_card"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginHorizontal="16dp"
+            app:cardBackgroundColor="?attr/colorSurfaceContainerLow"
+            app:cardCornerRadius="20dp"
             app:cardElevation="0dp"
-            app:strokeColor="?attr/colorOutline"
-            app:strokeWidth="?attr/cardStrokeWidth">
+            app:strokeWidth="0dp">
 
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:gravity="center_vertical"
-                android:orientation="horizontal"
-                android:paddingHorizontal="14dp"
-                android:paddingVertical="9dp">
+                android:orientation="vertical">
 
-                <ImageView
-                    android:id="@+id/lan_sharing_icon"
-                    android:layout_width="36dp"
-                    android:layout_height="36dp"
-                    android:layout_marginEnd="12dp"
-                    android:contentDescription="@null" />
+                <include
+                    android:id="@+id/row_lan_sharing"
+                    layout="@layout/item_tools_row" />
 
-                <LinearLayout
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:orientation="vertical">
+                <View
+                    android:id="@+id/divider_sharing_1"
+                    android:layout_width="match_parent"
+                    android:layout_height="0.5dp"
+                    android:layout_marginStart="64dp" />
 
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:fontFamily="sans-serif-medium"
-                        android:text="@string/lan_sharing"
-                        android:textColor="?android:attr/textColorPrimary"
-                        android:textSize="14.5sp" />
+                <include
+                    android:id="@+id/row_traffic_usage"
+                    layout="@layout/item_tools_row" />
 
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="1dp"
-                        android:ellipsize="end"
-                        android:maxLines="2"
-                        android:text="@string/lan_sharing_tools_summary"
-                        android:textColor="?android:attr/textColorSecondary"
-                        android:textSize="11.5sp" />
-                </LinearLayout>
-
-                <ImageView
-                    android:id="@+id/lan_sharing_chevron"
-                    android:layout_width="20dp"
-                    android:layout_height="20dp"
-                    android:layout_marginStart="8dp"
-                    android:contentDescription="@null"
-                    android:src="@drawable/ic_chevron_right_24" />
             </LinearLayout>
-
         </com.google.android.material.card.MaterialCardView>
 
-        <!-- DNS Leak & Fake-IP Check -->
-        <com.google.android.material.card.MaterialCardView
-            android:id="@+id/dns_leak_card"
+        <!-- Category 2: Diagnostics & Testing -->
+        <TextView
+            android:id="@+id/header_diagnostics"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginStart="16dp"
-            android:layout_marginTop="1dp"
-            android:layout_marginEnd="16dp"
-            android:layout_marginBottom="3dp"
-            android:clickable="true"
-            android:focusable="true"
-            app:cardBackgroundColor="?attr/cardElevatedSurfaceColor"
-            app:cardCornerRadius="16dp"
+            android:paddingStart="16dp"
+            android:paddingTop="18dp"
+            android:paddingEnd="16dp"
+            android:paddingBottom="8dp"
+            android:text="@string/tools_category_diagnostics"
+            android:textAppearance="@style/TextAppearance.Material3.TitleSmall"
+            android:textColor="?attr/colorOnSurfaceVariant" />
+
+        <com.google.android.material.card.MaterialCardView
+            android:id="@+id/group_diagnostics_card"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginHorizontal="16dp"
+            app:cardBackgroundColor="?attr/colorSurfaceContainerLow"
+            app:cardCornerRadius="20dp"
             app:cardElevation="0dp"
-            app:strokeColor="?attr/colorOutline"
-            app:strokeWidth="?attr/cardStrokeWidth">
+            app:strokeWidth="0dp">
 
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:gravity="center_vertical"
-                android:orientation="horizontal"
-                android:paddingHorizontal="14dp"
-                android:paddingVertical="9dp">
+                android:orientation="vertical">
 
-                <ImageView
-                    android:id="@+id/dns_leak_icon"
-                    android:layout_width="36dp"
-                    android:layout_height="36dp"
-                    android:layout_marginEnd="12dp"
-                    android:contentDescription="@null" />
+                <include
+                    android:id="@+id/row_dns_leak"
+                    layout="@layout/item_tools_row" />
 
-                <LinearLayout
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:orientation="vertical">
+                <View
+                    android:id="@+id/divider_diagnostics_1"
+                    android:layout_width="match_parent"
+                    android:layout_height="0.5dp"
+                    android:layout_marginStart="64dp" />
 
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:fontFamily="sans-serif-medium"
-                        android:text="@string/tools_dns_leak"
-                        android:textColor="?android:attr/textColorPrimary"
-                        android:textSize="14.5sp" />
+                <include
+                    android:id="@+id/row_nat_discovery"
+                    layout="@layout/item_tools_row" />
 
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="1dp"
-                        android:ellipsize="end"
-                        android:maxLines="2"
-                        android:text="@string/tools_dns_leak_summary"
-                        android:textColor="?android:attr/textColorSecondary"
-                        android:textSize="11.5sp" />
-                </LinearLayout>
+                <View
+                    android:id="@+id/divider_diagnostics_2"
+                    android:layout_width="match_parent"
+                    android:layout_height="0.5dp"
+                    android:layout_marginStart="64dp" />
 
-                <ImageView
-                    android:id="@+id/dns_leak_chevron"
-                    android:layout_width="20dp"
-                    android:layout_height="20dp"
-                    android:layout_marginStart="8dp"
-                    android:contentDescription="@null"
-                    android:src="@drawable/ic_chevron_right_24" />
+                <include
+                    android:id="@+id/row_local_ping"
+                    layout="@layout/item_tools_row" />
+
+                <View
+                    android:id="@+id/divider_diagnostics_3"
+                    android:layout_width="match_parent"
+                    android:layout_height="0.5dp"
+                    android:layout_marginStart="64dp" />
+
+                <include
+                    android:id="@+id/row_connectivity_test"
+                    layout="@layout/item_tools_row" />
+
             </LinearLayout>
-
         </com.google.android.material.card.MaterialCardView>
 
-        <!-- NAT Behaviour Discovery (STUN) -->
-        <com.google.android.material.card.MaterialCardView
-            android:id="@+id/nat_discovery_card"
+        <!-- Category 3: Lookup -->
+        <TextView
+            android:id="@+id/header_lookup"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginStart="16dp"
-            android:layout_marginTop="1dp"
-            android:layout_marginEnd="16dp"
-            android:layout_marginBottom="3dp"
-            android:clickable="true"
-            android:focusable="true"
-            app:cardBackgroundColor="?attr/cardElevatedSurfaceColor"
-            app:cardCornerRadius="16dp"
+            android:paddingStart="16dp"
+            android:paddingTop="18dp"
+            android:paddingEnd="16dp"
+            android:paddingBottom="8dp"
+            android:text="@string/tools_category_lookup"
+            android:textAppearance="@style/TextAppearance.Material3.TitleSmall"
+            android:textColor="?attr/colorOnSurfaceVariant" />
+
+        <com.google.android.material.card.MaterialCardView
+            android:id="@+id/group_lookup_card"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginHorizontal="16dp"
+            app:cardBackgroundColor="?attr/colorSurfaceContainerLow"
+            app:cardCornerRadius="20dp"
             app:cardElevation="0dp"
-            app:strokeColor="?attr/colorOutline"
-            app:strokeWidth="?attr/cardStrokeWidth">
+            app:strokeWidth="0dp">
 
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:gravity="center_vertical"
-                android:orientation="horizontal"
-                android:paddingHorizontal="14dp"
-                android:paddingVertical="9dp">
+                android:orientation="vertical">
 
-                <ImageView
-                    android:id="@+id/nat_discovery_icon"
-                    android:layout_width="36dp"
-                    android:layout_height="36dp"
-                    android:layout_marginEnd="12dp"
-                    android:contentDescription="@null" />
+                <include
+                    android:id="@+id/row_ip_lookup"
+                    layout="@layout/item_tools_row" />
 
-                <LinearLayout
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:orientation="vertical">
+                <View
+                    android:id="@+id/divider_lookup_1"
+                    android:layout_width="match_parent"
+                    android:layout_height="0.5dp"
+                    android:layout_marginStart="64dp" />
 
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:fontFamily="sans-serif-medium"
-                        android:text="@string/stun_test"
-                        android:textColor="?android:attr/textColorPrimary"
-                        android:textSize="14.5sp" />
+                <include
+                    android:id="@+id/row_dns_lookup"
+                    layout="@layout/item_tools_row" />
 
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="1dp"
-                        android:ellipsize="end"
-                        android:maxLines="2"
-                        android:text="@string/stun_test_summary"
-                        android:textColor="?android:attr/textColorSecondary"
-                        android:textSize="11.5sp" />
-                </LinearLayout>
-
-                <ImageView
-                    android:id="@+id/nat_discovery_chevron"
-                    android:layout_width="20dp"
-                    android:layout_height="20dp"
-                    android:layout_marginStart="8dp"
-                    android:contentDescription="@null"
-                    android:src="@drawable/ic_chevron_right_24" />
             </LinearLayout>
-
         </com.google.android.material.card.MaterialCardView>
 
-        <!-- Cellular Network Menu -->
-        <com.google.android.material.card.MaterialCardView
-            android:id="@+id/cellular_network_card"
+        <!-- Category 4: Network & System -->
+        <TextView
+            android:id="@+id/header_network_system"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginStart="16dp"
-            android:layout_marginTop="1dp"
-            android:layout_marginEnd="16dp"
-            android:layout_marginBottom="3dp"
-            android:clickable="true"
-            android:focusable="true"
-            app:cardBackgroundColor="?attr/cardElevatedSurfaceColor"
-            app:cardCornerRadius="16dp"
+            android:paddingStart="16dp"
+            android:paddingTop="18dp"
+            android:paddingEnd="16dp"
+            android:paddingBottom="8dp"
+            android:text="@string/tools_category_network_system"
+            android:textAppearance="@style/TextAppearance.Material3.TitleSmall"
+            android:textColor="?attr/colorOnSurfaceVariant" />
+
+        <com.google.android.material.card.MaterialCardView
+            android:id="@+id/group_network_system_card"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginHorizontal="16dp"
+            app:cardBackgroundColor="?attr/colorSurfaceContainerLow"
+            app:cardCornerRadius="20dp"
             app:cardElevation="0dp"
-            app:strokeColor="?attr/colorOutline"
-            app:strokeWidth="?attr/cardStrokeWidth">
+            app:strokeWidth="0dp">
 
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:gravity="center_vertical"
-                android:orientation="horizontal"
-                android:paddingHorizontal="14dp"
-                android:paddingVertical="9dp">
+                android:orientation="vertical">
 
-                <ImageView
-                    android:id="@+id/cellular_network_icon"
-                    android:layout_width="36dp"
-                    android:layout_height="36dp"
-                    android:layout_marginEnd="12dp"
-                    android:contentDescription="@null" />
+                <include
+                    android:id="@+id/row_cellular_network"
+                    layout="@layout/item_tools_row" />
 
-                <LinearLayout
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:orientation="vertical">
+                <View
+                    android:id="@+id/divider_network_system_1"
+                    android:layout_width="match_parent"
+                    android:layout_height="0.5dp"
+                    android:layout_marginStart="64dp" />
 
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:fontFamily="sans-serif-medium"
-                        android:text="@string/cellular_network_title"
-                        android:textColor="?android:attr/textColorPrimary"
-                        android:textSize="14.5sp" />
+                <include
+                    android:id="@+id/row_network_interfaces"
+                    layout="@layout/item_tools_row" />
 
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="1dp"
-                        android:ellipsize="end"
-                        android:maxLines="2"
-                        android:text="@string/cellular_network_summary"
-                        android:textColor="?android:attr/textColorSecondary"
-                        android:textSize="11.5sp" />
-                </LinearLayout>
+                <View
+                    android:id="@+id/divider_network_system_2"
+                    android:layout_width="match_parent"
+                    android:layout_height="0.5dp"
+                    android:layout_marginStart="64dp" />
 
-                <ImageView
-                    android:id="@+id/cellular_network_chevron"
-                    android:layout_width="20dp"
-                    android:layout_height="20dp"
-                    android:layout_marginStart="8dp"
-                    android:contentDescription="@null"
-                    android:src="@drawable/ic_chevron_right_24" />
+                <include
+                    android:id="@+id/row_gps_locator"
+                    layout="@layout/item_tools_row" />
+
             </LinearLayout>
-
-        </com.google.android.material.card.MaterialCardView>
-
-        <!-- Network Interfaces -->
-        <com.google.android.material.card.MaterialCardView
-            android:id="@+id/network_interfaces_card"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginStart="16dp"
-            android:layout_marginTop="1dp"
-            android:layout_marginEnd="16dp"
-            android:layout_marginBottom="3dp"
-            android:clickable="true"
-            android:focusable="true"
-            app:cardBackgroundColor="?attr/cardElevatedSurfaceColor"
-            app:cardCornerRadius="16dp"
-            app:cardElevation="0dp"
-            app:strokeColor="?attr/colorOutline"
-            app:strokeWidth="?attr/cardStrokeWidth">
-
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:gravity="center_vertical"
-                android:orientation="horizontal"
-                android:paddingHorizontal="14dp"
-                android:paddingVertical="9dp">
-
-                <ImageView
-                    android:id="@+id/network_interfaces_icon"
-                    android:layout_width="36dp"
-                    android:layout_height="36dp"
-                    android:layout_marginEnd="12dp"
-                    android:contentDescription="@null" />
-
-                <LinearLayout
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:orientation="vertical">
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:fontFamily="sans-serif-medium"
-                        android:text="@string/network_interfaces_title"
-                        android:textColor="?android:attr/textColorPrimary"
-                        android:textSize="14.5sp" />
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="1dp"
-                        android:ellipsize="end"
-                        android:maxLines="2"
-                        android:text="@string/network_interfaces_summary"
-                        android:textColor="?android:attr/textColorSecondary"
-                        android:textSize="11.5sp" />
-                </LinearLayout>
-
-                <ImageView
-                    android:id="@+id/network_interfaces_chevron"
-                    android:layout_width="20dp"
-                    android:layout_height="20dp"
-                    android:layout_marginStart="8dp"
-                    android:contentDescription="@null"
-                    android:src="@drawable/ic_chevron_right_24" />
-            </LinearLayout>
-
-        </com.google.android.material.card.MaterialCardView>
-
-        <!-- IP Lookup -->
-        <com.google.android.material.card.MaterialCardView
-            android:id="@+id/ip_lookup_card"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginStart="16dp"
-            android:layout_marginTop="1dp"
-            android:layout_marginEnd="16dp"
-            android:layout_marginBottom="3dp"
-            android:clickable="true"
-            android:focusable="true"
-            app:cardBackgroundColor="?attr/cardElevatedSurfaceColor"
-            app:cardCornerRadius="16dp"
-            app:cardElevation="0dp"
-            app:strokeColor="?attr/colorOutline"
-            app:strokeWidth="?attr/cardStrokeWidth">
-
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:gravity="center_vertical"
-                android:orientation="horizontal"
-                android:paddingHorizontal="14dp"
-                android:paddingVertical="9dp">
-
-                <ImageView
-                    android:id="@+id/ip_lookup_icon"
-                    android:layout_width="36dp"
-                    android:layout_height="36dp"
-                    android:layout_marginEnd="12dp"
-                    android:contentDescription="@null" />
-
-                <LinearLayout
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:orientation="vertical">
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:fontFamily="sans-serif-medium"
-                        android:text="@string/tools_ip_lookup"
-                        android:textColor="?android:attr/textColorPrimary"
-                        android:textSize="14.5sp" />
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="1dp"
-                        android:ellipsize="end"
-                        android:maxLines="2"
-                        android:text="@string/tools_ip_lookup_summary"
-                        android:textColor="?android:attr/textColorSecondary"
-                        android:textSize="11.5sp" />
-                </LinearLayout>
-
-                <ImageView
-                    android:id="@+id/ip_lookup_chevron"
-                    android:layout_width="20dp"
-                    android:layout_height="20dp"
-                    android:layout_marginStart="8dp"
-                    android:contentDescription="@null"
-                    android:src="@drawable/ic_chevron_right_24" />
-            </LinearLayout>
-
-        </com.google.android.material.card.MaterialCardView>
-
-        <!-- DNS Lookup -->
-        <com.google.android.material.card.MaterialCardView
-            android:id="@+id/dns_lookup_card"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginStart="16dp"
-            android:layout_marginTop="1dp"
-            android:layout_marginEnd="16dp"
-            android:layout_marginBottom="3dp"
-            android:clickable="true"
-            android:focusable="true"
-            app:cardBackgroundColor="?attr/cardElevatedSurfaceColor"
-            app:cardCornerRadius="16dp"
-            app:cardElevation="0dp"
-            app:strokeColor="?attr/colorOutline"
-            app:strokeWidth="?attr/cardStrokeWidth">
-
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:gravity="center_vertical"
-                android:orientation="horizontal"
-                android:paddingHorizontal="14dp"
-                android:paddingVertical="9dp">
-
-                <ImageView
-                    android:id="@+id/dns_lookup_icon"
-                    android:layout_width="36dp"
-                    android:layout_height="36dp"
-                    android:layout_marginEnd="12dp"
-                    android:contentDescription="@null" />
-
-                <LinearLayout
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:orientation="vertical">
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:fontFamily="sans-serif-medium"
-                        android:text="@string/tools_dns_lookup"
-                        android:textColor="?android:attr/textColorPrimary"
-                        android:textSize="14.5sp" />
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="1dp"
-                        android:ellipsize="end"
-                        android:maxLines="2"
-                        android:text="@string/tools_dns_lookup_summary"
-                        android:textColor="?android:attr/textColorSecondary"
-                        android:textSize="11.5sp" />
-                </LinearLayout>
-
-                <ImageView
-                    android:id="@+id/dns_lookup_chevron"
-                    android:layout_width="20dp"
-                    android:layout_height="20dp"
-                    android:layout_marginStart="8dp"
-                    android:contentDescription="@null"
-                    android:src="@drawable/ic_chevron_right_24" />
-            </LinearLayout>
-
-        </com.google.android.material.card.MaterialCardView>
-
-        <!-- Local Ping -->
-        <com.google.android.material.card.MaterialCardView
-            android:id="@+id/local_ping_card"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginStart="16dp"
-            android:layout_marginTop="1dp"
-            android:layout_marginEnd="16dp"
-            android:layout_marginBottom="3dp"
-            android:clickable="true"
-            android:focusable="true"
-            app:cardBackgroundColor="?attr/cardElevatedSurfaceColor"
-            app:cardCornerRadius="16dp"
-            app:cardElevation="0dp"
-            app:strokeColor="?attr/colorOutline"
-            app:strokeWidth="?attr/cardStrokeWidth">
-
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:gravity="center_vertical"
-                android:orientation="horizontal"
-                android:paddingHorizontal="14dp"
-                android:paddingVertical="9dp">
-
-                <ImageView
-                    android:id="@+id/local_ping_icon"
-                    android:layout_width="36dp"
-                    android:layout_height="36dp"
-                    android:layout_marginEnd="12dp"
-                    android:contentDescription="@null" />
-
-                <LinearLayout
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:orientation="vertical">
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:fontFamily="sans-serif-medium"
-                        android:text="@string/tools_local_ping"
-                        android:textColor="?android:attr/textColorPrimary"
-                        android:textSize="14.5sp" />
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="1dp"
-                        android:ellipsize="end"
-                        android:maxLines="2"
-                        android:text="@string/tools_local_ping_summary"
-                        android:textColor="?android:attr/textColorSecondary"
-                        android:textSize="11.5sp" />
-                </LinearLayout>
-
-                <ImageView
-                    android:id="@+id/local_ping_chevron"
-                    android:layout_width="20dp"
-                    android:layout_height="20dp"
-                    android:layout_marginStart="8dp"
-                    android:contentDescription="@null"
-                    android:src="@drawable/ic_chevron_right_24" />
-            </LinearLayout>
-
-        </com.google.android.material.card.MaterialCardView>
-
-        <!-- Connectivity Test -->
-        <com.google.android.material.card.MaterialCardView
-            android:id="@+id/connectivity_test_card"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginStart="16dp"
-            android:layout_marginTop="1dp"
-            android:layout_marginEnd="16dp"
-            android:layout_marginBottom="3dp"
-            android:clickable="true"
-            android:focusable="true"
-            app:cardBackgroundColor="?attr/cardElevatedSurfaceColor"
-            app:cardCornerRadius="16dp"
-            app:cardElevation="0dp"
-            app:strokeColor="?attr/colorOutline"
-            app:strokeWidth="?attr/cardStrokeWidth">
-
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:gravity="center_vertical"
-                android:orientation="horizontal"
-                android:paddingHorizontal="14dp"
-                android:paddingVertical="9dp">
-
-                <ImageView
-                    android:id="@+id/connectivity_test_icon"
-                    android:layout_width="36dp"
-                    android:layout_height="36dp"
-                    android:layout_marginEnd="12dp"
-                    android:contentDescription="@null" />
-
-                <LinearLayout
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:orientation="vertical">
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:fontFamily="sans-serif-medium"
-                        android:text="@string/tools_connectivity_test"
-                        android:textColor="?android:attr/textColorPrimary"
-                        android:textSize="14.5sp" />
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="1dp"
-                        android:ellipsize="end"
-                        android:maxLines="2"
-                        android:text="@string/tools_connectivity_test_summary"
-                        android:textColor="?android:attr/textColorSecondary"
-                        android:textSize="11.5sp" />
-                </LinearLayout>
-
-                <ImageView
-                    android:id="@+id/connectivity_test_chevron"
-                    android:layout_width="20dp"
-                    android:layout_height="20dp"
-                    android:layout_marginStart="8dp"
-                    android:contentDescription="@null"
-                    android:src="@drawable/ic_chevron_right_24" />
-            </LinearLayout>
-
-        </com.google.android.material.card.MaterialCardView>
-
-        <!-- Traffic Usage -->
-        <com.google.android.material.card.MaterialCardView
-            android:id="@+id/traffic_usage_card"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginStart="16dp"
-            android:layout_marginTop="1dp"
-            android:layout_marginEnd="16dp"
-            android:layout_marginBottom="3dp"
-            android:clickable="true"
-            android:focusable="true"
-            app:cardBackgroundColor="?attr/cardElevatedSurfaceColor"
-            app:cardCornerRadius="16dp"
-            app:cardElevation="0dp"
-            app:strokeColor="?attr/colorOutline"
-            app:strokeWidth="?attr/cardStrokeWidth">
-
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:gravity="center_vertical"
-                android:orientation="horizontal"
-                android:paddingHorizontal="14dp"
-                android:paddingVertical="9dp">
-
-                <ImageView
-                    android:id="@+id/traffic_usage_icon"
-                    android:layout_width="36dp"
-                    android:layout_height="36dp"
-                    android:layout_marginEnd="12dp"
-                    android:contentDescription="@null" />
-
-                <LinearLayout
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:orientation="vertical">
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:fontFamily="sans-serif-medium"
-                        android:text="@string/tools_traffic_usage"
-                        android:textColor="?android:attr/textColorPrimary"
-                        android:textSize="14.5sp" />
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="1dp"
-                        android:ellipsize="end"
-                        android:maxLines="2"
-                        android:text="@string/tools_traffic_usage_summary"
-                        android:textColor="?android:attr/textColorSecondary"
-                        android:textSize="11.5sp" />
-                </LinearLayout>
-
-                <ImageView
-                    android:id="@+id/traffic_usage_chevron"
-                    android:layout_width="20dp"
-                    android:layout_height="20dp"
-                    android:layout_marginStart="8dp"
-                    android:contentDescription="@null"
-                    android:src="@drawable/ic_chevron_right_24" />
-            </LinearLayout>
-
-        </com.google.android.material.card.MaterialCardView>
-
-        <!-- GPS Locator -->
-        <com.google.android.material.card.MaterialCardView
-            android:id="@+id/gps_locator_card"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginStart="16dp"
-            android:layout_marginTop="1dp"
-            android:layout_marginEnd="16dp"
-            android:layout_marginBottom="3dp"
-            android:clickable="true"
-            android:focusable="true"
-            app:cardBackgroundColor="?attr/cardElevatedSurfaceColor"
-            app:cardCornerRadius="16dp"
-            app:cardElevation="0dp"
-            app:strokeColor="?attr/colorOutline"
-            app:strokeWidth="?attr/cardStrokeWidth">
-
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:gravity="center_vertical"
-                android:orientation="horizontal"
-                android:paddingHorizontal="14dp"
-                android:paddingVertical="9dp">
-
-                <ImageView
-                    android:id="@+id/gps_locator_icon"
-                    android:layout_width="36dp"
-                    android:layout_height="36dp"
-                    android:layout_marginEnd="12dp"
-                    android:contentDescription="@null" />
-
-                <LinearLayout
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:orientation="vertical">
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:fontFamily="sans-serif-medium"
-                        android:text="@string/tools_gps_locator"
-                        android:textColor="?android:attr/textColorPrimary"
-                        android:textSize="14.5sp" />
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="1dp"
-                        android:ellipsize="end"
-                        android:maxLines="2"
-                        android:text="@string/tools_gps_locator_summary"
-                        android:textColor="?android:attr/textColorSecondary"
-                        android:textSize="11.5sp" />
-                </LinearLayout>
-
-                <ImageView
-                    android:id="@+id/gps_locator_chevron"
-                    android:layout_width="20dp"
-                    android:layout_height="20dp"
-                    android:layout_marginStart="8dp"
-                    android:contentDescription="@null"
-                    android:src="@drawable/ic_chevron_right_24" />
-            </LinearLayout>
-
         </com.google.android.material.card.MaterialCardView>
 
     </LinearLayout>

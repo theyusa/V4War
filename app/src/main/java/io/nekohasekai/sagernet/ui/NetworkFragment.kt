@@ -1,10 +1,13 @@
 package io.nekohasekai.sagernet.ui
 
+import android.content.Context
 import android.content.Intent
 import android.graphics.Color
+import android.graphics.drawable.Drawable
+import android.graphics.drawable.GradientDrawable
+import android.graphics.drawable.LayerDrawable
 import android.os.Bundle
 import android.view.View
-import android.widget.ImageView
 import androidx.core.content.res.ResourcesCompat
 import androidx.core.graphics.ColorUtils
 import androidx.core.graphics.drawable.DrawableCompat
@@ -15,20 +18,29 @@ import androidx.core.widget.NestedScrollView
 import androidx.fragment.app.Fragment
 import com.google.android.material.card.MaterialCardView
 import io.nekohasekai.sagernet.R
+import io.nekohasekai.sagernet.databinding.ItemToolsRowBinding
 import io.nekohasekai.sagernet.databinding.LayoutNetworkBinding
 import io.nekohasekai.sagernet.ktx.dp2px
 import io.nekohasekai.sagernet.ktx.getColorAttr
 import io.nekohasekai.sagernet.ui.settings.ExpressiveSettingsHelper
-import io.nekohasekai.sagernet.ui.settings.ExpressiveShape
 import io.nekohasekai.sagernet.utils.Theme
+import java.util.Locale
 
 class NetworkFragment : Fragment(R.layout.layout_network) {
 
-    private data class ToolCardSpec(
-        val card: MaterialCardView,
-        val iconView: ImageView,
-        val chevronView: ImageView,
+    private enum class ToolCategory {
+        SHARING,
+        DIAGNOSTICS,
+        LOOKUP,
+        NETWORK_SYSTEM,
+    }
+
+    private data class ToolRowSpec(
+        val row: ItemToolsRowBinding,
+        val category: ToolCategory,
         val iconRes: Int,
+        val titleRes: Int,
+        val summaryRes: Int,
         val destinationClassName: String,
     )
 
@@ -54,119 +66,288 @@ class NetworkFragment : Fragment(R.layout.layout_network) {
             val bars = insets.getInsets(
                 WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout()
             )
-            v.updatePadding(bottom = bars.bottom + dp2px(120))
+            v.updatePadding(bottom = bars.bottom + dp2px(104))
             insets
         }
         ViewCompat.requestApplyInsets(binding.root)
 
-        val (badgeContainer, badgeIconColor) = ExpressiveSettingsHelper.resolveBadgeColors(ctx, isNight, isAmoled)
-        val chevronTint = ColorUtils.setAlphaComponent(
-            ctx.getColorAttr(android.R.attr.textColorSecondary),
-            185,
+        val onSurfaceVariant = resolveAttrColor(
+            ctx,
+            com.google.android.material.R.attr.colorOnSurfaceVariant,
+            android.R.attr.textColorSecondary,
         )
+        val outlineVariant = resolveAttrColor(
+            ctx,
+            com.google.android.material.R.attr.colorOutlineVariant,
+            android.R.attr.textColorSecondary,
+        )
+        val dividerColor = ColorUtils.setAlphaComponent(outlineVariant, 89) // ~35% alpha
+        val chevronTint = ColorUtils.setAlphaComponent(onSurfaceVariant, 128) // 50% alpha
+        val containerSurface = resolveGroupContainerColor(ctx)
+        val isBorderTheme = Theme.isAnyAmoled(ctx) || Theme.isMonochromeBlack(ctx)
+        val strokeColor = if (isBorderTheme) Theme.resolveCardStrokeColor(ctx, selected = false) else Color.TRANSPARENT
+        val strokeWidth = if (isBorderTheme) Theme.resolveCardStrokeWidthPx(ctx, selected = false).toInt().coerceAtLeast(1) else 0
+
+        listOf(
+            binding.headerSharing,
+            binding.headerDiagnostics,
+            binding.headerLookup,
+            binding.headerNetworkSystem,
+        ).forEach { header ->
+            header.setTextColor(onSurfaceVariant)
+        }
+
+        listOf(
+            binding.groupSharingCard,
+            binding.groupDiagnosticsCard,
+            binding.groupLookupCard,
+            binding.groupNetworkSystemCard,
+        ).forEach { card: MaterialCardView ->
+            card.radius = dp2px(20).toFloat()
+            card.cardElevation = 0f
+            card.setCardBackgroundColor(containerSurface)
+            card.strokeColor = strokeColor
+            card.strokeWidth = strokeWidth
+        }
+
+        listOf(
+            binding.dividerSharing1,
+            binding.dividerDiagnostics1,
+            binding.dividerDiagnostics2,
+            binding.dividerDiagnostics3,
+            binding.dividerLookup1,
+            binding.dividerNetworkSystem1,
+            binding.dividerNetworkSystem2,
+        ).forEach { divider ->
+            divider.setBackgroundColor(dividerColor)
+        }
+
+        val categoryColors = ToolCategory.entries.associateWith { category ->
+            resolveCategoryBadgeColors(ctx, category, isNight)
+        }
 
         val specs = listOf(
-            ToolCardSpec(
-                binding.lanSharingCard,
-                binding.lanSharingIcon,
-                binding.lanSharingChevron,
+            // Sharing & Monitoring
+            ToolRowSpec(
+                binding.rowLanSharing,
+                ToolCategory.SHARING,
                 R.drawable.ic_hardware_router,
+                R.string.lan_sharing,
+                R.string.lan_sharing_tools_summary,
                 LanSharingActivity::class.java.name,
             ),
-            ToolCardSpec(
-                binding.dnsLeakCard,
-                binding.dnsLeakIcon,
-                binding.dnsLeakChevron,
-                R.drawable.ic_action_dns,
-                DnsLeakActivity::class.java.name,
-            ),
-            ToolCardSpec(
-                binding.natDiscoveryCard,
-                binding.natDiscoveryIcon,
-                binding.natDiscoveryChevron,
-                R.drawable.ic_baseline_nat_24,
-                StunActivity::class.java.name,
-            ),
-            ToolCardSpec(
-                binding.cellularNetworkCard,
-                binding.cellularNetworkIcon,
-                binding.cellularNetworkChevron,
-                R.drawable.ic_device_data_usage,
-                CellularNetworkActivity::class.java.name,
-            ),
-            ToolCardSpec(
-                binding.networkInterfacesCard,
-                binding.networkInterfacesIcon,
-                binding.networkInterfacesChevron,
-                R.drawable.ic_baseline_layers_24,
-                NetworkInterfacesActivity::class.java.name,
-            ),
-            ToolCardSpec(
-                binding.ipLookupCard,
-                binding.ipLookupIcon,
-                binding.ipLookupChevron,
-                R.drawable.ic_test_ip_24,
-                IpLookupActivity::class.java.name,
-            ),
-            ToolCardSpec(
-                binding.dnsLookupCard,
-                binding.dnsLookupIcon,
-                binding.dnsLookupChevron,
-                R.drawable.ic_baseline_manage_search_24,
-                DnsLookupActivity::class.java.name,
-            ),
-            ToolCardSpec(
-                binding.localPingCard,
-                binding.localPingIcon,
-                binding.localPingChevron,
-                R.drawable.ic_test_latency_24,
-                LocalPingActivity::class.java.name,
-            ),
-            ToolCardSpec(
-                binding.connectivityTestCard,
-                binding.connectivityTestIcon,
-                binding.connectivityTestChevron,
-                R.drawable.baseline_public_24,
-                ConnectivityTestActivity::class.java.name,
-            ),
-            ToolCardSpec(
-                binding.trafficUsageCard,
-                binding.trafficUsageIcon,
-                binding.trafficUsageChevron,
+            ToolRowSpec(
+                binding.rowTrafficUsage,
+                ToolCategory.SHARING,
                 R.drawable.ic_baseline_multiline_chart_24,
+                R.string.tools_traffic_usage,
+                R.string.tools_traffic_usage_summary,
                 TrafficUsageActivity::class.java.name,
             ),
-            ToolCardSpec(
-                binding.gpsLocatorCard,
-                binding.gpsLocatorIcon,
-                binding.gpsLocatorChevron,
+            // Diagnostics & Testing
+            ToolRowSpec(
+                binding.rowDnsLeak,
+                ToolCategory.DIAGNOSTICS,
+                R.drawable.ic_action_dns,
+                R.string.tools_dns_leak,
+                R.string.tools_dns_leak_summary,
+                DnsLeakActivity::class.java.name,
+            ),
+            ToolRowSpec(
+                binding.rowNatDiscovery,
+                ToolCategory.DIAGNOSTICS,
+                R.drawable.ic_baseline_nat_24,
+                R.string.stun_test,
+                R.string.stun_test_summary,
+                StunActivity::class.java.name,
+            ),
+            ToolRowSpec(
+                binding.rowLocalPing,
+                ToolCategory.DIAGNOSTICS,
+                R.drawable.ic_test_latency_24,
+                R.string.tools_local_ping,
+                R.string.tools_local_ping_summary,
+                LocalPingActivity::class.java.name,
+            ),
+            ToolRowSpec(
+                binding.rowConnectivityTest,
+                ToolCategory.DIAGNOSTICS,
+                R.drawable.baseline_public_24,
+                R.string.tools_connectivity_test,
+                R.string.tools_connectivity_test_summary,
+                ConnectivityTestActivity::class.java.name,
+            ),
+            // Lookup
+            ToolRowSpec(
+                binding.rowIpLookup,
+                ToolCategory.LOOKUP,
+                R.drawable.ic_test_ip_24,
+                R.string.tools_ip_lookup,
+                R.string.tools_ip_lookup_summary,
+                IpLookupActivity::class.java.name,
+            ),
+            ToolRowSpec(
+                binding.rowDnsLookup,
+                ToolCategory.LOOKUP,
+                R.drawable.ic_baseline_manage_search_24,
+                R.string.tools_dns_lookup,
+                R.string.tools_dns_lookup_summary,
+                DnsLookupActivity::class.java.name,
+            ),
+            // Network & System
+            ToolRowSpec(
+                binding.rowCellularNetwork,
+                ToolCategory.NETWORK_SYSTEM,
+                R.drawable.ic_device_data_usage,
+                R.string.cellular_network_title,
+                R.string.cellular_network_summary,
+                CellularNetworkActivity::class.java.name,
+            ),
+            ToolRowSpec(
+                binding.rowNetworkInterfaces,
+                ToolCategory.NETWORK_SYSTEM,
+                R.drawable.ic_baseline_layers_24,
+                R.string.network_interfaces_title,
+                R.string.network_interfaces_summary,
+                NetworkInterfacesActivity::class.java.name,
+            ),
+            ToolRowSpec(
+                binding.rowGpsLocator,
+                ToolCategory.NETWORK_SYSTEM,
                 R.drawable.ic_baseline_location_on_24,
+                R.string.tools_gps_locator,
+                R.string.tools_gps_locator_summary,
                 "io.nekohasekai.sagernet.ui.gps.GpsLocatorActivity",
             ),
         )
 
+        val locale = Locale.getDefault()
         for (spec in specs) {
-            ExpressiveSettingsHelper.styleExpressiveCard(spec.card, cornerRadiusDp = 16f)
+            val (badgeBg, badgeIconTint) = categoryColors.getValue(spec.category)
+            spec.row.toolTitle.text = formatTitleCase(getString(spec.titleRes), locale)
+            spec.row.toolSummary.text = getString(spec.summaryRes)
+            spec.row.toolSummary.setTextColor(onSurfaceVariant)
+
             ResourcesCompat.getDrawable(ctx.resources, spec.iconRes, null)?.let { raw ->
-                spec.iconView.setImageDrawable(
-                    ExpressiveSettingsHelper.createMaskedIcon(
-                        ctx,
-                        raw,
-                        badgeContainer,
-                        badgeIconColor,
-                        sizeDp = 36,
-                        iconSizeDp = 19,
-                        shape = ExpressiveShape.SQUIRCLE,
-                    ),
+                spec.row.toolIcon.setImageDrawable(
+                    createRoundedIconBadge(ctx, raw, badgeBg, badgeIconTint),
                 )
             }
-            spec.chevronView.drawable?.mutate()?.let { d ->
+            spec.row.toolChevron.drawable?.mutate()?.let { d ->
                 DrawableCompat.setTint(d, chevronTint)
-                spec.chevronView.setImageDrawable(d)
+                spec.row.toolChevron.setImageDrawable(d)
             }
-            spec.card.setOnClickListener {
+            spec.row.root.setOnClickListener {
                 val clickCtx = context ?: return@setOnClickListener
                 startActivity(Intent().setClassName(clickCtx, spec.destinationClassName))
+            }
+        }
+    }
+
+    private fun resolveGroupContainerColor(ctx: Context): Int {
+        if (Theme.isMonochromeBlack(ctx) || Theme.isPureAmoled(ctx)) {
+            return Theme.resolveCardBackground(ctx)
+        }
+        val scLow = ctx.getColorAttr(com.google.android.material.R.attr.colorSurfaceContainerLow)
+        if (scLow != 0) return scLow
+        val sc = ctx.getColorAttr(com.google.android.material.R.attr.colorSurfaceContainer)
+        if (sc != 0) return sc
+        return Theme.resolveCardBackground(ctx)
+    }
+
+    private fun resolveAttrColor(ctx: Context, primaryAttr: Int, fallbackAttr: Int): Int {
+        val c = ctx.getColorAttr(primaryAttr)
+        return if (c != 0) c else ctx.getColorAttr(fallbackAttr)
+    }
+
+    private fun resolveCategoryBadgeColors(
+        ctx: Context,
+        category: ToolCategory,
+        isNight: Boolean,
+    ): Pair<Int, Int> {
+        if (Theme.isMonochromeBlack(ctx)) {
+            return Color.parseColor("#1EFFFFFF") to Color.WHITE
+        }
+        val bgAlpha = if (isNight) 42 else 28
+        return when (category) {
+            ToolCategory.SHARING -> {
+                val primary = ExpressiveSettingsHelper.resolveAccentColor(ctx)
+                val container = ctx.getColorAttr(com.google.android.material.R.attr.colorPrimaryContainer)
+                val onContainer = ctx.getColorAttr(com.google.android.material.R.attr.colorOnPrimaryContainer)
+                if (container != 0 && onContainer != 0 && Theme.isMaterialTheme(Theme.activeThemeId())) {
+                    container to onContainer
+                } else {
+                    ColorUtils.setAlphaComponent(primary, bgAlpha) to primary
+                }
+            }
+
+            ToolCategory.DIAGNOSTICS -> {
+                val teal = if (isNight) 0xFF2DD4BF.toInt() else 0xFF0D9488.toInt()
+                val container = ctx.getColorAttr(com.google.android.material.R.attr.colorTertiaryContainer)
+                val onContainer = ctx.getColorAttr(com.google.android.material.R.attr.colorOnTertiaryContainer)
+                if (container != 0 && onContainer != 0 && Theme.isMaterialTheme(Theme.activeThemeId())) {
+                    container to onContainer
+                } else {
+                    ColorUtils.setAlphaComponent(teal, bgAlpha) to teal
+                }
+            }
+
+            ToolCategory.LOOKUP -> {
+                val blue = if (isNight) 0xFF60A5FA.toInt() else 0xFF2563EB.toInt()
+                val container = ctx.getColorAttr(com.google.android.material.R.attr.colorSecondaryContainer)
+                val onContainer = ctx.getColorAttr(com.google.android.material.R.attr.colorOnSecondaryContainer)
+                if (container != 0 && onContainer != 0 && Theme.isMaterialTheme(Theme.activeThemeId())) {
+                    container to onContainer
+                } else {
+                    ColorUtils.setAlphaComponent(blue, bgAlpha) to blue
+                }
+            }
+
+            ToolCategory.NETWORK_SYSTEM -> {
+                val amber = ExpressiveSettingsHelper.resolveSemanticColor(
+                    ctx,
+                    ExpressiveSettingsHelper.SemanticRole.WARNING,
+                )
+                ColorUtils.setAlphaComponent(amber, bgAlpha) to amber
+            }
+        }
+    }
+
+    private fun createRoundedIconBadge(
+        ctx: Context,
+        originalDrawable: Drawable,
+        containerColor: Int,
+        iconColor: Int,
+    ): Drawable {
+        val size = dp2px(40)
+        val iconSize = dp2px(20)
+        val inset = (size - iconSize) / 2
+
+        val background = GradientDrawable().apply {
+            shape = GradientDrawable.RECTANGLE
+            cornerRadius = dp2px(12).toFloat()
+            setColor(containerColor)
+            setSize(size, size)
+        }
+        val rawIcon = ExpressiveSettingsHelper.unwrapOriginalIcon(originalDrawable)
+        val iconCopy = (rawIcon.constantState?.newDrawable(ctx.resources) ?: rawIcon).mutate()
+        iconCopy.clearColorFilter()
+        DrawableCompat.setTint(iconCopy, iconColor)
+
+        return LayerDrawable(arrayOf(background, iconCopy)).apply {
+            setLayerInset(1, inset, inset, inset, inset)
+            setBounds(0, 0, size, size)
+        }
+    }
+
+    private fun formatTitleCase(text: String, locale: Locale): String {
+        return text.split(" ").joinToString(" ") { word ->
+            if (word.isEmpty() || word.all { !it.isLetter() || it.isUpperCase() }) {
+                word
+            } else {
+                word.replaceFirstChar { ch ->
+                    if (ch.isLowerCase()) ch.titlecase(locale) else ch.toString()
+                }
             }
         }
     }

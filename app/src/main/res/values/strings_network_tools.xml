@@ -2,6 +2,10 @@
 <resources>
     <!-- Entry / Network Tools Fragment Cards -->
     <string name="network_tools_open">Open</string>
+    <string name="tools_category_sharing">Sharing &amp; Monitoring</string>
+    <string name="tools_category_diagnostics">Diagnostics &amp; Testing</string>
+    <string name="tools_category_lookup">Lookup</string>
+    <string name="tools_category_network_system">Network &amp; System</string>
     <string name="stun_test">NAT behaviour discovery</string>
     <string name="stun_test_summary">Check how the current network handles UDP mappings and incoming replies. This helps explain whether calls, WebRTC, and peer-to-peer games can connect directly.</string>
     <string name="cellular_network_title">Cellular network menu</string>
