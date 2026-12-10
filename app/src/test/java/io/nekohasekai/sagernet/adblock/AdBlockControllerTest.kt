@@ -147,6 +147,71 @@ class AdBlockControllerTest {
         assertTrue(strict.contains("Hagezi Pro"))
     }
 
+    @Test
+    fun `matchDomainInLines matches exact and parent domain suffixes`() {
+        val rules = sequenceOf("ads.example.com", "tracker.io", "# comment line", "")
+        assertEquals("ads.example.com", AdBlockController.matchDomainInLines("ads.example.com", rules))
+        assertEquals("ads.example.com", AdBlockController.matchDomainInLines("sub.ads.example.com", rules))
+        assertEquals("tracker.io", AdBlockController.matchDomainInLines("pixel.tracker.io.", rules))
+        assertNull(AdBlockController.matchDomainInLines("safeexample.com", rules))
+    }
+
+    @Test
+    fun `testDomain evaluates whitelist over custom rules over compiled blocklists`() {
+        val context = FakeAppContext(tempFolder.root)
+        val compiledDir = FilterListUpdater.compiledDir(context)
+        File(compiledDir, FilterListUpdater.WHITELIST_FILE).writeText("trusted.ads.example.com\n")
+        File(compiledDir, FilterListUpdater.CUSTOM_ALLOW_FILE).writeText("allowed.tracker.io\n")
+        File(compiledDir, FilterListUpdater.CUSTOM_BLOCK_FILE).writeText("custom.bad.com\n")
+        File(compiledDir, FilterListUpdater.SECURITY_DOMAINS_FILE).writeText("phish.evil.com\n")
+        File(compiledDir, FilterListUpdater.AD_DOMAINS_FILE).writeText("ads.example.com\ntracker.io\n")
+
+        val wl = AdBlockController.testDomain(context, "sub.trusted.ads.example.com")
+        assertNotNull(wl)
+        assertFalse(wl!!.blocked)
+        assertEquals(DomainMatchVerdict.ALLOWED_WHITELIST, wl.verdict)
+
+        val allow = AdBlockController.testDomain(context, "allowed.tracker.io")
+        assertFalse(allow!!.blocked)
+        assertEquals(DomainMatchVerdict.ALLOWED_CUSTOM, allow.verdict)
+
+        val customBlock = AdBlockController.testDomain(context, "custom.bad.com")
+        assertTrue(customBlock!!.blocked)
+        assertEquals(DomainMatchVerdict.BLOCKED_CUSTOM, customBlock.verdict)
+
+        val sec = AdBlockController.testDomain(context, "login.phish.evil.com")
+        assertTrue(sec!!.blocked)
+        assertEquals(DomainMatchVerdict.BLOCKED_SECURITY, sec.verdict)
+
+        val ad = AdBlockController.testDomain(context, "banner.ads.example.com")
+        assertTrue(ad!!.blocked)
+        assertEquals(DomainMatchVerdict.BLOCKED_AD, ad.verdict)
+
+        val clean = AdBlockController.testDomain(context, "wikipedia.org")
+        assertFalse(clean!!.blocked)
+        assertEquals(DomainMatchVerdict.ALLOWED_CLEAN, clean.verdict)
+    }
+
+    @Test
+    fun `parseBulkRulesLines parses block allow and plain domains and deduplicates`() {
+        val raw = """
+            # comment
+            ||ads.example.com^
+            ||ads.example.com^
+            @@||safe.example.com^
+            0.0.0.0 telemetry.vendor.net
+            plain.tracker.org
+        """.trimIndent()
+        val parsed = AdBlockController.parseBulkRulesLines(raw)
+        assertEquals(4, parsed.size)
+        assertEquals("||ads.example.com^", parsed[0].pattern)
+        assertEquals(CustomRuleType.BLOCK, parsed[0].type)
+        assertEquals("@@||safe.example.com^", parsed[1].pattern)
+        assertEquals(CustomRuleType.ALLOW, parsed[1].type)
+        assertEquals("||telemetry.vendor.net^", parsed[2].pattern)
+        assertEquals("||plain.tracker.org^", parsed[3].pattern)
+    }
+
     private class FakeEngineBridge(
         override val isAvailable: Boolean,
     ) : AdBlockEngineBridge {

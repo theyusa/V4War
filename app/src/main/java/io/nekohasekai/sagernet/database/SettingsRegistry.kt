@@ -240,6 +240,8 @@ object SettingsRegistry {
     @JvmField val ADBLOCK_UPDATE_INTERVAL_HOURS = int("adblock_update_interval_hours", 24) { it in listOf(0, 6, 12, 24, 48) }
     @JvmField val ADBLOCK_UPDATE_WIFI_ONLY = bool("adblock_update_wifi_only", false)
     @JvmField val ADBLOCK_BYPASS_APPS = stringList("adblock_bypass_apps", emptyList())
+    @JvmField val ADBLOCK_LOGGING_ENABLED = bool("adblock_logging_enabled", true)
+    @JvmField val ADBLOCK_LOG_RETENTION_DAYS = int("adblock_log_retention_days", 7) { it in listOf(0, 1, 7, 30) }
     /** Sign-encoded minutes: negative is off, effective only from [MIN_AUTO_UPDATE_MINUTES]. */
     @JvmField val ROUTE_AUTO_UPDATE = int("route_auto_update", -1440)
     /** Epoch seconds. */

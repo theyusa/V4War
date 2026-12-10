@@ -129,4 +129,47 @@
     <string name="adblock_settings_apps_desc">AdBlock filtresini atlayacak uygulamaları seçin</string>
     <string name="adblock_settings_apps_badge_fmt">%1$d istisna</string>
     <string name="adblock_apps_back_to_settings">Ayarlara Dön</string>
+
+    <string name="adblock_pause_btn">Duraklat…</string>
+    <string name="adblock_pause_dialog_title">Korumayı Geçici Duraklat</string>
+    <string name="adblock_pause_5m">5 dakika duraklat</string>
+    <string name="adblock_pause_15m">15 dakika duraklat</string>
+    <string name="adblock_pause_30m">30 dakika duraklat</string>
+    <string name="adblock_paused_until_fmt">%1$s saatine kadar duraklatıldı • Devam için dokun</string>
+    <string name="adblock_resume_now">Devam Et</string>
+
+    <string name="adblock_settings_advanced_title">Gelişmiş Ayarlar</string>
+    <string name="adblock_settings_logging_title">DNS Sorgu Günlüğü</string>
+    <string name="adblock_settings_logging_desc">Sorgulanan alan adlarını canlı DNS günlüğüne ve aktivite grafiğine kaydeder.</string>
+    <string name="adblock_settings_retention_title">Günlükleri Otomatik Temizle</string>
+    <string name="adblock_settings_retention_24h">24 sa</string>
+    <string name="adblock_settings_retention_7d">7 gün</string>
+    <string name="adblock_settings_retention_30d">30 gün</string>
+    <string name="adblock_settings_retention_off">Kapalı</string>
+
+    <string name="adblock_tester_title">Alan Adı Kural Testi</string>
+    <string name="adblock_tester_desc">Bir alan adının aktif listeler ve kurallar tarafından engellenip engellenmediğini kontrol edin.</string>
+    <string name="adblock_tester_hint">örn. ads.google.com</string>
+    <string name="adblock_tester_btn">Test Et</string>
+    <string name="adblock_tester_invalid">Geçerli bir alan adı girin</string>
+    <string name="adblock_tester_verdict_whitelist">İZİN VERİLDİ • Güvenli Liste (%1$s)</string>
+    <string name="adblock_tester_verdict_custom_allow">İZİN VERİLDİ • Özel İzin (%1$s)</string>
+    <string name="adblock_tester_verdict_custom_block">ENGELLENDİ • Özel Engel (%1$s)</string>
+    <string name="adblock_tester_verdict_security">ENGELLENDİ • Güvenlik Listesi (%1$s)</string>
+    <string name="adblock_tester_verdict_ad">ENGELLENDİ • Reklam Filtresi (%1$s)</string>
+    <string name="adblock_tester_verdict_clean">İZİN VERİLDİ • Eşleşme yok</string>
+
+    <string name="adblock_tools_title">Yedekleme &amp; Araçlar</string>
+    <string name="adblock_tools_desc">Toplu kural içe aktarın, JSON yedeğini kopyalayın veya AdBlock\'u sıfırlayın.</string>
+    <string name="adblock_tools_bulk_import">Toplu İçe Aktar</string>
+    <string name="adblock_tools_export">JSON Dışa Aktar</string>
+    <string name="adblock_tools_reset">AdBlock\'u Varsayılana Sıfırla</string>
+    <string name="adblock_bulk_dialog_title">Toplu Kural İçe Aktar</string>
+    <string name="adblock_bulk_dialog_hint">Her satıra bir kural:\n||reklam.ornek.com^\n@@||guvenli.com^\nizleyici.io</string>
+    <string name="adblock_bulk_imported_fmt">%1$d kural içe aktarıldı ve çekirdeğe yüklendi</string>
+    <string name="adblock_bulk_empty">Geçerli kural bulunamadı</string>
+    <string name="adblock_export_copied">AdBlock yapılandırması panoya kopyalandı</string>
+    <string name="adblock_reset_confirm_title">AdBlock Sıfırlansın mı?</string>
+    <string name="adblock_reset_confirm_msg">DNS günlükleri, istatistikler, özel kurallar ve kullanıcı güvenli listesi temizlenir; Standart ayarlar geri yüklenir.</string>
+    <string name="adblock_reset_done">AdBlock varsayılan ayarlara sıfırlandı</string>
 </resources>

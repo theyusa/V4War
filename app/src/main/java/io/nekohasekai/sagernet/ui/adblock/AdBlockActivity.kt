@@ -5,12 +5,15 @@ import android.content.ClipboardManager
 import android.content.Context
 import android.content.pm.ApplicationInfo
 import android.content.pm.PackageManager
+import android.content.res.ColorStateList
 import android.os.Bundle
 import android.text.Editable
+import android.text.InputType
 import android.text.TextWatcher
 import android.text.format.DateUtils
 import android.view.Gravity
 import android.view.View
+import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.ProgressBar
 import android.widget.TextView
@@ -20,6 +23,8 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.recyclerview.widget.LinearLayoutManager
+import com.google.android.material.button.MaterialButton
+import com.google.android.material.button.MaterialButtonToggleGroup
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.tabs.TabLayout
 import io.nekohasekai.sagernet.R
@@ -30,6 +35,7 @@ import io.nekohasekai.sagernet.adblock.AdBlockStats
 import io.nekohasekai.sagernet.adblock.CustomRuleEntity
 import io.nekohasekai.sagernet.adblock.CustomRuleType
 import io.nekohasekai.sagernet.adblock.DnsLogEntity
+import io.nekohasekai.sagernet.adblock.DomainMatchVerdict
 import io.nekohasekai.sagernet.adblock.FilterCategory
 import io.nekohasekai.sagernet.adblock.FilterListEntity
 import io.nekohasekai.sagernet.adblock.FilterListSeeder
@@ -48,7 +54,9 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.text.DateFormat
 import java.text.NumberFormat
+import java.util.Date
 
 class AdBlockActivity : ThemedActivity() {
 
@@ -181,18 +189,19 @@ class AdBlockActivity : ThemedActivity() {
         ov.iconStatQueries.setColorFilter(accent)
         ov.iconStatRules.setColorFilter(infoColor)
         ov.iconStatWhitelist.setColorFilter(successColor)
-        ov.progressBlockRate.progressTintList = android.content.res.ColorStateList.valueOf(errorColor)
-        ov.progressBlockRate.progressBackgroundTintList = android.content.res.ColorStateList.valueOf(
+        ov.progressBlockRate.progressTintList = ColorStateList.valueOf(errorColor)
+        ov.progressBlockRate.progressBackgroundTintList = ColorStateList.valueOf(
             ColorUtils.setAlphaComponent(accent, 36),
         )
+        ExpressiveSettingsHelper.styleOutlinedButton(ov.btnPauseTemp)
         ExpressiveSettingsHelper.stylePrimaryButton(ov.btnUpdateNow)
         ExpressiveSettingsHelper.styleOutlinedButton(ov.btnResetStats)
-        ExpressiveSettingsHelper.styleExpressiveChips(ov.chipGroupChartRange)
+        styleSegmentedToggleGroup(ov.toggleChartRange)
         ov.textLegendTotal.setTextColor(accent)
         ov.textLegendBlocked.setTextColor(errorColor)
 
         // Filters sub-toggle (Lists vs Rules)
-        ExpressiveSettingsHelper.styleExpressiveChips(binding.chipGroupFiltersSubTab)
+        styleSegmentedToggleGroup(binding.toggleFiltersSubTab)
 
         // Lists tab
         val lt = binding.tabLists
@@ -208,8 +217,8 @@ class AdBlockActivity : ThemedActivity() {
         ExpressiveSettingsHelper.styleExpressiveCard(rt.cardAddRule, cornerRadiusDp = 20f)
         ExpressiveSettingsHelper.applySquircleIcon(rt.iconCuratedPassthrough, R.drawable.ic_baseline_check_circle_24, sizeDp = 38, iconSizeDp = 20)
         ExpressiveSettingsHelper.stylePrimaryButton(rt.btnAddRule)
-        ExpressiveSettingsHelper.styleExpressiveChips(rt.chipGroupAddMode)
-        ExpressiveSettingsHelper.styleExpressiveChips(rt.chipGroupRulesFilter)
+        styleSegmentedToggleGroup(rt.toggleAddMode)
+        styleSegmentedToggleGroup(rt.toggleRulesFilter)
 
         // Apps sub-view
         val ap = binding.tabApps
@@ -233,13 +242,61 @@ class AdBlockActivity : ThemedActivity() {
         st.scrollAdBlockSettings.applyListInsets()
         ExpressiveSettingsHelper.styleExpressiveCard(st.cardProtectionLevel, cornerRadiusDp = 20f)
         ExpressiveSettingsHelper.styleExpressiveCard(st.cardAppManagement, cornerRadiusDp = 20f)
-        ExpressiveSettingsHelper.styleExpressiveCard(st.cardDohBypass, cornerRadiusDp = 20f)
+        ExpressiveSettingsHelper.styleExpressiveCard(st.cardAdvancedSettings, cornerRadiusDp = 20f)
+        ExpressiveSettingsHelper.styleExpressiveCard(st.cardDomainTester, cornerRadiusDp = 20f)
         ExpressiveSettingsHelper.styleExpressiveCard(st.cardAutoUpdate, cornerRadiusDp = 20f)
+        ExpressiveSettingsHelper.styleExpressiveCard(st.cardBackupTools, cornerRadiusDp = 20f)
         ExpressiveSettingsHelper.applySquircleIcon(st.iconAppManagement, R.drawable.ic_navigation_apps, sizeDp = 38, iconSizeDp = 20)
-        ExpressiveSettingsHelper.applySquircleIcon(st.iconDohBypass, R.drawable.ic_baseline_https_24, sizeDp = 38, iconSizeDp = 20)
-        ExpressiveSettingsHelper.styleExpressiveChips(st.chipGroupProtection)
-        ExpressiveSettingsHelper.styleExpressiveChips(st.chipGroupUpdateInterval)
+        ExpressiveSettingsHelper.applySquircleIcon(st.iconDohBypass, R.drawable.ic_baseline_https_24, sizeDp = 36, iconSizeDp = 18)
+        ExpressiveSettingsHelper.applySquircleIcon(st.iconDnsLogging, R.drawable.ic_action_dns, sizeDp = 36, iconSizeDp = 18)
+        styleSegmentedToggleGroup(st.toggleProtection)
+        styleSegmentedToggleGroup(st.toggleLogRetention)
+        styleSegmentedToggleGroup(st.toggleUpdateInterval)
+        ExpressiveSettingsHelper.stylePrimaryButton(st.btnTestDomain)
         ExpressiveSettingsHelper.stylePrimaryButton(st.btnSyncCatalogNow)
+        ExpressiveSettingsHelper.styleOutlinedButton(st.btnBulkImport)
+        ExpressiveSettingsHelper.styleOutlinedButton(st.btnExportRules)
+        ExpressiveSettingsHelper.styleOutlinedButton(st.btnResetAdBlock)
+        st.btnResetAdBlock.setTextColor(errorColor)
+    }
+
+    private fun styleSegmentedToggleGroup(group: MaterialButtonToggleGroup) {
+        val accent = ExpressiveSettingsHelper.resolveAccentColor(this)
+        val isDark = (resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK) ==
+            android.content.res.Configuration.UI_MODE_NIGHT_YES
+        val checkedText = if (isDark && ColorUtils.calculateLuminance(accent) < 0.35) {
+            ColorUtils.blendARGB(accent, android.graphics.Color.WHITE, 0.38f)
+        } else {
+            accent
+        }
+        val uncheckedText = binding.tabOverview.textActiveRules.currentTextColor
+        val secondaryStroke = ColorUtils.setAlphaComponent(binding.tabOverview.textLastUpdated.currentTextColor, 70)
+        val states = arrayOf(
+            intArrayOf(android.R.attr.state_checked),
+            intArrayOf(),
+        )
+        val bgColors = ColorStateList(
+            states,
+            intArrayOf(ColorUtils.setAlphaComponent(accent, 36), android.graphics.Color.TRANSPARENT),
+        )
+        val strokeColors = ColorStateList(
+            states,
+            intArrayOf(checkedText, secondaryStroke),
+        )
+        val textColors = ColorStateList(
+            states,
+            intArrayOf(checkedText, uncheckedText),
+        )
+        for (i in 0 until group.childCount) {
+            val btn = group.getChildAt(i) as? MaterialButton ?: continue
+            btn.backgroundTintList = bgColors
+            btn.strokeColor = strokeColors
+            btn.setTextColor(textColors)
+            btn.strokeWidth = dp(1)
+            btn.rippleColor = ColorStateList.valueOf(ColorUtils.setAlphaComponent(accent, 36))
+            btn.isAllCaps = false
+            btn.letterSpacing = 0f
+        }
     }
 
     private fun setupTabs() {
@@ -249,9 +306,10 @@ class AdBlockActivity : ThemedActivity() {
         tabs.addTab(tabs.newTab().setText(R.string.adblock_tab_logs))
         tabs.addTab(tabs.newTab().setText(R.string.adblock_tab_settings))
 
-        binding.chipGroupFiltersSubTab.setOnCheckedStateChangeListener { _, checkedIds ->
-            HapticHelper.perform(this, binding.chipGroupFiltersSubTab, HapticHelper.HapticKind.SELECTION)
-            showRulesSubTab = checkedIds.firstOrNull() == R.id.chipSubTabRules
+        binding.toggleFiltersSubTab.addOnButtonCheckedListener { _, checkedId, isChecked ->
+            if (!isChecked) return@addOnButtonCheckedListener
+            HapticHelper.perform(this, binding.toggleFiltersSubTab, HapticHelper.HapticKind.SELECTION)
+            showRulesSubTab = checkedId == R.id.btnSubTabRules
             binding.tabLists.root.visibility = if (showRulesSubTab) View.GONE else View.VISIBLE
             binding.tabRules.root.visibility = if (showRulesSubTab) View.VISIBLE else View.GONE
         }
@@ -321,14 +379,48 @@ class AdBlockActivity : ThemedActivity() {
             }
         }
 
-        ov.chipGroupChartRange.setOnCheckedStateChangeListener { _, checkedIds ->
-            chartRange = when (checkedIds.firstOrNull()) {
-                R.id.chipChart7d -> ChartRange.DAYS_7
-                R.id.chipChart30d -> ChartRange.DAYS_30
+        ov.btnPauseTemp.setOnClickListener {
+            HapticHelper.perform(this, it, HapticHelper.HapticKind.TAP)
+            if (AdBlockController.pausedUntilMs.value > System.currentTimeMillis()) {
+                lifecycleScope.launch(Dispatchers.IO) {
+                    AdBlockController.cancelTemporaryPause(applicationContext)
+                }
+            } else {
+                showTemporaryPauseDialog()
+            }
+        }
+
+        ov.toggleChartRange.addOnButtonCheckedListener { _, checkedId, isChecked ->
+            if (!isChecked) return@addOnButtonCheckedListener
+            HapticHelper.perform(this, ov.toggleChartRange, HapticHelper.HapticKind.SELECTION)
+            chartRange = when (checkedId) {
+                R.id.btnChart7d -> ChartRange.DAYS_7
+                R.id.btnChart30d -> ChartRange.DAYS_30
                 else -> ChartRange.HOURS_24
             }
             renderAnalytics(latestAnalytics)
         }
+    }
+
+    private fun showTemporaryPauseDialog() {
+        val options = arrayOf(
+            getString(R.string.adblock_pause_5m),
+            getString(R.string.adblock_pause_15m),
+            getString(R.string.adblock_pause_30m),
+        )
+        val durations = intArrayOf(5, 15, 30)
+        val dialog = MaterialAlertDialogBuilder(this)
+            .setTitle(R.string.adblock_pause_dialog_title)
+            .setItems(options) { _, which ->
+                val mins = durations[which]
+                lifecycleScope.launch(Dispatchers.IO) {
+                    AdBlockController.pauseTemporarily(applicationContext, mins)
+                }
+            }
+            .setNegativeButton(android.R.string.cancel, null)
+            .create()
+        dialog.setOnShowListener { ExpressiveSettingsHelper.styleExpressiveAlertDialog(dialog) }
+        dialog.show()
     }
 
     private fun triggerManualSync() {
@@ -457,11 +549,11 @@ class AdBlockActivity : ThemedActivity() {
         rt.btnAddRule.setOnClickListener {
             HapticHelper.perform(this, it, HapticHelper.HapticKind.TAP)
             val pattern = rt.inputRulePattern.text?.toString().orEmpty().trim()
-            val modeChip = rt.chipGroupAddMode.checkedChipId
+            val modeId = rt.toggleAddMode.checkedButtonId
             lifecycleScope.launch(Dispatchers.IO) {
-                val ok = when (modeChip) {
-                    R.id.chipAddWhitelist -> AdBlockController.addWhitelistDomain(applicationContext, pattern)
-                    R.id.chipAddAllow -> AdBlockController.addCustomRule(applicationContext, pattern, CustomRuleType.ALLOW)
+                val ok = when (modeId) {
+                    R.id.btnAddModeWhitelist -> AdBlockController.addWhitelistDomain(applicationContext, pattern)
+                    R.id.btnAddModeAllow -> AdBlockController.addCustomRule(applicationContext, pattern, CustomRuleType.ALLOW)
                     else -> AdBlockController.addCustomRule(applicationContext, pattern, CustomRuleType.BLOCK)
                 }
                 withContext(Dispatchers.Main) {
@@ -475,11 +567,13 @@ class AdBlockActivity : ThemedActivity() {
             }
         }
 
-        rt.chipGroupRulesFilter.setOnCheckedStateChangeListener { _, checkedIds ->
-            rulesFilterMode = when (checkedIds.firstOrNull()) {
-                R.id.chipRuleFilterBlock -> RulesFilterMode.BLOCK
-                R.id.chipRuleFilterAllow -> RulesFilterMode.ALLOW
-                R.id.chipRuleFilterWhitelist -> RulesFilterMode.WHITELIST
+        rt.toggleRulesFilter.addOnButtonCheckedListener { _, checkedId, isChecked ->
+            if (!isChecked) return@addOnButtonCheckedListener
+            HapticHelper.perform(this, rt.toggleRulesFilter, HapticHelper.HapticKind.SELECTION)
+            rulesFilterMode = when (checkedId) {
+                R.id.btnRuleFilterBlock -> RulesFilterMode.BLOCK
+                R.id.btnRuleFilterAllow -> RulesFilterMode.ALLOW
+                R.id.btnRuleFilterWhitelist -> RulesFilterMode.WHITELIST
                 else -> RulesFilterMode.ALL
             }
             renderRulesList()
@@ -657,18 +751,20 @@ class AdBlockActivity : ThemedActivity() {
         updateAppsBypassBadge()
 
         val currentLevel = runCatching { DataStore.adblockProtectionLevel }.getOrDefault(AdBlockController.PROTECTION_STANDARD)
-        val protectionChipId = when (currentLevel) {
-            AdBlockController.PROTECTION_BASIC -> R.id.chipProtectBasic
-            AdBlockController.PROTECTION_STRICT -> R.id.chipProtectStrict
-            else -> R.id.chipProtectStandard
+        val protectionBtnId = when (currentLevel) {
+            AdBlockController.PROTECTION_BASIC -> R.id.btnProtectBasic
+            AdBlockController.PROTECTION_STRICT -> R.id.btnProtectStrict
+            else -> R.id.btnProtectStandard
         }
-        st.chipGroupProtection.check(protectionChipId)
+        st.toggleProtection.check(protectionBtnId)
         updateProtectionDescription(currentLevel)
 
-        st.chipGroupProtection.setOnCheckedStateChangeListener { _, checkedIds ->
-            val newLevel = when (checkedIds.firstOrNull()) {
-                R.id.chipProtectBasic -> AdBlockController.PROTECTION_BASIC
-                R.id.chipProtectStrict -> AdBlockController.PROTECTION_STRICT
+        st.toggleProtection.addOnButtonCheckedListener { _, checkedId, isChecked ->
+            if (!isChecked) return@addOnButtonCheckedListener
+            HapticHelper.perform(this, st.toggleProtection, HapticHelper.HapticKind.SELECTION)
+            val newLevel = when (checkedId) {
+                R.id.btnProtectBasic -> AdBlockController.PROTECTION_BASIC
+                R.id.btnProtectStrict -> AdBlockController.PROTECTION_STRICT
                 else -> AdBlockController.PROTECTION_STANDARD
             }
             updateProtectionDescription(newLevel)
@@ -688,30 +784,65 @@ class AdBlockActivity : ThemedActivity() {
             AdBlockController.setBlockDohBypass(applicationContext, checked)
         }
 
-        val currentInterval = runCatching { DataStore.adblockUpdateIntervalHours }.getOrDefault(24)
-        val intervalChipId = when (currentInterval) {
-            6 -> R.id.chipUpdate6h
-            12 -> R.id.chipUpdate12h
-            48 -> R.id.chipUpdate48h
-            0 -> R.id.chipUpdateManual
-            else -> R.id.chipUpdate24h
+        st.switchDnsLogging.isChecked = AdBlockController.isLoggingEnabled()
+        st.switchDnsLogging.setOnCheckedChangeListener { btn, checked ->
+            HapticHelper.perform(this, btn, HapticHelper.HapticKind.TOGGLE)
+            AdBlockController.setLoggingEnabled(checked)
         }
-        st.chipGroupUpdateInterval.check(intervalChipId)
+
+        val retentionDays = runCatching { DataStore.adblockLogRetentionDays }.getOrDefault(7)
+        val retentionBtnId = when (retentionDays) {
+            1 -> R.id.btnRetention24h
+            30 -> R.id.btnRetention30d
+            0 -> R.id.btnRetentionOff
+            else -> R.id.btnRetention7d
+        }
+        st.toggleLogRetention.check(retentionBtnId)
+        st.toggleLogRetention.addOnButtonCheckedListener { _, checkedId, isChecked ->
+            if (!isChecked) return@addOnButtonCheckedListener
+            HapticHelper.perform(this, st.toggleLogRetention, HapticHelper.HapticKind.SELECTION)
+            val days = when (checkedId) {
+                R.id.btnRetention24h -> 1
+                R.id.btnRetention30d -> 30
+                R.id.btnRetentionOff -> 0
+                else -> 7
+            }
+            AdBlockController.setLogRetentionDays(applicationContext, days)
+        }
+
+        st.btnTestDomain.setOnClickListener {
+            HapticHelper.perform(this, it, HapticHelper.HapticKind.TAP)
+            runDomainRuleTest()
+        }
+
+        val currentInterval = runCatching { DataStore.adblockUpdateIntervalHours }.getOrDefault(24)
+        val intervalBtnId = when (currentInterval) {
+            6 -> R.id.btnUpdate6h
+            12 -> R.id.btnUpdate12h
+            48 -> R.id.btnUpdate48h
+            0 -> R.id.btnUpdateManual
+            else -> R.id.btnUpdate24h
+        }
+        st.toggleUpdateInterval.check(intervalBtnId)
 
         st.switchWifiOnly.isChecked = runCatching { DataStore.adblockUpdateWifiOnly }.getOrDefault(false)
 
         val saveSchedule: () -> Unit = {
-            val hours = when (st.chipGroupUpdateInterval.checkedChipId) {
-                R.id.chipUpdate6h -> 6
-                R.id.chipUpdate12h -> 12
-                R.id.chipUpdate48h -> 48
-                R.id.chipUpdateManual -> 0
+            val hours = when (st.toggleUpdateInterval.checkedButtonId) {
+                R.id.btnUpdate6h -> 6
+                R.id.btnUpdate12h -> 12
+                R.id.btnUpdate48h -> 48
+                R.id.btnUpdateManual -> 0
                 else -> 24
             }
             AdBlockController.setUpdateSchedule(applicationContext, hours, st.switchWifiOnly.isChecked)
         }
 
-        st.chipGroupUpdateInterval.setOnCheckedStateChangeListener { _, _ -> saveSchedule() }
+        st.toggleUpdateInterval.addOnButtonCheckedListener { _, _, isChecked ->
+            if (!isChecked) return@addOnButtonCheckedListener
+            HapticHelper.perform(this, st.toggleUpdateInterval, HapticHelper.HapticKind.SELECTION)
+            saveSchedule()
+        }
         st.switchWifiOnly.setOnCheckedChangeListener { btn, _ ->
             HapticHelper.perform(this, btn, HapticHelper.HapticKind.TOGGLE)
             saveSchedule()
@@ -721,6 +852,117 @@ class AdBlockActivity : ThemedActivity() {
             HapticHelper.perform(this, it, HapticHelper.HapticKind.TAP)
             triggerManualSync()
         }
+
+        st.btnBulkImport.setOnClickListener {
+            HapticHelper.perform(this, it, HapticHelper.HapticKind.TAP)
+            showBulkImportDialog()
+        }
+
+        st.btnExportRules.setOnClickListener {
+            HapticHelper.perform(this, it, HapticHelper.HapticKind.TAP)
+            lifecycleScope.launch(Dispatchers.IO) {
+                val json = AdBlockController.exportConfigJson(applicationContext)
+                withContext(Dispatchers.Main) {
+                    val clipboard = getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
+                    clipboard?.setPrimaryClip(ClipData.newPlainText("V4War AdBlock Backup", json))
+                    snackbar(R.string.adblock_export_copied).show()
+                }
+            }
+        }
+
+        st.btnResetAdBlock.setOnClickListener {
+            HapticHelper.perform(this, it, HapticHelper.HapticKind.TAP)
+            showResetAdBlockDialog()
+        }
+    }
+
+    private fun runDomainRuleTest() {
+        val st = binding.tabSettings
+        val raw = st.inputTestDomain.text?.toString().orEmpty().trim()
+        lifecycleScope.launch(Dispatchers.IO) {
+            val result = AdBlockController.testDomain(applicationContext, raw)
+            withContext(Dispatchers.Main) {
+                if (result == null) {
+                    st.textDomainTestResult.visibility = View.GONE
+                    snackbar(R.string.adblock_tester_invalid).show()
+                    return@withContext
+                }
+                val ruleLabel = result.matchedRule ?: result.normalizedDomain
+                val text = when (result.verdict) {
+                    DomainMatchVerdict.ALLOWED_WHITELIST -> getString(R.string.adblock_tester_verdict_whitelist, ruleLabel)
+                    DomainMatchVerdict.ALLOWED_CUSTOM -> getString(R.string.adblock_tester_verdict_custom_allow, ruleLabel)
+                    DomainMatchVerdict.BLOCKED_CUSTOM -> getString(R.string.adblock_tester_verdict_custom_block, ruleLabel)
+                    DomainMatchVerdict.BLOCKED_SECURITY -> getString(R.string.adblock_tester_verdict_security, ruleLabel)
+                    DomainMatchVerdict.BLOCKED_AD -> getString(R.string.adblock_tester_verdict_ad, ruleLabel)
+                    DomainMatchVerdict.ALLOWED_CLEAN -> getString(R.string.adblock_tester_verdict_clean)
+                }
+                val role = if (result.blocked) {
+                    ExpressiveSettingsHelper.SemanticRole.ERROR
+                } else {
+                    ExpressiveSettingsHelper.SemanticRole.SUCCESS
+                }
+                val color = ExpressiveSettingsHelper.resolveSemanticColor(this@AdBlockActivity, role)
+                st.textDomainTestResult.text = text
+                ExpressiveSettingsHelper.styleExpressiveBadge(st.textDomainTestResult, color, cornerRadiusDp = 12f)
+                st.textDomainTestResult.visibility = View.VISIBLE
+            }
+        }
+    }
+
+    private fun showBulkImportDialog() {
+        val input = EditText(this).apply {
+            hint = getString(R.string.adblock_bulk_dialog_hint)
+            minLines = 5
+            maxLines = 10
+            gravity = Gravity.TOP or Gravity.START
+            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_MULTI_LINE or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
+            setPadding(dp(18), dp(14), dp(18), dp(14))
+        }
+        val dialog = MaterialAlertDialogBuilder(this)
+            .setTitle(R.string.adblock_bulk_dialog_title)
+            .setView(input)
+            .setPositiveButton(R.string.adblock_rule_add_btn) { _, _ ->
+                val rawText = input.text?.toString().orEmpty()
+                lifecycleScope.launch(Dispatchers.IO) {
+                    val count = AdBlockController.importBulkRules(applicationContext, rawText)
+                    withContext(Dispatchers.Main) {
+                        if (count > 0) {
+                            snackbar(getString(R.string.adblock_bulk_imported_fmt, count)).show()
+                        } else {
+                            snackbar(R.string.adblock_bulk_empty).show()
+                        }
+                    }
+                }
+            }
+            .setNegativeButton(android.R.string.cancel, null)
+            .create()
+        dialog.setOnShowListener { ExpressiveSettingsHelper.styleExpressiveAlertDialog(dialog) }
+        dialog.show()
+    }
+
+    private fun showResetAdBlockDialog() {
+        val dialog = MaterialAlertDialogBuilder(this)
+            .setTitle(R.string.adblock_reset_confirm_title)
+            .setMessage(R.string.adblock_reset_confirm_msg)
+            .setPositiveButton(R.string.adblock_tools_reset) { _, _ ->
+                AdBlockController.resetToDefaults(applicationContext) {
+                    runOnUiThread {
+                        val st = binding.tabSettings
+                        st.toggleProtection.check(R.id.btnProtectStandard)
+                        st.switchDohBypass.isChecked = true
+                        st.switchDnsLogging.isChecked = true
+                        st.toggleLogRetention.check(R.id.btnRetention7d)
+                        st.toggleUpdateInterval.check(R.id.btnUpdate24h)
+                        st.switchWifiOnly.isChecked = false
+                        updateAppsBypassBadge()
+                        snackbar(R.string.adblock_reset_done).show()
+                    }
+                }
+            }
+            .setNegativeButton(android.R.string.cancel, null)
+            .create()
+        dialog.setOnShowListener { ExpressiveSettingsHelper.styleExpressiveAlertDialog(dialog) }
+        dialog.show()
     }
 
     private fun updateProtectionDescription(level: String) {
@@ -769,6 +1011,11 @@ class AdBlockActivity : ThemedActivity() {
                 launch {
                     AdBlockController.stats.collectLatest { stats ->
                         renderOverviewStats(stats)
+                    }
+                }
+                launch {
+                    AdBlockController.pausedUntilMs.collectLatest {
+                        renderOverviewStats(AdBlockController.stats.value)
                     }
                 }
                 launch {
@@ -841,6 +1088,23 @@ class AdBlockActivity : ThemedActivity() {
         ExpressiveSettingsHelper.styleExpressiveBadge(ov.badgeAdBlockState, badgeColor, cornerRadiusDp = 10f)
         val currentLevel = runCatching { DataStore.adblockProtectionLevel }.getOrDefault(AdBlockController.PROTECTION_STANDARD)
         renderProtectionBadge(currentLevel)
+
+        val pausedUntil = AdBlockController.pausedUntilMs.value
+        val now = System.currentTimeMillis()
+        when {
+            pausedUntil > now -> {
+                val timeStr = DateFormat.getTimeInstance(DateFormat.SHORT).format(Date(pausedUntil))
+                ov.btnPauseTemp.text = getString(R.string.adblock_paused_until_fmt, timeStr)
+                ov.layoutHeroPauseAction.visibility = View.VISIBLE
+            }
+            stats.enabled -> {
+                ov.btnPauseTemp.setText(R.string.adblock_pause_btn)
+                ov.layoutHeroPauseAction.visibility = View.VISIBLE
+            }
+            else -> {
+                ov.layoutHeroPauseAction.visibility = View.GONE
+            }
+        }
 
         ov.textBlockedCount.text = numFmt.format(stats.blockedQueries)
         ov.textBlockRate.text = getString(R.string.adblock_stat_block_rate, stats.blockRatePercent)

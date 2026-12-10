@@ -291,6 +291,8 @@ object DataStore : OnPreferenceDataStoreChangeListener {
     var adblockUpdateIntervalHours by SettingsRegistry.ADBLOCK_UPDATE_INTERVAL_HOURS
     var adblockUpdateWifiOnly by SettingsRegistry.ADBLOCK_UPDATE_WIFI_ONLY
     var adblockBypassApps by SettingsRegistry.ADBLOCK_BYPASS_APPS
+    var adblockLoggingEnabled by SettingsRegistry.ADBLOCK_LOGGING_ENABLED
+    var adblockLogRetentionDays by SettingsRegistry.ADBLOCK_LOG_RETENTION_DAYS
     var routeAutoUpdate by SettingsRegistry.ROUTE_AUTO_UPDATE
     var routeAutoUpdateLast by SettingsRegistry.ROUTE_AUTO_UPDATE_LAST
 

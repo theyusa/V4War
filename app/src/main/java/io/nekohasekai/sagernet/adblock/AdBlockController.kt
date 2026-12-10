@@ -10,17 +10,41 @@ import io.nekohasekai.sagernet.database.DataStore
 import io.nekohasekai.sagernet.ktx.Logs
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
 import java.lang.reflect.Proxy
 import java.util.ArrayDeque
 import java.util.concurrent.atomic.AtomicInteger
 import java.util.concurrent.atomic.AtomicLong
+
+data class BlockReasonSummary(
+    val reason: String,
+    val count: Long,
+)
+
+enum class DomainMatchVerdict {
+    ALLOWED_WHITELIST,
+    ALLOWED_CUSTOM,
+    BLOCKED_CUSTOM,
+    BLOCKED_SECURITY,
+    BLOCKED_AD,
+    ALLOWED_CLEAN,
+}
+
+data class DomainTestResult(
+    val normalizedDomain: String,
+    val blocked: Boolean,
+    val verdict: DomainMatchVerdict,
+    val matchedRule: String?,
+)
 
 data class AdBlockAnalytics(
     val todayTotal: Long = 0L,
@@ -212,6 +236,12 @@ object AdBlockController {
     private val _analytics = MutableStateFlow(AdBlockAnalytics())
     val analytics: StateFlow<AdBlockAnalytics> = _analytics.asStateFlow()
 
+    private val _pausedUntilMs = MutableStateFlow(0L)
+    val pausedUntilMs: StateFlow<Long> = _pausedUntilMs.asStateFlow()
+
+    @Volatile
+    private var temporaryPauseJob: Job? = null
+
     /**
      * Replaces the Go engine bridge (for JUnit tests).
      */
@@ -236,6 +266,9 @@ object AdBlockController {
         _isUpdating.value = false
         _lastUpdateMessage.value = null
         _analytics.value = AdBlockAnalytics()
+        temporaryPauseJob?.cancel()
+        temporaryPauseJob = null
+        _pausedUntilMs.value = 0L
     }
 
     /**
@@ -282,6 +315,11 @@ object AdBlockController {
     fun isEnabled(): Boolean = runCatching { DataStore.adblockEnable }.getOrDefault(_stats.value.enabled)
 
     fun setEnabled(context: Context, enabled: Boolean) {
+        if (enabled) {
+            temporaryPauseJob?.cancel()
+            temporaryPauseJob = null
+            _pausedUntilMs.value = 0L
+        }
         val appContext = context.applicationContext
         runCatching { DataStore.adblockEnable = enabled }
         _stats.value = _stats.value.copy(enabled = enabled)
@@ -397,6 +435,238 @@ object AdBlockController {
             wifiOnly = wifiOnly,
             replaceExisting = true,
         )
+    }
+
+    fun isLoggingEnabled(): Boolean = runCatching { DataStore.adblockLoggingEnabled }.getOrDefault(true)
+
+    fun setLoggingEnabled(enabled: Boolean) {
+        runCatching { DataStore.adblockLoggingEnabled = enabled }
+    }
+
+    fun setLogRetentionDays(context: Context, days: Int) {
+        val appContext = context.applicationContext
+        val clamped = if (days in listOf(0, 1, 7, 30)) days else 7
+        runCatching { DataStore.adblockLogRetentionDays = clamped }
+        if (clamped > 0) {
+            val cutoffMs = System.currentTimeMillis() - clamped.toLong() * 86_400_000L
+            scope.launch {
+                runCatching {
+                    AdBlockDatabase.getInstance(appContext).dnsLogDao().deleteOlderThan(cutoffMs)
+                }
+                refreshStats(appContext)
+            }
+        }
+    }
+
+    fun pauseTemporarily(context: Context, durationMinutes: Int) {
+        val appContext = context.applicationContext
+        val mins = durationMinutes.coerceIn(1, 180)
+        val resumeAt = System.currentTimeMillis() + mins * 60_000L
+        temporaryPauseJob?.cancel()
+        _pausedUntilMs.value = resumeAt
+        setEnabled(appContext, false)
+        temporaryPauseJob = scope.launch {
+            delay(mins * 60_000L)
+            _pausedUntilMs.value = 0L
+            setEnabled(appContext, true)
+        }
+    }
+
+    fun cancelTemporaryPause(context: Context) {
+        temporaryPauseJob?.cancel()
+        temporaryPauseJob = null
+        _pausedUntilMs.value = 0L
+        setEnabled(context.applicationContext, true)
+    }
+
+    /**
+     * Checks whether [domain] matches any normalized domain line in [lines] (exact or parent suffix match).
+     * Returns the matched rule or null.
+     */
+    internal fun matchDomainInLines(domain: String, lines: Sequence<String>): String? {
+        val normalized = FilterParser.normalizeDomain(domain) ?: return null
+        val candidates = buildList {
+            var current = normalized
+            while (current.contains('.')) {
+                add(current)
+                val dot = current.indexOf('.')
+                if (dot < 0 || dot + 1 >= current.length) break
+                current = current.substring(dot + 1)
+            }
+        }.toHashSet()
+        for (rawLine in lines) {
+            val rule = rawLine.trim().lowercase()
+            if (rule.isNotEmpty() && !rule.startsWith("#") && rule in candidates) {
+                return rule
+            }
+        }
+        return null
+    }
+
+    private fun matchDomainInFile(domain: String, file: File): String? {
+        if (!file.exists()) return null
+        return runCatching {
+            file.bufferedReader(Charsets.UTF_8).use { reader ->
+                matchDomainInLines(domain, reader.lineSequence())
+            }
+        }.getOrNull()
+    }
+
+    fun testDomain(context: Context, rawInput: String): DomainTestResult? {
+        val normalized = FilterParser.normalizeDomain(rawInput) ?: return null
+        val compiled = FilterListUpdater.readCompiledSummary(FilterListUpdater.compiledDir(context.applicationContext))
+        val priorityOrder = listOf(
+            Triple(compiled.whitelistFile, DomainMatchVerdict.ALLOWED_WHITELIST, false),
+            Triple(compiled.customAllowFile, DomainMatchVerdict.ALLOWED_CUSTOM, false),
+            Triple(compiled.customBlockFile, DomainMatchVerdict.BLOCKED_CUSTOM, true),
+            Triple(compiled.securityFile, DomainMatchVerdict.BLOCKED_SECURITY, true),
+            Triple(compiled.adFile, DomainMatchVerdict.BLOCKED_AD, true),
+        )
+        for ((file, verdict, blocked) in priorityOrder) {
+            val matched = matchDomainInFile(normalized, file)
+            if (matched != null) {
+                return DomainTestResult(
+                    normalizedDomain = normalized,
+                    blocked = blocked,
+                    verdict = verdict,
+                    matchedRule = matched,
+                )
+            }
+        }
+        return DomainTestResult(
+            normalizedDomain = normalized,
+            blocked = false,
+            verdict = DomainMatchVerdict.ALLOWED_CLEAN,
+            matchedRule = null,
+        )
+    }
+
+    internal fun parseBulkRulesLines(rawText: String): List<CustomRuleEntity> {
+        val seen = HashSet<String>()
+        return buildList {
+            for (rawLine in rawText.lineSequence()) {
+                val parsed = FilterParser.parseLine(rawLine)
+                for (item in parsed) {
+                    val type = if (item.isAllow) CustomRuleType.ALLOW else CustomRuleType.BLOCK
+                    val pattern = if (item.isAllow) "@@||${item.domain}^" else "||${item.domain}^"
+                    if (seen.add(pattern)) {
+                        add(
+                            CustomRuleEntity(
+                                pattern = pattern,
+                                type = type,
+                                enabled = true,
+                            ),
+                        )
+                    }
+                }
+            }
+        }
+    }
+
+    fun importBulkRules(context: Context, rawText: String): Int {
+        val entries = parseBulkRulesLines(rawText)
+        if (entries.isEmpty()) return 0
+        val appContext = context.applicationContext
+        val db = AdBlockDatabase.getInstance(appContext)
+        val dao = db.customRuleDao()
+        for (entry in entries) {
+            dao.insert(entry)
+        }
+        FilterListUpdater.recompileFromDatabase(appContext, db)
+        hotReload(appContext)
+        return entries.size
+    }
+
+    fun exportConfigJson(context: Context): String {
+        val appContext = context.applicationContext
+        val db = AdBlockDatabase.getInstance(appContext)
+        val customRules = db.customRuleDao().getAll()
+        val userWhitelist = db.whitelistDao().getAll().filter { !it.isCuratedPassthrough }
+        val customLists = db.filterListDao().getAll().filter { !it.isBuiltIn }
+
+        return JSONObject().apply {
+            put("version", 1)
+            put("exportedAtMs", System.currentTimeMillis())
+            put("protectionLevel", runCatching { DataStore.adblockProtectionLevel }.getOrDefault(PROTECTION_STANDARD))
+            put("blockDohBypass", runCatching { DataStore.adblockBlockDohBypass }.getOrDefault(true))
+            put(
+                "customRules",
+                JSONArray().apply {
+                    customRules.forEach { r ->
+                        put(
+                            JSONObject().apply {
+                                put("pattern", r.pattern)
+                                put("type", r.type.name)
+                                put("enabled", r.enabled)
+                            },
+                        )
+                    }
+                },
+            )
+            put(
+                "whitelist",
+                JSONArray().apply {
+                    userWhitelist.forEach { w ->
+                        put(
+                            JSONObject().apply {
+                                put("domain", w.domain)
+                                put("enabled", w.enabled)
+                                put("note", w.note)
+                            },
+                        )
+                    }
+                },
+            )
+            put(
+                "customLists",
+                JSONArray().apply {
+                    customLists.forEach { l ->
+                        put(
+                            JSONObject().apply {
+                                put("name", l.name)
+                                put("url", l.url)
+                                put("category", l.category.name)
+                                put("enabled", l.enabled)
+                            },
+                        )
+                    }
+                },
+            )
+        }.toString(2)
+    }
+
+    fun resetToDefaults(context: Context, onComplete: (() -> Unit)? = null) {
+        val appContext = context.applicationContext
+        scope.launch {
+            val db = AdBlockDatabase.getInstance(appContext)
+            db.customRuleDao().clearAll()
+            db.whitelistDao().deleteUserWhitelist()
+            db.whitelistDao().setCuratedEnabled(true)
+            db.filterListDao().deleteCustomLists()
+            db.dnsLogDao().clearAll()
+            synchronized(liveBufferLock) { liveBuffer.clear() }
+            _liveLogs.value = emptyList()
+            localTotalQueries.set(0L)
+            localBlockedQueries.set(0L)
+            runCatching {
+                DataStore.adblockProtectionLevel = PROTECTION_STANDARD
+                DataStore.adblockBlockDohBypass = true
+                DataStore.adblockLoggingEnabled = true
+                DataStore.adblockLogRetentionDays = 7
+                DataStore.adblockUpdateIntervalHours = 24
+                DataStore.adblockUpdateWifiOnly = false
+                DataStore.adblockBypassApps = emptyList()
+            }
+            if (isCoreProcessBound) {
+                bridge.clearStats()
+            } else {
+                writeLocalClearedSnapshot(appContext)
+                sendCoreBroadcast(appContext, ACTION_ADBLOCK_CLEAR_STATS, isEnabled())
+            }
+            applyProtectionLevel(appContext, PROTECTION_STANDARD) {
+                onComplete?.invoke()
+            }
+        }
     }
 
     fun isAppBypassed(packageName: String): Boolean =
@@ -740,20 +1010,29 @@ object AdBlockController {
         localTotalQueries.incrementAndGet()
         if (blocked) localBlockedQueries.incrementAndGet()
 
-        synchronized(liveBufferLock) {
-            if (liveBuffer.size >= LIVE_LOG_MEMORY_CAP) {
-                liveBuffer.removeLast()
+        val loggingOn = isLoggingEnabled()
+        if (loggingOn) {
+            synchronized(liveBufferLock) {
+                if (liveBuffer.size >= LIVE_LOG_MEMORY_CAP) {
+                    liveBuffer.removeLast()
+                }
+                liveBuffer.addFirst(entry)
+                _liveLogs.value = liveBuffer.toList()
             }
-            liveBuffer.addFirst(entry)
-            _liveLogs.value = liveBuffer.toList()
         }
 
         scope.launch {
             val db = AdBlockDatabase.getInstance(context)
-            db.dnsLogDao().insert(entry)
-            if (pendingTrimCount.incrementAndGet() >= DB_TRIM_INTERVAL) {
-                pendingTrimCount.set(0)
-                db.dnsLogDao().trimToCap(AdBlockDatabase.DNS_LOG_RING_CAPACITY)
+            if (loggingOn) {
+                db.dnsLogDao().insert(entry)
+                if (pendingTrimCount.incrementAndGet() >= DB_TRIM_INTERVAL) {
+                    pendingTrimCount.set(0)
+                    val retentionDays = runCatching { DataStore.adblockLogRetentionDays }.getOrDefault(7)
+                    if (retentionDays > 0) {
+                        db.dnsLogDao().deleteOlderThan(System.currentTimeMillis() - retentionDays.toLong() * 86_400_000L)
+                    }
+                    db.dnsLogDao().trimToCap(AdBlockDatabase.DNS_LOG_RING_CAPACITY)
+                }
             }
             val now = System.currentTimeMillis()
             if (now - lastStatsWriteMs.get() >= 500L) {

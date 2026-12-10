@@ -41,6 +41,9 @@ interface FilterListDao {
 
     @Query("DELETE FROM filter_lists WHERE id = :id")
     fun deleteById(id: Long)
+
+    @Query("DELETE FROM filter_lists WHERE is_built_in = 0")
+    fun deleteCustomLists()
 }
 
 @Dao
@@ -71,6 +74,9 @@ interface CustomRuleDao {
 
     @Query("DELETE FROM custom_rules WHERE pattern = :pattern")
     fun deleteByPattern(pattern: String)
+
+    @Query("DELETE FROM custom_rules")
+    fun clearAll()
 }
 
 @Dao
@@ -107,6 +113,9 @@ interface WhitelistDao {
 
     @Query("DELETE FROM whitelist_domains WHERE is_curated_passthrough = 1 AND domain IN (:domains)")
     fun deleteCuratedByDomains(domains: List<String>)
+
+    @Query("DELETE FROM whitelist_domains WHERE is_curated_passthrough = 0")
+    fun deleteUserWhitelist()
 }
 
 @Dao
@@ -174,6 +183,9 @@ interface DnsLogDao {
             ")"
     )
     fun trimToCap(maxRows: Int = AdBlockDatabase.DNS_LOG_RING_CAPACITY)
+
+    @Query("DELETE FROM dns_logs WHERE timestamp_ms < :cutoffMs")
+    fun deleteOlderThan(cutoffMs: Long)
 
     @Query("DELETE FROM dns_logs")
     fun clearAll()

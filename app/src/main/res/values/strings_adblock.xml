@@ -129,4 +129,47 @@
     <string name="adblock_settings_apps_desc">Choose apps that bypass AdBlock filtering</string>
     <string name="adblock_settings_apps_badge_fmt">%1$d bypassed</string>
     <string name="adblock_apps_back_to_settings">Back to Settings</string>
+
+    <string name="adblock_pause_btn">Pause…</string>
+    <string name="adblock_pause_dialog_title">Pause Protection Temporarily</string>
+    <string name="adblock_pause_5m">Pause 5 minutes</string>
+    <string name="adblock_pause_15m">Pause 15 minutes</string>
+    <string name="adblock_pause_30m">Pause 30 minutes</string>
+    <string name="adblock_paused_until_fmt">Paused until %1$s • Tap to resume</string>
+    <string name="adblock_resume_now">Resume</string>
+
+    <string name="adblock_settings_advanced_title">Advanced Settings</string>
+    <string name="adblock_settings_logging_title">DNS Query Logging</string>
+    <string name="adblock_settings_logging_desc">Record queried domains and block decisions in the live DNS log and activity chart.</string>
+    <string name="adblock_settings_retention_title">Auto-Clear DNS Logs</string>
+    <string name="adblock_settings_retention_24h">24h</string>
+    <string name="adblock_settings_retention_7d">7d</string>
+    <string name="adblock_settings_retention_30d">30d</string>
+    <string name="adblock_settings_retention_off">Off</string>
+
+    <string name="adblock_tester_title">Domain Rule Tester</string>
+    <string name="adblock_tester_desc">Check whether a domain is blocked or allowed by your active lists and rules.</string>
+    <string name="adblock_tester_hint">e.g. ads.google.com</string>
+    <string name="adblock_tester_btn">Test</string>
+    <string name="adblock_tester_invalid">Enter a valid domain name</string>
+    <string name="adblock_tester_verdict_whitelist">ALLOWED • Whitelist (%1$s)</string>
+    <string name="adblock_tester_verdict_custom_allow">ALLOWED • Custom Allow (%1$s)</string>
+    <string name="adblock_tester_verdict_custom_block">BLOCKED • Custom Block (%1$s)</string>
+    <string name="adblock_tester_verdict_security">BLOCKED • Security List (%1$s)</string>
+    <string name="adblock_tester_verdict_ad">BLOCKED • Ad Filter (%1$s)</string>
+    <string name="adblock_tester_verdict_clean">ALLOWED • Not matched</string>
+
+    <string name="adblock_tools_title">Backup &amp; Tools</string>
+    <string name="adblock_tools_desc">Import rules in bulk, copy a JSON backup, or reset AdBlock to defaults.</string>
+    <string name="adblock_tools_bulk_import">Bulk Import</string>
+    <string name="adblock_tools_export">Export JSON</string>
+    <string name="adblock_tools_reset">Reset AdBlock to Defaults</string>
+    <string name="adblock_bulk_dialog_title">Bulk Import Rules</string>
+    <string name="adblock_bulk_dialog_hint">One rule per line:\n||ads.example.com^\n@@||trusted.com^\ntracker.io</string>
+    <string name="adblock_bulk_imported_fmt">Imported %1$d rules and hot-reloaded</string>
+    <string name="adblock_bulk_empty">No valid rules found</string>
+    <string name="adblock_export_copied">AdBlock configuration copied to clipboard</string>
+    <string name="adblock_reset_confirm_title">Reset AdBlock?</string>
+    <string name="adblock_reset_confirm_msg">This will clear DNS logs, stats, custom rules, user whitelist, and restore Standard protection defaults.</string>
+    <string name="adblock_reset_done">AdBlock reset to defaults</string>
 </resources>

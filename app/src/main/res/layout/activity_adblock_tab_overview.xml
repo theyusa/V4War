@@ -98,6 +98,30 @@
                             android:text="@string/adblock_protection_desc"
                             android:textColor="?android:attr/textColorSecondary"
                             android:textSize="12.5sp" />
+
+                        <LinearLayout
+                            android:id="@+id/layoutHeroPauseAction"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="8dp"
+                            android:gravity="center_vertical"
+                            android:orientation="horizontal"
+                            android:visibility="gone">
+
+                            <com.google.android.material.button.MaterialButton
+                                android:id="@+id/btnPauseTemp"
+                                style="@style/Widget.Material3Expressive.Button.OutlinedButton"
+                                android:layout_width="wrap_content"
+                                android:layout_height="32dp"
+                                android:insetTop="0dp"
+                                android:insetBottom="0dp"
+                                android:minWidth="0dp"
+                                android:paddingHorizontal="12dp"
+                                android:text="@string/adblock_pause_btn"
+                                android:textAllCaps="false"
+                                android:textSize="11.5sp"
+                                app:cornerRadius="99dp" />
+                        </LinearLayout>
                     </LinearLayout>
 
                     <Switch
@@ -501,37 +525,64 @@
                         android:textSize="11.5sp" />
                 </LinearLayout>
 
-                <com.google.android.material.chip.ChipGroup
-                    android:id="@+id/chipGroupChartRange"
+                <com.google.android.material.button.MaterialButtonToggleGroup
+                    android:id="@+id/toggleChartRange"
+                    style="@style/Widget.Material3Expressive.MaterialButtonToggleGroup"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="8dp"
+                    app:checkedButton="@+id/btnChart24h"
                     app:selectionRequired="true"
-                    app:singleLine="true"
                     app:singleSelection="true">
 
-                    <com.google.android.material.chip.Chip
-                        android:id="@+id/chipChart24h"
-                        style="@style/Widget.MaterialComponents.Chip.Filter"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:checked="true"
-                        android:text="@string/adblock_chart_24h" />
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btnChart24h"
+                        style="?attr/materialButtonOutlinedStyle"
+                        android:layout_width="0dp"
+                        android:layout_height="36dp"
+                        android:layout_weight="1"
+                        android:ellipsize="end"
+                        android:insetTop="0dp"
+                        android:insetBottom="0dp"
+                        android:maxLines="1"
+                        android:minWidth="0dp"
+                        android:paddingHorizontal="6dp"
+                        android:text="@string/adblock_chart_24h"
+                        android:textAllCaps="false"
+                        android:textSize="12sp" />
 
-                    <com.google.android.material.chip.Chip
-                        android:id="@+id/chipChart7d"
-                        style="@style/Widget.MaterialComponents.Chip.Filter"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="@string/adblock_chart_7d" />
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btnChart7d"
+                        style="?attr/materialButtonOutlinedStyle"
+                        android:layout_width="0dp"
+                        android:layout_height="36dp"
+                        android:layout_weight="1"
+                        android:ellipsize="end"
+                        android:insetTop="0dp"
+                        android:insetBottom="0dp"
+                        android:maxLines="1"
+                        android:minWidth="0dp"
+                        android:paddingHorizontal="6dp"
+                        android:text="@string/adblock_chart_7d"
+                        android:textAllCaps="false"
+                        android:textSize="12sp" />
 
-                    <com.google.android.material.chip.Chip
-                        android:id="@+id/chipChart30d"
-                        style="@style/Widget.MaterialComponents.Chip.Filter"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="@string/adblock_chart_30d" />
-                </com.google.android.material.chip.ChipGroup>
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btnChart30d"
+                        style="?attr/materialButtonOutlinedStyle"
+                        android:layout_width="0dp"
+                        android:layout_height="36dp"
+                        android:layout_weight="1"
+                        android:ellipsize="end"
+                        android:insetTop="0dp"
+                        android:insetBottom="0dp"
+                        android:maxLines="1"
+                        android:minWidth="0dp"
+                        android:paddingHorizontal="6dp"
+                        android:text="@string/adblock_chart_30d"
+                        android:textAllCaps="false"
+                        android:textSize="12sp" />
+                </com.google.android.material.button.MaterialButtonToggleGroup>
 
                 <io.nekohasekai.sagernet.ui.adblock.AdBlockActivityChartView
                     android:id="@+id/chartActivity"
