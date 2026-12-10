@@ -1,6 +1,7 @@
 package io.nekohasekai.sagernet.ui
 
 import android.graphics.Typeface
+import android.net.ConnectivityManager
 import android.os.Bundle
 import android.view.Gravity
 import android.view.View
@@ -11,6 +12,7 @@ import androidx.core.graphics.ColorUtils
 import androidx.lifecycle.lifecycleScope
 import io.nekohasekai.sagernet.R
 import io.nekohasekai.sagernet.SagerNet
+import io.nekohasekai.sagernet.database.DataStore
 import io.nekohasekai.sagernet.databinding.ActivityTracerouteBinding
 import io.nekohasekai.sagernet.ktx.dp2px
 import io.nekohasekai.sagernet.ktx.getColorAttr
@@ -98,13 +100,25 @@ class TracerouteActivity : ThemedActivity() {
         binding.btnStartStop.setText(R.string.ping_stop)
 
         traceJob?.cancel()
+        val connectivity = getSystemService(ConnectivityManager::class.java)
         traceJob = lifecycleScope.launch {
-            TracerouteEngine.trace(host, maxHops = selectedMaxHops()).collect { hop ->
+            TracerouteEngine.trace(
+                host = host,
+                maxHops = selectedMaxHops(),
+                connectivity = connectivity,
+            ).collect { hop ->
                 hops.add(hop)
                 renderHops()
             }
             binding.progressIndicator.visibility = View.GONE
             binding.btnStartStop.setText(R.string.ping_start)
+            if (hops.size == 1 && hops[0].reachedTarget && DataStore.serviceState.connected) {
+                Toast.makeText(
+                    this@TracerouteActivity,
+                    R.string.traceroute_vpn_intercepted,
+                    Toast.LENGTH_LONG,
+                ).show()
+            }
         }
     }
 

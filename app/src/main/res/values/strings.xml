@@ -3515,4 +3515,5 @@
     <string name="traceroute_host_hint">Host or IP address</string>
     <string name="traceroute_hops_title">Hops</string>
     <string name="traceroute_hops_count">Hops (%1$d)</string>
+    <string name="traceroute_vpn_intercepted">VPN intercepted ICMP at hop 1; disconnect VPN if your device blocks physical interface binding.</string>
 </resources>

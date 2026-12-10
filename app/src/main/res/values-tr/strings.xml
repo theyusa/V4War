@@ -3279,4 +3279,5 @@
     <string name="traceroute_host_hint">Sunucu veya IP adresi</string>
     <string name="traceroute_hops_title">Atlamalar</string>
     <string name="traceroute_hops_count">Atlamalar (%1$d)</string>
+    <string name="traceroute_vpn_intercepted">VPN 1. atlamada ICMP paketini yakaladı; cihazınız fiziksel arayüz bağlamayı engelliyorsa VPN\'i kapatıp deneyin.</string>
 </resources>

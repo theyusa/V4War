@@ -45,4 +45,28 @@ class TracerouteEngineTest {
         assertEquals("1.1.1.1", TracerouteEngine.sanitizeHost("https://1.1.1.1:443/path"))
         assertEquals("example.com", TracerouteEngine.sanitizeHost("  example.com/test "))
     }
+
+    @Test
+    fun parsesIntermediateTtlExceededWithInterfaceBanner() {
+        val out = """
+            PING 1.1.1.1 (1.1.1.1) from 192.168.1.102 wlan0: 56(84) bytes of data.
+            From 192.168.1.1: icmp_seq=1 Time to live exceeded
+        """.trimIndent()
+        val hop = TracerouteEngine.parsePingOutput(1, out, 36.6, "1.1.1.1")
+        assertEquals("192.168.1.1", hop.address)
+        assertFalse(hop.reachedTarget)
+        assertFalse(hop.timedOut)
+    }
+
+    @Test
+    fun buildsPingCommandWithPhysicalIfaceAndIpv6() {
+        assertEquals(
+            listOf("/system/bin/ping", "-I", "wlan0", "-c", "1", "-t", "3", "-W", "2", "1.1.1.1"),
+            TracerouteEngine.buildPingCommand("1.1.1.1", ttl = 3, timeoutSec = 2, physicalIface = "wlan0"),
+        )
+        assertEquals(
+            listOf("/system/bin/ping6", "-c", "1", "-t", "1", "-W", "1", "2606:4700:4700::1111"),
+            TracerouteEngine.buildPingCommand("2606:4700:4700::1111", ttl = 1, timeoutSec = 0, physicalIface = null),
+        )
+    }
 }
