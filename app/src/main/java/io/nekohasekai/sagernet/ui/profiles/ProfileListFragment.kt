@@ -206,8 +206,15 @@ class ProfileListFragment : Fragment(R.layout.layout_profile_list) {
             .setText(if (subscription) R.string.profiles_empty_subscription else R.string.profiles_empty)
         emptyHint.findViewById<TextView>(R.id.profiles_empty_hint)
             .setText(if (subscription) R.string.profiles_empty_subscription_hint else R.string.profiles_empty_hint)
-        emptyHint.findViewById<ImageView>(R.id.profiles_empty_icon)
-            .setImageResource(if (subscription) R.drawable.ic_baseline_update_24 else R.drawable.ic_action_note_add)
+        emptyHint.findViewById<ImageView>(R.id.profiles_empty_icon).apply {
+            imageTintList = null
+            io.nekohasekai.sagernet.ui.settings.ExpressiveSettingsHelper.applySquircleIcon(
+                this,
+                if (subscription) R.drawable.ic_baseline_update_24 else R.drawable.ic_action_note_add,
+                sizeDp = 64,
+                iconSizeDp = 28,
+            )
+        }
         emptyHint.findViewById<View>(R.id.profiles_empty_update).apply {
             isVisible = subscription && host?.select != true
             setOnClickListener { adapter.group?.let(GroupActions::updateSubscription) }

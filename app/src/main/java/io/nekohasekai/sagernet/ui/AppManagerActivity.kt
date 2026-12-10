@@ -136,8 +136,10 @@ class AppManagerActivity : ThemedActivity() {
             apps = sorted(list)
         }
 
-        override fun onBindViewHolder(holder: AppViewHolder, position: Int) =
+        override fun onBindViewHolder(holder: AppViewHolder, position: Int) {
+            holder.binding.itemLayout.updateAppearance(position, itemCount)
             holder.bind(filteredApps[position])
+        }
 
         override fun onBindViewHolder(holder: AppViewHolder, position: Int, payloads: List<Any>) {
             if (payloads.isNotEmpty()) {

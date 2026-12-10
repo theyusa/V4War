@@ -66,6 +66,13 @@
         <item name="textAppearanceLabelLarge">@style/TextAppearance.SagerNet.LabelLarge</item>
         <item name="textAppearanceLabelMedium">@style/TextAppearance.SagerNet.LabelMedium</item>
         <item name="textAppearanceLabelSmall">@style/TextAppearance.SagerNet.LabelSmall</item>
+        <item name="textAppearanceHeadlineLargeEmphasized">@style/TextAppearance.Material3.HeadlineLarge.Emphasized</item>
+        <item name="textAppearanceHeadlineMediumEmphasized">@style/TextAppearance.Material3.HeadlineMedium.Emphasized</item>
+        <item name="textAppearanceHeadlineSmallEmphasized">@style/TextAppearance.Material3.HeadlineSmall.Emphasized</item>
+        <item name="textAppearanceTitleLargeEmphasized">@style/TextAppearance.Material3.TitleLarge.Emphasized</item>
+        <item name="textAppearanceTitleMediumEmphasized">@style/TextAppearance.Material3.TitleMedium.Emphasized</item>
+        <item name="textAppearanceTitleSmallEmphasized">@style/TextAppearance.Material3.TitleSmall.Emphasized</item>
+        <item name="textAppearanceLabelLargeEmphasized">@style/TextAppearance.Material3.LabelLarge.Emphasized</item>
         <item name="android:textAppearanceListItem">@style/TextAppearance.SagerNet.ListItem</item>
         <item name="android:textAppearanceListItemSmall">@style/TextAppearance.SagerNet.ListItem</item>
         <item name="android:textAppearanceListItemSecondary">@style/TextAppearance.SagerNet.ListItemSecondary</item>
@@ -122,7 +129,7 @@
         <item name="preferenceFragmentCompatStyle">@style/PreferenceFragment.SagerNet</item>
 
         <item name="itemShapeAppearance">
-            @style/ShapeAppearance.MaterialComponents.MediumComponent
+            @style/ShapeAppearance.Material3.MediumComponent
         </item>
 
         <item name="alertDialogTheme">
@@ -208,6 +215,13 @@
         <item name="textAppearanceLabelLarge">@style/TextAppearance.SagerNet.LabelLarge</item>
         <item name="textAppearanceLabelMedium">@style/TextAppearance.SagerNet.LabelMedium</item>
         <item name="textAppearanceLabelSmall">@style/TextAppearance.SagerNet.LabelSmall</item>
+        <item name="textAppearanceHeadlineLargeEmphasized">@style/TextAppearance.Material3.HeadlineLarge.Emphasized</item>
+        <item name="textAppearanceHeadlineMediumEmphasized">@style/TextAppearance.Material3.HeadlineMedium.Emphasized</item>
+        <item name="textAppearanceHeadlineSmallEmphasized">@style/TextAppearance.Material3.HeadlineSmall.Emphasized</item>
+        <item name="textAppearanceTitleLargeEmphasized">@style/TextAppearance.Material3.TitleLarge.Emphasized</item>
+        <item name="textAppearanceTitleMediumEmphasized">@style/TextAppearance.Material3.TitleMedium.Emphasized</item>
+        <item name="textAppearanceTitleSmallEmphasized">@style/TextAppearance.Material3.TitleSmall.Emphasized</item>
+        <item name="textAppearanceLabelLargeEmphasized">@style/TextAppearance.Material3.LabelLarge.Emphasized</item>
         <item name="android:textAppearanceListItem">@style/TextAppearance.SagerNet.ListItem</item>
         <item name="android:textAppearanceListItemSmall">@style/TextAppearance.SagerNet.ListItem</item>
         <item name="android:textAppearanceListItemSecondary">@style/TextAppearance.SagerNet.ListItemSecondary</item>
@@ -253,7 +267,7 @@
         <item name="preferenceTheme">@style/PreferenceThemeOverlay.SagerNet</item>
 
         <item name="itemShapeAppearance">
-            @style/ShapeAppearance.MaterialComponents.MediumComponent
+            @style/ShapeAppearance.Material3.MediumComponent
         </item>
 
         <item name="alertDialogTheme">
@@ -315,16 +329,16 @@
         <item name="android:textColor">?primaryOrTextPrimary</item>
     </style>
 
-    <style name="Widget.MaterialComponents.Chip.Choice.SagerNet">
-        <item name="textStartPadding">30dp</item>
-        <item name="textEndPadding">30dp</item>
+    <style name="Widget.MaterialComponents.Chip.Choice.SagerNet" parent="Widget.Material3.Chip.Filter">
+        <item name="textStartPadding">20dp</item>
+        <item name="textEndPadding">20dp</item>
         <item name="chipBackgroundColor">@color/chip_background</item>
         <item name="android:textColor">@color/chip_text_color</item>
         <item name="checkedIconTint">?primaryOrTextPrimary</item>
         <item name="rippleColor">@color/chip_ripple_color</item>
     </style>
 
-    <style name="Widget.SagerNet.CardView" parent="Widget.MaterialComponents.CardView">
+    <style name="Widget.SagerNet.CardView" parent="Widget.Material3.CardView.Elevated">
         <item name="cardElevation">0dp</item>
         <item name="cardCornerRadius">@dimen/profile_card_corner_radius</item>
         <item name="strokeColor">?attr/colorOutline</item>
@@ -376,7 +390,7 @@
         <item name="actionMenuTextColor">?android:attr/textColorPrimary</item>
     </style>
 
-    <style name="ThemeOverlay.SagerNet.Toolbar" parent="ThemeOverlay.MaterialComponents.Toolbar.Surface">
+    <style name="ThemeOverlay.SagerNet.Toolbar" parent="ThemeOverlay.Material3.Toolbar.Surface">
         <item name="colorControlNormal">?android:attr/textColorPrimary</item>
         <item name="actionMenuTextColor">?android:attr/textColorPrimary</item>
         <item name="colorSurface">?attr/colorSurface</item>
@@ -387,7 +401,7 @@
         <item name="toolbarNavigationButtonStyle">@style/Widget.SagerNet.ToolbarNavigationButton</item>
     </style>
 
-    <style name="ThemeOverlay.SagerNet.Toolbar.Black" parent="ThemeOverlay.MaterialComponents.Toolbar.Surface">
+    <style name="ThemeOverlay.SagerNet.Toolbar.Black" parent="ThemeOverlay.Material3.Toolbar.Surface">
         <item name="colorControlNormal">@color/white</item>
         <item name="actionMenuTextColor">@color/white</item>
         <item name="colorSurface">@color/black</item>
@@ -398,7 +412,7 @@
         <item name="toolbarNavigationButtonStyle">@style/Widget.SagerNet.ToolbarNavigationButton</item>
     </style>
 
-    <style name="ThemeOverlay.SagerNet.Toolbar.Compact" parent="ThemeOverlay.MaterialComponents.Toolbar.Surface">
+    <style name="ThemeOverlay.SagerNet.Toolbar.Compact" parent="ThemeOverlay.Material3.Toolbar.Surface">
         <item name="colorControlNormal">?android:attr/textColorPrimary</item>
         <item name="actionMenuTextColor">?android:attr/textColorPrimary</item>
         <item name="colorSurface">?attr/colorSurface</item>
@@ -597,7 +611,7 @@
     <style name="ThemeOverlay.SagerNet.NavigationView" parent="">
         <item name="android:listDivider">@drawable/divider_nav_drawer</item>
     </style>
-    <style name="Widget.SagerNet.NavigationView" parent="Widget.Design.NavigationView">
+    <style name="Widget.SagerNet.NavigationView" parent="Widget.Material3.NavigationView">
         <item name="itemTextAppearance">@style/TextAppearance.SagerNet.NavItem</item>
         <item name="subheaderTextAppearance">@style/TextAppearance.SagerNet.NavSubheader</item>
         <item name="itemVerticalPadding">0dp</item>
@@ -622,7 +636,7 @@
         <item name="android:letterSpacing">0</item>
     </style>
 
-    <style name="Widget.SagerNet.TabLayout" parent="Widget.MaterialComponents.TabLayout">
+    <style name="Widget.SagerNet.TabLayout" parent="Widget.Material3.TabLayout">
         <item name="tabTextAppearance">@style/Widget.SagerNet.TabLayout.TextAppearance.Compact</item>
         <item name="tabTextColor">?attr/tabTextColor</item>
         <item name="tabSelectedTextColor">?attr/tabSelectedTextColor</item>
@@ -673,7 +687,7 @@
         <item name="cornerFamily">rounded</item>
         <item name="cornerSize">@dimen/input_corner_radius</item>
     </style>
-    <style name="Widget.SagerNet.TextInputLayout" parent="Widget.MaterialComponents.TextInputLayout.OutlinedBox">
+    <style name="Widget.SagerNet.TextInputLayout" parent="Widget.Material3.TextInputLayout.OutlinedBox">
         <item name="shapeAppearanceOverlay">@style/ShapeAppearanceOverlay.SagerNet.Input</item>
     </style>
 
@@ -682,11 +696,11 @@
         <item name="android:windowExitAnimation">@anim/popup_exit</item>
     </style>
 
-    <style name="Widget.SagerNet.PopupMenu" parent="Widget.MaterialComponents.PopupMenu">
+    <style name="Widget.SagerNet.PopupMenu" parent="Widget.Material3.PopupMenu">
         <item name="android:popupBackground">@drawable/bg_popup_menu</item>
         <item name="android:popupAnimationStyle">@style/PopupMenuAnimation</item>
     </style>
-    <style name="Widget.SagerNet.PopupMenu.Overflow" parent="Widget.MaterialComponents.PopupMenu.Overflow">
+    <style name="Widget.SagerNet.PopupMenu.Overflow" parent="Widget.Material3.PopupMenu.Overflow">
         <item name="android:popupBackground">@drawable/bg_popup_menu</item>
         <item name="android:popupAnimationStyle">@style/PopupMenuAnimation</item>
     </style>
@@ -718,10 +732,10 @@
         <item name="cornerSizeBottomLeft">0dp</item>
         <item name="cornerSizeBottomRight">0dp</item>
     </style>
-    <style name="Widget.SagerNet.BottomSheet" parent="Widget.MaterialComponents.BottomSheet.Modal">
+    <style name="Widget.SagerNet.BottomSheet" parent="Widget.Material3.BottomSheet.Modal">
         <item name="shapeAppearanceOverlay">@style/ShapeAppearanceOverlay.SagerNet.BottomSheet</item>
     </style>
-    <style name="ThemeOverlay.SagerNet.BottomSheetDialog" parent="ThemeOverlay.MaterialComponents.BottomSheetDialog">
+    <style name="ThemeOverlay.SagerNet.BottomSheetDialog" parent="ThemeOverlay.Material3.BottomSheetDialog">
         <item name="colorSurface">?attr/cardElevatedSurfaceColor</item>
         <item name="bottomSheetStyle">@style/Widget.SagerNet.BottomSheet</item>
     </style>
@@ -757,7 +771,7 @@
         <item name="android:stateListAnimator">@null</item>
     </style>
 
-    <style name="ShapeAppearance.SagerNet.NavItem" parent="ShapeAppearance.MaterialComponents.SmallComponent">
+    <style name="ShapeAppearance.SagerNet.NavItem" parent="ShapeAppearance.Material3.Corner.Full">
         <item name="cornerFamily">rounded</item>
         <item name="cornerSize">@dimen/nav_item_corner_radius</item>
     </style>
@@ -3437,6 +3451,13 @@
         <item name="textAppearanceLabelLarge">@style/TextAppearance.SagerNet.LabelLarge</item>
         <item name="textAppearanceLabelMedium">@style/TextAppearance.SagerNet.LabelMedium</item>
         <item name="textAppearanceLabelSmall">@style/TextAppearance.SagerNet.LabelSmall</item>
+        <item name="textAppearanceHeadlineLargeEmphasized">@style/TextAppearance.Material3.HeadlineLarge.Emphasized</item>
+        <item name="textAppearanceHeadlineMediumEmphasized">@style/TextAppearance.Material3.HeadlineMedium.Emphasized</item>
+        <item name="textAppearanceHeadlineSmallEmphasized">@style/TextAppearance.Material3.HeadlineSmall.Emphasized</item>
+        <item name="textAppearanceTitleLargeEmphasized">@style/TextAppearance.Material3.TitleLarge.Emphasized</item>
+        <item name="textAppearanceTitleMediumEmphasized">@style/TextAppearance.Material3.TitleMedium.Emphasized</item>
+        <item name="textAppearanceTitleSmallEmphasized">@style/TextAppearance.Material3.TitleSmall.Emphasized</item>
+        <item name="textAppearanceLabelLargeEmphasized">@style/TextAppearance.Material3.LabelLarge.Emphasized</item>
         <item name="android:textAppearanceListItem">@style/TextAppearance.SagerNet.ListItem</item>
         <item name="android:textAppearanceListItemSmall">@style/TextAppearance.SagerNet.ListItem</item>
         <item name="android:textAppearanceListItemSecondary">@style/TextAppearance.SagerNet.ListItemSecondary</item>
@@ -3487,7 +3508,7 @@
         <item name="chipStyle">@style/Widget.MaterialComponents.Chip.Choice.SagerNet</item>
         <item name="preferenceTheme">@style/PreferenceThemeOverlay.SagerNet</item>
         <item name="preferenceFragmentCompatStyle">@style/PreferenceFragment.SagerNet</item>
-        <item name="itemShapeAppearance">@style/ShapeAppearance.MaterialComponents.MediumComponent</item>
+        <item name="itemShapeAppearance">@style/ShapeAppearance.Material3.MediumComponent</item>
         <item name="alertDialogTheme">@style/ThemeOverlay.SagerNet.AlertDialog</item>
         <item name="materialAlertDialogTheme">@style/ThemeOverlay.MaterialComponents.MaterialAlertDialog.SagerNet</item>
         <item name="materialCardViewStyle">@style/Widget.SagerNet.CardView</item>
@@ -3526,6 +3547,13 @@
         <item name="textAppearanceLabelLarge">@style/TextAppearance.SagerNet.LabelLarge</item>
         <item name="textAppearanceLabelMedium">@style/TextAppearance.SagerNet.LabelMedium</item>
         <item name="textAppearanceLabelSmall">@style/TextAppearance.SagerNet.LabelSmall</item>
+        <item name="textAppearanceHeadlineLargeEmphasized">@style/TextAppearance.Material3.HeadlineLarge.Emphasized</item>
+        <item name="textAppearanceHeadlineMediumEmphasized">@style/TextAppearance.Material3.HeadlineMedium.Emphasized</item>
+        <item name="textAppearanceHeadlineSmallEmphasized">@style/TextAppearance.Material3.HeadlineSmall.Emphasized</item>
+        <item name="textAppearanceTitleLargeEmphasized">@style/TextAppearance.Material3.TitleLarge.Emphasized</item>
+        <item name="textAppearanceTitleMediumEmphasized">@style/TextAppearance.Material3.TitleMedium.Emphasized</item>
+        <item name="textAppearanceTitleSmallEmphasized">@style/TextAppearance.Material3.TitleSmall.Emphasized</item>
+        <item name="textAppearanceLabelLargeEmphasized">@style/TextAppearance.Material3.LabelLarge.Emphasized</item>
         <item name="android:textAppearanceListItem">@style/TextAppearance.SagerNet.ListItem</item>
         <item name="android:textAppearanceListItemSmall">@style/TextAppearance.SagerNet.ListItem</item>
         <item name="android:textAppearanceListItemSecondary">@style/TextAppearance.SagerNet.ListItemSecondary</item>
@@ -3568,7 +3596,7 @@
 
         <item name="chipStyle">@style/Widget.MaterialComponents.Chip.Choice.SagerNet</item>
         <item name="preferenceTheme">@style/PreferenceThemeOverlay.SagerNet</item>
-        <item name="itemShapeAppearance">@style/ShapeAppearance.MaterialComponents.MediumComponent</item>
+        <item name="itemShapeAppearance">@style/ShapeAppearance.Material3.MediumComponent</item>
         <item name="alertDialogTheme">@style/ThemeOverlay.SagerNet.AlertDialog</item>
         <item name="materialAlertDialogTheme">@style/ThemeOverlay.MaterialComponents.MaterialAlertDialog.SagerNet</item>
         <item name="materialCardViewStyle">@style/Widget.SagerNet.CardView</item>

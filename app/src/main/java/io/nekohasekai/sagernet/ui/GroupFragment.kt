@@ -311,7 +311,10 @@ class GroupFragment : ToolbarFragment(R.layout.layout_group), Toolbar.OnMenuItem
         override fun onCreateViewHolder(parent: ViewGroup, viewType: Int) =
             GroupHolder(LayoutGroupItemBinding.inflate(layoutInflater, parent, false))
 
-        override fun onBindViewHolder(holder: GroupHolder, position: Int) = holder.bind(rows[position])
+        override fun onBindViewHolder(holder: GroupHolder, position: Int) {
+            holder.binding.itemLayout.updateAppearance(position, itemCount)
+            holder.bind(rows[position])
+        }
 
         override fun onBindViewHolder(holder: GroupHolder, position: Int, payloads: MutableList<Any>) {
             if (payloads.isNotEmpty() && payloads.all { it == PAYLOAD_STATE }) {

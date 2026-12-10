@@ -191,6 +191,17 @@ class MainActivity : ThemedActivity(),
         ExpressiveSettingsHelper.applyDrawerMaskedIcons(navigation, this)
         navigation.getHeaderView(0)?.findViewById<android.widget.TextView>(R.id.drawerVersionBadge)?.text = "v${BuildConfig.VERSION_NAME}"
         navigation.setNavigationItemSelectedListener(this)
+        binding.root.findViewById<com.google.android.material.navigationrail.NavigationRailView>(R.id.navigation_rail)?.let { rail ->
+            rail.setOnItemSelectedListener { item ->
+                when (item.itemId) {
+                    R.id.nav_home -> displayFragmentWithId(R.id.nav_home)
+                    R.id.nav_configuration -> displayFragmentWithId(R.id.nav_configuration)
+                    R.id.nav_route -> displayFragmentWithId(R.id.nav_route)
+                    R.id.nav_tools -> displayFragmentWithId(R.id.nav_tools)
+                    else -> false
+                }
+            }
+        }
         // NavigationView pads its header and menu itself (top/bottom); its side follows side bars and cutouts.
         ViewCompat.setOnApplyWindowInsetsListener(binding.drawerLayout) { _, insets ->
             val bars = insets.bars()
@@ -643,6 +654,27 @@ class MainActivity : ThemedActivity(),
         binding.fab.backgroundTintList = ColorStateList.valueOf(fabColor)
         binding.fab.imageTintList = ColorStateList.valueOf(Color.WHITE)
         binding.fabProgress.setIndicatorColor(fabColor)
+
+        // M3 Expressive shape morph: squircle (14dp) when connected, full circle when idle/transitioning
+        val targetShape = if (state == BaseService.State.Connected) {
+            com.google.android.material.shape.ShapeAppearanceModel.builder()
+                .setAllCorners(com.google.android.material.shape.CornerFamily.ROUNDED, resources.displayMetrics.density * 14f)
+                .build()
+        } else {
+            com.google.android.material.shape.ShapeAppearanceModel.builder()
+                .setAllCornerSizes(com.google.android.material.shape.RelativeCornerSize(0.5f))
+                .build()
+        }
+        binding.fab.shapeAppearanceModel = targetShape
+        binding.fab.animate().cancel()
+        binding.fab.scaleX = 0.92f
+        binding.fab.scaleY = 0.92f
+        binding.fab.animate()
+            .scaleX(1f)
+            .scaleY(1f)
+            .setDuration(240L)
+            .setInterpolator(android.view.animation.OvershootInterpolator(1.6f))
+            .start()
     }
 
     private fun syncDrawerCheckedItem(fragment: Any? = currentMainFragment) {
@@ -701,6 +733,18 @@ class MainActivity : ThemedActivity(),
             fragment is RouteFragment ||
             fragment is ToolsFragment
         syncFloatingToolbarSelection(fragment)
+        binding.root.findViewById<com.google.android.material.navigationrail.NavigationRailView>(R.id.navigation_rail)?.let { rail ->
+            val targetId = when (fragment) {
+                is HomeFragment -> R.id.nav_home
+                is ConfigurationFragment -> R.id.nav_configuration
+                is RouteFragment -> R.id.nav_route
+                is ToolsFragment -> R.id.nav_tools
+                else -> null
+            }
+            if (targetId != null && rail.selectedItemId != targetId) {
+                rail.menu.findItem(targetId)?.isChecked = true
+            }
+        }
         binding.fab.animate().cancel()
         if (showToolbar) {
             binding.floatingToolbar.visibility = View.VISIBLE

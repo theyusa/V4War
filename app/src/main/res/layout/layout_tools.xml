@@ -38,7 +38,7 @@
             app:tabPaddingStart="12dp"
             app:tabRippleColor="@android:color/transparent"
             app:tabSelectedTextColor="?attr/primaryOrTextPrimary"
-            app:tabTextAppearance="@style/TextAppearance.MaterialComponents.Subtitle2"
+            app:tabTextAppearance="@style/TextAppearance.Material3.LabelLarge.Emphasized"
             app:tabTextColor="?android:attr/textColorSecondary"
             app:tabUnboundedRipple="false" />
 

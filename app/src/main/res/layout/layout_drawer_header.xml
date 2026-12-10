@@ -51,15 +51,14 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:text="@string/app_name"
-                        android:textAppearance="?attr/textAppearanceHeadline6"
-                        android:textColor="?android:attr/textColorPrimary"
-                        android:textStyle="bold" />
+                        android:textAppearance="?attr/textAppearanceTitleMediumEmphasized"
+                        android:textColor="?android:attr/textColorPrimary" />
 
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Sing-box &amp; Xray Core"
-                        android:textAppearance="?attr/textAppearanceCaption"
+                        android:text="V4War Lite • Sing-box &amp; Xray"
+                        android:textAppearance="?attr/textAppearanceBodySmall"
                         android:textColor="?android:attr/textColorSecondary" />
                 </LinearLayout>
 
@@ -80,7 +79,7 @@
                     android:paddingHorizontal="8dp"
                     android:paddingVertical="2dp"
                     android:text="v2.0.17"
-                    android:textAppearance="?attr/textAppearanceCaption"
+                    android:textAppearance="?attr/textAppearanceLabelSmall"
                     android:textColor="?attr/primaryOrTextPrimary"
                     android:textStyle="bold" />
 

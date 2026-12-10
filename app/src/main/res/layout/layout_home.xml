@@ -1089,6 +1089,7 @@
 
                             <com.google.android.material.progressindicator.CircularProgressIndicator
                                 android:id="@+id/home_diag_stun_progress"
+                                style="@style/Widget.Material3Expressive.CircularProgressIndicator.Wavy"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:layout_marginEnd="4dp"
@@ -1197,6 +1198,7 @@
 
                             <com.google.android.material.progressindicator.CircularProgressIndicator
                                 android:id="@+id/home_diag_dns_progress"
+                                style="@style/Widget.Material3Expressive.CircularProgressIndicator.Wavy"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:layout_marginEnd="4dp"
@@ -1305,6 +1307,7 @@
 
                             <com.google.android.material.progressindicator.CircularProgressIndicator
                                 android:id="@+id/home_diag_conn_progress"
+                                style="@style/Widget.Material3Expressive.CircularProgressIndicator.Wavy"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:layout_marginEnd="4dp"
@@ -1694,6 +1697,7 @@
 
                         <com.google.android.material.progressindicator.CircularProgressIndicator
                             android:id="@+id/home_status_test_progress"
+                            style="@style/Widget.Material3Expressive.CircularProgressIndicator.Wavy"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:indeterminate="true"

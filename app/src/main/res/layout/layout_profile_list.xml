@@ -42,11 +42,10 @@
 
             <androidx.appcompat.widget.AppCompatImageView
                 android:id="@+id/profiles_empty_icon"
-                android:layout_width="48dp"
-                android:layout_height="48dp"
+                android:layout_width="64dp"
+                android:layout_height="64dp"
                 android:importantForAccessibility="no"
-                app:srcCompat="@drawable/ic_action_note_add"
-                app:tint="?android:attr/textColorSecondary" />
+                app:srcCompat="@drawable/ic_action_note_add" />
 
             <TextView
                 android:id="@+id/profiles_empty_title"
@@ -55,7 +54,7 @@
                 android:layout_marginTop="16dp"
                 android:gravity="center"
                 android:text="@string/profiles_empty"
-                android:textAppearance="?android:attr/textAppearanceMedium" />
+                android:textAppearance="@style/TextAppearance.Material3.HeadlineSmall.Emphasized" />
 
             <TextView
                 android:id="@+id/profiles_empty_hint"
@@ -69,6 +68,7 @@
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/profiles_empty_update"
+                style="@style/Widget.Material3Expressive.Button.TonalButton"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="16dp"
