@@ -3,6 +3,7 @@ package io.nekohasekai.sagernet.ui.profiles
 import android.view.MenuItem
 import androidx.annotation.StringRes
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import io.nekohasekai.sagernet.ktx.showExpressive
 import io.nekohasekai.sagernet.R
 import io.nekohasekai.sagernet.SagerNet
 import io.nekohasekai.sagernet.bg.test.TestSpec
@@ -10,11 +11,14 @@ import io.nekohasekai.sagernet.database.DataStore
 import io.nekohasekai.sagernet.database.GroupRepo
 import io.nekohasekai.sagernet.database.ProfileManager
 import io.nekohasekai.sagernet.database.ProxyEntity
+import io.nekohasekai.sagernet.group.SubscriptionClient
+import io.nekohasekai.sagernet.ktx.Logs
 import io.nekohasekai.sagernet.ktx.confirmAction
 import io.nekohasekai.sagernet.ktx.nameList
 import io.nekohasekai.sagernet.ktx.showAllowingStateLoss
 import io.nekohasekai.sagernet.ktx.snackbar
 import io.nekohasekai.sagernet.ui.ConfigurationFragment
+import io.nekohasekai.sagernet.ui.MainActivity
 import io.nekohasekai.sagernet.widget.QRCodeDialog
 
 /**
@@ -47,7 +51,7 @@ class SelectionMode(private val host: ConfigurationFragment) {
         checked.add(profile.id)
         dragStartedId = 0L
         host.onSelectionModeChanged(true)
-        refreshPinTitle()
+        refreshActions()
     }
 
     /** A long press that turned into a drag: selecting unless the row really moves. */
@@ -71,7 +75,7 @@ class SelectionMode(private val host: ConfigurationFragment) {
             finish()
         } else {
             host.onSelectionChanged(listOf(id))
-            refreshPinTitle()
+            refreshActions()
         }
     }
 
@@ -105,7 +109,7 @@ class SelectionMode(private val host: ConfigurationFragment) {
         checked.addAll(restored)
         dragStartedId = 0L
         host.onSelectionModeChanged(true)
-        refreshPinTitle()
+        refreshActions()
     }
 
     val count: Int get() = checked.size
@@ -120,7 +124,17 @@ class SelectionMode(private val host: ConfigurationFragment) {
         val shown = host.listFor(groupId)?.adapter?.displayedIds ?: return
         checked.addAll(shown)
         host.onSelectionChanged(null)
-        refreshPinTitle()
+        refreshActions()
+    }
+
+    private fun invertSelection() {
+        val shown = host.listFor(groupId)?.adapter?.displayedIds ?: return
+        for (id in shown) {
+            if (!checked.remove(id)) checked.add(id)
+        }
+        if (checked.isEmpty()) return finish()
+        host.onSelectionChanged(null)
+        refreshActions()
     }
 
     /** Every checked profile is pinned, so the action unpins (refresh_pin_action). */
@@ -129,9 +143,10 @@ class SelectionMode(private val host: ConfigurationFragment) {
         return checked.isNotEmpty() && checked.all(adapter::isPinned)
     }
 
-    private fun refreshPinTitle() {
-        host.toolbar?.menu?.findItem(R.id.action_selection_pin)
-            ?.setTitle(if (allPinned()) R.string.profiles_unpin else R.string.profiles_pin)
+    private fun refreshActions() {
+        val menu = host.toolbar?.menu ?: return
+        menu.findItem(R.id.action_selection_pin)?.setTitle(if (allPinned()) R.string.profiles_unpin else R.string.profiles_pin)
+        menu.findItem(R.id.action_selection_config)?.isVisible = checked.size == 1
     }
 
     /** on_menu_pin_triggered. */
@@ -155,14 +170,19 @@ class SelectionMode(private val host: ConfigurationFragment) {
             }
 
             R.id.action_selection_all -> selectAll()
+            R.id.action_selection_invert -> invertSelection()
             R.id.action_selection_delete -> delete(ids)
             R.id.action_selection_pin -> pin(ids)
             R.id.action_selection_clear_results -> clearResults(ids)
+            R.id.action_selection_resolve_domain -> resolve(ids)
+            R.id.action_selection_clear_traffic -> clearTraffic(ids)
             R.id.action_selection_move -> moveToGroup(ids)
             R.id.action_selection_copy_links -> copyLinks(ids, throne = false)
             R.id.action_selection_copy_throne -> copyLinks(ids, throne = true)
             R.id.action_selection_qr_links -> showQr(ids, throne = false)
             R.id.action_selection_qr_throne -> showQr(ids, throne = true)
+            R.id.action_selection_config_clipboard -> exportConfig(ids, toFile = false)
+            R.id.action_selection_config_file -> exportConfig(ids, toFile = true)
             else -> return false
         }
         return true
@@ -195,6 +215,35 @@ class SelectionMode(private val host: ConfigurationFragment) {
             host.launchIo {
                 ProfileManager.clearTestResults(ids)
                 GroupRepo.postReload(gid)
+            }
+        }
+    }
+
+    private fun resolve(ids: List<Long>) {
+        if (ids.isEmpty()) return
+        val gid = groupId
+        finish()
+        host.launchIo {
+            val report = SubscriptionClient.resolveProfiles(gid, ids)
+            if (report.isNotBlank()) host.onUi { snackbar(report).show() }
+        }
+    }
+
+    private fun clearTraffic(ids: List<Long>) {
+        val gid = groupId
+        confirm(ids, host.getString(R.string.confirm_clear_traffic), R.string.confirm_clear) {
+            val service = (host.activity as? MainActivity)?.connection?.service
+            val adapter = host.listFor(gid)?.adapter
+            finish()
+            ids.forEach { adapter?.clearTraffic(it) }
+            host.launchIo {
+                val array = ids.toLongArray()
+                try {
+                    service?.resetTraffic(array)
+                } catch (e: Exception) {
+                    Logs.w(e)
+                }
+                ProfileManager.resetTraffic(array)
             }
         }
     }
@@ -235,7 +284,7 @@ class SelectionMode(private val host: ConfigurationFragment) {
                 }
             }
             .setNegativeButton(android.R.string.cancel, null)
-            .show()
+            .showExpressive()
     }
 
     /** on_menu_copy_links (share link, the Throne link when there is none) / on_menu_copy_links_nkr. */
@@ -265,6 +314,16 @@ class SelectionMode(private val host: ConfigurationFragment) {
                     snackbar(R.string.qr_too_large).setAction(R.string.profiles_copy_links) { copy(links) }.show()
                 }
             }
+        }
+    }
+
+    /** on_menu_export_config_triggered: only with one profile selected, like the desktop. */
+    private fun exportConfig(ids: List<Long>, toFile: Boolean) {
+        val id = ids.singleOrNull() ?: return
+        finish()
+        host.launchIo {
+            val profile = ProfileManager.getProfile(id) ?: return@launchIo
+            host.onUi { itemMenu.exportConfiguration(profile, toFile) }
         }
     }
 

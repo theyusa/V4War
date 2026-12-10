@@ -111,14 +111,18 @@ fun Fragment.snackbar(text: CharSequence): Snackbar {
     (activity ?: MessageStore.getCurrentActivity())?.window?.decorView
         ?.findViewById<View>(android.R.id.content)?.let { decorView ->
             try {
-                return Snackbar.make(decorView, text, Snackbar.LENGTH_LONG)
+                return io.nekohasekai.sagernet.ui.settings.ExpressiveSettingsHelper.styleExpressiveSnackbar(
+                    Snackbar.make(decorView, text, Snackbar.LENGTH_LONG),
+                )
             } catch (e: Exception) {
                 Logs.w(e)
             }
         }
     // Last resort: a detached container shows nothing but never crashes;
     // background flows that must be seen use safeSnackbar (Toast fallback).
-    return Snackbar.make(FrameLayout(app), text, Snackbar.LENGTH_LONG)
+    return io.nekohasekai.sagernet.ui.settings.ExpressiveSettingsHelper.styleExpressiveSnackbar(
+        Snackbar.make(FrameLayout(app), text, Snackbar.LENGTH_LONG),
+    )
 }
 
 /** [snackbar] with a Toast fallback when no host is usable; never throws. */

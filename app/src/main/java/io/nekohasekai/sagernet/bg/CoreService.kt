@@ -9,6 +9,7 @@ import io.nekohasekai.sagernet.aidl.ISubscriptionCallback
 import io.nekohasekai.sagernet.aidl.ITestSessionCallback
 import io.nekohasekai.sagernet.bg.proto.CoreConfigs
 import io.nekohasekai.sagernet.bg.test.ChainStepRunner
+import io.nekohasekai.sagernet.bg.test.ServiceDefinitions
 import io.nekohasekai.sagernet.bg.test.TestEngine
 import io.nekohasekai.sagernet.bg.test.TestSpec
 import io.nekohasekai.sagernet.group.SubscriptionQueue
@@ -42,7 +43,8 @@ class CoreService : Service() {
 
         override fun importUrl(url: String, gid: Long) = SubscriptionQueue.importUrl(url, gid)
 
-        override fun importFile(path: String, gid: Long) = SubscriptionQueue.importFile(path, gid)
+        override fun importFiles(paths: Array<String>?, gid: Long) =
+            SubscriptionQueue.importFiles(paths?.toList().orEmpty(), gid)
 
         override fun groupAction(gid: Long, action: String): String = SubscriptionQueue.groupAction(gid, action)
 
@@ -116,6 +118,8 @@ class CoreService : Service() {
             out.put("error", err)
             return out.toString()
         }
+
+        override fun describeServiceChecks(): String = ServiceDefinitions.prepare().list
     }
 
     override fun onCreate() {
@@ -127,8 +131,6 @@ class CoreService : Service() {
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int =
         CoreForeground.onStartCommand(this, startId)
-
-    override fun onTimeout(startId: Int, fgsType: Int) = CoreForeground.onTimeout(this)
 
     override fun onDestroy() {
         CoreForeground.detach(this)

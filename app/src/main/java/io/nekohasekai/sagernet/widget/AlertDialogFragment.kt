@@ -51,6 +51,13 @@ abstract class AlertDialogFragment<Arg : Parcelable, Ret : Parcelable?> :
     override fun onCreateDialog(savedInstanceState: Bundle?): AlertDialog =
         MaterialAlertDialogBuilder(requireContext()).also { it.prepare(this) }.create()
 
+    override fun onStart() {
+        super.onStart()
+        (dialog as? AlertDialog)?.let {
+            io.nekohasekai.sagernet.ui.settings.ExpressiveSettingsHelper.styleExpressiveAlertDialog(it)
+        }
+    }
+
     override fun onClick(dialog: DialogInterface?, which: Int) {
         setFragmentResult(resultKey ?: return, Bundle().apply {
             putInt(KEY_WHICH, which)

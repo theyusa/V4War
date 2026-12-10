@@ -25,6 +25,7 @@ import androidx.preference.PreferenceFragmentCompat
 import io.nekohasekai.sagernet.widget.AlertDialogFragment
 import io.nekohasekai.sagernet.widget.Empty
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import io.nekohasekai.sagernet.ktx.showExpressive
 import io.nekohasekai.sagernet.Key
 import io.nekohasekai.sagernet.QuickToggleShortcut
 import io.nekohasekai.sagernet.R
@@ -459,7 +460,7 @@ abstract class ProfileSettingsActivity<T : Outbound>(
                         }
                     }
                     .setNegativeButton(android.R.string.cancel, null)
-                    .show()
+                    .showExpressive()
                 true
             }
 

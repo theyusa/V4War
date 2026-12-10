@@ -18,6 +18,7 @@ import androidx.core.graphics.ColorUtils
 import androidx.core.view.isVisible
 import androidx.core.widget.ImageViewCompat
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import io.nekohasekai.sagernet.ktx.showExpressive
 import android.graphics.Color
 import com.google.android.material.card.MaterialCardView
 import io.nekohasekai.sagernet.database.DataStore
@@ -221,7 +222,7 @@ internal class SubscriptionInfoCard(val view: View) {
             .setTitle(context.getString(R.string.subinfo_announcement_title, groupName))
             .setMessage(fullAnnounce)
             .setPositiveButton(android.R.string.ok, null)
-            .show()
+            .showExpressive()
         dialog.findViewById<TextView>(android.R.id.message)?.setTextIsSelectable(true)
     }
 }

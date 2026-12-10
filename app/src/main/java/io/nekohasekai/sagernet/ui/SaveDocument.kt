@@ -13,6 +13,7 @@ import android.provider.MediaStore
 import androidx.activity.result.contract.ActivityResultContract
 import androidx.activity.result.contract.ActivityResultContracts
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import io.nekohasekai.sagernet.ktx.showExpressive
 import io.nekohasekai.sagernet.R
 import io.nekohasekai.sagernet.ktx.Logs
 import java.io.File
@@ -43,7 +44,7 @@ class SaveDocument(private val mime: String) : ActivityResultContract<String, Ur
                 .setTitle(R.string.save_fallback_title)
                 .setMessage(context.getString(R.string.save_fallback_message, location))
                 .setPositiveButton(android.R.string.ok, null)
-                .show()
+                .showExpressive()
         }
         return SynchronousResult(uri)
     }

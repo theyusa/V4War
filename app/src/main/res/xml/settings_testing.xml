@@ -49,6 +49,14 @@
             app:useSimpleSummaryProvider="true" />
     </PreferenceCategory>
 
+    <PreferenceCategory app:title="@string/service_check">
+        <Preference
+            app:icon="@drawable/ic_baseline_check_circle_24"
+            app:key="service_check_services"
+            app:persistent="false"
+            app:title="@string/service_check_services" />
+    </PreferenceCategory>
+
     <PreferenceCategory app:title="@string/settings_diagnostics">
         <Preference
             app:fragment="io.nekohasekai.sagernet.ui.settings.DiagnosticsFragment"

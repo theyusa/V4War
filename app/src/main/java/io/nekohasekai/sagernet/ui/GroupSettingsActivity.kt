@@ -21,6 +21,7 @@ import androidx.preference.PreferenceCategory
 import androidx.preference.PreferenceDataStore
 import androidx.preference.PreferenceFragmentCompat
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import io.nekohasekai.sagernet.ktx.showExpressive
 import io.nekohasekai.sagernet.Key
 import io.nekohasekai.sagernet.R
 import io.nekohasekai.sagernet.database.DataStore
@@ -296,7 +297,7 @@ class GroupSettingsActivity : ThemedActivity(R.layout.layout_config_settings), O
             .setPositiveButton(R.string.save) { _, _ -> lifecycleScope.launch { save() } }
             .setNegativeButton(R.string.discard) { _, _ -> finish() }
             .setNeutralButton(android.R.string.cancel, null)
-            .show()
+            .showExpressive()
     }
 
     private fun confirmRemove() {
@@ -751,7 +752,7 @@ class GroupSettingsActivity : ThemedActivity(R.layout.layout_config_settings), O
                         }
                     }
                     .setNegativeButton(android.R.string.cancel, null)
-                    .show()
+                    .showExpressive()
                 true
             }
         }

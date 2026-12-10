@@ -23,6 +23,7 @@ import androidx.recyclerview.widget.ConcatAdapter
 import androidx.recyclerview.widget.ItemTouchHelper
 import androidx.recyclerview.widget.RecyclerView
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import io.nekohasekai.sagernet.ktx.showExpressive
 import com.google.android.material.snackbar.Snackbar
 import com.google.android.material.textfield.TextInputLayout
 import io.nekohasekai.sagernet.R
@@ -59,6 +60,7 @@ import io.nekohasekai.sagernet.validation.Severity
 import io.nekohasekai.sagernet.validation.Validation
 import io.nekohasekai.sagernet.widget.UndoSnackbarManager
 import io.nekohasekai.sagernet.widget.applyListInsets
+import io.nekohasekai.sagernet.ktx.scrollToPositionAnimated
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -293,7 +295,7 @@ class RouteProfileActivity : ThemedActivity(R.layout.layout_route_profile) {
                 headerAdapter.itemCount + dnsAdapter.itemCount + rawAdapter.itemCount + titleAdapter.itemCount + index
             }
         }
-        list.smoothScrollToPosition(position)
+        list.scrollToPositionAnimated(position)
     }
 
     private fun nameRules(p: RouteProfile) {
@@ -407,7 +409,7 @@ class RouteProfileActivity : ThemedActivity(R.layout.layout_route_profile) {
             .setPositiveButton(R.string.save) { _, _ -> save() }
             .setNegativeButton(R.string.discard) { _, _ -> finish() }
             .setNeutralButton(android.R.string.cancel, null)
-            .show()
+            .showExpressive()
     }
 
     private fun message(title: Int, text: String) {
@@ -415,7 +417,7 @@ class RouteProfileActivity : ThemedActivity(R.layout.layout_route_profile) {
             .setTitle(title)
             .setMessage(text)
             .setPositiveButton(android.R.string.ok, null)
-            .show()
+            .showExpressive()
     }
 
     /**
@@ -514,7 +516,7 @@ class RouteProfileActivity : ThemedActivity(R.layout.layout_route_profile) {
                     p.rules.add(rule)
                     rulesAdapter.notifyItemInserted(p.rules.size - 1)
                     countChanged()
-                    list.post { list.smoothScrollToPosition(list.adapter!!.itemCount - 1) }
+                    list.post { list.scrollToPositionAnimated(list.adapter!!.itemCount - 1) }
                 }
                 markDirty()
                 resolveNames(rule)

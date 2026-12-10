@@ -25,7 +25,10 @@ import io.nekohasekai.sagernet.database.preference.OnPreferenceDataStoreChangeLi
 import io.nekohasekai.sagernet.ktx.alert
 import io.nekohasekai.sagernet.ktx.getColorAttr
 import io.nekohasekai.sagernet.ktx.tryToShow
+import io.nekohasekai.sagernet.ui.test.LatencyColors
 import io.nekohasekai.sagernet.ui.test.RowPhase
+import io.nekohasekai.sagernet.ui.test.ServiceCheckDialog
+import io.nekohasekai.sagernet.ui.test.ServiceResults
 import moe.matsuri.nb4a.Protocols
 import moe.matsuri.nb4a.Protocols.getProtocolColor
 import android.graphics.drawable.GradientDrawable
@@ -48,6 +51,8 @@ internal class RowContent(
     val resultDescription: String?,
     val resultDimmed: Boolean,
     val testing: Boolean,
+    val services: CharSequence,
+    val servicesDescription: String?,
     val traffic: String,
     val trafficDescription: String?,
     val address: String,
@@ -85,7 +90,7 @@ internal class RowContent(
 
             val phase = adapter.phaseOf(profile.id)
             val latency = profile.latency
-            val color = profile.latencyColor().takeIf { it != 0 } ?: secondary
+            val color = adapter.latencyColors(context).of(latency).takeIf { it != 0 } ?: secondary
             val result = SpannableStringBuilder()
             var description: String? = null
             // Profile::DisplayTestResult: a failed or connect-only test shows its verdict alone
@@ -114,12 +119,21 @@ internal class RowContent(
                     }
                 }
             }
+            val checks = if (brief || phase == RowPhase.TESTING) {
+                emptyList<ServiceResults.Check>()
+            } else {
+                ServiceResults.shown(profile.serviceChecks)
+            }
+            val services = if (checks.isNotEmpty()) ServiceResults.iconStrip(context, checks) else ""
+            val servicesDescription = if (checks.isNotEmpty()) ServiceResults.spoken(context, checks) else null
             val error = if (phase == null) profile.testError?.takeIf { it.isNotBlank() } else null
             return RowContent(
                 result = result,
                 resultDescription = description,
                 resultDimmed = phase == RowPhase.QUEUED,
                 testing = phase == RowPhase.TESTING,
+                services = services,
+                servicesDescription = servicesDescription,
                 traffic = if (showTraffic) context.getString(R.string.traffic, up, down) else "",
                 trafficDescription = if (showTraffic) context.getString(R.string.profile_row_traffic, up, down) else null,
                 address = address,
@@ -245,6 +259,7 @@ internal class ProfileRowHolder(view: View, private val adapter: ProfileListAdap
     private val testProgress: View = view.findViewById(R.id.test_progress)
     private val type: TextView = view.findViewById(R.id.profile_type)
     private val traffic: TextView = view.findViewById(R.id.traffic_text)
+    private val services: TextView? = view.findViewById(R.id.profile_services)
     private val error: TextView = view.findViewById(R.id.profile_error)
     private val selectedIndicator: View = view.findViewById(R.id.selected_indicator)
     private val pinIcon: View = view.findViewById(R.id.pin_icon)
@@ -290,6 +305,12 @@ internal class ProfileRowHolder(view: View, private val adapter: ProfileListAdap
         }
         result.setOnClickListener(showError)
         error.setOnClickListener(showError)
+        services?.setOnClickListener {
+            val bound = boundProfile ?: return@setOnClickListener
+            if (bound.serviceChecks.isNotEmpty()) {
+                ServiceCheckDialog.show(it.context, bound.displayName(), bound.serviceChecks)
+            }
+        }
         result.isFocusable = false
         view.findViewById<ImageView>(R.id.shareIcon).setColorFilter(Color.GRAY)
     }
@@ -326,6 +347,13 @@ internal class ProfileRowHolder(view: View, private val adapter: ProfileListAdap
         traffic.text = content.traffic
         traffic.contentDescription = content.trafficDescription
         traffic.isVisible = content.traffic.isNotEmpty()
+        services?.apply {
+            text = content.services
+            contentDescription = content.servicesDescription
+            alpha = if (content.resultDimmed) 0.5f else 1f
+            isVisible = content.services.isNotEmpty()
+            isClickable = content.services.isNotEmpty()
+        }
         error.text = content.error?.let(Protocols::genFriendlyMsg)
         error.maxLines = if (adapter.isCompact) 1 else 2
         result.isClickable = content.error != null
@@ -347,7 +375,7 @@ internal class ProfileRowHolder(view: View, private val adapter: ProfileListAdap
         name.text = ""
         type.text = ""
         type.background = null
-        for (view in arrayOf(address, result, testProgress, traffic, error, selectCheck, editButton, shareButton, moreButton, pinIcon)) {
+        for (view in listOfNotNull(address, result, testProgress, traffic, services, error, selectCheck, editButton, shareButton, moreButton, pinIcon)) {
             view.isVisible = false
         }
         applyCardColors(selected = false, checked = false)
@@ -386,25 +414,40 @@ internal class ProfileRowHolder(view: View, private val adapter: ProfileListAdap
 
     private fun applyCardColors(selected: Boolean, checked: Boolean) {
         val context = card.context
-        val surface = Theme.resolveCardBackground(context)
-        var background = surface
         selectedIndicator.isVisible = false
         card.strokeColor = Theme.resolveCardStrokeColor(context, selected = selected)
         card.strokeWidth = Theme.resolveCardStrokeWidthPx(context, selected = selected).roundToInt()
         card.cardElevation = 0f
-        if (selected) {
-            val primary = Theme.getSeedPrimaryColor(context)
-            val tintAlpha = when {
-                Theme.isPureAmoled(context) -> 18
-                Theme.isTintedAmoled(context) -> 34
-                else -> 24
+        card.setCardBackgroundColor(cardBackground(context, selected = selected, checked = checked))
+    }
+
+    companion object {
+        @ColorInt
+        private fun cardBackground(context: Context, selected: Boolean, checked: Boolean): Int {
+            val surface = Theme.resolveCardBackground(context)
+            var background = surface
+            if (selected) {
+                val primary = Theme.getSeedPrimaryColor(context)
+                val tintAlpha = when {
+                    Theme.isPureAmoled(context) -> 18
+                    Theme.isTintedAmoled(context) -> 34
+                    else -> 24
+                }
+                background = ColorUtils.compositeColors(ColorUtils.setAlphaComponent(primary, tintAlpha), surface)
             }
-            background = ColorUtils.compositeColors(ColorUtils.setAlphaComponent(primary, tintAlpha), surface)
+            if (checked) {
+                val accent = context.getColorAttr(androidx.appcompat.R.attr.colorAccent)
+                background = ColorUtils.compositeColors(ColorUtils.setAlphaComponent(accent, 48), background)
+            }
+            return background
         }
-        if (checked) {
-            val accent = context.getColorAttr(androidx.appcompat.R.attr.colorAccent)
-            background = ColorUtils.compositeColors(ColorUtils.setAlphaComponent(accent, 48), background)
-        }
-        card.setCardBackgroundColor(background)
+
+        fun latencyColors(context: Context): LatencyColors = LatencyColors.text(
+            context,
+            cardBackground(context, selected = false, checked = false),
+            cardBackground(context, selected = true, checked = false),
+            cardBackground(context, selected = false, checked = true),
+            cardBackground(context, selected = true, checked = true),
+        )
     }
 }

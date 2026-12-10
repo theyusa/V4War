@@ -15,6 +15,7 @@ import io.nekohasekai.sagernet.group.RemoteRouteUpdater
 import io.nekohasekai.sagernet.ui.MainActivity
 import io.nekohasekai.sagernet.ui.profile.keepUnlistedValue
 import io.nekohasekai.sagernet.ui.route.RouteQuickSwitch
+import io.nekohasekai.sagernet.ui.test.ServiceCheckSelector
 import io.nekohasekai.sagernet.validation.Empty
 import io.nekohasekai.sagernet.validation.Validation
 import io.nekohasekai.sagernet.validation.vtr
@@ -166,6 +167,7 @@ class TestingSettingsFragment : SettingsScreenFragment(R.xml.settings_testing) {
             simpleUrl.isEnabled = (newValue as String).toIntOrNull() == SpeedTestSettings.SIMPLE_DOWNLOAD
             true
         }
+        ServiceCheckSelector.bind(pref(ServiceCheckSelector.PREFERENCE_KEY))
     }
 
     private fun bindUrlTest() {

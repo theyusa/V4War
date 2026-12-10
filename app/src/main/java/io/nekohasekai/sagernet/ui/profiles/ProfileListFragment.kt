@@ -30,6 +30,7 @@ import io.nekohasekai.sagernet.widget.UndoSnackbarManager
 import io.nekohasekai.sagernet.widget.applyListInsets
 import io.nekohasekai.sagernet.widget.updateBasePadding
 import kotlinx.coroutines.CoroutineScope
+import io.nekohasekai.sagernet.ktx.scrollToPositionAnimated
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlin.math.abs
@@ -262,9 +263,9 @@ class ProfileListFragment : Fragment(R.layout.layout_profile_list) {
         val layoutManager = list.layoutManager as? LinearLayoutManager ?: return
         val index = adapter.displayedIds.indexOf(profileId)
         if (index >= 0 && index !in layoutManager.findFirstVisibleItemPosition()..layoutManager.findLastVisibleItemPosition()) {
-            list.smoothScrollToPosition(index)
+            list.scrollToPositionAnimated(index)
         } else {
-            list.smoothScrollToPosition(0)
+            list.scrollToPositionAnimated(0)
         }
     }
 
@@ -274,7 +275,7 @@ class ProfileListFragment : Fragment(R.layout.layout_profile_list) {
         val index = adapter.displayedIds.indexOf(profileId)
         if (index < 0) return
         if (index in layoutManager.findFirstVisibleItemPosition()..layoutManager.findLastVisibleItemPosition()) {
-            list.smoothScrollToPosition(index)
+            list.scrollToPositionAnimated(index)
         } else {
             layoutManager.scrollToPositionWithOffset(index, 0)
         }
@@ -330,7 +331,9 @@ class ProfileListFragment : Fragment(R.layout.layout_profile_list) {
 
             override fun clearView(recyclerView: RecyclerView, viewHolder: RecyclerView.ViewHolder) {
                 super.clearView(recyclerView, viewHolder)
-                adapter.endDrag()
+                // ItemTouchHelper calls this during a layout when the dragged row is detached; ending the drag
+                // notifies the rows, which RecyclerView only allows after the layout.
+                if (recyclerView.isComputingLayout) recyclerView.post { adapter.endDrag() } else adapter.endDrag()
             }
         }).also { it.attachToRecyclerView(list) }
     }

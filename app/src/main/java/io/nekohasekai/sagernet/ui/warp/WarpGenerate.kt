@@ -12,6 +12,7 @@ import androidx.preference.EditTextPreference
 import androidx.preference.Preference
 import androidx.preference.PreferenceFragmentCompat
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import io.nekohasekai.sagernet.ktx.showExpressive
 import io.nekohasekai.sagernet.R
 import io.nekohasekai.sagernet.database.DataStore
 import io.nekohasekai.sagernet.ktx.readableMessage
@@ -36,7 +37,7 @@ object WarpGenerate {
                 onAccepted()
             }
             .setNegativeButton(R.string.no, null)
-            .show()
+            .showExpressive()
         dialog.findViewById<TextView>(android.R.id.message)?.movementMethod = LinkMovementMethod.getInstance()
     }
 
@@ -65,7 +66,7 @@ object WarpGenerate {
                 .setTitle(failedTitle)
                 .setMessage(e.readableMessage)
                 .setPositiveButton(android.R.string.ok, null)
-                .show()
+                .showExpressive()
         }
         owner.lifecycleScope.launch {
             val identity = try {

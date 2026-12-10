@@ -8,6 +8,16 @@ import androidx.appcompat.app.AlertDialog
 import androidx.fragment.app.Fragment
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import io.nekohasekai.sagernet.R
+import io.nekohasekai.sagernet.ui.settings.ExpressiveSettingsHelper
+
+fun MaterialAlertDialogBuilder.showExpressive(): AlertDialog = create().apply {
+    show()
+    ExpressiveSettingsHelper.styleExpressiveAlertDialog(this)
+}
+
+fun AlertDialog.applyExpressiveStyle(): AlertDialog = apply {
+    ExpressiveSettingsHelper.styleExpressiveAlertDialog(this)
+}
 
 fun Context.alert(text: String): AlertDialog {
     return MaterialAlertDialogBuilder(this).setTitle(R.string.error_title)
@@ -25,7 +35,7 @@ fun Context.confirmAction(title: CharSequence, message: CharSequence?, @StringRe
         .setMessage(message)
         .setNegativeButton(android.R.string.cancel, null)
         .setPositiveButton(action) { _, _ -> onConfirm() }
-        .show()
+        .showExpressive()
 }
 
 /** [names] one per line, of [total] in all; past [limit] the rest is only counted. */
@@ -81,6 +91,7 @@ fun AlertDialog.tryToShow() {
     )
     try {
         show()
+        ExpressiveSettingsHelper.styleExpressiveAlertDialog(this)
     } catch (e: Exception) {
         Logs.e("AlertDialog.tryToShow failed while showing on a resolved Activity", e)
     }

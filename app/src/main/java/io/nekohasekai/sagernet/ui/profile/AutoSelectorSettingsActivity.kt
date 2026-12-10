@@ -16,6 +16,7 @@ import androidx.preference.PreferenceCategory
 import androidx.preference.PreferenceDataStore
 import androidx.preference.PreferenceFragmentCompat
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import io.nekohasekai.sagernet.ktx.showExpressive
 import io.nekohasekai.sagernet.Action
 import io.nekohasekai.sagernet.R
 import io.nekohasekai.sagernet.bg.autoselector.AutoSelectorProfiles
@@ -300,7 +301,7 @@ class AutoSelectorSettingsActivity : BindingSettingsActivity<AutoSelector>() {
                 .setMessage(R.string.autosel_use_automatic_tip)
                 .setPositiveButton(R.string.autosel_use_automatic) { _, _ -> releasePin() }
                 .setNegativeButton(android.R.string.cancel, null)
-                .show()
+                .showExpressive()
             true
         }
         findPreference<Preference>(KEY_ADVANCED)?.setOnPreferenceClickListener {

@@ -1059,6 +1059,7 @@
     <string name="grp_file_too_large">%1$s: 50 MB\'tan büyük, atlandı</string>
     <string name="grp_file_not_readable">%1$s: okunabilir bir yapılandırma dosyası değil</string>
     <string name="subs_request_proxy_no_profile">Vekil sunucu ile istek ama hiçbir profil başlatılmadı.</string>
+    <string name="request_tunnel_unavailable">VPN henüz uygulamanın kendi trafiğini taşımıyor, bu yüzden istek gönderilmedi.</string>
     <string name="subs_insecure_redirect">Güvenliksiz yönlendirme</string>
     <string name="subs_too_many_redirects">Çok fazla yönlendirme</string>
     <string name="subs_response_too_large">Yanıt %1$d MB\'tan büyük</string>
@@ -1180,6 +1181,12 @@
     </plurals>
     <string name="profiles_select_all">Tümünü seç</string>
     <string name="profiles_move_to_group">Gruba taşı</string>
+    <string name="profiles_invert_selection">Seçimi tersine çevir</string>
+    <string name="share_qr_link">QR kodu ve bağlantı</string>
+    <string name="copy_link">Bağlantıyı kopyala</string>
+    <string name="copy_deep_link">Derin bağlantıyı kopyala</string>
+    <string name="deep_link">Derin bağlantı</string>
+    <string name="export_config">Yapılandırmayı dışa aktar</string>
     <string name="profiles_move_no_target">Taşınacak başka bir temel grup yok.</string>
     <plurals name="profiles_moved">
         <item quantity="one">%1$d profil %2$s grubuna taşındı</item>
@@ -1751,6 +1758,13 @@
     <string name="always_on_vpn_no_profile">Her zaman açık VPN\'nin profili yok</string>
     <string name="always_on_vpn_no_profile_text">V4War\'da bir profil seçin; o zamana kadar her zaman açık VPN bağlanamaz.</string>
     <string name="auto_connect_superseded">Her zaman açık VPN tarafından geçersiz kılındı</string>
+    <!-- Kill switch -->
+    <string name="kill_switch">Kill switch</string>
+    <string name="kill_switch_summary">VPN modunda profil açık değilken bile V4War Lite dışındaki tüm trafiği engelle</string>
+    <string name="kill_switch_blocking">Kill switch trafiği engelliyor</string>
+    <string name="kill_switch_disable">Kill switch\'i devre dışı bırak</string>
+    <string name="kill_switch_blocks_request">Hiçbir profil çalışmıyorken kill switch bu isteği engelliyor.</string>
+
     <string name="vpn_settings_missing">Bu cihazda VPN ayarları ekranı yok</string>
     <string name="vpn_dialog_missing_title">VPN onayı kullanılamıyor</string>
     <string name="vpn_dialog_missing_message">Bu cihazda VPN erişimini onaylayacak bir ekran yok, bu yüzden V4War bunu isteyemiyor. Bir kez adb üzerinden verin:\n\nadb shell appops set %1$s ACTIVATE_VPN allow\n\nveya servis modunu \"Yalnızca vekil sunucu\"ya geçirin.</string>
@@ -2838,6 +2852,16 @@
     <string name="service_ip_risk">risk %d</string>
     <string name="service_check_checked_now">Az önce denetlendi</string>
     <string name="service_check_checked_at">%s denetlendi</string>
+    <string name="service_check_services">Hizmetler</string>
+    <string name="service_check_services_all">Tüm hizmetler</string>
+    <string name="service_check_services_count">%1$d / %2$d hizmet</string>
+    <string name="service_check_none_selected">Hiçbir hizmet seçilmedi</string>
+    <string name="service_check_services_unknown">Hizmet listesi yüklenemedi</string>
+    <string name="service_category_ai">Yapay Zeka</string>
+    <string name="service_category_streaming">Yayın / Medya</string>
+    <string name="service_category_social">Sosyal</string>
+    <string name="service_category_reputation">IP itibarı</string>
+    <string name="service_category_other">Diğer</string>
     <string name="validation_chain_selector_twice">Bir zincirde yalnızca bir otomatik seçici olabilir.</string>
     <string name="validation_chain_selector_custom">Otomatik seçici, özel bir yapılandırmayla aynı zincirde olamaz.</string>
     <string name="chain_step_selector">Otomatik seçici içeren zincirler atlama atlama test edilemez; bunun yerine üyelerini test edin</string>

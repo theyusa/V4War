@@ -347,10 +347,12 @@ class AppManagerActivity : ThemedActivity() {
             R.id.action_export_clipboard -> {
                 val success =
                     SagerNet.trySetPrimaryClip("${DataStore.bypass}\n${DataStore.individual}")
-                Snackbar.make(
-                    binding.list,
-                    if (success) R.string.action_export_msg else R.string.action_export_err,
-                    Snackbar.LENGTH_LONG
+                io.nekohasekai.sagernet.ui.settings.ExpressiveSettingsHelper.styleExpressiveSnackbar(
+                    Snackbar.make(
+                        binding.list,
+                        if (success) R.string.action_export_msg else R.string.action_export_err,
+                        Snackbar.LENGTH_LONG
+                    ),
                 ).show()
                 return true
             }
@@ -362,7 +364,9 @@ class AppManagerActivity : ThemedActivity() {
                 val bypass = lines.firstOrNull()?.takeIf { it == "true" || it == "false" }?.toBoolean()
                 val packages = (if (bypass != null) lines.drop(1) else lines).filter { it != RouteRule.UNKNOWN_PACKAGE }
                 if (bypass == null && packages.isEmpty()) {
-                    Snackbar.make(binding.list, R.string.action_import_err, Snackbar.LENGTH_LONG).show()
+                    io.nekohasekai.sagernet.ui.settings.ExpressiveSettingsHelper.styleExpressiveSnackbar(
+                        Snackbar.make(binding.list, R.string.action_import_err, Snackbar.LENGTH_LONG),
+                    ).show()
                     return true
                 }
                 if (PackageNameInput.rejectInvalid(binding.list, packages)) return true
@@ -370,7 +374,9 @@ class AppManagerActivity : ThemedActivity() {
                     binding.bypassGroup.check(if (bypass) R.id.appProxyModeBypass else R.id.appProxyModeOn)
                 }
                 DataStore.individual = packages.distinct().joinToString("\n")
-                Snackbar.make(binding.list, R.string.action_import_msg, Snackbar.LENGTH_LONG).show()
+                io.nekohasekai.sagernet.ui.settings.ExpressiveSettingsHelper.styleExpressiveSnackbar(
+                    Snackbar.make(binding.list, R.string.action_import_msg, Snackbar.LENGTH_LONG),
+                ).show()
                 selectionLoaded = false
                 loadApps()
                 return true

@@ -25,6 +25,14 @@ class SwitchActivity : ThemedActivity(R.layout.layout_empty),
             .commitAllowingStateLoss()
     }
 
+    override fun onStart() {
+        super.onStart()
+        val metrics = resources.displayMetrics
+        val width = (metrics.widthPixels * 0.94f).toInt()
+        val height = (metrics.heightPixels * 0.84f).toInt()
+        window?.setLayout(width, height)
+    }
+
     /** A running service switches in place (a no-op for its own profile); a stopped one only changes the selection. */
     override fun returnProfile(profileId: Long) {
         val old = DataStore.selectedProxy

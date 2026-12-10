@@ -26,6 +26,7 @@ import androidx.core.widget.NestedScrollView
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.lifecycleScope
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import io.nekohasekai.sagernet.ktx.showExpressive
 import io.nekohasekai.sagernet.BuildConfig
 import io.nekohasekai.sagernet.R
 import io.nekohasekai.sagernet.SagerNet
@@ -298,7 +299,7 @@ class BackupFragment : Fragment(R.layout.layout_backup) {
                 .setTitle(R.string.webdav_choose_backup)
                 .setAdapter(adapter) { _, which -> showWebDavBackup(dav, backups[which]) }
                 .setNegativeButton(android.R.string.cancel, null)
-                .show()
+                .showExpressive()
         }
     }
 
@@ -326,7 +327,7 @@ class BackupFragment : Fragment(R.layout.layout_backup) {
             }
             .setNeutralButton(R.string.webdav_delete) { _, _ -> deleteFromWebDav(dav, entry) }
             .setNegativeButton(android.R.string.cancel, null)
-            .show()
+            .showExpressive()
     }
 
     /** After a confirmation; the list comes back refreshed. */
@@ -347,7 +348,7 @@ class BackupFragment : Fragment(R.layout.layout_backup) {
                 }
             }
             .setNegativeButton(android.R.string.cancel, null)
-            .show()
+            .showExpressive()
     }
 
     private fun backupDate(entry: WebDavBackup.Entry): String = if (entry.createdAt > 0) {
@@ -448,7 +449,7 @@ class BackupFragment : Fragment(R.layout.layout_backup) {
                 }
                 restoreDialog = null
             }
-            .show()
+            .showExpressive()
         restoreDialog = dialog
         dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
             val choice = BackupRestore.Choice(
@@ -525,7 +526,7 @@ class BackupFragment : Fragment(R.layout.layout_backup) {
             .setMessage(text)
             .setCancelable(false)
             .setPositiveButton(android.R.string.ok) { _, _ -> triggerFullRestart(activity) }
-            .show()
+            .showExpressive()
     }
 
     // ------------------------------------------------------------------------------------------------ helpers
@@ -559,7 +560,7 @@ class BackupFragment : Fragment(R.layout.layout_backup) {
         val view = LayoutProgressBinding.inflate(layoutInflater)
         view.content.setText(text)
         progress?.dismiss()
-        progress = MaterialAlertDialogBuilder(requireContext()).setView(view.root).setCancelable(false).show()
+        progress = MaterialAlertDialogBuilder(requireContext()).setView(view.root).setCancelable(false).showExpressive()
     }
 
     private fun describe(e: Throwable): String = when (e) {
@@ -581,6 +582,6 @@ class BackupFragment : Fragment(R.layout.layout_backup) {
         }
         MaterialAlertDialogBuilder(context).setMessage(text).setPositiveButton(android.R.string.ok, null)
             .setOnDismissListener { then?.invoke() }
-            .show()
+            .showExpressive()
     }
 }

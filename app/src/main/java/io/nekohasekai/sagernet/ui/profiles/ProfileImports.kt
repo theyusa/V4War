@@ -1,8 +1,6 @@
 package io.nekohasekai.sagernet.ui.profiles
 
 import android.content.Intent
-import android.net.Uri
-import android.provider.OpenableColumns
 import android.view.Menu
 import android.view.MenuItem
 import androidx.activity.result.contract.ActivityResultContracts
@@ -10,19 +8,11 @@ import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.launch
 import io.nekohasekai.sagernet.R
 import io.nekohasekai.sagernet.SagerNet
-import io.nekohasekai.sagernet.database.ProfileManager
-import io.nekohasekai.sagernet.database.SettingsMapper
-import io.nekohasekai.sagernet.ktx.Logs
-import io.nekohasekai.sagernet.ktx.readableMessage
 import io.nekohasekai.sagernet.ktx.snackbar
 import io.nekohasekai.sagernet.ktx.startFilesForResult
-import io.nekohasekai.sagernet.outbound.Outbound
-import io.nekohasekai.sagernet.outbound.`import`.ImportReport
-import io.nekohasekai.sagernet.outbound.`import`.ProfileImport
 import io.nekohasekai.sagernet.ui.ConfigurationFragment
 import io.nekohasekai.sagernet.ui.ScannerActivity
 import io.nekohasekai.sagernet.ui.SubscribeFlows
-import io.nekohasekai.sagernet.ui.SubscriptionReportDialog
 import io.nekohasekai.sagernet.ui.profile.AutoSelectorSettingsActivity
 import io.nekohasekai.sagernet.ui.profile.ChainSettingsActivity
 import io.nekohasekai.sagernet.ui.profile.CustomSettingsActivity
@@ -32,13 +22,12 @@ import io.nekohasekai.sagernet.ui.profile.SocksSettingsActivity
 import io.nekohasekai.sagernet.ui.profile.TrojanSettingsActivity
 import io.nekohasekai.sagernet.ui.profile.VMessSettingsActivity
 import io.nekohasekai.sagernet.ui.profile.VlessSettingsActivity
-import java.util.zip.ZipInputStream
 
 /** The "+" menu: scan, clipboard, file and the new-profile editors. Imports go to the current tab's group. */
 class ProfileImports(private val host: ConfigurationFragment) {
 
-    private val importFile = host.registerForActivityResult(ActivityResultContracts.GetContent()) { uri ->
-        if (uri != null) importFile(uri)
+    private val importFiles = host.registerForActivityResult(ActivityResultContracts.GetMultipleContents()) { uris ->
+        if (uris.isNotEmpty()) SubscribeFlows.importUris(host.requireActivity(), uris, host.currentGroupId)
     }
 
     /** Devices without a camera (TVs) have nothing to scan with. */
@@ -62,7 +51,7 @@ class ProfileImports(private val host: ConfigurationFragment) {
         when (item.itemId) {
             R.id.action_scan_qr_code -> host.startActivity(Intent(host.requireContext(), ScannerActivity::class.java))
             R.id.action_import_clipboard -> importClipboard()
-            R.id.action_import_file -> host.startFilesForResult(importFile, "*/*")
+            R.id.action_import_file -> host.startFilesForResult(importFiles, "*/*")
             else -> {
                 val editor = editorFor(item.itemId) ?: return false
                 host.startActivity(Intent(host.requireContext(), editor))
@@ -78,53 +67,6 @@ class ProfileImports(private val host: ConfigurationFragment) {
             host.snackbar(R.string.clipboard_empty).show()
         } else {
             SubscribeFlows.importText(host.requireActivity(), text, host.currentGroupId)
-        }
-    }
-
-    /** importFromFiles for a text file; a zip (Android extra) holds one document per entry (WireGuard / OpenVPN). */
-    private fun importFile(uri: Uri) {
-        val groupId = host.currentGroupId
-        val activity = host.requireActivity()
-        val resolver = activity.contentResolver
-        host.launchIo {
-            try {
-                val fileName = resolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use {
-                    if (it.moveToFirst()) it.getString(0) else null
-                }
-                if (fileName?.endsWith(".zip", true) != true) {
-                    host.onUi { SubscribeFlows.importUri(activity, uri, groupId) }
-                    return@launchIo
-                }
-                val outbounds = mutableListOf<Outbound>()
-                val report = ImportReport()
-                val preference = SettingsMapper.xrayVlessPreference()
-                val ctx = SettingsMapper.buildContext()
-                ZipInputStream(resolver.openInputStream(uri)!!).use { zip ->
-                    while (true) {
-                        val entry = zip.nextEntry ?: break
-                        if (entry.isDirectory) continue
-                        val result = ProfileImport.parse(zip.bufferedReader().readText(), preference, ctx)
-                        for (message in result.messages) Logs.w(message)
-                        report.addAll(result.reports)
-                        outbounds.addAll(result.outbounds)
-                        zip.closeEntry()
-                    }
-                }
-                if (outbounds.isNotEmpty()) ProfileManager.addProfileBatch(outbounds, groupId)
-                report.setImported(outbounds.size)
-                host.onUi {
-                    when {
-                        // The import box already says how many were imported.
-                        report.hasProblems() ->
-                            SubscriptionReportDialog.show(requireContext(), getString(R.string.validation_import_title), report.text())
-                        outbounds.isEmpty() -> snackbar(R.string.no_proxies_found_in_file).show()
-                        else -> snackbar(resources.getQuantityString(R.plurals.added, outbounds.size, outbounds.size)).show()
-                    }
-                }
-            } catch (e: Exception) {
-                Logs.w(e)
-                host.onUi { snackbar(e.readableMessage).show() }
-            }
         }
     }
 

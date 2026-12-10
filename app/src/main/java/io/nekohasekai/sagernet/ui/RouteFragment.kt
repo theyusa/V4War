@@ -41,6 +41,7 @@ import io.nekohasekai.sagernet.ktx.onMainDispatcher
 import io.nekohasekai.sagernet.ktx.readableMessage
 import io.nekohasekai.sagernet.ktx.runOnLifecycleDispatcher
 import io.nekohasekai.sagernet.ktx.showAllowingStateLoss
+import io.nekohasekai.sagernet.ktx.showExpressive
 import io.nekohasekai.sagernet.ktx.snackbar
 import io.nekohasekai.sagernet.route.RouteProfile
 import io.nekohasekai.sagernet.route.RouteShare
@@ -138,7 +139,9 @@ class RouteFragment : ToolbarFragment(R.layout.layout_route), Toolbar.OnMenuItem
             R.id.action_route_tester -> startActivity(Intent(requireContext(), RouteTesterActivity::class.java))
             R.id.action_route_refresh_repo -> refreshRepository()
             R.id.action_routing_settings -> (activity as? MainActivity)?.openSettingsScreen(
-                RoutingSettingsFragment::class.java.name, getString(R.string.settings_routing)
+                RoutingSettingsFragment::class.java.name,
+                getString(R.string.settings_routing),
+                returnNavId = R.id.nav_route,
             )
 
             else -> return false
@@ -287,7 +290,7 @@ class RouteFragment : ToolbarFragment(R.layout.layout_route), Toolbar.OnMenuItem
                 .setMessage(RouteImports.withNotes(activity, prompt, imported.warnings))
                 .setPositiveButton(R.string.yes) { _, _ -> applyImported(profile, imported.legacyArray) }
                 .setNegativeButton(R.string.no) { _, _ -> pasteDialog() }
-                .show()
+                .showExpressive()
         }
     }
 
@@ -310,7 +313,7 @@ class RouteFragment : ToolbarFragment(R.layout.layout_route), Toolbar.OnMenuItem
             .setView(container)
             .setPositiveButton(android.R.string.ok, null)
             .setNegativeButton(android.R.string.cancel, null)
-            .show()
+            .showExpressive()
         dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
             val text = input.text?.toString()?.trim().orEmpty()
             if (RouteImports.isRemoteRouteLink(text)) {
@@ -373,9 +376,17 @@ class RouteFragment : ToolbarFragment(R.layout.layout_route), Toolbar.OnMenuItem
                 override fun getView(position: Int, convertView: View?, parent: ViewGroup): View {
                     val tv = super.getView(position, convertView, parent) as android.widget.TextView
                     tv.setCompoundDrawablesRelativeWithIntrinsicBounds(R.drawable.baseline_public_24, 0, R.drawable.ic_chevron_right_24, 0)
-                    tv.compoundDrawablePadding = (14 * resources.displayMetrics.density).toInt()
-                    val tint = com.google.android.material.color.MaterialColors.getColor(tv, androidx.appcompat.R.attr.colorPrimary, tv.currentTextColor)
-                    tv.compoundDrawablesRelative.firstOrNull()?.setTint(tint)
+                    tv.compoundDrawablePadding = dp2px(14)
+                    tv.minHeight = dp2px(52)
+                    tv.setPadding(dp2px(16), dp2px(10), dp2px(16), dp2px(10))
+                    val primary = com.google.android.material.color.MaterialColors.getColor(tv, androidx.appcompat.R.attr.colorPrimary, tv.currentTextColor)
+                    val chevron = androidx.core.graphics.ColorUtils.setAlphaComponent(
+                        com.google.android.material.color.MaterialColors.getColor(tv, com.google.android.material.R.attr.colorOnSurfaceVariant, tv.currentTextColor),
+                        128,
+                    )
+                    val drawables = tv.compoundDrawablesRelative
+                    drawables.getOrNull(0)?.mutate()?.setTint(primary)
+                    drawables.getOrNull(2)?.mutate()?.setTint(chevron)
                     return tv
                 }
             }
@@ -384,7 +395,7 @@ class RouteFragment : ToolbarFragment(R.layout.layout_route), Toolbar.OnMenuItem
                 .setTitle(R.string.route_download_profiles)
                 .setAdapter(adapter) { _, which -> RouteImports.promptRemote(activity, bundles[which].entries) }
                 .setNegativeButton(android.R.string.cancel, null)
-                .show()
+                .showExpressive()
         }
     }
 
@@ -417,7 +428,7 @@ class RouteFragment : ToolbarFragment(R.layout.layout_route), Toolbar.OnMenuItem
             .setView(binding.root)
             .setNegativeButton(android.R.string.cancel, null)
             .setCancelable(false)
-            .show()
+            .showExpressive()
         progressDialog = dialog
         dialog.getButton(AlertDialog.BUTTON_NEGATIVE).setOnClickListener {
             cancelled.set(true)
@@ -486,7 +497,7 @@ class RouteFragment : ToolbarFragment(R.layout.layout_route), Toolbar.OnMenuItem
             .setTitle(R.string.route_rule_sets_title)
             .setView(binding.root)
             .setCancelable(false)
-            .show()
+            .showExpressive()
         progressDialog = dialog
         viewLifecycleOwner.lifecycleScope.launch {
             val (updated, error) = withContext(Dispatchers.IO) {
@@ -513,7 +524,7 @@ class RouteFragment : ToolbarFragment(R.layout.layout_route), Toolbar.OnMenuItem
             .setTitle(R.string.route_refresh_repo)
             .setView(binding.root)
             .setCancelable(false)
-            .show()
+            .showExpressive()
         progressDialog = dialog
         viewLifecycleOwner.lifecycleScope.launch {
             val (error, ruleSets, bundles) = withContext(Dispatchers.IO) {

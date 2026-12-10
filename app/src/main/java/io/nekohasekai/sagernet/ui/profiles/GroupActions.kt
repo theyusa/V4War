@@ -2,6 +2,7 @@ package io.nekohasekai.sagernet.ui.profiles
 
 import androidx.annotation.PluralsRes
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import io.nekohasekai.sagernet.ktx.showExpressive
 import io.nekohasekai.sagernet.R
 import io.nekohasekai.sagernet.database.DataStore
 import io.nekohasekai.sagernet.database.GroupRepo
@@ -143,7 +144,7 @@ internal object GroupActions {
                     MaterialAlertDialogBuilder(requireContext())
                         .setMessage(report)
                         .setPositiveButton(android.R.string.ok, null)
-                        .show()
+                        .showExpressive()
                 }
             }
         }

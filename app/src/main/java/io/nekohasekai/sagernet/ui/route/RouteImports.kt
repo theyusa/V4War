@@ -7,6 +7,7 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.lifecycle.lifecycleScope
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import io.nekohasekai.sagernet.R
+import io.nekohasekai.sagernet.ktx.showExpressive
 import io.nekohasekai.sagernet.database.RouteManager
 import io.nekohasekai.sagernet.databinding.LayoutRouteRemotePromptBinding
 import io.nekohasekai.sagernet.group.RemoteRouteUpdater
@@ -58,7 +59,7 @@ object RouteImports {
                 }
             }
             .setNegativeButton(android.R.string.cancel, null)
-            .show()
+            .showExpressive()
     }
 
     /** FromShareInput off the main thread, with rule outbound names resolved against the server profiles. */
@@ -100,7 +101,7 @@ object RouteImports {
                     }
                 }
                 .setNegativeButton(R.string.no, null)
-                .show()
+                .showExpressive()
         }
     }
 
@@ -124,6 +125,6 @@ object RouteImports {
             .setTitle(title)
             .setMessage(message)
             .setPositiveButton(android.R.string.ok, null)
-            .show()
+            .showExpressive()
     }
 }

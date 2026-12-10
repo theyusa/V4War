@@ -21,7 +21,7 @@ interface ICoreService {
   void refreshAll(boolean onlyAllowed);
   long subscribeUrl(String url, String name, boolean autoUpdate);
   void importUrl(String url, long gid);
-  void importFile(String path, long gid);
+  void importFiles(in String[] paths, long gid);
   String groupAction(long gid, String action);
   String resolveProfiles(in long[] ids);
   void registerSubscriptionCallback(ISubscriptionCallback cb);
@@ -46,4 +46,8 @@ interface ICoreService {
 
   // Resolves A/AAAA records for domain through the running :bg instance (or a transient core); returns JSON {"ips":[...],"error":"..."}.
   String resolveDomain(String domain);
+
+  // Service check: the categories and checks of the definitions a check would run with, downloading a newer copy when
+  // due; returns the ParseServiceChecks description JSON, "" when the core cannot describe them (see ServiceDefinitions).
+  String describeServiceChecks();
 }

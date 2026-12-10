@@ -9,6 +9,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.StringRes
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import io.nekohasekai.sagernet.ktx.showExpressive
 import io.nekohasekai.sagernet.Action
 import io.nekohasekai.sagernet.R
 import io.nekohasekai.sagernet.utils.WifiStateAccess
@@ -93,7 +94,7 @@ class WifiPermissionFlow(private val activity: ComponentActivity) {
             .setPositiveButton(positive) { _, _ -> action() }
             .setNegativeButton(R.string.not_now) { _, _ -> finish(false) }
             .setOnCancelListener { finish(false) }
-            .show()
+            .showExpressive()
     }
 
     private fun openSettings(intent: Intent) {

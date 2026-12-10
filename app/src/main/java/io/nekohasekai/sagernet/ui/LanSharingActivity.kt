@@ -2203,13 +2203,15 @@ class LanSharingActivity : ThemedActivity(), SagerConnection.Callback {
                 if (isFinishing || isDestroyed) return@launch
 
                 if (!shizukuRunning || !shizukuGranted) {
-                    Snackbar.make(
-                        binding.root,
-                        R.string.hotspot_share_tether_shizuku_required,
-                        Snackbar.LENGTH_LONG,
-                    ).setAction(R.string.hotspot_share_tether_open_settings) {
-                        openSystemHotspotSettings(preferAllTethering = preferAllTethering)
-                    }.show()
+                    io.nekohasekai.sagernet.ui.settings.ExpressiveSettingsHelper.styleExpressiveSnackbar(
+                        Snackbar.make(
+                            binding.root,
+                            R.string.hotspot_share_tether_shizuku_required,
+                            Snackbar.LENGTH_LONG,
+                        ).setAction(R.string.hotspot_share_tether_open_settings) {
+                            openSystemHotspotSettings(preferAllTethering = preferAllTethering)
+                        },
+                    ).show()
                     return@launch
                 }
 
@@ -2273,11 +2275,12 @@ class LanSharingActivity : ThemedActivity(), SagerConnection.Callback {
                                 detail.ifBlank { "error" },
                             )
                     }
-                    Snackbar.make(binding.root, msg, Snackbar.LENGTH_LONG)
-                        .setAction(R.string.hotspot_share_tether_open_settings) {
-                            openSystemHotspotSettings(preferAllTethering = preferAllTethering)
-                        }
-                        .show()
+                    io.nekohasekai.sagernet.ui.settings.ExpressiveSettingsHelper.styleExpressiveSnackbar(
+                        Snackbar.make(binding.root, msg, Snackbar.LENGTH_LONG)
+                            .setAction(R.string.hotspot_share_tether_open_settings) {
+                                openSystemHotspotSettings(preferAllTethering = preferAllTethering)
+                            },
+                    ).show()
                     refreshNetworkAndState()
                 }
             } finally {

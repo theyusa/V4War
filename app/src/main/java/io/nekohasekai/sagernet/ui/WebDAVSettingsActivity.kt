@@ -132,7 +132,9 @@ class WebDAVSettingsActivity : ThemedActivity() {
                 if (isClickAllowed()) {
                     testWebDAV()
                 } else {
-                    Snackbar.make(requireView(), R.string.try_again_later, Snackbar.LENGTH_SHORT).show()
+                    io.nekohasekai.sagernet.ui.settings.ExpressiveSettingsHelper.styleExpressiveSnackbar(
+                        Snackbar.make(requireView(), R.string.try_again_later, Snackbar.LENGTH_SHORT),
+                    ).show()
                 }
                 true
             }
@@ -150,20 +152,24 @@ class WebDAVSettingsActivity : ThemedActivity() {
                         dav.check()
                     }
                     view?.let { root ->
-                        Snackbar.make(
-                            root,
-                            getString(R.string.webdav_test_success),
-                            Snackbar.LENGTH_SHORT
+                        io.nekohasekai.sagernet.ui.settings.ExpressiveSettingsHelper.styleExpressiveSnackbar(
+                            Snackbar.make(
+                                root,
+                                getString(R.string.webdav_test_success),
+                                Snackbar.LENGTH_SHORT
+                            ),
                         ).show()
                     }
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: Exception) {
                     view?.let { root ->
-                        Snackbar.make(
-                            root,
-                            getString(R.string.webdav_test_failed, e.readableMessage),
-                            Snackbar.LENGTH_SHORT
+                        io.nekohasekai.sagernet.ui.settings.ExpressiveSettingsHelper.styleExpressiveSnackbar(
+                            Snackbar.make(
+                                root,
+                                getString(R.string.webdav_test_failed, e.readableMessage),
+                                Snackbar.LENGTH_SHORT
+                            ),
                         ).show()
                     }
                 }

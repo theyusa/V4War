@@ -736,7 +736,8 @@ class ConfigGenerator @JvmOverloads constructor(
                 add("255.255.255.255/32")
                 addAll(pre.bypassedPrivateRanges)
             }
-            if (settings.enableTunRouting) {
+            // The kill switch lets nothing out around the tun and the core, so direct IPs reach the direct outbound (#2100).
+            if (settings.enableTunRouting && !settings.killSwitch) {
                 // The route rule drops a bare IPv6's zone (Prefixable), so the exclusion must too; anything unparsable fails that rule anyway.
                 for (item in pre.directIpCidrs) {
                     var text = item.trim()
@@ -1456,7 +1457,7 @@ class ConfigGenerator @JvmOverloads constructor(
         for ((index, rule) in route.rules.withIndex()) {
             val type = RuleType.ofId(rule.type)
             if (type == RuleType.ENDPOINT_PREFERRED_BY) continue
-            if (type != RuleType.CUSTOM && rule.isEmpty()) continue
+            if (rule.isEmpty()) continue
             val json = rule.toConfigJson(state.prerequisites.outboundMap[rule.outbound_id])
             if (json.isEmpty()) {
                 state.error = "Aborted generating routing section, an error has occurred"

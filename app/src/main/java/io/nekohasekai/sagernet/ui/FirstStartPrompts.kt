@@ -9,6 +9,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.lifecycleScope
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import io.nekohasekai.sagernet.ktx.showExpressive
 import io.nekohasekai.sagernet.R
 import io.nekohasekai.sagernet.SagerNet
 import io.nekohasekai.sagernet.database.DataStore
@@ -82,7 +83,7 @@ class FirstStartPrompts(private val activity: MainActivity) {
                         .setPositiveButton(R.string.wifi_permission_continue) { _, _ -> requestNotifications() }
                         .setNegativeButton(R.string.not_now) { _, _ -> askBattery() }
                         .setOnCancelListener { askBattery() }
-                        .show()
+                        .showExpressive()
                 } else {
                     requestNotifications()
                 }
@@ -126,7 +127,7 @@ class FirstStartPrompts(private val activity: MainActivity) {
                 }
                 .setNegativeButton(R.string.not_now) { _, _ -> showLaterHint() }
                 .setOnCancelListener { showLaterHint() }
-                .show()
+                .showExpressive()
         }
     }
 

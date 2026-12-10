@@ -17,6 +17,7 @@ import androidx.preference.PreferenceDataStore
 import androidx.preference.PreferenceFragmentCompat
 import androidx.preference.SwitchPreference
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import io.nekohasekai.sagernet.ktx.showExpressive
 import io.nekohasekai.sagernet.Key
 import io.nekohasekai.sagernet.R
 import io.nekohasekai.sagernet.database.DataStore
@@ -220,7 +221,7 @@ class RouteRuleActivity : ThemedActivity(R.layout.layout_config_settings), OnPre
                 setListValue("network_type", types.filterIndexed { i, _ -> checked[i] })
             }
             .setNegativeButton(android.R.string.cancel, null)
-            .show()
+            .showExpressive()
     }
 
     override fun onCreateOptionsMenu(menu: Menu): Boolean {
@@ -259,7 +260,7 @@ class RouteRuleActivity : ThemedActivity(R.layout.layout_config_settings), OnPre
             .setPositiveButton(R.string.save) { _, _ -> save() }
             .setNegativeButton(R.string.discard) { _, _ -> finish() }
             .setNeutralButton(android.R.string.cancel, null)
-            .show()
+            .showExpressive()
     }
 
     private fun message(title: Int, text: String) {
@@ -267,7 +268,7 @@ class RouteRuleActivity : ThemedActivity(R.layout.layout_config_settings), OnPre
             .setTitle(title)
             .setMessage(text)
             .setPositiveButton(android.R.string.ok, null)
-            .show()
+            .showExpressive()
     }
 
     private fun save() {
@@ -292,7 +293,7 @@ class RouteRuleActivity : ThemedActivity(R.layout.layout_config_settings), OnPre
                     .setMessage(R.string.route_rule_catch_all)
                     .setPositiveButton(R.string.yes) { _, _ -> finishWith(edited) }
                     .setNegativeButton(R.string.no, null)
-                    .show()
+                    .showExpressive()
             } else {
                 finishWith(edited)
             }

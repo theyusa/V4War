@@ -205,6 +205,18 @@
             </io.nekohasekai.sagernet.ui.profiles.TypeLineLayout>
 
             <TextView
+                android:id="@+id/profile_services"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:paddingStart="12dp"
+                android:paddingEnd="8dp"
+                android:paddingBottom="4dp"
+                android:textAlignment="viewStart"
+                android:textAppearance="?android:attr/textAppearanceSmall"
+                android:textColor="?android:attr/textColorSecondary"
+                android:visibility="gone" />
+
+            <TextView
                 android:id="@+id/profile_error"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"

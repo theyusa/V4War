@@ -84,6 +84,8 @@ class BaseService {
         fun idlePaused(box: Instance): Boolean = pausedBox === box
 
         val receiver = broadcastReceiver { ctx, intent ->
+            // Stopped behind the kill switch, only the switch going off matters.
+            if (state == State.Stopped && intent.action != Action.KILL_SWITCH_OFF) return@broadcastReceiver
             when (intent.action) {
                 Intent.ACTION_SHUTDOWN -> service.persistStats()
                 Action.RELOAD -> service.reload()
@@ -94,6 +96,7 @@ class BaseService {
                 Action.REFRESH_WIFI_STATE -> afterStart { refreshWifiState(ctx) }
                 Action.REFRESH_NOTIFICATION -> refreshNotification()
                 Action.AUTO_SELECTOR_AUTOMATIC -> AutoSelectorRuntime.releasePin(intent.getLongExtra(Action.EXTRA_PROFILE_ID, 0L))
+                Action.KILL_SWITCH_OFF -> service.killSwitchOff()
                 PowerManager.ACTION_DEVICE_IDLE_MODE_CHANGED -> afterStart { applyIdleMode() }
 
                 Action.RESET_UPSTREAM_CONNECTIONS -> afterStart {
@@ -140,6 +143,9 @@ class BaseService {
         /** A plain stop asked for while a restart was stopping the old core: the restart ends stopped instead. */
         var stopRequested = false
 
+        /** A start asked for while stopping, the later of it and [stopRequested] winning: the stop ends in a start. */
+        var startRequested = false
+
         fun changeState(s: State, msg: String? = null) {
             if (state == s && msg == null) return
             state = s
@@ -179,14 +185,14 @@ class BaseService {
 
     class Binder(private var data: Data? = null) : ISagerNetService.Stub(), CoroutineScope,
         AutoCloseable {
+        /** Client binder -> connection id: a remote client's callback arrives as a new proxy object on every call. */
+        private val callbackIds = ConcurrentHashMap<IBinder, Int>()
+
         private val callbacks = object : RemoteCallbackList<ISagerNetServiceCallback>() {
             override fun onCallbackDied(callback: ISagerNetServiceCallback?, cookie: Any?) {
-                super.onCallbackDied(callback, cookie)
+                callback?.let { callbackIds.remove(it.asBinder()) }
             }
         }
-
-        // Written on binder threads (registerCallback/unregisterCallback) and read on Default dispatcher (TrafficLooper).
-        val callbackIdMap = ConcurrentHashMap<ISagerNetServiceCallback, Int>()
 
         override val coroutineContext = Dispatchers.Main.immediate + Job()
 
@@ -198,10 +204,10 @@ class BaseService {
                 data?.service?.stopRunner(false)
                 return
             }
-            if (!callbackIdMap.contains(cb)) {
-                callbacks.register(cb)
+            val binder = cb.asBinder()
+            synchronized(callbackIds) {
+                if (callbackIds.put(binder, id) == null && !callbacks.register(cb)) callbackIds.remove(binder)
             }
-            callbackIdMap[cb] = id
         }
 
         private val broadcastMutex = Mutex()
@@ -223,9 +229,17 @@ class BaseService {
             }
         }
 
+        /** [work] for the callbacks registered with [id] only. */
+        suspend fun broadcast(id: Int, work: (ISagerNetServiceCallback) -> Unit) =
+            broadcast { if (callbackIds[it.asBinder()] == id) work(it) }
+
+        fun hasCallback(id: Int): Boolean = callbackIds.containsValue(id)
+
         override fun unregisterCallback(cb: ISagerNetServiceCallback) {
-            callbackIdMap.remove(cb)
-            callbacks.unregister(cb)
+            synchronized(callbackIds) {
+                callbackIds.remove(cb.asBinder())
+                callbacks.unregister(cb)
+            }
         }
 
         override fun resetTraffic(profileIds: LongArray) {
@@ -345,6 +359,7 @@ class BaseService {
         override fun close() {
             cancelUrlTest()
             callbacks.kill()
+            callbackIds.clear()
             cancel()
             data = null
         }
@@ -357,6 +372,22 @@ class BaseService {
 
         fun onBind(intent: Intent): IBinder? =
             if (intent.action == Action.SERVICE) data.binder else null
+
+        /** The kill switch's tunnel is up (VpnService). */
+        val trafficBlocked: Boolean get() = false
+
+        /** A stop now would leave the kill switch's tunnel up. */
+        fun keepsBlock(): Boolean = false
+
+        /** VpnService puts the kill switch's tunnel up for the start; any other service ends a hold of it. */
+        fun killSwitchBeforeStart() {
+            KillSwitch.holder?.endBlock()
+        }
+
+        /** The kill switch was turned off, in the settings or from the notification. */
+        fun killSwitchOff() {
+            DataStore.killSwitch = false
+        }
 
         fun reload() {
             if (DataStore.selectedProxy == 0L) {
@@ -478,7 +509,10 @@ class BaseService {
             )
             if (data.state == State.Stopping) {
                 // the old core now closes off the main thread, so a Stop can arrive in the middle of a restart
-                if (!restart) data.stopRequested = true
+                if (!restart) {
+                    data.stopRequested = true
+                    data.startRequested = false
+                }
                 Logs.i(
                     "ServiceStopTrace serviceId=$serviceId proxyId=$proxyId " +
                         "stage=ignored-already-stopping"
@@ -488,6 +522,7 @@ class BaseService {
             this as Service
 
             data.stopRequested = false
+            data.startRequested = false
             data.changeState(State.Stopping)
             val originalMessage = msg
 
@@ -514,9 +549,12 @@ class BaseService {
                     data.connectingJob = null
                 }
 
-                var keepNotification = restart && data.notification != null
+                // A start that already came in keeps the notification too, so it needs no second startForeground; so
+                // does a stop behind the kill switch, whose service stays.
+                val switching = restart || data.startRequested
+                val keepNotification = (switching || keepsBlock()) && data.notification != null
                 if (keepNotification) {
-                    try {
+                    if (switching) try {
                         data.notification?.postNotificationTitle(getString(R.string.notification_switching))
                     } catch (error: Throwable) {
                         recordCleanupFailure("notification-title", error)
@@ -538,9 +576,15 @@ class BaseService {
                 }
 
                 val stopInstead = restart && data.stopRequested
+                val startInstead = data.startRequested
                 data.stopRequested = false
-                if (stopInstead && keepNotification) {
-                    keepNotification = false
+                data.startRequested = false
+                val finishRestart = restart && !stopInstead
+                // A start asked for meanwhile runs in place: on the kept notification or on the one it put up itself.
+                val startInPlace = startInstead || (finishRestart && data.notification != null)
+
+                // Behind the kill switch the notification and the receiver stay until the switch goes off.
+                if (!startInPlace && !trafficBlocked) {
                     try {
                         data.notification?.destroy()
                     } catch (error: Throwable) {
@@ -548,15 +592,10 @@ class BaseService {
                     } finally {
                         data.notification = null
                     }
-                }
-                val finishRestart = restart && !stopInstead
-
-                if (!finishRestart && !keepNotification) {
-                    if (DataStore.baseService === this@Interface) DataStore.baseService = null
-                    if (DataStore.vpnService === this@Interface) DataStore.vpnService = null
-                }
-
-                if (!keepNotification) {
+                    if (!finishRestart) {
+                        if (DataStore.baseService === this@Interface) DataStore.baseService = null
+                        if (DataStore.vpnService === this@Interface) DataStore.vpnService = null
+                    }
                     try {
                         if (data.closeReceiverRegistered) {
                             unregisterReceiver(data.receiver)
@@ -566,8 +605,8 @@ class BaseService {
                     } finally {
                         data.closeReceiverRegistered = false
                     }
-                    PlatformNotifications.cancelWifiRulesInactive(this@Interface)
                 }
+                if (!startInPlace) PlatformNotifications.cancelWifiRulesInactive(this@Interface)
                 data.proxy = null
 
                 cleanupError?.let { error ->
@@ -586,7 +625,7 @@ class BaseService {
                 }
                 Logs.i(
                     "ServiceStopTrace serviceId=$serviceId proxyId=$proxyId " +
-                        "stage=stopped restart=$restart hasCleanupError=${cleanupError != null}"
+                        "stage=stopped restart=$restart startInstead=$startInstead hasCleanupError=${cleanupError != null}"
                 )
                 if (!finishRestart) {
                     DeferredRuleSets.serviceStopped()
@@ -595,17 +634,24 @@ class BaseService {
 
                 try {
                     when {
-                        keepNotification -> startProxy()
+                        startInPlace -> startProxy()
                         finishRestart -> startRunner()
+                        trafficBlocked -> holdBlocked()
                         else -> stopSelf() // stop the service if nothing has bound to it
                     }
                 } catch (error: Throwable) {
                     recordCleanupFailure("service-finish", error)
-                    if (keepNotification) {
+                    if (startInPlace) {
                         failRunner("${getString(R.string.service_failed)} ${error.readableMessage}")
                     }
                 }
             }
+        }
+
+        /** Stopped behind the kill switch: the service stays in the foreground, its notification says so. */
+        private suspend fun holdBlocked() {
+            val notification = data.notification ?: createNotification("").also { data.notification = it }
+            notification.postBlocking()
         }
 
         /**
@@ -699,8 +745,19 @@ class BaseService {
         fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
             DataStore.baseService = this
 
-            if (data.state != State.Stopped) return Service.START_NOT_STICKY
-            startProxy()
+            when (data.state) {
+                State.Stopped -> startProxy()
+                // startForeground now, as this start requires; the stop then ends in a start instead of stopSelf.
+                State.Stopping -> {
+                    if (data.notification == null) {
+                        val title = SagerDatabase.proxyDao.getById(DataStore.selectedProxy)?.let(ServiceNotification::genTitle) ?: ""
+                        data.notification = createNotification(title)
+                    }
+                    data.stopRequested = false
+                    data.startRequested = true
+                }
+                else -> {}
+            }
             return Service.START_NOT_STICKY
         }
 
@@ -735,6 +792,7 @@ class BaseService {
                     addAction(Action.REFRESH_WIFI_STATE)
                     addAction(Action.REFRESH_NOTIFICATION)
                     addAction(Action.AUTO_SELECTOR_AUTOMATIC)
+                    addAction(Action.KILL_SWITCH_OFF)
                 }
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
                     registerReceiver(
@@ -761,6 +819,8 @@ class BaseService {
                 DataStore.serviceErrorGeo = false
                 DataStore.serviceErrorRuleSets = false
             }
+            // Before this start's notification: a VpnService held by the kill switch shares its id and removes it.
+            killSwitchBeforeStart()
             data.changeState(State.Connecting)
             // startForeground before anything can stop the service (see the link above).
             val title = ServiceNotification.genTitle(profile)

@@ -225,6 +225,8 @@ object SettingsRegistry {
         ranges.all { SettingValidators.isPrivateRange(it) }
     }
     @JvmField val ENABLE_TUN_ROUTING = bool("enable_tun_routing", false)
+    /** Android: a blocking VPN in the gaps of VPN mode (bg/KillSwitch), not the desktop's firewall guard. */
+    @JvmField val KILL_SWITCH = bool("kill_switch", false)
 
     // ------------------------------------------------------------------------------------------------ routing
 
@@ -249,7 +251,7 @@ object SettingsRegistry {
 
     // ------------------------------------------------------------------------------------------------ dns
 
-    @JvmField val REMOTE_DNS = string("remote_dns", "https://8.8.8.8/dns-query")
+    @JvmField val REMOTE_DNS = string("remote_dns", "https://1.1.1.1/dns-query")
     @JvmField val REMOTE_DNS_DISABLE_IPV6 = bool("remote_dns_disable_ipv6", false)
     @JvmField val DIRECT_DNS = string("direct_dns", "localhost")
     @JvmField val DIRECT_DNS_DISABLE_IPV6 = bool("direct_dns_disable_ipv6", false)
@@ -320,6 +322,8 @@ object SettingsRegistry {
     @JvmField val URL_TEST_TIMEOUT_MS = int("url_test_timeout_ms", 3000) { it > 0 }
     @JvmField val TEST_CONCURRENT = int("test_concurrent", 10) { it > 0 }
     @JvmField val DIRECT_TEST_URL = string("direct_test_url", "")
+    /** The Service Check ids turned off (SettingsValues.h service_check_disabled); ids no definitions list are kept. */
+    @JvmField val SERVICE_CHECK_DISABLED = stringList("service_check_disabled", emptyList())
     /** The exit country of the running connection (widget/ExitIp.kt); off never asks a lookup service on its own. */
     @JvmField val EXIT_COUNTRY_LOOKUP = bool("exit_country_lookup", true)
     /** "auto" or one service id of ExitIp; an id this build does not know (a newer desktop's) runs as "auto". */

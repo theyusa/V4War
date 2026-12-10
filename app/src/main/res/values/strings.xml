@@ -1283,6 +1283,7 @@
     <!-- subscription updates and group actions -->
     <!-- Requests (HTTPRequestHelper.cpp) -->
     <string name="subs_request_proxy_no_profile">Request with proxy but no profile started.</string>
+    <string name="request_tunnel_unavailable">The VPN is not carrying the app\'s own traffic yet, so the request was not sent.</string>
     <string name="subs_insecure_redirect">Insecure redirect</string>
     <string name="subs_too_many_redirects">Too many redirects</string>
     <string name="subs_response_too_large">Response larger than %1$d MB</string>
@@ -1419,6 +1420,12 @@
     </plurals>
     <string name="profiles_select_all">Select all</string>
     <string name="profiles_move_to_group">Move to group</string>
+    <string name="profiles_invert_selection">Invert selection</string>
+    <string name="share_qr_link">QR code and link</string>
+    <string name="copy_link">Copy link</string>
+    <string name="copy_deep_link">Copy deep link</string>
+    <string name="deep_link">Deep link</string>
+    <string name="export_config">Export config</string>
     <string name="profiles_move_no_target">There is no other basic group to move to.</string>
     <plurals name="profiles_moved">
         <item quantity="one">Moved %1$d profile to %2$s</item>
@@ -2103,6 +2110,13 @@
     <string name="always_on_vpn_no_profile_text">Select a profile in V4War Lite; until then the always-on VPN cannot connect.</string>
     <string name="auto_connect_superseded">Superseded by the always-on VPN</string>
     <string name="vpn_settings_missing">This device has no VPN settings screen</string>
+
+    <!-- Kill switch -->
+    <string name="kill_switch">Kill switch</string>
+    <string name="kill_switch_summary">In VPN mode, block all traffic outside V4War Lite, even with no profile on</string>
+    <string name="kill_switch_blocking">Kill switch is blocking traffic</string>
+    <string name="kill_switch_disable">Disable kill switch</string>
+    <string name="kill_switch_blocks_request">The kill switch blocks this request while no profile is running.</string>
 
     <!-- VPN consent -->
     <string name="vpn_dialog_missing_title">VPN confirmation unavailable</string>
@@ -3143,6 +3157,16 @@
     <string name="service_ip_risk">risk %d</string>
     <string name="service_check_checked_now">Checked just now</string>
     <string name="service_check_checked_at">Checked %s</string>
+    <string name="service_check_services">Services</string>
+    <string name="service_check_services_all">All services</string>
+    <string name="service_check_services_count">%1$d of %2$d services</string>
+    <string name="service_check_none_selected">No services selected</string>
+    <string name="service_check_services_unknown">The list of services could not be loaded</string>
+    <string name="service_category_ai">AI</string>
+    <string name="service_category_streaming">Streaming</string>
+    <string name="service_category_social">Social</string>
+    <string name="service_category_reputation">IP reputation</string>
+    <string name="service_category_other">Other</string>
     <string name="validation_chain_selector_twice">A chain can hold only one auto selector.</string>
     <string name="validation_chain_selector_custom">An auto selector cannot share a chain with a custom config.</string>
     <string name="chain_step_selector">Chains with an auto selector cannot be tested hop by hop; test its members instead</string>

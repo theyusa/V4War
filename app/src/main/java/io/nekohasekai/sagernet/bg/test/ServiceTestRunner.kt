@@ -1,7 +1,9 @@
 package io.nekohasekai.sagernet.bg.test
 
 import io.nekohasekai.sagernet.bg.CoreRuntime
+import io.nekohasekai.sagernet.database.DataStore
 import io.nekohasekai.sagernet.database.ProxyEntity
+import io.nekohasekai.sagernet.database.SettingsRegistry
 import io.nekohasekai.sagernet.ktx.Logs
 import io.nekohasekai.sagernet.ktx.readableMessage
 import io.nekohasekai.sagernet.outbound.json.JsonArray
@@ -10,43 +12,71 @@ import io.nekohasekai.sagernet.outbound.json.JsonObject
 import io.nekohasekai.sagernet.outbound.json.jsonObjectOf
 import io.v4war.mobile.Mobile
 import io.v4war.mobile.ServiceTestHandler
+import io.v4war.mobile.TestRequest
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 /**
- * Service availability checks (runServiceChecks / runServiceProbe, TestRunner.cpp:387-455, 661-758): batches of
- * [SERVICE_BATCH_SIZE] through the core's embedded definitions; each result is stored as the desktop's
- * `profiles.service_checks` document.
+ * Service availability checks (runServiceSession / runServiceProbe, TestRunner.cpp): batches of [SERVICE_BATCH_SIZE]
+ * through the picked definitions ([ServiceDefinitions]) limited to the services turned on; each result is stored as the
+ * desktop's `profiles.service_checks` document.
  */
 internal class ServiceTestRunner(session: TestSession) : LatencySweep(session) {
 
     override val batchSize: Int get() = SERVICE_BATCH_SIZE
 
-    /** The definitions' categories in their order (ServiceChecks::Prepare), read once per session. */
+    /** Prepared once per session, like the desktop's. */
     @Volatile
-    private var categories: List<Category> = emptyList()
+    private var definitions = ServiceDefinitions.Definitions("", ServiceCatalog.EMPTY)
 
-    suspend fun runChecks(profiles: List<ProxyEntity>) {
+    @Volatile
+    private var enabled: List<String> = emptyList()
+
+    /** The check ids it ran in definition order, empty when none could run. */
+    suspend fun runChecks(profiles: List<ProxyEntity>): List<String> {
         if (profiles.size > TestSpec.SERVICE_MAX_PROFILES) {
             val reason = "A service check can test up to ${TestSpec.SERVICE_MAX_PROFILES} profiles at a time"
             Logs.w(reason)
             report(profiles.map { ProbeResult(it.id, error = reason, measured = false) })
-            return
+            return emptyList()
         }
-        categories = try {
-            parseCategories(Mobile.parseServiceChecks(""))
-        } catch (e: Exception) {
-            Logs.w("Service check failed: ${e.readableMessage}")
-            report(profiles.map { ProbeResult(it.id, error = e.readableMessage, measured = false) })
-            return
-        }
+        if (!prepare(profiles.map { it.id })) return emptyList()
         run(profiles)
+        return enabled
+    }
+
+    /**
+     * The definitions and the services turned on; false, with [profileIds] reported unmeasured, when none can run.
+     */
+    private suspend fun prepare(profileIds: List<Long>): Boolean {
+        val prepared = withContext(Dispatchers.IO) { ServiceDefinitions.prepare() }
+        if (prepared.error.isNotEmpty()) {
+            Logs.w("Service check failed: ${prepared.error}")
+            report(profileIds.map { ProbeResult(it, error = prepared.error, measured = false) })
+            return false
+        }
+        val checks = prepared.catalog.enabled(SettingsRegistry.SERVICE_CHECK_DISABLED.read(DataStore.configurationStore))
+        // An empty list would run every check.
+        if (checks.isEmpty()) {
+            Logs.w("No services are selected for the service check. Choose them in Settings › Testing.")
+            report(profileIds.map { ProbeResult(it, error = ERROR_NO_SERVICES, measured = false) })
+            return false
+        }
+        definitions = prepared
+        enabled = checks
+        return true
+    }
+
+    private fun filled(request: TestRequest): TestRequest = request.apply {
+        timeoutMs = SERVICE_REQUEST_TIMEOUT_MS
+        maxConcurrency = SERVICE_CONCURRENCY
+        serviceChecks = definitions.text
+        for (id in enabled) addServiceCheck(id)
     }
 
     override fun start(probe: TestProbe, batch: List<ProxyEntity>, emit: (ProbeResult) -> Unit, done: () -> Unit) {
-        val request = probe.request().apply {
-            timeoutMs = SERVICE_REQUEST_TIMEOUT_MS
-            maxConcurrency = SERVICE_CONCURRENCY
-        }
-        val known = categories
+        val request = filled(probe.request())
+        val known = definitions.catalog.categories
         Mobile.startServiceTest(CoreRuntime.platform, request, object : ServiceTestHandler {
             override fun onResult(tag: String?, resultJSON: String?, err: String?) = guarded {
                 val id = probe.profileOf(tag) ?: return@guarded
@@ -69,26 +99,25 @@ internal class ServiceTestRunner(session: TestSession) : LatencySweep(session) {
     /** Nothing is stored for a candidate the generator rejected: it was never checked. */
     override fun invalid(profileId: Long, reason: String) = ProbeResult(profileId, error = reason, measured = false)
 
-    class Category(val id: String, val name: String, val icon: String)
-
     companion object {
         /** kTestRunnerServiceBatchSize / Concurrency / RequestTimeoutMs (TestRunner.cpp:88-90). */
         const val SERVICE_BATCH_SIZE = 25
         const val SERVICE_CONCURRENCY = 4
         const val SERVICE_REQUEST_TIMEOUT_MS = 10_000
 
-        /** The categories of a ParseServiceChecks description ({version, revision, categories, checks}). */
-        fun parseCategories(description: String): List<Category> =
-            JsonInput.parseObject(description).array("categories").mapNotNull { value ->
-                (value as? JsonObject)?.let { Category(it.string("id"), it.string("name"), it.string("icon")) }
-            }
+        const val ERROR_NO_SERVICES = "no services selected"
 
         /**
          * ServiceChecks::ResultJson (ServiceChecks.cpp:155-206): the core's {checks, ip_info} under the desktop's column
          * keys, with the definition categories the checks use in definition order, then any they name that the
          * definitions do not list.
          */
-        fun resultDocument(resultJson: String, error: String, categories: List<Category>, checkedAt: Long): String {
+        fun resultDocument(
+            resultJson: String,
+            error: String,
+            categories: List<ServiceCatalog.Category>,
+            checkedAt: Long,
+        ): String {
             val root = jsonObjectOf("at" to checkedAt, "error" to error)
             if (error.isNotEmpty()) return root.toCompact()
             val result = JsonInput.parseObject(resultJson)

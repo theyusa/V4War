@@ -7,6 +7,7 @@ import android.widget.EditText
 import android.widget.FrameLayout
 import android.widget.Toast
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import io.nekohasekai.sagernet.ktx.showExpressive
 import com.google.android.material.snackbar.Snackbar
 import io.nekohasekai.sagernet.R
 import io.nekohasekai.sagernet.ktx.dp2px
@@ -25,9 +26,11 @@ object PackageNameInput {
     fun rejectInvalid(view: View, names: List<String>): Boolean {
         val invalid = names.filterNot(::isPackageName)
         if (invalid.isEmpty()) return false
-        Snackbar.make(
-            view, view.context.getString(R.string.picker_invalid_package, invalid.take(3).joinToString(", ")),
-            Snackbar.LENGTH_LONG,
+        io.nekohasekai.sagernet.ui.settings.ExpressiveSettingsHelper.styleExpressiveSnackbar(
+            Snackbar.make(
+                view, view.context.getString(R.string.picker_invalid_package, invalid.take(3).joinToString(", ")),
+                Snackbar.LENGTH_LONG,
+            ),
         ).show()
         return true
     }
@@ -58,6 +61,6 @@ object PackageNameInput {
                 if (valid.isNotEmpty()) onResult(valid)
             }
             .setNegativeButton(android.R.string.cancel, null)
-            .show()
+            .showExpressive()
     }
 }

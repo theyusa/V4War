@@ -25,6 +25,7 @@ import androidx.recyclerview.widget.ItemTouchHelper
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import io.nekohasekai.sagernet.ktx.showExpressive
 import io.nekohasekai.sagernet.R
 import io.nekohasekai.sagernet.aidl.IChainStepCallback
 import io.nekohasekai.sagernet.aidl.ICoreService
@@ -550,7 +551,7 @@ class ChainSettingsActivity : ProfileSettingsActivity<Chain>(R.layout.layout_cha
                     onMainDispatcher {
                         MaterialAlertDialogBuilder(this@ChainSettingsActivity).setTitle(R.string.circular_reference)
                             .setMessage(R.string.circular_reference_sum)
-                            .setPositiveButton(android.R.string.ok, null).show()
+                            .setPositiveButton(android.R.string.ok, null).showExpressive()
                     }
                 } else {
                     configurationList.post {
@@ -649,7 +650,7 @@ class ChainSettingsActivity : ProfileSettingsActivity<Chain>(R.layout.layout_cha
                     MaterialAlertDialogBuilder(this@ChainSettingsActivity).setTitle(proxyEntity.displayName())
                         .setMessage(text)
                         .setPositiveButton(android.R.string.ok, null)
-                        .show()
+                        .showExpressive()
                 }
             })
         }

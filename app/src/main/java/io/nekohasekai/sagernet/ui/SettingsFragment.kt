@@ -5,7 +5,6 @@ import android.os.Bundle
 import android.view.View
 import androidx.activity.OnBackPressedCallback
 import androidx.core.content.ContextCompat
-import androidx.core.view.GravityCompat
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.FragmentManager
 import androidx.preference.Preference
@@ -13,6 +12,7 @@ import androidx.preference.PreferenceFragmentCompat
 import com.google.android.material.appbar.AppBarLayout
 import io.nekohasekai.sagernet.R
 import io.nekohasekai.sagernet.ktx.getColorAttr
+import io.nekohasekai.sagernet.ktx.openNavigation
 import io.nekohasekai.sagernet.ui.settings.ExpressiveSettingsHelper
 import io.nekohasekai.sagernet.ui.settings.SettingsScreenFragment
 import io.nekohasekai.sagernet.ui.settings.applyExpressiveSettingsStyle
@@ -27,7 +27,20 @@ class SettingsFragment : ToolbarFragment(R.layout.layout_config_settings),
 
     private val backCallback = object : OnBackPressedCallback(false) {
         override fun handleOnBackPressed() {
+            navigateBack()
+        }
+    }
+
+    private fun returnNavId(): Int = arguments?.getInt(ARG_RETURN_NAV_ID, 0) ?: 0
+
+    private fun navigateBack() {
+        if (childFragmentManager.backStackEntryCount > 0) {
             childFragmentManager.popBackStack()
+        } else {
+            val target = returnNavId()
+            if (target != 0) {
+                (activity as? MainActivity)?.displayFragmentWithId(target)
+            }
         }
     }
 
@@ -75,11 +88,23 @@ class SettingsFragment : ToolbarFragment(R.layout.layout_config_settings),
 
         // A recreated activity (theme switch) restores the open sub-screen and its back stack.
         if (childFragmentManager.findFragmentById(R.id.settings) == null) {
-            childFragmentManager.beginTransaction()
-                .replace(R.id.settings, SettingsPreferenceFragment())
-                .commitAllowingStateLoss()
-            arguments?.getString(ARG_SCREEN)?.let { name ->
-                openScreen(name, arguments?.getCharSequence(ARG_SCREEN_TITLE), Bundle())
+            val targetScreen = arguments?.getString(ARG_SCREEN)
+            val targetTitle = arguments?.getCharSequence(ARG_SCREEN_TITLE)
+            if (targetScreen != null && returnNavId() != 0) {
+                val fragment = childFragmentManager.fragmentFactory.instantiate(requireContext().classLoader, targetScreen)
+                fragment.arguments = Bundle().apply {
+                    putCharSequence(SettingsScreenFragment.ARG_TITLE, targetTitle)
+                }
+                childFragmentManager.beginTransaction()
+                    .replace(R.id.settings, fragment)
+                    .commitAllowingStateLoss()
+            } else {
+                childFragmentManager.beginTransaction()
+                    .replace(R.id.settings, SettingsPreferenceFragment())
+                    .commitAllowingStateLoss()
+                targetScreen?.let { name ->
+                    openScreen(name, targetTitle, Bundle())
+                }
             }
         }
         syncToolbar()
@@ -112,19 +137,22 @@ class SettingsFragment : ToolbarFragment(R.layout.layout_config_settings),
     companion object {
         private const val ARG_SCREEN = "screen"
         private const val ARG_SCREEN_TITLE = "screenTitle"
+        private const val ARG_RETURN_NAV_ID = "returnNavId"
 
-        /** The settings with the sub-screen [fragmentClass] open on top of the root. */
-        fun forScreen(fragmentClass: String, title: CharSequence) = SettingsFragment().apply {
+        /** The settings with the sub-screen [fragmentClass] open on top of the root, or returning to [returnNavId]. */
+        fun forScreen(fragmentClass: String, title: CharSequence, returnNavId: Int = 0) = SettingsFragment().apply {
             arguments = Bundle().apply {
                 putString(ARG_SCREEN, fragmentClass)
                 putCharSequence(ARG_SCREEN_TITLE, title)
+                if (returnNavId != 0) putInt(ARG_RETURN_NAV_ID, returnNavId)
             }
         }
     }
 
     private fun syncToolbar() {
         val toolbar = toolbar ?: return
-        val nested = childFragmentManager.backStackEntryCount > 0
+        val hasReturnTarget = returnNavId() != 0
+        val nested = childFragmentManager.backStackEntryCount > 0 || hasReturnTarget
         backCallback.isEnabled = nested
         val current = childFragmentManager.findFragmentById(R.id.settings)
         val screenTitle = current?.arguments?.getCharSequence(SettingsScreenFragment.ARG_TITLE)
@@ -143,9 +171,9 @@ class SettingsFragment : ToolbarFragment(R.layout.layout_config_settings),
                 contentDescription = iconDesc,
             ) {
                 if (nested) {
-                    childFragmentManager.popBackStack()
+                    navigateBack()
                 } else {
-                    (activity as? MainActivity)?.binding?.drawerLayout?.openDrawer(GravityCompat.START)
+                    (activity as? MainActivity)?.binding?.drawerLayout?.openNavigation()
                 }
             }
         } else {
@@ -154,12 +182,12 @@ class SettingsFragment : ToolbarFragment(R.layout.layout_config_settings),
             if (nested) {
                 toolbar.setNavigationIcon(R.drawable.baseline_arrow_back_24)
                 toolbar.setNavigationContentDescription(R.string.navigation_back)
-                toolbar.setNavigationOnClickListener { childFragmentManager.popBackStack() }
+                toolbar.setNavigationOnClickListener { navigateBack() }
             } else {
                 toolbar.setNavigationIcon(R.drawable.ic_navigation_menu)
                 toolbar.setNavigationContentDescription(R.string.navigation_open_drawer)
                 toolbar.setNavigationOnClickListener {
-                    (activity as? MainActivity)?.binding?.drawerLayout?.openDrawer(GravityCompat.START)
+                    (activity as? MainActivity)?.binding?.drawerLayout?.openNavigation()
                 }
             }
             // White theme: the toolbar is white, so the navigation icon turns dark

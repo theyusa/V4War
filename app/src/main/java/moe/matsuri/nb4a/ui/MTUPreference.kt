@@ -8,6 +8,7 @@ import android.widget.EditText
 import androidx.preference.ListPreference
 import androidx.preference.PreferenceViewHolder
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import io.nekohasekai.sagernet.ktx.showExpressive
 import io.nekohasekai.sagernet.R
 
 class MTUPreference
@@ -39,7 +40,7 @@ class MTUPreference
                     value = mtu.toString()
                 }
                 .setNegativeButton(android.R.string.cancel, null)
-                .show()
+                .showExpressive()
             true
         }
     }

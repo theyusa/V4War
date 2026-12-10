@@ -81,6 +81,7 @@ object ConnectivityChecker {
         ServiceProbeSpec("openai", "ChatGPT / OpenAI", ConnectivityCategory.AI, ServiceProbeSpec.ProbeKind.CF_TRACE, "https://chatgpt.com/cdn-cgi/trace", restrictedRegions = aiRestricted, iconRes = R.drawable.ic_platform_chatgpt),
         ServiceProbeSpec("claude", "Claude (Anthropic)", ConnectivityCategory.AI, ServiceProbeSpec.ProbeKind.CF_TRACE, "https://claude.ai/cdn-cgi/trace", restrictedRegions = aiRestricted, iconRes = R.drawable.ic_platform_claude),
         ServiceProbeSpec("gemini", "Google Gemini", ConnectivityCategory.AI, ServiceProbeSpec.ProbeKind.HTTP_GET, "https://gemini.google.com/", iconRes = R.drawable.ic_platform_gemini),
+        ServiceProbeSpec("copilot", "Microsoft Copilot", ConnectivityCategory.AI, ServiceProbeSpec.ProbeKind.HTTP_GET, "https://copilot.microsoft.com/", iconRes = R.drawable.ic_service_copilot),
         ServiceProbeSpec("grok", "Grok (xAI)", ConnectivityCategory.AI, ServiceProbeSpec.ProbeKind.CF_TRACE, "https://api.x.ai/cdn-cgi/trace", restrictedRegions = grokRestricted, iconRes = R.drawable.ic_platform_grok, adaptDarkTint = true),
         ServiceProbeSpec("perplexity", "Perplexity AI", ConnectivityCategory.AI, ServiceProbeSpec.ProbeKind.CF_TRACE, "https://www.perplexity.ai/cdn-cgi/trace", restrictedRegions = setOf("CN", "KP", "IR"), iconRes = R.drawable.ic_platform_perplexity),
         ServiceProbeSpec("openrouter", "OpenRouter", ConnectivityCategory.AI, ServiceProbeSpec.ProbeKind.HTTP_GET, "https://openrouter.ai/", iconRes = R.drawable.ic_platform_openrouter),
@@ -89,6 +90,7 @@ object ConnectivityChecker {
         ServiceProbeSpec("netflix", "Netflix", ConnectivityCategory.STREAMING, ServiceProbeSpec.ProbeKind.NETFLIX, "https://www.netflix.com/title/81280792", secondaryUrl = "https://www.netflix.com/title/80018499", iconRes = R.drawable.ic_platform_netflix),
         ServiceProbeSpec("youtube", "YouTube", ConnectivityCategory.STREAMING, ServiceProbeSpec.ProbeKind.HTTP_GET, "https://www.youtube.com/premium", iconRes = R.drawable.ic_platform_youtube),
         ServiceProbeSpec("disney", "Disney+", ConnectivityCategory.STREAMING, ServiceProbeSpec.ProbeKind.HTTP_GET, "https://www.disneyplus.com/", iconRes = R.drawable.ic_platform_disney),
+        ServiceProbeSpec("prime_video", "Prime Video", ConnectivityCategory.STREAMING, ServiceProbeSpec.ProbeKind.HTTP_GET, "https://www.primevideo.com/", iconRes = R.drawable.ic_service_prime_video, adaptDarkTint = true),
         ServiceProbeSpec("spotify", "Spotify", ConnectivityCategory.STREAMING, ServiceProbeSpec.ProbeKind.HTTP_GET, "https://open.spotify.com/", iconRes = R.drawable.ic_platform_spotify),
         ServiceProbeSpec("twitch", "Twitch", ConnectivityCategory.STREAMING, ServiceProbeSpec.ProbeKind.HTTP_GET, "https://www.twitch.tv/", iconRes = R.drawable.ic_platform_twitch),
         ServiceProbeSpec("tiktok", "TikTok", ConnectivityCategory.STREAMING, ServiceProbeSpec.ProbeKind.HTTP_GET, "https://www.tiktok.com/", iconRes = R.drawable.ic_platform_tiktok),
@@ -105,6 +107,7 @@ object ConnectivityChecker {
         ServiceProbeSpec("cloudflare", "Cloudflare", ConnectivityCategory.DEVELOPER, ServiceProbeSpec.ProbeKind.CF_TRACE, "https://www.cloudflare.com/cdn-cgi/trace", iconRes = R.drawable.ic_platform_cloudflare),
         ServiceProbeSpec("docker", "Docker Hub", ConnectivityCategory.DEVELOPER, ServiceProbeSpec.ProbeKind.HTTP_GET, "https://hub.docker.com/", iconRes = R.drawable.ic_platform_docker),
         ServiceProbeSpec("npm", "npm Registry", ConnectivityCategory.DEVELOPER, ServiceProbeSpec.ProbeKind.HTTP_GET, "https://registry.npmjs.org/", iconRes = R.drawable.ic_platform_npm),
+        ServiceProbeSpec("steam", "Steam", ConnectivityCategory.DEVELOPER, ServiceProbeSpec.ProbeKind.HTTP_GET, "https://store.steampowered.com/", iconRes = R.drawable.ic_service_steam, adaptDarkTint = true),
         ServiceProbeSpec("wikipedia", "Wikipedia", ConnectivityCategory.DEVELOPER, ServiceProbeSpec.ProbeKind.HTTP_GET, "https://www.wikipedia.org/", iconRes = R.drawable.ic_platform_wikipedia, adaptDarkTint = true),
     )
 

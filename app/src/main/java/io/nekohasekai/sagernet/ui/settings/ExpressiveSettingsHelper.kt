@@ -648,6 +648,7 @@ object ExpressiveSettingsHelper {
         } else {
             baseStroke
         }
+        view.backgroundTintList = null
         view.background = GradientDrawable().apply {
             shape = GradientDrawable.RECTANGLE
             cornerRadius = dp2px(cornerRadiusDp.toInt()).toFloat()
@@ -986,6 +987,10 @@ object ExpressiveSettingsHelper {
         val strokeCol = Theme.resolveCardStrokeColor(ctx, selected = false)
         val textPrimary = ctx.getColorAttr(android.R.attr.textColorPrimary)
         val textSecondary = ctx.getColorAttr(android.R.attr.textColorSecondary)
+        val onSurfaceVariant = ctx.getColorAttr(com.google.android.material.R.attr.colorOnSurfaceVariant)
+            .takeIf { it != 0 } ?: textSecondary
+        val outlineVariant = ctx.getColorAttr(com.google.android.material.R.attr.colorOutlineVariant)
+            .takeIf { it != 0 } ?: textSecondary
         val accent = resolveAccentColor(ctx)
         val strokePx = dp2px(1)
 
@@ -996,19 +1001,35 @@ object ExpressiveSettingsHelper {
             setColor(ColorUtils.setAlphaComponent(cardBg, 0xFF))
             setStroke(
                 strokePx,
-                if (isBorderTheme) strokeCol else ColorUtils.setAlphaComponent(textSecondary, 55),
+                if (isBorderTheme) strokeCol else ColorUtils.setAlphaComponent(outlineVariant, 95),
             )
         }
         dialog.window?.setBackgroundDrawable(InsetDrawable(surfaceBg, inset))
 
+        dialog.findViewById<ImageView>(android.R.id.icon)?.takeIf { it.visibility == View.VISIBLE }?.let { icon ->
+            icon.drawable?.mutate()?.let { d ->
+                DrawableCompat.setTint(d, accent)
+                icon.setImageDrawable(d)
+            }
+        }
         dialog.findViewById<TextView>(androidx.appcompat.R.id.alertTitle)?.apply {
             typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 20f)
             setTextColor(textPrimary)
         }
         dialog.findViewById<TextView>(android.R.id.message)?.apply {
             setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
             setLineSpacing(dp2px(2).toFloat(), 1.2f)
-            setTextColor(textSecondary)
+            setTextColor(onSurfaceVariant)
+        }
+        dialog.listView?.apply {
+            divider = null
+            dividerHeight = 0
+            setPadding(dp2px(8), dp2px(4), dp2px(8), dp2px(4))
+            clipToPadding = false
+        }
+        dialog.window?.decorView?.let { decor ->
+            styleDialogInputs(decor, ctx, accent, onSurfaceVariant, outlineVariant)
         }
         dialog.getButton(AlertDialog.BUTTON_POSITIVE)?.let { btn ->
             if (btn is MaterialButton) {
@@ -1016,7 +1037,7 @@ object ExpressiveSettingsHelper {
                 btn.insetTop = 0
                 btn.insetBottom = 0
                 btn.minHeight = dp2px(40)
-                btn.setPadding(dp2px(18), btn.paddingTop, dp2px(18), btn.paddingBottom)
+                btn.setPadding(dp2px(20), btn.paddingTop, dp2px(20), btn.paddingBottom)
                 stylePrimaryButton(btn)
             } else {
                 btn.isAllCaps = false
@@ -1027,12 +1048,118 @@ object ExpressiveSettingsHelper {
         }
         listOf(AlertDialog.BUTTON_NEGATIVE, AlertDialog.BUTTON_NEUTRAL).forEach { which ->
             dialog.getButton(which)?.let { btn ->
+                if (btn is MaterialButton) {
+                    btn.cornerRadius = dp2px(99)
+                    btn.insetTop = 0
+                    btn.insetBottom = 0
+                    btn.minHeight = dp2px(40)
+                    btn.setPadding(dp2px(16), btn.paddingTop, dp2px(16), btn.paddingBottom)
+                }
                 btn.isAllCaps = false
                 btn.typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
-                btn.setTextColor(textSecondary)
+                btn.setTextColor(onSurfaceVariant)
                 HapticHelper.attachTapHaptic(btn, HapticHelper.HapticKind.TAP)
             }
         }
+    }
+
+    private fun styleDialogInputs(
+        root: View,
+        ctx: Context,
+        accent: Int,
+        onSurfaceVariant: Int,
+        outlineVariant: Int,
+    ) {
+        if (root is com.google.android.material.textfield.TextInputLayout) {
+            val r = dp2px(16).toFloat()
+            root.setBoxCornerRadii(r, r, r, r)
+            root.boxBackgroundMode = com.google.android.material.textfield.TextInputLayout.BOX_BACKGROUND_OUTLINE
+            root.boxBackgroundColor = Theme.resolveNestedBoxBackground(ctx)
+            val unfocusedStroke = ColorUtils.setAlphaComponent(outlineVariant, 160)
+            root.setBoxStrokeColorStateList(
+                ColorStateList(
+                    arrayOf(intArrayOf(android.R.attr.state_focused), intArrayOf()),
+                    intArrayOf(accent, unfocusedStroke),
+                ),
+            )
+            root.defaultHintTextColor = ColorStateList.valueOf(onSurfaceVariant)
+            root.hintTextColor = ColorStateList.valueOf(accent)
+            return
+        }
+        if (root is ViewGroup) {
+            for (i in 0 until root.childCount) {
+                styleDialogInputs(root.getChildAt(i), ctx, accent, onSurfaceVariant, outlineVariant)
+            }
+        }
+    }
+
+    fun styleExpressiveSnackbar(snackbar: com.google.android.material.snackbar.Snackbar): com.google.android.material.snackbar.Snackbar {
+        val view = snackbar.view
+        val ctx = view.context
+        val isNight = Theme.usingNightMode(ctx)
+        val isAmoledOrMono = Theme.isAnyAmoled(ctx) || Theme.isMonochromeBlack(ctx)
+        val density = ctx.resources.displayMetrics.density
+
+        val bgColor = when {
+            Theme.isMonochromeBlack(ctx) -> Color.parseColor("#141414")
+            isAmoledOrMono -> Theme.resolveNestedBoxBackground(ctx)
+            isNight -> {
+                ctx.getColorAttr(com.google.android.material.R.attr.colorSurfaceContainerHighest)
+                    .takeIf { it != 0 } ?: Theme.resolveNestedBoxBackground(ctx)
+            }
+            else -> {
+                ctx.getColorAttr(com.google.android.material.R.attr.colorSurfaceInverse)
+                    .takeIf { it != 0 && ColorUtils.calculateLuminance(it) < 0.35 }
+                    ?: Color.parseColor("#1F2229")
+            }
+        }
+        val textColor = if (isNight || isAmoledOrMono) {
+            ctx.getColorAttr(com.google.android.material.R.attr.colorOnSurface)
+                .takeIf { it != 0 && ColorUtils.calculateContrast(it, bgColor) >= 4.5 }
+                ?: Color.WHITE
+        } else {
+            ctx.getColorAttr(com.google.android.material.R.attr.colorOnSurfaceInverse)
+                .takeIf { it != 0 && ColorUtils.calculateContrast(it, bgColor) >= 4.5 }
+                ?: Color.parseColor("#F4F6F9")
+        }
+
+        val outlineCol = if (isAmoledOrMono) {
+            Theme.resolveCardStrokeColor(ctx, selected = false)
+        } else {
+            val ov = ctx.getColorAttr(com.google.android.material.R.attr.colorOutlineVariant)
+                .takeIf { it != 0 } ?: textColor
+            ColorUtils.setAlphaComponent(ov, if (isNight) 90 else 40)
+        }
+        val strokeWidthPx = if (isAmoledOrMono) {
+            Theme.resolveCardStrokeWidthPx(ctx, selected = false).toInt().coerceAtLeast(1)
+        } else {
+            dp2px(1)
+        }
+
+        view.backgroundTintList = null
+        view.background = GradientDrawable().apply {
+            shape = GradientDrawable.RECTANGLE
+            cornerRadius = 16f * density
+            setColor(bgColor)
+            setStroke(strokeWidthPx, outlineCol)
+        }
+        view.elevation = 4f * density
+
+        view.findViewById<TextView>(com.google.android.material.R.id.snackbar_text)?.apply {
+            maxLines = 10
+            setTextColor(textColor)
+        }
+
+        val seed = resolveAccentColor(ctx)
+        var actionColor = if (Theme.isMonochromeBlack(ctx)) Color.WHITE else seed
+        val targetInk = if (ColorUtils.calculateLuminance(bgColor) < 0.5) Color.WHITE else Color.BLACK
+        var step = 0.20f
+        while (ColorUtils.calculateContrast(actionColor, bgColor) < 4.5 && step <= 0.95f) {
+            actionColor = ColorUtils.blendARGB(seed, targetInk, step)
+            step += 0.15f
+        }
+        snackbar.setActionTextColor(actionColor)
+        return snackbar
     }
 
     fun styleExpressiveChips(root: View) {

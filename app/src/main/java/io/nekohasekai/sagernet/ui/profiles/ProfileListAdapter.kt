@@ -1,9 +1,11 @@
 package io.nekohasekai.sagernet.ui.profiles
 
 import android.annotation.SuppressLint
+import android.content.Context
 import android.os.SystemClock
 import android.view.LayoutInflater
 import android.view.ViewGroup
+import androidx.preference.PreferenceDataStore
 import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
@@ -17,11 +19,15 @@ import io.nekohasekai.sagernet.database.ProfileName
 import io.nekohasekai.sagernet.database.ProxyEntity
 import io.nekohasekai.sagernet.database.ProxyGroup
 import io.nekohasekai.sagernet.database.SagerDatabase
+import io.nekohasekai.sagernet.database.SettingsRegistry
+import io.nekohasekai.sagernet.database.preference.OnPreferenceDataStoreChangeListener
 import io.nekohasekai.sagernet.ktx.FixedGridLayoutManager
 import io.nekohasekai.sagernet.ktx.Logs
 import io.nekohasekai.sagernet.ktx.runOnDefaultDispatcher
 import io.nekohasekai.sagernet.ui.ConfigurationFragment
+import io.nekohasekai.sagernet.ui.test.LatencyColors
 import io.nekohasekai.sagernet.ui.test.RowPhase
+import io.nekohasekai.sagernet.ui.test.ServiceResults
 import io.nekohasekai.sagernet.ui.test.TestUiState
 import io.nekohasekai.sagernet.widget.UndoSnackbarManager
 import kotlinx.coroutines.Dispatchers
@@ -90,6 +96,23 @@ internal class ProfileListAdapter(private val fragment: ProfileListFragment) :
     var group: ProxyGroup? = null
         private set
     val testItemsToShow: Int get() = group?.testItemsToShow ?: 0
+
+    private var latencyColors: LatencyColors? = null
+
+    /** The cards' latency colours, resolved once: a theme change recreates the screen and with it this adapter. */
+    fun latencyColors(context: Context): LatencyColors =
+        latencyColors ?: ProfileRowHolder.latencyColors(context).also { latencyColors = it }
+
+    /** Services turned off leave the rows' icons. */
+    private val serviceSettingListener = object : OnPreferenceDataStoreChangeListener {
+        override fun onPreferenceDataStoreChanged(store: PreferenceDataStore, key: String) {
+            if (key != SettingsRegistry.SERVICE_CHECK_DISABLED.key) return
+            ServiceResults.invalidateDisabled()
+            fragment.onMain {
+                notifyAllContent()
+            }
+        }
+    }
 
     /** The group's order as stored. */
     var memberIds: List<Long> = emptyList()
@@ -190,6 +213,16 @@ internal class ProfileListAdapter(private val fragment: ProfileListFragment) :
 
     override fun onBindViewHolder(holder: ProfileRowHolder, position: Int) =
         onBindViewHolder(holder, position, emptyList())
+
+    override fun onAttachedToRecyclerView(recyclerView: RecyclerView) {
+        super.onAttachedToRecyclerView(recyclerView)
+        DataStore.configurationStore.registerChangeListener(serviceSettingListener)
+    }
+
+    override fun onDetachedFromRecyclerView(recyclerView: RecyclerView) {
+        DataStore.configurationStore.unregisterChangeListener(serviceSettingListener)
+        super.onDetachedFromRecyclerView(recyclerView)
+    }
 
     override fun onBindViewHolder(holder: ProfileRowHolder, position: Int, payloads: List<Any>) {
         val id = ids[position]

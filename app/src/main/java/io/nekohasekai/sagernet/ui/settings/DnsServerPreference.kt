@@ -90,8 +90,17 @@ constructor(
             }
         }
 
+        // Drag handle + header (only this region initiates sheet drag so fast list scrolling never closes the sheet)
+        val dragHeader = LinearLayout(ctx).apply {
+            orientation = LinearLayout.VERTICAL
+            setOnTouchListener { _, _ ->
+                dialog.behavior.isDraggable = true
+                false
+            }
+        }
+
         // Drag handle pill
-        root.addView(
+        dragHeader.addView(
             View(ctx).apply {
                 layoutParams = LinearLayout.LayoutParams(dp(38), dp(4)).apply {
                     gravity = Gravity.CENTER_HORIZONTAL
@@ -106,7 +115,7 @@ constructor(
         )
 
         // Header title & subtitle
-        root.addView(
+        dragHeader.addView(
             TextView(ctx).apply {
                 text = title
                 textSize = 18f
@@ -118,7 +127,7 @@ constructor(
 
         val subtitleText = dialogMessage?.toString()?.takeIf { it.isNotBlank() }
             ?: ctx.getString(R.string.dns_server_list_hint)
-        root.addView(
+        dragHeader.addView(
             TextView(ctx).apply {
                 text = subtitleText
                 textSize = 12.5f
@@ -126,6 +135,7 @@ constructor(
                 setPadding(dp(2), 0, dp(2), dp(12))
             },
         )
+        root.addView(dragHeader)
 
         // Custom input + Apply row
         val inputRow = LinearLayout(ctx).apply {
@@ -215,8 +225,16 @@ constructor(
         inputRow.addView(applyBtn)
         root.addView(inputRow)
 
-        // Protocol filter chips
-        val availableProtocols = items.map { it.protocol }.distinct()
+        // Protocol filter chips (ordered, no checkmark icon, fits cleanly without clipping)
+        val protocolOrder = listOf(
+            DnsProtocol.DOH,
+            DnsProtocol.DOT,
+            DnsProtocol.DOQ,
+            DnsProtocol.UDP,
+            DnsProtocol.MULTI,
+            DnsProtocol.SYSTEM,
+        )
+        val availableProtocols = protocolOrder.filter { proto -> items.any { it.protocol == proto } }
         var selectedProtocol: DnsProtocol? = null
         val listContainer = LinearLayout(ctx).apply {
             orientation = LinearLayout.VERTICAL
@@ -279,20 +297,31 @@ constructor(
                 )
 
                 val badgeColor = when (preset.protocol) {
-                    DnsProtocol.DOH, DnsProtocol.DOQ -> accent
-                    DnsProtocol.DOT -> ExpressiveSettingsHelper.resolveSemanticColor(
+                    DnsProtocol.DOH -> ExpressiveSettingsHelper.resolveSemanticColor(
                         ctx,
                         ExpressiveSettingsHelper.SemanticRole.INFO,
                     )
-                    DnsProtocol.MULTI -> ExpressiveSettingsHelper.resolveSemanticColor(
+                    DnsProtocol.DOT -> if (isNight) 0xFFA78BFA.toInt() else 0xFF7C3AED.toInt()
+                    DnsProtocol.DOQ -> ExpressiveSettingsHelper.resolveSemanticColor(
                         ctx,
                         ExpressiveSettingsHelper.SemanticRole.SUCCESS,
                     )
-                    else -> secondaryInk
+                    DnsProtocol.UDP -> ExpressiveSettingsHelper.resolveSemanticColor(
+                        ctx,
+                        ExpressiveSettingsHelper.SemanticRole.WARNING,
+                    )
+                    DnsProtocol.MULTI -> if (isNight) 0xFFF472B6.toInt() else 0xFFDB2777.toInt()
+                    DnsProtocol.SYSTEM -> ExpressiveSettingsHelper.resolveSemanticColor(
+                        ctx,
+                        ExpressiveSettingsHelper.SemanticRole.NEUTRAL,
+                    )
                 }
                 topLine.addView(
                     TextView(ctx).apply {
                         text = preset.protocol.label
+                        textSize = 11f
+                        typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+                        setPadding(dp(8), dp(2), dp(8), dp(2))
                         layoutParams = LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT)
                         ExpressiveSettingsHelper.styleExpressiveBadge(
                             this,
@@ -367,48 +396,84 @@ constructor(
         }
 
         if (availableProtocols.size > 1) {
-            val chipScroll = HorizontalScrollView(ctx).apply {
-                isHorizontalScrollBarEnabled = false
+            val filterRow = LinearLayout(ctx).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
                 layoutParams = LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply {
                     bottomMargin = dp(10)
                 }
             }
-            val chipGroup = ChipGroup(ctx).apply {
-                isSingleSelection = true
-                isSelectionRequired = true
-                isSingleLine = true
+
+            val filterButtons = ArrayList<Pair<DnsProtocol?, TextView>>()
+            val checkedFill = accent
+            val checkedInk = ExpressiveSettingsHelper.contrastOnColor(checkedFill)
+
+            fun updateFilterStyles() {
+                filterButtons.forEach { (proto, btn) ->
+                    val isSelected = proto == selectedProtocol
+                    btn.setTextColor(if (isSelected) checkedInk else primaryInk)
+                    btn.typeface = Typeface.create(
+                        if (isSelected) "sans-serif-medium" else "sans-serif",
+                        Typeface.NORMAL,
+                    )
+                    btn.background = GradientDrawable().apply {
+                        shape = GradientDrawable.RECTANGLE
+                        cornerRadius = dp(12).toFloat()
+                        setColor(if (isSelected) checkedFill else nestedBg)
+                        setStroke(dp(1), if (isSelected) checkedFill else strokeBase)
+                    }
+                }
             }
 
-            fun addFilterChip(label: String, protocol: DnsProtocol?, checked: Boolean) {
-                val chip = Chip(ctx).apply {
+            fun addFilterButton(label: String, protocol: DnsProtocol?, isFirst: Boolean) {
+                val btn = TextView(ctx).apply {
                     text = label
-                    isCheckable = true
-                    isChecked = checked
-                    ExpressiveSettingsHelper.styleExpressiveChip(this, 12f)
+                    gravity = Gravity.CENTER
+                    maxLines = 1
+                    isSingleLine = true
+                    includeFontPadding = false
+                    androidx.core.widget.TextViewCompat.setAutoSizeTextTypeUniformWithConfiguration(
+                        this,
+                        9,
+                        12,
+                        1,
+                        android.util.TypedValue.COMPLEX_UNIT_SP,
+                    )
+                    layoutParams = LinearLayout.LayoutParams(0, dp(34), 1f).apply {
+                        if (!isFirst) marginStart = dp(5)
+                    }
+                    setPadding(dp(4), 0, dp(4), 0)
                     setOnClickListener {
                         HapticHelper.perform(ctx, this, HapticHelper.HapticKind.TAP)
                         selectedProtocol = protocol
+                        updateFilterStyles()
                         renderPresets()
                     }
                 }
-                chipGroup.addView(chip)
+                filterButtons.add(protocol to btn)
+                filterRow.addView(btn)
             }
 
-            addFilterChip(ctx.getString(R.string.dns_filter_all), null, checked = true)
+            addFilterButton(ctx.getString(R.string.dns_filter_all), null, isFirst = true)
             availableProtocols.forEach { protocol ->
-                addFilterChip(protocol.label, protocol, checked = false)
+                addFilterButton(protocol.label, protocol, isFirst = false)
             }
+            updateFilterStyles()
 
-            chipScroll.addView(chipGroup)
-            root.addView(chipScroll)
+            root.addView(filterRow)
         }
 
         renderPresets()
 
         val scrollView = ScrollView(ctx).apply {
             isVerticalScrollBarEnabled = true
+            isNestedScrollingEnabled = false
             overScrollMode = View.OVER_SCROLL_IF_CONTENT_SCROLLS
             layoutParams = LinearLayout.LayoutParams(MATCH_PARENT, 0, 1f)
+            setOnTouchListener { _, _ ->
+                dialog.behavior.isDraggable = false
+                false
+            }
             addView(listContainer)
         }
         root.addView(scrollView)
@@ -417,6 +482,7 @@ constructor(
         dialog.behavior.apply {
             state = BottomSheetBehavior.STATE_EXPANDED
             skipCollapsed = true
+            isFitToContents = true
         }
         dialog.show()
     }

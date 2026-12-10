@@ -1,6 +1,7 @@
 package io.nekohasekai.sagernet.ui.profiles
 
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import io.nekohasekai.sagernet.ktx.showExpressive
 import io.nekohasekai.sagernet.R
 import io.nekohasekai.sagernet.bg.test.TestSpec
 import io.nekohasekai.sagernet.database.ProfileManager
@@ -33,7 +34,7 @@ internal object ProfileTests {
             .setMessage(R.string.speed_test_confirm_message)
             .setPositiveButton(R.string.profiles_test_start) { _, _ -> report(host, start()) }
             .setNegativeButton(android.R.string.cancel, null)
-            .show()
+            .showExpressive()
     }
 
     /** Service Check Group: the group's members, counted like the selection (desktop group->Profiles()). */
@@ -60,14 +61,14 @@ internal object ProfileTests {
                 .setTitle(R.string.service_check)
                 .setMessage(context.getString(R.string.service_check_too_many, TestSpec.SERVICE_MAX_PROFILES))
                 .setPositiveButton(android.R.string.ok, null)
-                .show()
+                .showExpressive()
 
             count > TestSpec.SERVICE_CONFIRM_ABOVE -> MaterialAlertDialogBuilder(context)
                 .setTitle(R.string.service_check)
                 .setMessage(context.getString(R.string.service_check_confirm, count))
                 .setPositiveButton(R.string.profiles_test_start) { _, _ -> report(host, start()) }
                 .setNegativeButton(android.R.string.cancel, null)
-                .show()
+                .showExpressive()
 
             else -> report(host, start())
         }

@@ -17,6 +17,7 @@ import androidx.preference.PreferenceFragmentCompat
 import androidx.preference.PreferenceGroup
 import com.google.android.material.color.MaterialColors
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import io.nekohasekai.sagernet.ktx.showExpressive
 import io.nekohasekai.sagernet.Key
 import io.nekohasekai.sagernet.R
 import io.nekohasekai.sagernet.database.preference.OnPreferenceDataStoreChangeListener
@@ -453,7 +454,7 @@ class ValidationForm(private val fragment: PreferenceFragmentCompat) : OnPrefere
             .setTitle(title.ifEmpty { vtr(R.string.validation_form_title) })
             .setMessage(message)
             .setPositiveButton(android.R.string.ok, null)
-            .show()
+            .showExpressive()
     }
 
     private fun summarize(errors: List<FormIssue>, warnings: List<FormIssue>) {
@@ -510,7 +511,7 @@ class ValidationForm(private val fragment: PreferenceFragmentCompat) : OnPrefere
                 .setTitle(R.string.validation_form_title)
                 .setMessage(text)
                 .setPositiveButton(android.R.string.ok, null)
-                .show()
+                .showExpressive()
         }
     }
 }

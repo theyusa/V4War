@@ -22,6 +22,7 @@ import androidx.recyclerview.widget.RecyclerView
 import com.google.android.material.bottomsheet.BottomSheetDialog
 import com.google.android.material.color.MaterialColors
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import io.nekohasekai.sagernet.ktx.showExpressive
 import io.github.rosemoe.sora.event.ContentChangeEvent
 import io.github.rosemoe.sora.event.SelectionChangeEvent
 import io.github.rosemoe.sora.lang.diagnostic.DiagnosticRegion
@@ -410,7 +411,7 @@ class JsonEditorActivity : ThemedActivity() {
                 .setPositiveButton(R.string.json_save_anyway) { _, _ -> store(formatted) }
                 .setNeutralButton(R.string.json_show_problems) { _, _ -> showProblems() }
                 .setNegativeButton(android.R.string.cancel, null)
-                .show()
+                .showExpressive()
         }
     }
 
@@ -431,7 +432,7 @@ class JsonEditorActivity : ThemedActivity() {
             .setPositiveButton(R.string.save) { _, _ -> save() }
             .setNegativeButton(R.string.discard) { _, _ -> finish() }
             .setNeutralButton(android.R.string.cancel, null)
-            .show()
+            .showExpressive()
     }
 
     private fun alert(message: String) {
@@ -439,7 +440,7 @@ class JsonEditorActivity : ThemedActivity() {
             .setTitle(R.string.json_invalid)
             .setMessage(message)
             .setPositiveButton(android.R.string.ok, null)
-            .show()
+            .showExpressive()
     }
 
     private fun jumpTo(offset: Int) {

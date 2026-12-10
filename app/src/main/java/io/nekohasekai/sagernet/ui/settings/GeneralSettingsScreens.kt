@@ -79,6 +79,12 @@ class GeneralSettingsFragment : SettingsScreenFragment(R.xml.settings_general) {
             if (!AlwaysOnVpn.openSettings(requireContext())) toast(R.string.vpn_settings_missing)
             true
         }
+        pref<SwitchPreference>(SettingsRegistry.KILL_SWITCH.key).setOnPreferenceChangeListener { _, newValue ->
+            if (newValue == false) SagerNet.killSwitchOff()
+            // It keeps the direct IPs of enable_tun_routing in the tun.
+            if (DataStore.enableTunRouting) needReload()
+            true
+        }
 
         bindVpnAndProxy()
         bindBehaviour()

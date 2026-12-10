@@ -30,6 +30,7 @@ import androidx.core.view.WindowCompat
 import androidx.preference.PreferenceDataStore
 import com.google.android.material.behavior.HideViewOnScrollBehavior
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import io.nekohasekai.sagernet.ktx.showExpressive
 import com.google.android.material.navigation.NavigationView
 import com.google.android.material.shape.MaterialShapeDrawable
 import com.google.android.material.snackbar.Snackbar
@@ -51,9 +52,11 @@ import io.nekohasekai.sagernet.database.preference.OnPreferenceDataStoreChangeLi
 import io.nekohasekai.sagernet.database.backup.BackupEntry
 import io.nekohasekai.sagernet.databinding.LayoutMainBinding
 import io.nekohasekai.sagernet.ktx.alert
+import io.nekohasekai.sagernet.ktx.closeNavigation
 import io.nekohasekai.sagernet.ktx.isPreview
 import io.nekohasekai.sagernet.ktx.launchCustomTab
 import io.nekohasekai.sagernet.ktx.onMainDispatcher
+import io.nekohasekai.sagernet.ktx.openNavigation
 import io.nekohasekai.sagernet.database.SettingsMapper
 import io.nekohasekai.sagernet.outbound.`import`.ProfileImport
 import io.nekohasekai.sagernet.ui.route.RouteImports
@@ -240,7 +243,7 @@ class MainActivity : ThemedActivity(),
         }
         onBackPressedDispatcher.addCallback {
             when {
-                binding.drawerLayout.isOpen -> binding.drawerLayout.closeDrawers()
+                binding.drawerLayout.isOpen -> binding.drawerLayout.closeNavigation()
                 supportFragmentManager.findFragmentById(R.id.fragment_holder) is HomeFragment -> moveTaskToBack(true)
                 else -> displayFragmentWithId(R.id.nav_home)
             }
@@ -315,7 +318,7 @@ class MainActivity : ThemedActivity(),
                         .setNeutralButton(R.string.preview_hint_dont_show_again) { _, _ ->
                             runOnIoDispatcher { DataStore.previewHintDismissedVersion = BuildConfig.VERSION_NAME }
                         }
-                        .show()
+                        .showExpressive()
                 }
             }
         }
@@ -439,7 +442,7 @@ class MainActivity : ThemedActivity(),
         handleImportIntent(intent)
     }
 
-    /** VIEW links and files, SEND streams and texts, and the texts of the QR scanner ([EXTRA_IMPORT_TEXTS]). */
+    /** VIEW links and files, SEND / SEND_MULTIPLE streams and texts, and the texts of the QR scanner ([EXTRA_IMPORT_TEXTS]). */
     private fun handleImportIntent(intent: Intent) {
         intent.getStringArrayListExtra(EXTRA_IMPORT_TEXTS)?.let {
             SubscribeFlows.importTexts(this, it)
@@ -455,6 +458,11 @@ class MainActivity : ThemedActivity(),
                 } else {
                     intent.getStringExtra(Intent.EXTRA_TEXT)?.let { SubscribeFlows.importText(this, it) }
                 }
+            }
+            Intent.ACTION_SEND_MULTIPLE -> {
+                @Suppress("DEPRECATION")
+                val streams = intent.getParcelableArrayListExtra<Uri>(Intent.EXTRA_STREAM).orEmpty()
+                if (streams.size == 1) openFile(streams[0]) else SubscribeFlows.importUris(this, streams)
             }
         }
     }
@@ -478,7 +486,7 @@ class MainActivity : ThemedActivity(),
     private fun openFile(uri: Uri) {
         // Sniffing the backup magic may read a cloud file over the network.
         runOnDefaultDispatcher {
-            if (!BackupEntry.open(this@MainActivity, uri)) SubscribeFlows.importUri(this@MainActivity, uri)
+            if (!BackupEntry.open(this@MainActivity, uri)) SubscribeFlows.importUris(this@MainActivity, listOf(uri))
         }
     }
 
@@ -487,10 +495,10 @@ class MainActivity : ThemedActivity(),
         RouteImports.importLink(this, text) { displayFragmentWithId(R.id.nav_route) }
     }
 
-    /** Opens one settings sub-screen, e.g. Settings › Routing, with the settings root below it. */
-    fun openSettingsScreen(fragmentClass: String, title: CharSequence) {
-        displayFragment(SettingsFragment.forScreen(fragmentClass, title))
-        navigation.menu.findItem(R.id.nav_settings).isChecked = true
+    /** Opens one settings sub-screen, e.g. Settings › Routing, optionally returning to [returnNavId] on back. */
+    fun openSettingsScreen(fragmentClass: String, title: CharSequence, returnNavId: Int = 0) {
+        displayFragment(SettingsFragment.forScreen(fragmentClass, title, returnNavId))
+        navigation.menu.findItem(if (returnNavId != 0) returnNavId else R.id.nav_settings).isChecked = true
     }
 
     private val nextUrlTestRequestId = AtomicInteger(1)
@@ -561,13 +569,13 @@ class MainActivity : ThemedActivity(),
                     SubscribeFlows.importText(this@MainActivity, link)
                 }
                 .setNegativeButton(android.R.string.cancel, null)
-                .show()
+                .showExpressive()
         }
     }
 
     override fun onNavigationItemSelected(item: MenuItem): Boolean {
         HapticHelper.perform(this, binding.navView, HapticHelper.HapticKind.SELECTION)
-        if (item.isChecked) binding.drawerLayout.closeDrawers() else {
+        if (item.isChecked) binding.drawerLayout.closeNavigation() else {
             return displayFragmentWithId(item.itemId)
         }
         return true
@@ -606,13 +614,13 @@ class MainActivity : ThemedActivity(),
             }
             drawer.addDrawerListener(closeListener)
             drawer.postDelayed(fallbackRunnable, 260L)
-            drawer.closeDrawers()
+            drawer.closeNavigation()
         } else {
             supportFragmentManager.beginTransaction()
                 .setCustomAnimations(R.anim.m3_expressive_enter, R.anim.m3_expressive_exit)
                 .replace(R.id.fragment_holder, fragment)
                 .commitAllowingStateLoss()
-            drawer?.closeDrawers()
+            drawer?.closeNavigation()
             syncMainControls(fragment, showWhenConnected = false, animate = true)
         }
     }
@@ -807,7 +815,7 @@ class MainActivity : ThemedActivity(),
             R.id.nav_group -> displayFragment(GroupFragment())
             R.id.nav_route -> displayFragment(RouteFragment())
             R.id.nav_adblock -> {
-                if (::binding.isInitialized) binding.drawerLayout.closeDrawers()
+                if (::binding.isInitialized) binding.drawerLayout.closeNavigation()
                 startActivity(Intent().setClassName(this, "io.nekohasekai.sagernet.ui.adblock.AdBlockActivity"))
                 return false
             }
@@ -934,7 +942,7 @@ class MainActivity : ThemedActivity(),
                 startFromUi()
             }
             .setNegativeButton(android.R.string.cancel, null)
-            .show()
+            .showExpressive()
     }
 
     /** Shows group [id] when the profiles screen is open; otherwise it opens there next, being the current group. */
@@ -1146,7 +1154,7 @@ class MainActivity : ThemedActivity(),
                 // Row buttons, grid columns, tabs and toolbar items come first; the drawer opens at the edge.
                 val direction = if (rtl) View.FOCUS_RIGHT else View.FOCUS_LEFT
                 if (!binding.drawerLayout.isOpen && screenFocusTarget(direction) == null) {
-                    binding.drawerLayout.open()
+                    binding.drawerLayout.openNavigation()
                     navigation.requestFocus()
                     return true
                 }
@@ -1154,7 +1162,7 @@ class MainActivity : ThemedActivity(),
 
             awayFromDrawer -> {
                 if (binding.drawerLayout.isOpen) {
-                    binding.drawerLayout.close()
+                    binding.drawerLayout.closeNavigation()
                     return true
                 }
             }

@@ -124,20 +124,25 @@ object SubscriptionClient {
     /** What [importText] stored, and whether the import box (a popup report) already said so. */
     class TextImport(val count: Int, val reported: Boolean)
 
+    /** ImportText: [importFiles] of one document. */
+    suspend fun importText(text: String, gid: Long = -1L): TextImport = importFiles(listOf(text), gid)
+
     /**
-     * ImportText: the profiles of [text] appended to group [gid] (the current group when not positive), through a
-     * file under cacheDir/import (binder transactions are capped); returns the outcome once imported.
+     * ImportFiles: the profiles of [texts] appended to group [gid] (the current group when not positive) as one import,
+     * each document through a file under cacheDir/import (binder transactions are capped); returns the outcome once
+     * imported.
      */
-    suspend fun importText(text: String, gid: Long = -1L): TextImport = withContext(Dispatchers.IO) {
-        if (text.isBlank()) return@withContext TextImport(0, false)
+    suspend fun importFiles(texts: List<String>, gid: Long = -1L): TextImport = withContext(Dispatchers.IO) {
+        val documents = texts.filter { it.isNotBlank() }
+        if (documents.isEmpty()) return@withContext TextImport(0, false)
         val target = if (gid > 0) gid else GroupRepo.currentId()
         val dir = File(app.cacheDir, SubscriptionQueue.IMPORT_DIR)
-        val file = File(dir, UUID.randomUUID().toString() + ".txt")
-        val countFile = File(file.path + SubscriptionQueue.IMPORT_COUNT_SUFFIX)
+        val paths = documents.map { File(dir, UUID.randomUUID().toString() + ".txt") }
+        val countFile = File(paths[0].path + SubscriptionQueue.IMPORT_COUNT_SUFFIX)
         try {
             dir.mkdirs()
-            file.writeText(text)
-            CoreServiceClient.call { it.importFile(file.absolutePath, target) }
+            for ((i, document) in documents.withIndex()) paths[i].writeText(document)
+            CoreServiceClient.call { it.importFiles(paths.map { path -> path.absolutePath }.toTypedArray(), target) }
             val lines = countFile.takeIf { it.exists() }?.readLines().orEmpty()
             val count = lines.firstOrNull()?.trim()?.toIntOrNull() ?: 0
             if (count > 0) GroupRepo.postReload(target)
@@ -146,7 +151,7 @@ object SubscriptionClient {
             failed(target, e)
             TextImport(0, false)
         } finally {
-            file.delete()
+            for (path in paths) path.delete()
             countFile.delete()
         }
     }

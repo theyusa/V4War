@@ -308,10 +308,12 @@ class AppListActivity : ThemedActivity() {
 
             R.id.action_export_clipboard -> {
                 val success = SagerNet.trySetPrimaryClip(selected.joinToString("\n"))
-                Snackbar.make(
-                    binding.list,
-                    if (success) R.string.action_export_msg else R.string.action_export_err,
-                    Snackbar.LENGTH_LONG
+                io.nekohasekai.sagernet.ui.settings.ExpressiveSettingsHelper.styleExpressiveSnackbar(
+                    Snackbar.make(
+                        binding.list,
+                        if (success) R.string.action_export_msg else R.string.action_export_err,
+                        Snackbar.LENGTH_LONG
+                    ),
                 ).show()
                 return true
             }
@@ -321,12 +323,16 @@ class AppListActivity : ThemedActivity() {
                 val lines = SagerNet.getClipboardText().lines().map { it.trim() }.filter { it.isNotEmpty() }
                     .let { if (it.firstOrNull() == "true" || it.firstOrNull() == "false") it.drop(1) else it }
                 if (lines.isEmpty()) {
-                    Snackbar.make(binding.list, R.string.action_import_err, Snackbar.LENGTH_LONG).show()
+                    io.nekohasekai.sagernet.ui.settings.ExpressiveSettingsHelper.styleExpressiveSnackbar(
+                        Snackbar.make(binding.list, R.string.action_import_err, Snackbar.LENGTH_LONG),
+                    ).show()
                 } else if (!PackageNameInput.rejectInvalid(binding.list, lines.filter { it != RouteRule.UNKNOWN_PACKAGE })) {
                     selected.clear()
                     selected.addAll(lines)
                     updateSubtitle()
-                    Snackbar.make(binding.list, R.string.action_import_msg, Snackbar.LENGTH_LONG).show()
+                    io.nekohasekai.sagernet.ui.settings.ExpressiveSettingsHelper.styleExpressiveSnackbar(
+                        Snackbar.make(binding.list, R.string.action_import_msg, Snackbar.LENGTH_LONG),
+                    ).show()
                     loadApps()
                 }
                 return true
@@ -348,7 +354,9 @@ class AppListActivity : ThemedActivity() {
     private fun copyToProxiedApps() {
         val packages = selected.filter { it != RouteRule.UNKNOWN_PACKAGE }
         if (packages.isEmpty()) {
-            Snackbar.make(binding.list, R.string.picker_copy_none, Snackbar.LENGTH_LONG).show()
+            io.nekohasekai.sagernet.ui.settings.ExpressiveSettingsHelper.styleExpressiveSnackbar(
+                Snackbar.make(binding.list, R.string.picker_copy_none, Snackbar.LENGTH_LONG),
+            ).show()
             return
         }
         val stored = DataStore.individual.lines().map { it.trim() }.filter { it.isNotEmpty() }
@@ -359,7 +367,9 @@ class AppListActivity : ThemedActivity() {
             DataStore.proxyApps = true
             DataStore.bypass = bypassMode
             DataStore.individual = list.distinct().joinToString("\n")
-            Snackbar.make(binding.list, R.string.picker_copy_done, Snackbar.LENGTH_LONG).show()
+            io.nekohasekai.sagernet.ui.settings.ExpressiveSettingsHelper.styleExpressiveSnackbar(
+                Snackbar.make(binding.list, R.string.picker_copy_done, Snackbar.LENGTH_LONG),
+            ).show()
         }
 
         val dialog = MaterialAlertDialogBuilder(this).setTitle(R.string.picker_copy_to_proxied_apps)

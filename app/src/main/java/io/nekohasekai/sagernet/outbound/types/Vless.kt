@@ -229,6 +229,7 @@ class Vless : Outbound("vless") {
         url.addQueryItems(transport.exportToLink(tls.enabled))
         url.addQueryItems(multiplex.exportToLink())
         url.addQueryItem("packetEncoding", packet_encoding.ifEmpty { "none" })
+        url.addQueryItems(baseLinkQuery())
         return url.build()
     }
 
