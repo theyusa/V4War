@@ -140,6 +140,9 @@
                                     android:id="@+id/action_sort_country"
                                     android:title="@string/profiles_sort_country" />
                                 <item
+                                    android:id="@+id/action_sort_status"
+                                    android:title="@string/profiles_sort_status" />
+                                <item
                                     android:id="@+id/action_sort_test_result"
                                     android:title="@string/profiles_sort_test_result">
                                     <menu>

@@ -11,7 +11,8 @@ enum class GroupSortMethod {
 
     /** BY_TEST_RESULT pinned to latency, whatever the group's test_sort_by. */
     BY_LATENCY,
-    BY_COUNTRY;
+    BY_COUNTRY,
+    BY_STATUS;
 
     companion object {
         /** GroupsRepo.cpp groupFromJson: a value no method has reads as RAW. */
@@ -47,7 +48,7 @@ object GroupSort {
     /** Group.cpp sortReads. */
     fun reads(method: GroupSortMethod, input: SortInput): Boolean = when (method) {
         GroupSortMethod.RAW, GroupSortMethod.BY_ID -> false
-        GroupSortMethod.BY_TEST_RESULT, GroupSortMethod.BY_LATENCY, GroupSortMethod.BY_COUNTRY ->
+        GroupSortMethod.BY_TEST_RESULT, GroupSortMethod.BY_LATENCY, GroupSortMethod.BY_COUNTRY, GroupSortMethod.BY_STATUS ->
             input == SortInput.MEMBERSHIP || input == SortInput.TEST_RESULT
 
         GroupSortMethod.BY_TRAFFIC -> input == SortInput.MEMBERSHIP || input == SortInput.TRAFFIC
@@ -325,6 +326,11 @@ object GroupSort {
                         SortKey(level = 1, number = latencyKey(profile.latency).toDouble(), text = profile.outbound.name)
                     }
                 }
+                method == GroupSortMethod.BY_STATUS -> SortKey(
+                    level = statusBucketForSort(profile.latency),
+                    number = latencyKey(profile.latency).toDouble(),
+                    text = profile.outbound.name,
+                )
                 method == GroupSortMethod.BY_SECURITY -> profile.outbound.effectiveSecurity(skipCert).let {
                     SortKey(level = it.level.ordinal, text = it.transport + it.label)
                 }
@@ -437,6 +443,12 @@ object GroupSort {
             }
         }
         return ""
+    }
+
+    internal fun statusBucketForSort(latency: Int): Int = when {
+        latency > 0 -> 0
+        latency == 0 -> 1
+        else -> 2
     }
 
     /** Group.cpp:55-71: "12.3Mbps" as bits per second, "N/A" = -1, anything else 0. */

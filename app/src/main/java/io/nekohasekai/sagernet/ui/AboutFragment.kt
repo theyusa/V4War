@@ -9,6 +9,8 @@ import androidx.core.view.GravityCompat
 import androidx.core.view.doOnPreDraw
 import androidx.lifecycle.lifecycleScope
 import com.google.android.material.appbar.AppBarLayout
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import io.nekohasekai.sagernet.ktx.showExpressive
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -68,6 +70,7 @@ class AboutFragment : ToolbarFragment(R.layout.layout_about) {
         ExpressiveSettingsHelper.applySquircleIcon(binding.iconAboutVersion, R.drawable.ic_baseline_update_24, sizeDp = 36, iconSizeDp = 19)
         ExpressiveSettingsHelper.applySquircleIcon(binding.iconAboutUpdate, R.drawable.ic_baseline_download_24, sizeDp = 36, iconSizeDp = 19)
         ExpressiveSettingsHelper.applySquircleIcon(binding.iconAboutCore, R.drawable.ic_baseline_layers_24, sizeDp = 36, iconSizeDp = 19)
+        ExpressiveSettingsHelper.applySquircleIcon(binding.iconAboutProtocols, R.drawable.ic_baseline_security_24, sizeDp = 36, iconSizeDp = 19)
         ExpressiveSettingsHelper.applySquircleIcon(binding.iconAboutGithub, R.drawable.ic_baseline_code_24, sizeDp = 36, iconSizeDp = 19)
         ExpressiveSettingsHelper.applySquircleIcon(binding.iconAboutWebsite, R.drawable.baseline_public_24, sizeDp = 36, iconSizeDp = 19)
         ExpressiveSettingsHelper.applySquircleIcon(binding.iconAboutSupport, R.drawable.ic_baseline_favorite_24, sizeDp = 36, iconSizeDp = 19)
@@ -97,12 +100,16 @@ class AboutFragment : ToolbarFragment(R.layout.layout_about) {
             binding.aboutUpdateRow.visibility = View.GONE
         }
 
+        var resolvedCoreVersions = "Sing-box & Xray"
         binding.textAboutCoreTitle.text = getString(R.string.version_x, "V4War Lite Core")
         binding.textAboutCoreValue.text = "Sing-box & Xray · Ref ${shortRef(BuildConfig.V4WAR_CORE_REF)}"
         binding.aboutCoreRow.setOnClickListener { copyCoreRef() }
         binding.aboutCoreRow.setOnLongClickListener {
             copyCoreRef()
             true
+        }
+        binding.aboutProtocolsRow.setOnClickListener {
+            showCoreCompatibilityDialog(resolvedCoreVersions, abi)
         }
 
         binding.aboutGithubRow.setOnClickListener {
@@ -147,6 +154,7 @@ class AboutFragment : ToolbarFragment(R.layout.layout_about) {
                     }.getOrDefault("Sing-box & Xray")
                 }
             }
+            resolvedCoreVersions = coreVersions
             binding.textAboutCoreValue.text = "$coreVersions\nRef ${shortRef(BuildConfig.V4WAR_CORE_REF)}"
 
             val license = withContext(Dispatchers.IO) {
@@ -159,6 +167,44 @@ class AboutFragment : ToolbarFragment(R.layout.layout_about) {
                 Linkify.addLinks(binding.license, Linkify.EMAIL_ADDRESSES or Linkify.WEB_URLS)
             }
         }
+    }
+
+    private fun showCoreCompatibilityDialog(coreVersions: String, abi: String) {
+        val ctx = context ?: return
+        val report = buildString {
+            appendLine(getString(R.string.about_protocols_core_versions, coreVersions))
+            appendLine()
+            appendLine(getString(R.string.about_protocols_singbox_section))
+            appendLine(getString(R.string.about_protocols_singbox_items))
+            appendLine()
+            appendLine(getString(R.string.about_protocols_xray_section))
+            appendLine(getString(R.string.about_protocols_xray_items))
+            appendLine()
+            appendLine(getString(R.string.about_protocols_transports_section))
+            appendLine(getString(R.string.about_protocols_transports_items))
+            appendLine()
+            append(
+                getString(
+                    R.string.about_protocols_env_line,
+                    SagerNet.appVersionNameForDisplay,
+                    BuildConfig.VERSION_CODE,
+                    BuildConfig.APPLICATION_ID,
+                    abi,
+                    Build.VERSION.RELEASE,
+                    Build.VERSION.SDK_INT,
+                )
+            )
+        }
+        MaterialAlertDialogBuilder(ctx)
+            .setTitle(R.string.about_protocols_title)
+            .setMessage(report)
+            .setNegativeButton(android.R.string.ok, null)
+            .setPositiveButton(R.string.action_copy) { _, _ ->
+                val copied = SagerNet.trySetPrimaryClip(report)
+                if (copied && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) return@setPositiveButton
+                snackbar(if (copied) R.string.grp_copied else R.string.action_export_err).show()
+            }
+            .showExpressive()
     }
 
     /** A commit hash is shortened to 8 characters, a branch or tag name stays as it is. */

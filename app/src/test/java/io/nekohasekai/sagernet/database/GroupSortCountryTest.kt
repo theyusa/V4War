@@ -18,4 +18,11 @@ class GroupSortCountryTest {
         assertEquals("", GroupSort.countryCodeForSort(null, "Plain Node"))
         assertEquals("", GroupSort.countryCodeForSort("INVALID", "No flag"))
     }
+
+    @Test
+    fun statusBucketOrdersHealthyThenUntestedThenFailed() {
+        assertEquals(0, GroupSort.statusBucketForSort(45))
+        assertEquals(1, GroupSort.statusBucketForSort(0))
+        assertEquals(2, GroupSort.statusBucketForSort(-1))
+    }
 }

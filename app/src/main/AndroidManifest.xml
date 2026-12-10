@@ -126,6 +126,11 @@
             android:exported="false"
             android:label="@string/tools_local_ping" />
         <activity
+            android:name="io.nekohasekai.sagernet.ui.TracerouteActivity"
+            android:configChanges="uiMode"
+            android:exported="false"
+            android:label="@string/tools_traceroute" />
+        <activity
             android:name="io.nekohasekai.sagernet.ui.ConnectivityTestActivity"
             android:configChanges="uiMode"
             android:exported="false"

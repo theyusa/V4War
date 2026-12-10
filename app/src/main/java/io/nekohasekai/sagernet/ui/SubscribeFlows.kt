@@ -3,10 +3,16 @@ package io.nekohasekai.sagernet.ui
 import android.content.Context
 import android.net.Uri
 import android.provider.OpenableColumns
+import android.text.InputType
+import android.widget.EditText
+import android.widget.LinearLayout
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import androidx.fragment.app.FragmentActivity
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import io.nekohasekai.sagernet.database.backup.EncryptedBackup
+import io.nekohasekai.sagernet.database.backup.EncryptedShareLink
+import io.nekohasekai.sagernet.ktx.dp2px
 import io.nekohasekai.sagernet.ktx.showExpressive
 import io.nekohasekai.sagernet.R
 import io.nekohasekai.sagernet.database.GroupRepo
@@ -45,6 +51,10 @@ object SubscribeFlows {
     fun importText(activity: FragmentActivity, text: String, gid: Long = -1L) {
         val content = text.trim()
         if (content.isEmpty()) return
+        if (EncryptedShareLink.isEncryptedLink(content)) {
+            promptDecryptAndImport(activity, content, gid)
+            return
+        }
         if (isAppDeepLink(content)) {
             openDeepLink(activity, content, gid)
             return
@@ -60,11 +70,74 @@ object SubscribeFlows {
         importInto(activity, content, gid)
     }
 
+    private fun promptDecryptAndImport(
+        activity: FragmentActivity,
+        encryptedLink: String,
+        gid: Long,
+        wrongPassword: Boolean = false,
+    ) {
+        val pad = dp2px(20)
+        val container = LinearLayout(activity).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(pad, dp2px(8), pad, 0)
+        }
+        val passInput = EditText(activity).apply {
+            hint = activity.getString(R.string.backup_password_hint)
+            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD
+            if (wrongPassword) {
+                error = activity.getString(R.string.backup_error_wrong_password)
+            }
+        }
+        container.addView(passInput)
+
+        val dialog = MaterialAlertDialogBuilder(activity)
+            .setTitle(R.string.share_encrypted_import_title)
+            .setMessage(R.string.share_encrypted_import_prompt)
+            .setView(container)
+            .setNegativeButton(android.R.string.cancel, null)
+            .setPositiveButton(android.R.string.ok, null)
+            .showExpressive()
+
+        dialog.getButton(android.content.DialogInterface.BUTTON_POSITIVE).setOnClickListener {
+            val password = passInput.text?.toString().orEmpty()
+            if (password.isEmpty()) {
+                passInput.error = activity.getString(R.string.backup_password_empty)
+                return@setOnClickListener
+            }
+            dialog.dismiss()
+            val chars = password.toCharArray()
+            runOnDefaultDispatcher {
+                try {
+                    val decrypted = EncryptedShareLink.decrypt(encryptedLink, chars)
+                    onMainDispatcher {
+                        if (!activity.isFinishing && !activity.isDestroyed) {
+                            importText(activity, decrypted, gid)
+                        }
+                    }
+                } catch (_: EncryptedBackup.WrongPasswordException) {
+                    onMainDispatcher {
+                        if (!activity.isFinishing && !activity.isDestroyed) {
+                            promptDecryptAndImport(activity, encryptedLink, gid, wrongPassword = true)
+                        }
+                    }
+                } catch (e: Exception) {
+                    Logs.w(e)
+                    onMainDispatcher {
+                        Toast.makeText(activity, e.readableMessage, Toast.LENGTH_LONG).show()
+                    }
+                } finally {
+                    chars.fill('\u0000')
+                }
+            }
+        }
+    }
+
     /** Several payloads at once (importFromFiles): each URL or deep link on its own, the rest as one import. */
     fun importTexts(activity: FragmentActivity, payloads: List<String>, gid: Long = -1L) {
         val batch = ArrayList<String>()
         for (payload in payloads.map { it.trim() }.filter { it.isNotEmpty() }) {
             val single = payload.startsWith("http://") || payload.startsWith("https://") ||
+                EncryptedShareLink.isEncryptedLink(payload) ||
                 isAppDeepLink(payload) || subscribeLink(payload) != null
             if (single) importText(activity, payload, gid) else batch.add(payload)
         }

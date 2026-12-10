@@ -1,7 +1,14 @@
 package io.nekohasekai.sagernet.ui.profiles
 
+import android.text.InputType
 import android.view.View
+import android.widget.EditText
+import android.widget.LinearLayout
 import androidx.activity.result.contract.ActivityResultContracts
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import io.nekohasekai.sagernet.database.backup.EncryptedShareLink
+import io.nekohasekai.sagernet.ktx.dp2px
+import io.nekohasekai.sagernet.ktx.showExpressive
 import io.nekohasekai.sagernet.ui.SaveDocument
 import androidx.appcompat.widget.PopupMenu
 import io.nekohasekai.sagernet.R
@@ -190,6 +197,7 @@ class ProfileItemMenu(private val host: ConfigurationFragment) {
             popup.menu.removeItem(R.id.action_group_qr)
             popup.menu.removeItem(R.id.action_standard_clipboard)
             popup.menu.removeItem(R.id.action_universal_clipboard)
+            popup.menu.removeItem(R.id.action_group_encrypted)
         } else if (profile.exportLink().isEmpty()) {
             popup.menu.findItem(R.id.action_group_qr).subMenu?.removeItem(R.id.action_standard_qr)
             popup.menu.removeItem(R.id.action_standard_clipboard)
@@ -201,6 +209,8 @@ class ProfileItemMenu(private val host: ConfigurationFragment) {
                     R.id.action_standard_clipboard -> copy(profile.exportLink())
                     R.id.action_universal_qr -> showCode(profile.exportJsonLink(), profile.displayName())
                     R.id.action_universal_clipboard -> copy(profile.exportJsonLink())
+                    R.id.action_encrypted_qr -> shareEncrypted(profile, asQr = true)
+                    R.id.action_encrypted_clipboard -> shareEncrypted(profile, asQr = false)
                     R.id.action_config_export_clipboard -> exportConfiguration(profile, toFile = false)
                     R.id.action_config_export_file -> exportConfiguration(profile, toFile = true)
                     else -> return@setOnMenuItemClickListener false
@@ -245,6 +255,67 @@ class ProfileItemMenu(private val host: ConfigurationFragment) {
     private suspend fun saveToFile(config: String, fileName: String) {
         DataStore.serverConfig = config
         host.onUi { startFilesForResult(exportConfig, fileName) }
+    }
+
+    private fun shareEncrypted(profile: ProxyEntity, asQr: Boolean) {
+        val ctx = host.context ?: return
+        val rawLink = profile.exportLink().ifEmpty { profile.exportJsonLink() }
+        if (rawLink.isBlank()) {
+            host.snackbar(R.string.action_export_err).show()
+            return
+        }
+        val pad = dp2px(20)
+        val container = LinearLayout(ctx).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(pad, dp2px(8), pad, 0)
+        }
+        val passInput = EditText(ctx).apply {
+            hint = ctx.getString(R.string.backup_password_hint)
+            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD
+        }
+        val confirmInput = EditText(ctx).apply {
+            hint = ctx.getString(R.string.backup_password_confirm_hint)
+            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD
+        }
+        container.addView(passInput)
+        container.addView(confirmInput)
+
+        val dialog = MaterialAlertDialogBuilder(ctx)
+            .setTitle(R.string.share_encrypted)
+            .setMessage(R.string.share_encrypted_prompt)
+            .setView(container)
+            .setNegativeButton(android.R.string.cancel, null)
+            .setPositiveButton(android.R.string.ok, null)
+            .showExpressive()
+
+        dialog.getButton(android.content.DialogInterface.BUTTON_POSITIVE).setOnClickListener {
+            val p1 = passInput.text?.toString().orEmpty()
+            val p2 = confirmInput.text?.toString().orEmpty()
+            if (p1.isEmpty()) {
+                passInput.error = ctx.getString(R.string.backup_password_empty)
+                return@setOnClickListener
+            }
+            if (p1 != p2) {
+                confirmInput.error = ctx.getString(R.string.backup_password_mismatch)
+                return@setOnClickListener
+            }
+            dialog.dismiss()
+            val chars = p1.toCharArray()
+            val name = profile.displayName()
+            host.launchIo {
+                try {
+                    val encrypted = EncryptedShareLink.encrypt(rawLink, chars)
+                    host.onUi {
+                        if (asQr) showCode(encrypted, name) else copy(encrypted)
+                    }
+                } catch (e: Exception) {
+                    Logs.w(e)
+                    host.onUi { snackbar(e.readableMessage).show() }
+                } finally {
+                    chars.fill('\u0000')
+                }
+            }
+        }
     }
 
     private fun showCode(link: String, name: String) {

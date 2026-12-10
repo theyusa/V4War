@@ -253,6 +253,21 @@ class LiveBackgroundView @JvmOverloads constructor(
     private var lastW = 0
     private var lastH = 0
 
+    override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
+        // Never inflate WRAP_CONTENT dialogs/bottom sheets on AT_MOST pass; match parent on EXACTLY pass.
+        val w = if (MeasureSpec.getMode(widthMeasureSpec) == MeasureSpec.EXACTLY) {
+            MeasureSpec.getSize(widthMeasureSpec)
+        } else {
+            0
+        }
+        val h = if (MeasureSpec.getMode(heightMeasureSpec) == MeasureSpec.EXACTLY) {
+            MeasureSpec.getSize(heightMeasureSpec)
+        } else {
+            0
+        }
+        setMeasuredDimension(w, h)
+    }
+
     init {
         importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_NO
         refreshThemeColors()

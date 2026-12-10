@@ -78,6 +78,7 @@ class GroupMenu(private val host: ConfigurationFragment) {
         GroupSortMethod.BY_ADDRESS -> R.id.action_sort_address
         GroupSortMethod.BY_NAME -> R.id.action_sort_name
         GroupSortMethod.BY_COUNTRY -> R.id.action_sort_country
+        GroupSortMethod.BY_STATUS -> R.id.action_sort_status
         GroupSortMethod.BY_TEST_RESULT, GroupSortMethod.BY_LATENCY -> R.id.action_sort_test_result
         GroupSortMethod.BY_TRAFFIC -> R.id.action_sort_traffic
         GroupSortMethod.RAW, GroupSortMethod.BY_ID -> R.id.action_sort_manual
@@ -161,6 +162,7 @@ class GroupMenu(private val host: ConfigurationFragment) {
             R.id.action_sort_address -> sort(id, GroupSortMethod.BY_ADDRESS)
             R.id.action_sort_name -> sort(id, GroupSortMethod.BY_NAME)
             R.id.action_sort_country -> sort(id, GroupSortMethod.BY_COUNTRY)
+            R.id.action_sort_status -> sort(id, GroupSortMethod.BY_STATUS)
             R.id.action_sort_test_latency -> sortByTest(id, TestBy.LATENCY)
             R.id.action_sort_test_download -> sortByTest(id, TestBy.DL_SPEED)
             R.id.action_sort_test_upload -> sortByTest(id, TestBy.UL_SPEED)

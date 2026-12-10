@@ -61,6 +61,14 @@ class AutoSelectorStatusActivity : ThemedActivity(), SagerConnection.Callback {
     companion object {
         const val EXTRA_SELECTOR_ID = "selectorId"
         private const val STATE_ONLY_PROBLEMS = "onlyProblems"
+        private const val STATE_SORT_MODE = "sortMode"
+        private const val PREFS_NAME = "autosel_status_prefs"
+        private const val PREF_SORT_MODE = "sort_mode"
+
+        private const val SORT_LATENCY = 0
+        private const val SORT_RANK = 1
+        private const val SORT_NAME = 2
+        private const val SORT_STATUS = 3
 
         /** The service's poll interval while the screen is on. */
         private const val TICK_MS = 2_000L
@@ -96,6 +104,7 @@ class AutoSelectorStatusActivity : ThemedActivity(), SagerConnection.Callback {
 
     private var selectorId = -1L
     private var onlyProblems = false
+    private var sortMode = SORT_LATENCY
     private var status = AutoSelectorStatus.IDLE
     private var stored: Stored? = null
     private var profiles: Map<Long, ProxyEntity> = emptyMap()
@@ -116,6 +125,8 @@ class AutoSelectorStatusActivity : ThemedActivity(), SagerConnection.Callback {
             setHomeAsUpIndicator(R.drawable.baseline_arrow_back_24)
         }
         onlyProblems = savedInstanceState?.getBoolean(STATE_ONLY_PROBLEMS) ?: false
+        sortMode = savedInstanceState?.getInt(STATE_SORT_MODE)
+            ?: getSharedPreferences(PREFS_NAME, MODE_PRIVATE).getInt(PREF_SORT_MODE, SORT_LATENCY)
         val current = AutoSelectorClient.status.value
         selectorId = intent.getLongExtra(EXTRA_SELECTOR_ID, -1L).takeIf { it > 0 } ?: current.selectorId
         // A notice from before the screen opened is not news.
@@ -162,6 +173,7 @@ class AutoSelectorStatusActivity : ThemedActivity(), SagerConnection.Callback {
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
         outState.putBoolean(STATE_ONLY_PROBLEMS, onlyProblems)
+        outState.putInt(STATE_SORT_MODE, sortMode)
     }
 
     override fun onDestroy() {
@@ -172,10 +184,22 @@ class AutoSelectorStatusActivity : ThemedActivity(), SagerConnection.Callback {
     override fun onCreateOptionsMenu(menu: Menu): Boolean {
         menuInflater.inflate(R.menu.auto_selector_status_menu, menu)
         menu.findItem(R.id.action_only_problems)?.isChecked = onlyProblems
+        val checkedSortId = when (sortMode) {
+            SORT_RANK -> R.id.action_sort_rank
+            SORT_NAME -> R.id.action_sort_name
+            SORT_STATUS -> R.id.action_sort_status
+            else -> R.id.action_sort_latency
+        }
+        menu.findItem(checkedSortId)?.isChecked = true
         return true
     }
 
     override fun onOptionsItemSelected(item: MenuItem): Boolean = when (item.itemId) {
+        R.id.action_sort_latency -> updateSortMode(SORT_LATENCY, item)
+        R.id.action_sort_rank -> updateSortMode(SORT_RANK, item)
+        R.id.action_sort_name -> updateSortMode(SORT_NAME, item)
+        R.id.action_sort_status -> updateSortMode(SORT_STATUS, item)
+
         R.id.action_only_problems -> {
             onlyProblems = !onlyProblems
             item.isChecked = onlyProblems
@@ -311,6 +335,48 @@ class AutoSelectorStatusActivity : ThemedActivity(), SagerConnection.Callback {
 
     // ------------------------------------------------------------------------------------------------ screen
 
+    private fun updateSortMode(mode: Int, item: MenuItem): Boolean {
+        sortMode = mode
+        item.isChecked = true
+        getSharedPreferences(PREFS_NAME, MODE_PRIVATE).edit().putInt(PREF_SORT_MODE, mode).apply()
+        render()
+        return true
+    }
+
+    private fun latencyMsOf(row: Row): Int {
+        val m = row.member
+        if (m != null && m.averageMs > 0) return m.averageMs
+        val p = row.profile
+        if (p != null && p.latency > 0) return p.latency
+        return Int.MAX_VALUE
+    }
+
+    private fun statusBucketOf(row: Row): Int = when {
+        row.selected -> 0
+        row.member?.state == AutoSelectorStatus.STATE_OK -> 1
+        row.member?.state == AutoSelectorStatus.STATE_DEGRADED -> 2
+        row.member == null && (row.profile?.latency ?: 0) > 0 -> 1
+        row.member?.state == AutoSelectorStatus.STATE_UNTESTED || row.member == null -> 3
+        row.member.state == AutoSelectorStatus.STATE_SUSPECT -> 4
+        row.member.state == AutoSelectorStatus.STATE_COOLDOWN -> 5
+        else -> 6
+    }
+
+    private fun sortRows(rows: List<Row>): List<Row> = when (sortMode) {
+        SORT_RANK -> rows
+        SORT_NAME -> rows.sortedWith(compareBy(String.CASE_INSENSITIVE_ORDER) { it.name })
+        SORT_STATUS -> rows.sortedWith(
+            compareBy<Row> { statusBucketOf(it) }
+                .thenBy { latencyMsOf(it) }
+                .thenBy { it.rank }
+        )
+        else -> rows.sortedWith(
+            compareBy<Row> { latencyMsOf(it) }
+                .thenBy { statusBucketOf(it) }
+                .thenBy { it.rank }
+        )
+    }
+
     private fun render() {
         val status = status
         val live = liveFor(status)
@@ -344,7 +410,7 @@ class AutoSelectorStatusActivity : ThemedActivity(), SagerConnection.Callback {
         binding.automatic.isVisible = live && status.pinnedId >= 0
         binding.automatic.isEnabled = !measuring
 
-        val all = rows()
+        val all = sortRows(rows())
         val shown = if (onlyProblems) all.filter { it.hasProblem } else all
         adapter.submit(shown)
         binding.empty.isVisible = shown.isEmpty()

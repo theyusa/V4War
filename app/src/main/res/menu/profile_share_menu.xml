@@ -19,6 +19,18 @@
         android:id="@+id/action_universal_clipboard"
         android:title="@string/copy_deep_link" />
     <item
+        android:id="@+id/action_group_encrypted"
+        android:title="@string/share_encrypted">
+        <menu>
+            <item
+                android:id="@+id/action_encrypted_qr"
+                android:title="@string/share_encrypted_qr" />
+            <item
+                android:id="@+id/action_encrypted_clipboard"
+                android:title="@string/share_encrypted_clipboard" />
+        </menu>
+    </item>
+    <item
         android:id="@+id/action_group_configuration"
         android:title="@string/export_config">
         <menu>

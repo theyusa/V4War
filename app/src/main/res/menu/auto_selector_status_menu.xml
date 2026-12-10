@@ -3,6 +3,30 @@
     xmlns:app="http://schemas.android.com/apk/res-auto">
 
     <item
+        android:id="@+id/action_sort_selector"
+        android:icon="@drawable/ic_baseline_filter_list_24"
+        android:title="@string/profiles_sort"
+        app:showAsAction="ifRoom">
+        <menu>
+            <group android:checkableBehavior="single">
+                <item
+                    android:id="@+id/action_sort_latency"
+                    android:checked="true"
+                    android:title="@string/autosel_sort_latency" />
+                <item
+                    android:id="@+id/action_sort_rank"
+                    android:title="@string/autosel_sort_rank" />
+                <item
+                    android:id="@+id/action_sort_name"
+                    android:title="@string/autosel_sort_name" />
+                <item
+                    android:id="@+id/action_sort_status"
+                    android:title="@string/autosel_sort_status" />
+            </group>
+        </menu>
+    </item>
+
+    <item
         android:id="@+id/action_edit_selector"
         android:icon="@drawable/ic_image_edit"
         android:title="@string/autosel_edit"
