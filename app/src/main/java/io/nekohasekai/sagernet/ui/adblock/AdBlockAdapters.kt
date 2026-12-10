@@ -1,5 +1,6 @@
 package io.nekohasekai.sagernet.ui.adblock
 
+import android.graphics.drawable.Drawable
 import android.text.format.DateUtils
 import android.view.LayoutInflater
 import android.view.View
@@ -14,6 +15,7 @@ import io.nekohasekai.sagernet.adblock.DnsLogEntity
 import io.nekohasekai.sagernet.adblock.FilterCategory
 import io.nekohasekai.sagernet.adblock.FilterListEntity
 import io.nekohasekai.sagernet.adblock.WhitelistDomainEntity
+import io.nekohasekai.sagernet.databinding.ItemAdblockAppBinding
 import io.nekohasekai.sagernet.databinding.ItemAdblockDnsLogBinding
 import io.nekohasekai.sagernet.databinding.ItemAdblockFilterListBinding
 import io.nekohasekai.sagernet.databinding.ItemAdblockRuleBinding
@@ -47,9 +49,10 @@ class FilterListAdapter(
 
             val iconRes = when (item.category) {
                 FilterCategory.SECURITY -> R.drawable.ic_baseline_security_24
-                FilterCategory.TRACKERS -> R.drawable.ic_baseline_filter_list_24
+                FilterCategory.PRIVACY -> R.drawable.ic_baseline_filter_list_24
                 FilterCategory.REGIONAL -> R.drawable.baseline_public_24
                 FilterCategory.ADS -> R.drawable.ic_baseline_block_24
+                FilterCategory.ANNOYANCES, FilterCategory.SOCIAL, FilterCategory.OTHER -> R.drawable.ic_baseline_view_list_24
                 FilterCategory.CUSTOM -> R.drawable.ic_baseline_view_list_24
             }
             ExpressiveSettingsHelper.applySquircleIcon(binding.iconFilterCategory, iconRes, sizeDp = 36, iconSizeDp = 18)
@@ -61,11 +64,11 @@ class FilterListAdapter(
                     ctx,
                     ExpressiveSettingsHelper.SemanticRole.ERROR,
                 )
-                FilterCategory.TRACKERS -> ExpressiveSettingsHelper.resolveSemanticColor(
+                FilterCategory.PRIVACY -> ExpressiveSettingsHelper.resolveSemanticColor(
                     ctx,
                     ExpressiveSettingsHelper.SemanticRole.WARNING,
                 )
-                FilterCategory.REGIONAL -> ExpressiveSettingsHelper.resolveSemanticColor(
+                FilterCategory.REGIONAL, FilterCategory.SOCIAL -> ExpressiveSettingsHelper.resolveSemanticColor(
                     ctx,
                     ExpressiveSettingsHelper.SemanticRole.INFO,
                 )
@@ -302,6 +305,71 @@ class DnsLogAdapter(
             }
 
             override fun areContentsTheSame(oldItem: DnsLogEntity, newItem: DnsLogEntity) =
+                oldItem == newItem
+        }
+    }
+}
+
+data class AdBlockAppItem(
+    val packageName: String,
+    val label: String,
+    val icon: Drawable?,
+    val isSystemApp: Boolean,
+    val isBypassed: Boolean,
+)
+
+class AdBlockAppAdapter(
+    private val onToggleBypass: (AdBlockAppItem, Boolean) -> Unit,
+) : ListAdapter<AdBlockAppItem, AdBlockAppAdapter.ViewHolder>(DIFF) {
+
+    override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): ViewHolder {
+        val binding = ItemAdblockAppBinding.inflate(LayoutInflater.from(parent.context), parent, false)
+        return ViewHolder(binding)
+    }
+
+    override fun onBindViewHolder(holder: ViewHolder, position: Int) {
+        holder.bind(getItem(position))
+    }
+
+    inner class ViewHolder(private val binding: ItemAdblockAppBinding) :
+        RecyclerView.ViewHolder(binding.root) {
+
+        fun bind(item: AdBlockAppItem) {
+            val ctx = binding.root.context
+            ExpressiveSettingsHelper.styleExpressiveCard(binding.cardAppItem, cornerRadiusDp = 18f)
+
+            binding.iconApp.setImageDrawable(item.icon)
+            binding.textAppName.text = item.label
+            binding.textAppPackage.text = item.packageName
+            binding.badgeAppType.text = ctx.getString(
+                if (item.isSystemApp) R.string.adblock_apps_badge_system else R.string.adblock_apps_badge_user,
+            )
+            val role = if (item.isSystemApp) {
+                ExpressiveSettingsHelper.SemanticRole.NEUTRAL
+            } else {
+                ExpressiveSettingsHelper.SemanticRole.INFO
+            }
+            ExpressiveSettingsHelper.styleExpressiveBadge(
+                binding.badgeAppType,
+                ExpressiveSettingsHelper.resolveSemanticColor(ctx, role),
+                cornerRadiusDp = 8f,
+            )
+
+            binding.switchAppBypass.setOnCheckedChangeListener(null)
+            binding.switchAppBypass.isChecked = item.isBypassed
+            binding.switchAppBypass.setOnCheckedChangeListener { btn, checked ->
+                HapticHelper.perform(ctx, btn, HapticHelper.HapticKind.TOGGLE)
+                onToggleBypass(item, checked)
+            }
+        }
+    }
+
+    companion object {
+        private val DIFF = object : DiffUtil.ItemCallback<AdBlockAppItem>() {
+            override fun areItemsTheSame(oldItem: AdBlockAppItem, newItem: AdBlockAppItem) =
+                oldItem.packageName == newItem.packageName
+
+            override fun areContentsTheSame(oldItem: AdBlockAppItem, newItem: AdBlockAppItem) =
                 oldItem == newItem
         }
     }

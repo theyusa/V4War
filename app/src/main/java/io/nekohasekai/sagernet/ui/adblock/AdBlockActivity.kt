@@ -3,12 +3,17 @@ package io.nekohasekai.sagernet.ui.adblock
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
-import android.content.res.ColorStateList
+import android.content.pm.ApplicationInfo
+import android.content.pm.PackageManager
 import android.os.Bundle
 import android.text.Editable
 import android.text.TextWatcher
 import android.text.format.DateUtils
+import android.view.Gravity
 import android.view.View
+import android.widget.LinearLayout
+import android.widget.ProgressBar
+import android.widget.TextView
 import androidx.core.graphics.ColorUtils
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
@@ -17,6 +22,7 @@ import androidx.recyclerview.widget.LinearLayoutManager
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.tabs.TabLayout
 import io.nekohasekai.sagernet.R
+import io.nekohasekai.sagernet.adblock.AdBlockAnalytics
 import io.nekohasekai.sagernet.adblock.AdBlockController
 import io.nekohasekai.sagernet.adblock.AdBlockDatabase
 import io.nekohasekai.sagernet.adblock.AdBlockStats
@@ -58,15 +64,30 @@ class AdBlockActivity : ThemedActivity() {
         ALLOWED,
     }
 
+    private enum class ChartRange {
+        HOURS_24,
+        DAYS_7,
+        DAYS_30,
+    }
+
+    private enum class AppsFilterMode {
+        USER,
+        SYSTEM,
+        BYPASSED,
+        ALL,
+    }
+
     private lateinit var binding: ActivityAdblockBinding
     private lateinit var db: AdBlockDatabase
 
     private lateinit var filterListAdapter: FilterListAdapter
     private lateinit var rulesAdapter: RuleOrWhitelistAdapter
+    private lateinit var appAdapter: AdBlockAppAdapter
     private lateinit var dnsLogAdapter: DnsLogAdapter
 
     private var allFilterLists: List<FilterListEntity> = emptyList()
     private var selectedListCategory: FilterCategory? = null
+    private var filterSearchQuery: String = ""
 
     private var allCustomRules: List<CustomRuleEntity> = emptyList()
     private var allWhitelistDomains: List<WhitelistDomainEntity> = emptyList()
@@ -75,6 +96,15 @@ class AdBlockActivity : ThemedActivity() {
     private var allDnsLogs: List<DnsLogEntity> = emptyList()
     private var logSearchQuery: String = ""
     private var logFilterMode: LogFilterMode = LogFilterMode.ALL
+
+    private var chartRange: ChartRange = ChartRange.HOURS_24
+    private var latestAnalytics: AdBlockAnalytics = AdBlockAnalytics()
+
+    private var allApps: List<AdBlockAppItem> = emptyList()
+    private var appsLoaded: Boolean = false
+    private var appsFilterMode: AppsFilterMode = AppsFilterMode.USER
+    private var appSearchQuery: String = ""
+    private var sortAppsByBypassed: Boolean = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -93,7 +123,9 @@ class AdBlockActivity : ThemedActivity() {
         setupOverviewTab()
         setupListsTab()
         setupRulesTab()
+        setupAppsTab()
         setupLogsTab()
+        setupSettingsTab()
 
         lifecycleScope.launch(Dispatchers.IO) {
             FilterListSeeder.seedIfNeeded(applicationContext, db)
@@ -106,6 +138,7 @@ class AdBlockActivity : ThemedActivity() {
 
     private fun styleUi() {
         val accent = ExpressiveSettingsHelper.resolveAccentColor(this)
+        val errorColor = ExpressiveSettingsHelper.resolveSemanticColor(this, ExpressiveSettingsHelper.SemanticRole.ERROR)
         binding.progressAdBlock.setIndicatorColor(accent)
         binding.progressAdBlock.trackColor = ColorUtils.setAlphaComponent(accent, 45)
 
@@ -117,6 +150,9 @@ class AdBlockActivity : ThemedActivity() {
         ExpressiveSettingsHelper.styleExpressiveCard(ov.cardHeroStatus, cornerRadiusDp = 20f)
         ExpressiveSettingsHelper.styleExpressiveCard(ov.cardStatsBento, cornerRadiusDp = 20f)
         ExpressiveSettingsHelper.styleExpressiveCard(ov.cardCategories, cornerRadiusDp = 20f)
+        ExpressiveSettingsHelper.styleExpressiveCard(ov.cardActivityChart, cornerRadiusDp = 20f)
+        ExpressiveSettingsHelper.styleExpressiveCard(ov.cardBlockReasons, cornerRadiusDp = 20f)
+        ExpressiveSettingsHelper.styleExpressiveCard(ov.cardTopDomains, cornerRadiusDp = 20f)
         ExpressiveSettingsHelper.applySquircleIcon(ov.iconAdBlockHero, R.drawable.ic_baseline_security_24, sizeDp = 42, iconSizeDp = 22)
         ExpressiveSettingsHelper.styleExpressiveNestedBox(ov.boxStatBlocked, cornerRadiusDp = 14f, strokeAlpha = 160)
         ExpressiveSettingsHelper.styleExpressiveNestedBox(ov.boxStatQueries, cornerRadiusDp = 14f, strokeAlpha = 160)
@@ -124,10 +160,14 @@ class AdBlockActivity : ThemedActivity() {
         ExpressiveSettingsHelper.styleExpressiveNestedBox(ov.boxStatWhitelist, cornerRadiusDp = 14f, strokeAlpha = 160)
         ExpressiveSettingsHelper.stylePrimaryButton(ov.btnUpdateNow)
         ExpressiveSettingsHelper.styleOutlinedButton(ov.btnResetStats)
+        ExpressiveSettingsHelper.styleExpressiveChips(ov.chipGroupChartRange)
+        ov.textLegendTotal.setTextColor(accent)
+        ov.textLegendBlocked.setTextColor(errorColor)
 
         // Lists tab
         val lt = binding.tabLists
         lt.recyclerFilterLists.applyListInsets()
+        ExpressiveSettingsHelper.styleExpressiveCard(lt.cardFilterSearch, cornerRadiusDp = 18f)
         ExpressiveSettingsHelper.stylePrimaryButton(lt.btnAddFilterUrl)
         ExpressiveSettingsHelper.styleExpressiveChips(lt.chipGroupListCategory)
 
@@ -141,12 +181,32 @@ class AdBlockActivity : ThemedActivity() {
         ExpressiveSettingsHelper.styleExpressiveChips(rt.chipGroupAddMode)
         ExpressiveSettingsHelper.styleExpressiveChips(rt.chipGroupRulesFilter)
 
+        // Apps tab
+        val ap = binding.tabApps
+        ap.recyclerApps.applyListInsets()
+        ExpressiveSettingsHelper.styleExpressiveCard(ap.cardAppsSearch, cornerRadiusDp = 18f)
+        ExpressiveSettingsHelper.styleOutlinedButton(ap.btnAppSortToggle)
+        ExpressiveSettingsHelper.styleExpressiveChips(ap.chipGroupAppsFilter)
+        ap.progressAppsLoading.setIndicatorColor(accent)
+        ap.progressAppsLoading.trackColor = ColorUtils.setAlphaComponent(accent, 45)
+
         // Logs tab
         val lg = binding.tabLogs
         lg.recyclerDnsLogs.applyListInsets()
         ExpressiveSettingsHelper.styleExpressiveCard(lg.cardLogSearch, cornerRadiusDp = 18f)
         ExpressiveSettingsHelper.styleOutlinedButton(lg.btnClearLogs)
         ExpressiveSettingsHelper.styleExpressiveChips(lg.chipGroupLogFilter)
+
+        // Settings tab
+        val st = binding.tabSettings
+        st.scrollAdBlockSettings.applyListInsets()
+        ExpressiveSettingsHelper.styleExpressiveCard(st.cardProtectionLevel, cornerRadiusDp = 20f)
+        ExpressiveSettingsHelper.styleExpressiveCard(st.cardDohBypass, cornerRadiusDp = 20f)
+        ExpressiveSettingsHelper.styleExpressiveCard(st.cardAutoUpdate, cornerRadiusDp = 20f)
+        ExpressiveSettingsHelper.applySquircleIcon(st.iconDohBypass, R.drawable.ic_baseline_https_24, sizeDp = 38, iconSizeDp = 20)
+        ExpressiveSettingsHelper.styleExpressiveChips(st.chipGroupProtection)
+        ExpressiveSettingsHelper.styleExpressiveChips(st.chipGroupUpdateInterval)
+        ExpressiveSettingsHelper.stylePrimaryButton(st.btnSyncCatalogNow)
     }
 
     private fun setupTabs() {
@@ -154,8 +214,9 @@ class AdBlockActivity : ThemedActivity() {
         tabs.addTab(tabs.newTab().setText(R.string.adblock_tab_overview))
         tabs.addTab(tabs.newTab().setText(R.string.adblock_tab_lists))
         tabs.addTab(tabs.newTab().setText(R.string.adblock_tab_rules))
+        tabs.addTab(tabs.newTab().setText(R.string.adblock_tab_apps))
         tabs.addTab(tabs.newTab().setText(R.string.adblock_tab_logs))
-        ExpressiveSettingsHelper.fitTabsToContainer(tabs)
+        tabs.addTab(tabs.newTab().setText(R.string.adblock_tab_settings))
 
         tabs.addOnTabSelectedListener(object : TabLayout.OnTabSelectedListener {
             override fun onTabSelected(tab: TabLayout.Tab) {
@@ -173,7 +234,13 @@ class AdBlockActivity : ThemedActivity() {
         binding.tabOverview.root.visibility = if (position == 0) View.VISIBLE else View.GONE
         binding.tabLists.root.visibility = if (position == 1) View.VISIBLE else View.GONE
         binding.tabRules.root.visibility = if (position == 2) View.VISIBLE else View.GONE
-        binding.tabLogs.root.visibility = if (position == 3) View.VISIBLE else View.GONE
+        binding.tabApps.root.visibility = if (position == 3) View.VISIBLE else View.GONE
+        binding.tabLogs.root.visibility = if (position == 4) View.VISIBLE else View.GONE
+        binding.tabSettings.root.visibility = if (position == 5) View.VISIBLE else View.GONE
+
+        if (position == 3 && !appsLoaded) {
+            loadInstalledApps()
+        }
     }
 
     private fun setupOverviewTab() {
@@ -188,26 +255,39 @@ class AdBlockActivity : ThemedActivity() {
 
         ov.btnUpdateNow.setOnClickListener {
             HapticHelper.perform(this, it, HapticHelper.HapticKind.TAP)
-            AdBlockController.updateAllListsNow(applicationContext) { summary ->
-                runOnUiThread {
-                    if (summary != null) {
-                        val msg = if (summary.failedLists.isEmpty()) {
-                            "Updated ${summary.updatedCount} filter lists"
-                        } else {
-                            "Updated ${summary.updatedCount} lists (${summary.failedLists.size} failed)"
-                        }
-                        snackbar(msg).show()
-                    } else {
-                        snackbar("Filter update failed").show()
-                    }
-                }
-            }
+            triggerManualSync()
         }
 
         ov.btnResetStats.setOnClickListener {
             HapticHelper.perform(this, it, HapticHelper.HapticKind.TAP)
             lifecycleScope.launch(Dispatchers.IO) {
                 AdBlockController.clearStats(applicationContext)
+            }
+        }
+
+        ov.chipGroupChartRange.setOnCheckedStateChangeListener { _, checkedIds ->
+            chartRange = when (checkedIds.firstOrNull()) {
+                R.id.chipChart7d -> ChartRange.DAYS_7
+                R.id.chipChart30d -> ChartRange.DAYS_30
+                else -> ChartRange.HOURS_24
+            }
+            renderAnalytics(latestAnalytics)
+        }
+    }
+
+    private fun triggerManualSync() {
+        AdBlockController.updateAllListsNow(applicationContext) { summary ->
+            runOnUiThread {
+                if (summary != null) {
+                    val msg = if (summary.failedLists.isEmpty()) {
+                        "Updated ${summary.updatedCount} filter lists"
+                    } else {
+                        "Updated ${summary.updatedCount} lists (${summary.failedLists.size} failed)"
+                    }
+                    snackbar(msg).show()
+                } else {
+                    snackbar("Filter update failed").show()
+                }
             }
         }
     }
@@ -225,13 +305,26 @@ class AdBlockActivity : ThemedActivity() {
         lt.recyclerFilterLists.layoutManager = LinearLayoutManager(this)
         lt.recyclerFilterLists.adapter = filterListAdapter
 
+        lt.inputFilterSearch.addTextChangedListener(object : TextWatcher {
+            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
+            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
+                filterSearchQuery = s?.toString()?.trim()?.lowercase().orEmpty()
+                renderFilterLists()
+            }
+
+            override fun afterTextChanged(s: Editable?) = Unit
+        })
+
         lt.chipGroupListCategory.setOnCheckedStateChangeListener { _, checkedIds ->
             val id = checkedIds.firstOrNull()
             selectedListCategory = when (id) {
                 R.id.chipListAds -> FilterCategory.ADS
-                R.id.chipListTrackers -> FilterCategory.TRACKERS
+                R.id.chipListTrackers -> FilterCategory.PRIVACY
                 R.id.chipListSecurity -> FilterCategory.SECURITY
+                R.id.chipListAnnoyances -> FilterCategory.ANNOYANCES
+                R.id.chipListSocial -> FilterCategory.SOCIAL
                 R.id.chipListRegional -> FilterCategory.REGIONAL
+                R.id.chipListOther -> FilterCategory.OTHER
                 R.id.chipListCustom -> FilterCategory.CUSTOM
                 else -> null
             }
@@ -255,7 +348,7 @@ class AdBlockActivity : ThemedActivity() {
                 val url = dialogBinding.inputCustomListUrl.text?.toString().orEmpty().trim()
                 val category = when (dialogBinding.chipGroupCustomCategory.checkedChipId) {
                     R.id.chipDialogAds -> FilterCategory.ADS
-                    R.id.chipDialogTrackers -> FilterCategory.TRACKERS
+                    R.id.chipDialogTrackers -> FilterCategory.PRIVACY
                     R.id.chipDialogSecurity -> FilterCategory.SECURITY
                     R.id.chipDialogRegional -> FilterCategory.REGIONAL
                     else -> FilterCategory.CUSTOM
@@ -337,6 +430,113 @@ class AdBlockActivity : ThemedActivity() {
         }
     }
 
+    private fun setupAppsTab() {
+        val ap = binding.tabApps
+        appAdapter = AdBlockAppAdapter { app, bypassed ->
+            AdBlockController.toggleBypassApp(applicationContext, app.packageName, bypassed)
+            allApps = allApps.map {
+                if (it.packageName == app.packageName) it.copy(isBypassed = bypassed) else it
+            }
+            renderAppsList()
+            if (DataStore.serviceState.connected) {
+                snackbar(R.string.adblock_apps_reconnect_hint).show()
+            }
+        }
+        ap.recyclerApps.layoutManager = LinearLayoutManager(this)
+        ap.recyclerApps.adapter = appAdapter
+
+        ap.inputAppSearch.addTextChangedListener(object : TextWatcher {
+            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
+            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
+                appSearchQuery = s?.toString()?.trim()?.lowercase().orEmpty()
+                renderAppsList()
+            }
+
+            override fun afterTextChanged(s: Editable?) = Unit
+        })
+
+        ap.chipGroupAppsFilter.setOnCheckedStateChangeListener { _, checkedIds ->
+            appsFilterMode = when (checkedIds.firstOrNull()) {
+                R.id.chipAppsSystem -> AppsFilterMode.SYSTEM
+                R.id.chipAppsBypassed -> AppsFilterMode.BYPASSED
+                R.id.chipAppsAll -> AppsFilterMode.ALL
+                else -> AppsFilterMode.USER
+            }
+            renderAppsList()
+        }
+
+        ap.btnAppSortToggle.setOnClickListener {
+            HapticHelper.perform(this, it, HapticHelper.HapticKind.TAP)
+            sortAppsByBypassed = !sortAppsByBypassed
+            ap.btnAppSortToggle.setText(
+                if (sortAppsByBypassed) R.string.adblock_apps_sort_bypassed else R.string.adblock_apps_sort_name,
+            )
+            renderAppsList()
+        }
+    }
+
+    private fun loadInstalledApps() {
+        val ap = binding.tabApps
+        ap.progressAppsLoading.visibility = View.VISIBLE
+        lifecycleScope.launch(Dispatchers.IO) {
+            val pm = packageManager
+            val bypassed = runCatching { DataStore.adblockBypassApps.toSet() }.getOrDefault(emptySet())
+            val selfPkg = packageName
+            val loaded = runCatching {
+                pm.getInstalledApplications(PackageManager.GET_META_DATA)
+                    .asSequence()
+                    .filter { it.packageName != selfPkg }
+                    .map { info ->
+                        val label = runCatching { info.loadLabel(pm).toString() }.getOrDefault(info.packageName)
+                        val icon = runCatching { info.loadIcon(pm) }.getOrNull()
+                        val isSystem = (info.flags and ApplicationInfo.FLAG_SYSTEM) != 0
+                        AdBlockAppItem(
+                            packageName = info.packageName,
+                            label = label,
+                            icon = icon,
+                            isSystemApp = isSystem,
+                            isBypassed = info.packageName in bypassed,
+                        )
+                    }
+                    .sortedBy { it.label.lowercase() }
+                    .toList()
+            }.getOrDefault(emptyList())
+
+            withContext(Dispatchers.Main) {
+                allApps = loaded
+                appsLoaded = true
+                ap.progressAppsLoading.visibility = View.GONE
+                renderAppsList()
+            }
+        }
+    }
+
+    private fun renderAppsList() {
+        val ap = binding.tabApps
+        val q = appSearchQuery
+        var filtered = allApps.filter { app ->
+            val modeMatch = when (appsFilterMode) {
+                AppsFilterMode.USER -> !app.isSystemApp
+                AppsFilterMode.SYSTEM -> app.isSystemApp
+                AppsFilterMode.BYPASSED -> app.isBypassed
+                AppsFilterMode.ALL -> true
+            }
+            val searchMatch = q.isEmpty() ||
+                app.label.lowercase().contains(q) ||
+                app.packageName.lowercase().contains(q)
+            modeMatch && searchMatch
+        }
+        if (sortAppsByBypassed) {
+            filtered = filtered.sortedWith(
+                compareByDescending<AdBlockAppItem> { it.isBypassed }.thenBy { it.label.lowercase() },
+            )
+        }
+        appAdapter.submitList(filtered)
+        ap.textAppsEmpty.visibility = if (appsLoaded && filtered.isEmpty()) View.VISIBLE else View.GONE
+        val bypassedCount = allApps.count { it.isBypassed }
+        ap.textAppsSummary.text = getString(R.string.adblock_apps_summary_fmt, filtered.size, bypassedCount)
+    }
+
     private fun setupLogsTab() {
         val lg = binding.tabLogs
         dnsLogAdapter = DnsLogAdapter(
@@ -386,6 +586,84 @@ class AdBlockActivity : ThemedActivity() {
         }
     }
 
+    private fun setupSettingsTab() {
+        val st = binding.tabSettings
+
+        val currentLevel = runCatching { DataStore.adblockProtectionLevel }.getOrDefault(AdBlockController.PROTECTION_STANDARD)
+        val protectionChipId = when (currentLevel) {
+            AdBlockController.PROTECTION_BASIC -> R.id.chipProtectBasic
+            AdBlockController.PROTECTION_STRICT -> R.id.chipProtectStrict
+            else -> R.id.chipProtectStandard
+        }
+        st.chipGroupProtection.check(protectionChipId)
+        updateProtectionDescription(currentLevel)
+
+        st.chipGroupProtection.setOnCheckedStateChangeListener { _, checkedIds ->
+            val newLevel = when (checkedIds.firstOrNull()) {
+                R.id.chipProtectBasic -> AdBlockController.PROTECTION_BASIC
+                R.id.chipProtectStrict -> AdBlockController.PROTECTION_STRICT
+                else -> AdBlockController.PROTECTION_STANDARD
+            }
+            updateProtectionDescription(newLevel)
+            if (newLevel != DataStore.adblockProtectionLevel) {
+                AdBlockController.applyProtectionLevel(applicationContext, newLevel) {
+                    runOnUiThread {
+                        snackbar(getString(R.string.adblock_settings_protection_applied, newLevel)).show()
+                    }
+                }
+            }
+        }
+
+        st.switchDohBypass.isChecked = runCatching { DataStore.adblockBlockDohBypass }.getOrDefault(true)
+        st.switchDohBypass.setOnCheckedChangeListener { btn, checked ->
+            HapticHelper.perform(this, btn, HapticHelper.HapticKind.TOGGLE)
+            AdBlockController.setBlockDohBypass(applicationContext, checked)
+        }
+
+        val currentInterval = runCatching { DataStore.adblockUpdateIntervalHours }.getOrDefault(24)
+        val intervalChipId = when (currentInterval) {
+            6 -> R.id.chipUpdate6h
+            12 -> R.id.chipUpdate12h
+            48 -> R.id.chipUpdate48h
+            0 -> R.id.chipUpdateManual
+            else -> R.id.chipUpdate24h
+        }
+        st.chipGroupUpdateInterval.check(intervalChipId)
+
+        st.switchWifiOnly.isChecked = runCatching { DataStore.adblockUpdateWifiOnly }.getOrDefault(false)
+
+        val saveSchedule: () -> Unit = {
+            val hours = when (st.chipGroupUpdateInterval.checkedChipId) {
+                R.id.chipUpdate6h -> 6
+                R.id.chipUpdate12h -> 12
+                R.id.chipUpdate48h -> 48
+                R.id.chipUpdateManual -> 0
+                else -> 24
+            }
+            AdBlockController.setUpdateSchedule(applicationContext, hours, st.switchWifiOnly.isChecked)
+        }
+
+        st.chipGroupUpdateInterval.setOnCheckedStateChangeListener { _, _ -> saveSchedule() }
+        st.switchWifiOnly.setOnCheckedChangeListener { btn, _ ->
+            HapticHelper.perform(this, btn, HapticHelper.HapticKind.TOGGLE)
+            saveSchedule()
+        }
+
+        st.btnSyncCatalogNow.setOnClickListener {
+            HapticHelper.perform(this, it, HapticHelper.HapticKind.TAP)
+            triggerManualSync()
+        }
+    }
+
+    private fun updateProtectionDescription(level: String) {
+        val descRes = when (level) {
+            AdBlockController.PROTECTION_BASIC -> R.string.adblock_settings_protection_basic_desc
+            AdBlockController.PROTECTION_STRICT -> R.string.adblock_settings_protection_strict_desc
+            else -> R.string.adblock_settings_protection_standard_desc
+        }
+        binding.tabSettings.textProtectionDesc.setText(descRes)
+    }
+
     private fun observeState() {
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
@@ -393,11 +671,18 @@ class AdBlockActivity : ThemedActivity() {
                     AdBlockController.isUpdating.collectLatest { updating ->
                         binding.progressAdBlock.visibility = if (updating) View.VISIBLE else View.GONE
                         binding.tabOverview.btnUpdateNow.isEnabled = !updating
+                        binding.tabSettings.btnSyncCatalogNow.isEnabled = !updating
                     }
                 }
                 launch {
                     AdBlockController.stats.collectLatest { stats ->
                         renderOverviewStats(stats)
+                    }
+                }
+                launch {
+                    AdBlockController.analytics.collectLatest { analytics ->
+                        latestAnalytics = analytics
+                        renderAnalytics(analytics)
                     }
                 }
                 launch {
@@ -491,22 +776,164 @@ class AdBlockActivity : ThemedActivity() {
         ov.textBlockedCount.setTextColor(errorColor)
     }
 
+    private fun renderAnalytics(analytics: AdBlockAnalytics) {
+        val ov = binding.tabOverview
+        val numFmt = NumberFormat.getIntegerInstance()
+        val accent = ExpressiveSettingsHelper.resolveAccentColor(this)
+        val errorColor = ExpressiveSettingsHelper.resolveSemanticColor(this, ExpressiveSettingsHelper.SemanticRole.ERROR)
+        val secondaryColor = ov.textBlockRate.currentTextColor
+
+        ov.textTodaySummary.text = getString(
+            R.string.adblock_stat_today_fmt,
+            numFmt.format(analytics.todayBlocked),
+            numFmt.format(analytics.todayTotal),
+        )
+
+        val (buckets, isHourly) = when (chartRange) {
+            ChartRange.HOURS_24 -> analytics.hourlyStats24h to true
+            ChartRange.DAYS_7 -> analytics.dailyStats7d to false
+            ChartRange.DAYS_30 -> analytics.dailyStats30d to false
+        }
+        ov.chartActivity.setChartData(
+            buckets = buckets,
+            isHourly = isHourly,
+            accentColor = accent,
+            blockedColor = errorColor,
+            labelColor = secondaryColor,
+            emptyMessage = getString(R.string.adblock_chart_empty),
+        )
+
+        // Render Block Reasons bars
+        ov.containerBlockReasons.removeAllViews()
+        val reasons = analytics.blockReasons
+        ov.textBlockReasonsEmpty.visibility = if (reasons.isEmpty()) View.VISIBLE else View.GONE
+        val reasonSum = reasons.sumOf { it.count }.coerceAtLeast(1)
+        val warningColor = ExpressiveSettingsHelper.resolveSemanticColor(this, ExpressiveSettingsHelper.SemanticRole.WARNING)
+        val infoColor = ExpressiveSettingsHelper.resolveSemanticColor(this, ExpressiveSettingsHelper.SemanticRole.INFO)
+
+        for (stat in reasons.take(5)) {
+            val pct = ((stat.count * 100f) / reasonSum).toInt().coerceIn(0, 100)
+            val label = when (stat.reason.lowercase()) {
+                "security" -> getString(R.string.adblock_cat_security)
+                "custom" -> getString(R.string.adblock_cat_custom)
+                else -> getString(R.string.adblock_cat_ads)
+            }
+            val barColor = when (stat.reason.lowercase()) {
+                "security" -> errorColor
+                "custom" -> infoColor
+                else -> warningColor
+            }
+
+            val row = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                setPadding(0, dp(4), 0, dp(6))
+            }
+            val header = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+            }
+            val titleTv = TextView(this).apply {
+                text = label
+                textSize = 12.5f
+                setTextColor(ov.textActiveRules.currentTextColor)
+                layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+            }
+            val countTv = TextView(this).apply {
+                text = "${numFmt.format(stat.count)} ($pct%)"
+                textSize = 12f
+                setTextColor(secondaryColor)
+            }
+            header.addView(titleTv)
+            header.addView(countTv)
+            row.addView(header)
+
+            val bar = ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply {
+                max = 100
+                progress = pct
+                progressTintList = android.content.res.ColorStateList.valueOf(barColor)
+                progressBackgroundTintList = android.content.res.ColorStateList.valueOf(
+                    ColorUtils.setAlphaComponent(barColor, 40),
+                )
+                layoutParams = LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT,
+                    dp(6),
+                ).apply { topMargin = dp(4) }
+            }
+            row.addView(bar)
+            ov.containerBlockReasons.addView(row)
+        }
+
+        // Render Top Blocked Domains
+        ov.containerTopDomains.removeAllViews()
+        val top = analytics.topBlockedDomains
+        ov.textTopDomainsEmpty.visibility = if (top.isEmpty()) View.VISIBLE else View.GONE
+        top.forEachIndexed { idx, item ->
+            val row = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                setPadding(0, dp(5), 0, dp(5))
+            }
+            val rankTv = TextView(this).apply {
+                text = "${idx + 1}."
+                textSize = 12f
+                setTextColor(secondaryColor)
+                width = dp(24)
+            }
+            val domainTv = TextView(this).apply {
+                text = item.domain
+                textSize = 12.5f
+                maxLines = 1
+                ellipsize = android.text.TextUtils.TruncateAt.END
+                setTextColor(ov.textActiveRules.currentTextColor)
+                layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+            }
+            val countTv = TextView(this).apply {
+                text = numFmt.format(item.count)
+                textSize = 12f
+                setTextColor(errorColor)
+            }
+            row.addView(rankTv)
+            row.addView(domainTv)
+            row.addView(countTv)
+            ov.containerTopDomains.addView(row)
+        }
+    }
+
     private fun renderCategorySummary(lists: List<FilterListEntity>) {
         val enabledByCat = lists.filter { it.enabled }.groupBy { it.category }
         val parts = listOf(
-            "Ads" to (enabledByCat[FilterCategory.ADS]?.size ?: 0),
-            "Trackers" to (enabledByCat[FilterCategory.TRACKERS]?.size ?: 0),
-            "Security" to (enabledByCat[FilterCategory.SECURITY]?.size ?: 0),
-            "Regional" to (enabledByCat[FilterCategory.REGIONAL]?.size ?: 0),
-            "Custom" to (enabledByCat[FilterCategory.CUSTOM]?.size ?: 0),
-        ).joinToString(" • ") { (label, count) -> "$label: $count" }
+            getString(R.string.adblock_cat_ads) to (enabledByCat[FilterCategory.ADS]?.size ?: 0),
+            getString(R.string.adblock_cat_trackers) to (enabledByCat[FilterCategory.PRIVACY]?.size ?: 0),
+            getString(R.string.adblock_cat_security) to (enabledByCat[FilterCategory.SECURITY]?.size ?: 0),
+            getString(R.string.adblock_cat_annoyances) to (enabledByCat[FilterCategory.ANNOYANCES]?.size ?: 0),
+            getString(R.string.adblock_cat_social) to (enabledByCat[FilterCategory.SOCIAL]?.size ?: 0),
+            getString(R.string.adblock_cat_regional) to (enabledByCat[FilterCategory.REGIONAL]?.size ?: 0),
+            getString(R.string.adblock_cat_other) to (enabledByCat[FilterCategory.OTHER]?.size ?: 0),
+            getString(R.string.adblock_cat_custom) to (enabledByCat[FilterCategory.CUSTOM]?.size ?: 0),
+        ).filter { it.second > 0 || it.first == getString(R.string.adblock_cat_ads) }
+            .joinToString(" • ") { (label, count) -> "$label: $count" }
         binding.tabOverview.textCategoryBreakdown.text = parts
     }
 
     private fun renderFilterLists() {
+        val lt = binding.tabLists
+        lt.layoutFilterSearch.hint = getString(R.string.adblock_list_search_hint, allFilterLists.size)
         val cat = selectedListCategory
-        val filtered = if (cat == null) allFilterLists else allFilterLists.filter { it.category == cat }
+        val q = filterSearchQuery
+        val filtered = allFilterLists.filter { list ->
+            val catMatch = cat == null || list.category == cat
+            val searchMatch = q.isEmpty() ||
+                list.name.lowercase().contains(q) ||
+                list.description.lowercase().contains(q) ||
+                list.url.lowercase().contains(q)
+            catMatch && searchMatch
+        }
         filterListAdapter.submitList(filtered)
+        lt.textFilterListCount.text = getString(
+            R.string.adblock_list_count_fmt,
+            filtered.size,
+            filtered.count { it.enabled },
+        )
     }
 
     private fun renderCuratedPassthroughCard(whitelist: List<WhitelistDomainEntity>) {
@@ -559,4 +986,6 @@ class AdBlockActivity : ThemedActivity() {
         dnsLogAdapter.submitList(filtered)
         binding.tabLogs.textLogsEmpty.visibility = if (filtered.isEmpty()) View.VISIBLE else View.GONE
     }
+
+    private fun dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()
 }

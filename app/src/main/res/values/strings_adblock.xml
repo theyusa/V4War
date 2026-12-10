@@ -4,7 +4,9 @@
     <string name="adblock_tab_overview">Overview</string>
     <string name="adblock_tab_lists">Filter Lists</string>
     <string name="adblock_tab_rules">Rules</string>
+    <string name="adblock_tab_apps">Apps</string>
     <string name="adblock_tab_logs">DNS Log</string>
+    <string name="adblock_tab_settings">Settings</string>
 
     <string name="adblock_protection_title">DNS AdBlock Protection</string>
     <string name="adblock_protection_desc">Blocks ads, trackers &amp; malware at DNS level for sing-box and Xray without restarting VPN.</string>
@@ -17,21 +19,40 @@
     <string name="adblock_stat_active_rules">Active Rules</string>
     <string name="adblock_stat_whitelisted">Whitelisted</string>
     <string name="adblock_stat_block_rate">Block rate: %1$d%%</string>
+    <string name="adblock_stat_today_fmt">Today: %1$s blocked / %2$s queries</string>
     <string name="adblock_last_updated_fmt">Last updated: %1$s</string>
     <string name="adblock_never_updated">Never synced yet</string>
     <string name="adblock_update_now">Update Now</string>
     <string name="adblock_reset_stats">Reset Stats</string>
 
+    <string name="adblock_chart_title">DNS Activity</string>
+    <string name="adblock_chart_24h">24H</string>
+    <string name="adblock_chart_7d">7D</string>
+    <string name="adblock_chart_30d">30D</string>
+    <string name="adblock_chart_total_legend">Total</string>
+    <string name="adblock_chart_blocked_legend">Blocked</string>
+    <string name="adblock_chart_empty">No DNS query history in this period yet.</string>
+
+    <string name="adblock_reasons_title">Reasons for Blocking</string>
+    <string name="adblock_reasons_empty">No blocked queries recorded in the last 7 days.</string>
+    <string name="adblock_top_domains_title">Top Blocked Domains</string>
+    <string name="adblock_top_domains_empty">No blocked domains recorded in the last 7 days.</string>
+
     <string name="adblock_categories_summary_title">Active Filter Coverage</string>
     <string name="adblock_categories_summary_desc">Rules are deduplicated and hot-reloaded directly into the core DNS pipeline.</string>
+    <string name="adblock_list_search_hint">Search %1$d filter lists…</string>
+    <string name="adblock_list_count_fmt">%1$d lists (%2$d enabled)</string>
     <string name="adblock_cat_all">All</string>
     <string name="adblock_cat_ads">Ads</string>
-    <string name="adblock_cat_trackers">Trackers</string>
+    <string name="adblock_cat_trackers">Privacy</string>
     <string name="adblock_cat_security">Security</string>
+    <string name="adblock_cat_annoyances">Annoyances</string>
+    <string name="adblock_cat_social">Social</string>
     <string name="adblock_cat_regional">Regional</string>
+    <string name="adblock_cat_other">Other</string>
     <string name="adblock_cat_custom">Custom</string>
 
-    <string name="adblock_add_custom_url">Add Custom URL</string>
+    <string name="adblock_add_custom_url">Add URL</string>
     <string name="adblock_list_name_hint">List Name</string>
     <string name="adblock_list_url_hint">https://example.com/hosts.txt</string>
     <string name="adblock_list_rules_fmt">%1$d rules</string>
@@ -55,6 +76,19 @@
     <string name="adblock_rules_filter_whitelist">Whitelist</string>
     <string name="adblock_rules_empty">No custom rules or whitelist entries match this filter.</string>
 
+    <string name="adblock_apps_search_hint">Search apps or package names…</string>
+    <string name="adblock_apps_filter_all">All</string>
+    <string name="adblock_apps_filter_user">User Apps</string>
+    <string name="adblock_apps_filter_system">System</string>
+    <string name="adblock_apps_filter_bypassed">Bypassed</string>
+    <string name="adblock_apps_sort_name">Sort: Name</string>
+    <string name="adblock_apps_sort_bypassed">Sort: Bypassed</string>
+    <string name="adblock_apps_summary_fmt">%1$d apps • %2$d bypassed</string>
+    <string name="adblock_apps_badge_system">SYSTEM</string>
+    <string name="adblock_apps_badge_user">APP</string>
+    <string name="adblock_apps_empty">No installed apps match this filter.</string>
+    <string name="adblock_apps_reconnect_hint">Reconnect VPN to apply per-app bypass change.</string>
+
     <string name="adblock_log_search_hint">Search queried domains…</string>
     <string name="adblock_log_filter_all">All</string>
     <string name="adblock_log_filter_blocked">Blocked</string>
@@ -66,4 +100,26 @@
     <string name="adblock_log_action_block">Block</string>
     <string name="adblock_log_empty">No DNS queries recorded yet. Start VPN to monitor live queries.</string>
     <string name="adblock_domain_copied">Domain copied to clipboard</string>
+
+    <string name="adblock_settings_protection_title">Protection Level</string>
+    <string name="adblock_settings_protection_basic">Basic</string>
+    <string name="adblock_settings_protection_standard">Standard</string>
+    <string name="adblock_settings_protection_strict">Strict</string>
+    <string name="adblock_settings_protection_basic_desc">Lightweight blocking (StevenBlack, AdGuard DNS, Peter Lowe) with minimal breakage.</string>
+    <string name="adblock_settings_protection_standard_desc">Balanced protection (StevenBlack, AdGuard DNS, EasyPrivacy, HaGeZi Normal, Anti-Malware).</string>
+    <string name="adblock_settings_protection_strict_desc">Maximum protection including HaGeZi Pro, EasyList, Phishing/URLhaus &amp; Social/Annoyances.</string>
+    <string name="adblock_settings_protection_applied">Applied %1$s preset</string>
+
+    <string name="adblock_settings_doh_title">Block DoH Bypass Domains</string>
+    <string name="adblock_settings_doh_desc">Blocks Chrome and in-app DNS-over-HTTPS bootstrap hosts so ad queries cannot bypass the VPN DNS guard.</string>
+
+    <string name="adblock_settings_autoupdate_title">Filter Auto-Update</string>
+    <string name="adblock_settings_autoupdate_desc">Automatically refreshes enabled filter lists in the background.</string>
+    <string name="adblock_settings_interval_6h">6h</string>
+    <string name="adblock_settings_interval_12h">12h</string>
+    <string name="adblock_settings_interval_24h">24h</string>
+    <string name="adblock_settings_interval_48h">48h</string>
+    <string name="adblock_settings_interval_manual">Manual</string>
+    <string name="adblock_settings_wifi_only">Update on Wi-Fi / Unmetered Only</string>
+    <string name="adblock_settings_sync_all">Download &amp; Sync Enabled Filters Now</string>
 </resources>

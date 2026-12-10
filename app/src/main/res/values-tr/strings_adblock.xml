@@ -1,0 +1,125 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="adblock_title">AdBlock &amp; DNS Koruması</string>
+    <string name="adblock_tab_overview">Genel Bakış</string>
+    <string name="adblock_tab_lists">Filtre Listeleri</string>
+    <string name="adblock_tab_rules">Kurallar</string>
+    <string name="adblock_tab_apps">Uygulamalar</string>
+    <string name="adblock_tab_logs">DNS Günlüğü</string>
+    <string name="adblock_tab_settings">Ayarlar</string>
+
+    <string name="adblock_protection_title">DNS Reklam Koruması</string>
+    <string name="adblock_protection_desc">VPN\'i yeniden başlatmadan hem sing-box hem Xray için reklam, izleyici ve zararlı alan adlarını engeller.</string>
+    <string name="adblock_status_active">AKTİF</string>
+    <string name="adblock_status_paused">DURAKLATILDI</string>
+    <string name="adblock_status_standby">BEKLEMEDE</string>
+
+    <string name="adblock_stat_blocked">Engellenen</string>
+    <string name="adblock_stat_queries">DNS Sorgusu</string>
+    <string name="adblock_stat_active_rules">Aktif Kural</string>
+    <string name="adblock_stat_whitelisted">Güvenli Liste</string>
+    <string name="adblock_stat_block_rate">Engelleme oranı: %%%1$d</string>
+    <string name="adblock_stat_today_fmt">Bugün: %1$s engellendi / %2$s sorgu</string>
+    <string name="adblock_last_updated_fmt">Son güncelleme: %1$s</string>
+    <string name="adblock_never_updated">Henüz senkronize edilmedi</string>
+    <string name="adblock_update_now">Şimdi Güncelle</string>
+    <string name="adblock_reset_stats">İstatistikleri Sıfırla</string>
+
+    <string name="adblock_chart_title">DNS Aktivitesi</string>
+    <string name="adblock_chart_24h">24 Saat</string>
+    <string name="adblock_chart_7d">7 Gün</string>
+    <string name="adblock_chart_30d">30 Gün</string>
+    <string name="adblock_chart_total_legend">Toplam</string>
+    <string name="adblock_chart_blocked_legend">Engellenen</string>
+    <string name="adblock_chart_empty">Bu dönem için henüz DNS sorgu geçmişi yok.</string>
+
+    <string name="adblock_reasons_title">Engelleme Nedenleri</string>
+    <string name="adblock_reasons_empty">Son 7 günde engellenmiş sorgu kaydı yok.</string>
+    <string name="adblock_top_domains_title">En Çok Engellenen Alan Adları</string>
+    <string name="adblock_top_domains_empty">Son 7 günde engellenen alan adı yok.</string>
+
+    <string name="adblock_categories_summary_title">Aktif Filtre Kapsamı</string>
+    <string name="adblock_categories_summary_desc">Kurallar tekilleştirilir ve çekirdek DNS hattına anında yüklenir.</string>
+    <string name="adblock_list_search_hint">%1$d filtre listesinde ara…</string>
+    <string name="adblock_list_count_fmt">%1$d liste (%2$d aktif)</string>
+    <string name="adblock_cat_all">Tümü</string>
+    <string name="adblock_cat_ads">Reklam</string>
+    <string name="adblock_cat_trackers">Gizlilik</string>
+    <string name="adblock_cat_security">Güvenlik</string>
+    <string name="adblock_cat_annoyances">Can Sıkıcılar</string>
+    <string name="adblock_cat_social">Sosyal</string>
+    <string name="adblock_cat_regional">Bölgesel</string>
+    <string name="adblock_cat_other">Diğer</string>
+    <string name="adblock_cat_custom">Özel</string>
+
+    <string name="adblock_add_custom_url">URL Ekle</string>
+    <string name="adblock_list_name_hint">Liste Adı</string>
+    <string name="adblock_list_url_hint">https://ornek.com/hosts.txt</string>
+    <string name="adblock_list_rules_fmt">%1$d kural</string>
+    <string name="adblock_list_builtin">Yerleşik</string>
+    <string name="adblock_list_added">Filtre listesi eklendi ve eşitlendi</string>
+    <string name="adblock_list_invalid">Geçerli bir ad ve http(s) URL girin</string>
+
+    <string name="adblock_curated_title">Bankacılık, e-Devlet &amp; Ödeme İstisnası</string>
+    <string name="adblock_curated_desc">%1$d güvenilir banka, kamu ve 3D Secure alan adı engellemeden muaf tutulur.</string>
+    <string name="adblock_add_rule_title">Özel Kural veya Güvenli Alan Adı Ekle</string>
+    <string name="adblock_rule_hint">||reklam.ornek.com^, @@||iyi.com^, *.izleyici.io, alanadi.com</string>
+    <string name="adblock_rule_mode_block">Engelle</string>
+    <string name="adblock_rule_mode_allow">İzin Ver</string>
+    <string name="adblock_rule_mode_whitelist">Güvenli</string>
+    <string name="adblock_rule_add_btn">Ekle</string>
+    <string name="adblock_rule_invalid">Geçersiz alan adı veya kural sözdizimi</string>
+    <string name="adblock_rule_added">Kural uygulandı ve çekirdeğe yüklendi</string>
+    <string name="adblock_rules_filter_all">Tümü</string>
+    <string name="adblock_rules_filter_block">Engelle</string>
+    <string name="adblock_rules_filter_allow">İzin Ver</string>
+    <string name="adblock_rules_filter_whitelist">Güvenli</string>
+    <string name="adblock_rules_empty">Bu filtreyle eşleşen kural yok.</string>
+
+    <string name="adblock_apps_search_hint">Uygulama veya paket adı ara…</string>
+    <string name="adblock_apps_filter_all">Tümü</string>
+    <string name="adblock_apps_filter_user">Kullanıcı</string>
+    <string name="adblock_apps_filter_system">Sistem</string>
+    <string name="adblock_apps_filter_bypassed">Atlananlar</string>
+    <string name="adblock_apps_sort_name">Sırala: Ad</string>
+    <string name="adblock_apps_sort_bypassed">Sırala: Atlananlar</string>
+    <string name="adblock_apps_summary_fmt">%1$d uygulama • %2$d bypass</string>
+    <string name="adblock_apps_badge_system">SİSTEM</string>
+    <string name="adblock_apps_badge_user">UYGULAMA</string>
+    <string name="adblock_apps_empty">Eşleşen uygulama bulunamadı.</string>
+    <string name="adblock_apps_reconnect_hint">Uygulama bypass değişikliğini uygulamak için VPN\'i yeniden bağlayın.</string>
+
+    <string name="adblock_log_search_hint">Sorgulanan alan adlarında ara…</string>
+    <string name="adblock_log_filter_all">Tümü</string>
+    <string name="adblock_log_filter_blocked">Engellenen</string>
+    <string name="adblock_log_filter_allowed">İzin Verilen</string>
+    <string name="adblock_log_clear">Temizle</string>
+    <string name="adblock_log_badge_blocked">ENGELLENDİ</string>
+    <string name="adblock_log_badge_allowed">İZİN VERİLDİ</string>
+    <string name="adblock_log_action_allow">İzin Ver</string>
+    <string name="adblock_log_action_block">Engelle</string>
+    <string name="adblock_log_empty">Henüz DNS sorgusu kaydedilmedi. Canlı izleme için VPN\'i başlatın.</string>
+    <string name="adblock_domain_copied">Alan adı panoya kopyalandı</string>
+
+    <string name="adblock_settings_protection_title">Koruma Seviyesi</string>
+    <string name="adblock_settings_protection_basic">Temel</string>
+    <string name="adblock_settings_protection_standard">Standart</string>
+    <string name="adblock_settings_protection_strict">Sıkı</string>
+    <string name="adblock_settings_protection_basic_desc">Hafif engelleme (StevenBlack, AdGuard DNS, Peter Lowe) — minimum uyumluluk sorunu.</string>
+    <string name="adblock_settings_protection_standard_desc">Dengeli koruma (StevenBlack, AdGuard DNS, EasyPrivacy, HaGeZi Normal, Zararlı Koruması).</string>
+    <string name="adblock_settings_protection_strict_desc">Maksimum koruma (HaGeZi Pro, EasyList, Kimlik Avı/URLhaus, Sosyal ve Rahatsız Ediciler dahil).</string>
+    <string name="adblock_settings_protection_applied">%1$s seviyesi uygulandı</string>
+
+    <string name="adblock_settings_doh_title">DoH Bypass Alan Adlarını Engelle</string>
+    <string name="adblock_settings_doh_desc">Chrome ve uygulamaların yerleşik DoH kullanarak DNS korumasını aşmasını engeller.</string>
+
+    <string name="adblock_settings_autoupdate_title">Otomatik Filtre Güncellemesi</string>
+    <string name="adblock_settings_autoupdate_desc">Etkin filtre listelerini arka planda otomatik olarak yeniler.</string>
+    <string name="adblock_settings_interval_6h">6 sa</string>
+    <string name="adblock_settings_interval_12h">12 sa</string>
+    <string name="adblock_settings_interval_24h">24 sa</string>
+    <string name="adblock_settings_interval_48h">48 sa</string>
+    <string name="adblock_settings_interval_manual">Manuel</string>
+    <string name="adblock_settings_wifi_only">Yalnızca Wi-Fi / Sınırsız Ağda Güncelle</string>
+    <string name="adblock_settings_sync_all">Etkin Listeleri Şimdi İndir ve Eşitle</string>
+</resources>

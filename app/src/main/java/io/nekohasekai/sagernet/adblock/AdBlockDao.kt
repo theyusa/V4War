@@ -120,6 +120,45 @@ interface DnsLogDao {
     @Query("SELECT COUNT(*) FROM dns_logs WHERE blocked = 1")
     fun countBlocked(): Int
 
+    @Query("SELECT COUNT(*) FROM dns_logs WHERE timestamp_ms >= :sinceMs")
+    fun countSince(sinceMs: Long): Int
+
+    @Query("SELECT COUNT(*) FROM dns_logs WHERE blocked = 1 AND timestamp_ms >= :sinceMs")
+    fun countBlockedSince(sinceMs: Long): Int
+
+    @Query(
+        "SELECT ((timestamp_ms / 3600000) * 3600000) AS bucket, " +
+            "COUNT(*) AS total, " +
+            "SUM(CASE WHEN blocked = 1 THEN 1 ELSE 0 END) AS blocked " +
+            "FROM dns_logs WHERE timestamp_ms >= :sinceMs " +
+            "GROUP BY bucket ORDER BY bucket ASC",
+    )
+    fun getHourlyStats(sinceMs: Long): List<TimeBucketStat>
+
+    @Query(
+        "SELECT ((timestamp_ms / 86400000) * 86400000) AS bucket, " +
+            "COUNT(*) AS total, " +
+            "SUM(CASE WHEN blocked = 1 THEN 1 ELSE 0 END) AS blocked " +
+            "FROM dns_logs WHERE timestamp_ms >= :sinceMs " +
+            "GROUP BY bucket ORDER BY bucket ASC",
+    )
+    fun getDailyStats(sinceMs: Long): List<TimeBucketStat>
+
+    @Query(
+        "SELECT domain, COUNT(*) AS count " +
+            "FROM dns_logs WHERE blocked = 1 AND timestamp_ms >= :sinceMs " +
+            "GROUP BY domain ORDER BY count DESC LIMIT :limit",
+    )
+    fun getTopBlockedDomains(sinceMs: Long, limit: Int = 10): List<TopBlockedDomain>
+
+    @Query(
+        "SELECT CASE WHEN block_reason = '' THEN 'ad' ELSE block_reason END AS reason, " +
+            "COUNT(*) AS count " +
+            "FROM dns_logs WHERE blocked = 1 AND timestamp_ms >= :sinceMs " +
+            "GROUP BY reason ORDER BY count DESC",
+    )
+    fun getBlockReasonStats(sinceMs: Long): List<BlockReasonStat>
+
     @Insert
     fun insert(entry: DnsLogEntity): Long
 

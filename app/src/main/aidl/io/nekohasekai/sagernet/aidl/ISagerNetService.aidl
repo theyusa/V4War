@@ -26,4 +26,8 @@ interface ISagerNetService {
 
   // The live graphs' points after afterSerial of session (bg.LiveStatsRecorder); another session returns them all.
   LiveStatsBatch liveStats(long session, long afterSerial);
+
+  // Sync or reset AdBlock engine directly in the :bg core process.
+  oneway void reloadAdBlock(boolean enabled);
+  oneway void clearAdBlockStats();
 }

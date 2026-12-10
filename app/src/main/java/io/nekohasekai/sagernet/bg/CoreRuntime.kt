@@ -4,8 +4,10 @@ import android.app.Application
 import go.Seq
 import io.nekohasekai.sagernet.BuildConfig
 import io.nekohasekai.sagernet.adblock.AdBlockController
+import io.nekohasekai.sagernet.adblock.AdBlockEngineBridge
 import io.nekohasekai.sagernet.bg.test.TestEngine
 import io.nekohasekai.sagernet.outbound.json.JsonInput
+import io.v4war.mobile.AdBlockLogCallback
 import io.v4war.mobile.Instance
 import io.v4war.mobile.LogSink
 import io.v4war.mobile.Mobile
@@ -64,7 +66,54 @@ object CoreRuntime {
         })
         CoreLog.write("[Info] core: sing-box ${Mobile.version()}, xray ${Mobile.xrayVersion()}, ${Mobile.goVersion()}")
         Mobile.setLogSink(CoreLogSink)
-        AdBlockController.attachCoreRuntime(app)
+        AdBlockController.attachCoreRuntime(app, CoreAdBlockBridge)
+    }
+
+    /**
+     * Direct in-process Go AdBlock bridge for `:bg` — avoids reflection overhead and logs directly to CoreLog.
+     */
+    private object CoreAdBlockBridge : AdBlockEngineBridge {
+        override val isAvailable: Boolean = true
+
+        override fun setEnabled(enabled: Boolean) {
+            Mobile.adblockSetEnabled(enabled)
+            CoreLog.write("[Info] adblock: setEnabled=$enabled")
+        }
+
+        override fun loadLists(
+            adFile: String,
+            securityFile: String,
+            whitelistFile: String,
+            customAllowFile: String,
+            customBlockFile: String,
+        ) {
+            runCatching {
+                Mobile.adblockLoadLists(adFile, securityFile, whitelistFile, customAllowFile, customBlockFile)
+                CoreLog.write("[Info] adblock: lists loaded -> ${Mobile.adblockStatsJson()}")
+            }.onFailure {
+                CoreLog.write("[Warning] adblock: loadLists failed: ${it.message}")
+            }
+        }
+
+        override fun setLogCallback(
+            callback: ((domain: String, blocked: Boolean, reason: String, timestampMs: Long) -> Unit)?,
+        ) {
+            if (callback == null) {
+                Mobile.adblockSetLogCallback(null)
+                return
+            }
+            Mobile.adblockSetLogCallback(
+                AdBlockLogCallback { domain, blocked, reason, timestampMs ->
+                    callback(domain, blocked, reason, timestampMs)
+                },
+            )
+        }
+
+        override fun statsJson(): String = runCatching { Mobile.adblockStatsJson() }.getOrDefault("{}")
+
+        override fun clearStats() {
+            Mobile.adblockClearStats()
+        }
     }
 
     /**

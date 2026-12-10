@@ -34,6 +34,10 @@ class SagerConnection(
         const val CONNECTION_ID_TILE = 1
         const val CONNECTION_ID_MAIN_ACTIVITY_FOREGROUND = 2
         const val CONNECTION_ID_MAIN_ACTIVITY_BACKGROUND = 3
+
+        @Volatile
+        var activeService: ISagerNetService? = null
+            private set
         const val CONNECTION_ID_RESTART_BG = 4
         const val CONNECTION_ID_AUTO_SELECTOR = 5
 
@@ -135,6 +139,7 @@ class SagerConnection(
         this.binder = binder
         val rawService = ISagerNetService.Stub.asInterface(binder)!!
         this.service = rawService
+        activeService = rawService
         try {
             if (listenForDeath) binder.linkToDeath(this, 0)
             check(!callbackRegistered)
@@ -166,10 +171,12 @@ class SagerConnection(
         callback?.onServiceDisconnected()
         service = null
         binder = null
+        activeService = null
     }
 
     override fun binderDied() {
         service = null
+        activeService = null
         callbackRegistered = false
         AutoSelectorClient.reset()
         if (!restartingApp) {
@@ -208,6 +215,7 @@ class SagerConnection(
         }
         binder = null
         service = null
+        activeService = null
         callback = null
     }
 }

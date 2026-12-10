@@ -21,10 +21,14 @@ object FilterListSeeder {
                     val obj = filtersJson.getJSONObject(i)
                     val name = obj.getString("name").trim()
                     val url = obj.getString("url").trim()
-                    val categoryStr = obj.optString("category", FilterCategory.CUSTOM.name).trim()
-                    val category = runCatching { FilterCategory.valueOf(categoryStr.uppercase()) }
-                        .getOrDefault(FilterCategory.CUSTOM)
+                    val categoryStr = obj.optString("category", FilterCategory.CUSTOM.name).trim().uppercase()
+                    val category = when (categoryStr) {
+                        "TRACKERS" -> FilterCategory.PRIVACY
+                        else -> runCatching { FilterCategory.valueOf(categoryStr) }
+                            .getOrDefault(FilterCategory.CUSTOM)
+                    }
                     val enabled = obj.optBoolean("enabled", false)
+                    val ruleCount = obj.optInt("ruleCount", 0).coerceAtLeast(0)
                     val description = obj.optString("description", "").trim()
                     if (name.isNotEmpty() && url.isNotEmpty()) {
                         add(
@@ -34,7 +38,7 @@ object FilterListSeeder {
                                 category = category,
                                 enabled = enabled,
                                 isBuiltIn = true,
-                                ruleCount = 0,
+                                ruleCount = ruleCount,
                                 lastUpdated = 0L,
                                 description = description,
                             ),

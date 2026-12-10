@@ -286,6 +286,11 @@ object DataStore : OnPreferenceDataStoreChangeListener {
     var rulesetMirror by SettingsRegistry.RULESET_MIRROR
     var rulesetDownloadAfterVpn by SettingsRegistry.RULESET_DOWNLOAD_AFTER_VPN
     var adblockEnable by SettingsRegistry.ADBLOCK_ENABLE
+    var adblockProtectionLevel by SettingsRegistry.ADBLOCK_PROTECTION_LEVEL
+    var adblockBlockDohBypass by SettingsRegistry.ADBLOCK_BLOCK_DOH_BYPASS
+    var adblockUpdateIntervalHours by SettingsRegistry.ADBLOCK_UPDATE_INTERVAL_HOURS
+    var adblockUpdateWifiOnly by SettingsRegistry.ADBLOCK_UPDATE_WIFI_ONLY
+    var adblockBypassApps by SettingsRegistry.ADBLOCK_BYPASS_APPS
     var routeAutoUpdate by SettingsRegistry.ROUTE_AUTO_UPDATE
     var routeAutoUpdateLast by SettingsRegistry.ROUTE_AUTO_UPDATE_LAST
 

@@ -1,114 +1,979 @@
 {
-  "version": 1,
-  "filters": [
-    {
-      "name": "AdGuard DNS Filter",
-      "url": "https://adguardteam.github.io/AdGuardSDNSFilter/Filters/filter.txt",
-      "category": "ADS",
-      "enabled": true,
-      "description": "Comprehensive mobile, web, and in-app ad & tracker filter by AdGuard."
-    },
-    {
-      "name": "OISD Small",
-      "url": "https://small.oisd.nl/",
-      "category": "ADS",
-      "enabled": true,
-      "description": "Lightweight, low false-positive blocklist ideal for mobile devices."
-    },
-    {
-      "name": "OISD Big",
-      "url": "https://big.oisd.nl/",
-      "category": "ADS",
-      "enabled": false,
-      "description": "Extended OISD blocklist with broader ad, tracking, and telemetry coverage."
-    },
-    {
-      "name": "StevenBlack Unified Hosts",
-      "url": "https://raw.githubusercontent.com/StevenBlack/hosts/master/hosts",
-      "category": "ADS",
-      "enabled": false,
-      "description": "Classic unified hosts file consolidating adware and malware domains."
-    },
-    {
-      "name": "HaGeZi Multi Light",
-      "url": "https://cdn.jsdelivr.net/gh/hagezi/dns-blocklists@latest/adblock/light.txt",
-      "category": "TRACKERS",
-      "enabled": false,
-      "description": "Minimal tracker, metric, and telemetry protection with ultra-low breakage."
-    },
-    {
-      "name": "HaGeZi Multi Pro",
-      "url": "https://cdn.jsdelivr.net/gh/hagezi/dns-blocklists@latest/adblock/pro.txt",
-      "category": "TRACKERS",
-      "enabled": false,
-      "description": "Balanced aggressive protection against ads, trackers, and referral domains."
-    },
-    {
-      "name": "EasyPrivacy DNS",
-      "url": "https://v.firebog.net/hosts/Easyprivacy.txt",
-      "category": "TRACKERS",
-      "enabled": false,
-      "description": "Privacy-focused list targeting analytics scripts and behavioral trackers."
-    },
-    {
-      "name": "HaGeZi Threat Intelligence",
-      "url": "https://cdn.jsdelivr.net/gh/hagezi/dns-blocklists@latest/adblock/tif.mini.txt",
-      "category": "SECURITY",
-      "enabled": true,
-      "description": "Blocks active malware, phishing, scam, and C2 infrastructure domains."
-    },
-    {
-      "name": "Phishing Army Blocklist",
-      "url": "https://phishing.army/download/phishing_army_blocklist.txt",
-      "category": "SECURITY",
-      "enabled": false,
-      "description": "Curated feed of verified phishing and credential-harvesting domains."
-    },
-    {
-      "name": "Turk-Adlist Regional",
-      "url": "https://raw.githubusercontent.com/bkrucarci/turk-adlist/master/hosts",
-      "category": "REGIONAL",
-      "enabled": false,
-      "description": "Turkish regional ad networks, popups, and local tracker domains."
-    }
-  ],
-  "curatedPassthroughWhitelist": [
-    { "domain": "turkiye.gov.tr", "note": "e-Devlet Kapisi" },
-    { "domain": "giris.turkiye.gov.tr", "note": "e-Devlet Auth" },
-    { "domain": "edevlet.gov.tr", "note": "e-Devlet" },
-    { "domain": "gib.gov.tr", "note": "Gelir Idaresi Baskanligi" },
-    { "domain": "ivd.gib.gov.tr", "note": "Interaktif Vergi Dairesi" },
-    { "domain": "enabiz.gov.tr", "note": "e-Nabiz" },
-    { "domain": "mhrs.gov.tr", "note": "MHRS" },
-    { "domain": "uyap.gov.tr", "note": "UYAP" },
-    { "domain": "nvi.gov.tr", "note": "Nufus ve Vatandaslik" },
-    { "domain": "sgk.gov.tr", "note": "SGK" },
-    { "domain": "ziraatbank.com.tr", "note": "Ziraat Bankasi" },
-    { "domain": "garantibbva.com.tr", "note": "Garanti BBVA" },
-    { "domain": "isbank.com.tr", "note": "Turkiye Is Bankasi" },
-    { "domain": "yapikredi.com.tr", "note": "Yapi Kredi" },
-    { "domain": "akbank.com", "note": "Akbank" },
-    { "domain": "qnbfinansbank.com", "note": "QNB" },
-    { "domain": "denizbank.com", "note": "DenizBank" },
-    { "domain": "vakifbank.com.tr", "note": "VakifBank" },
-    { "domain": "halkbank.com.tr", "note": "Halkbank" },
-    { "domain": "kuveytturk.com.tr", "note": "Kuveyt Turk" },
-    { "domain": "albarakaturk.com.tr", "note": "Albaraka Turk" },
-    { "domain": "enpara.com", "note": "Enpara" },
-    { "domain": "papara.com", "note": "Papara" },
-    { "domain": "tosla.com", "note": "Tosla" },
-    { "domain": "naysapp.com.tr", "note": "Nays" },
-    { "domain": "bkm.com.tr", "note": "Bankalararasi Kart Merkezi" },
-    { "domain": "troyodeme.com", "note": "TROY Payment" },
-    { "domain": "iyzico.com", "note": "iyzico Payments" },
-    { "domain": "paytr.com", "note": "PayTR Payments" },
-    { "domain": "stripe.com", "note": "Stripe Payments" },
-    { "domain": "checkout.stripe.com", "note": "Stripe Checkout" },
-    { "domain": "paypal.com", "note": "PayPal" },
-    { "domain": "visa.com", "note": "Visa 3DS" },
-    { "domain": "mastercard.com", "note": "Mastercard 3DS" },
-    { "domain": "accounts.google.com", "note": "Google Account Auth" },
-    { "domain": "login.microsoftonline.com", "note": "Microsoft Auth" },
-    { "domain": "appleid.apple.com", "note": "Apple ID Auth" }
-  ]
+    "version":  2,
+    "filters":  [
+                    {
+                        "name":  "ABPVN",
+                        "url":  "https://abpvn.com/android/abpvn.txt",
+                        "category":  "REGIONAL",
+                        "enabled":  false,
+                        "ruleCount":  19327,
+                        "description":  "Vietnamese ad filter list"
+                    },
+                    {
+                        "name":  "ABPindo",
+                        "url":  "https://raw.githubusercontent.com/ABPindo/indonesianadblockrules/master/subscriptions/abpindo.txt",
+                        "category":  "REGIONAL",
+                        "enabled":  false,
+                        "ruleCount":  50,
+                        "description":  "Additional filter list for websites in Indonesian."
+                    },
+                    {
+                        "name":  "ABPVN List",
+                        "url":  "https://raw.githubusercontent.com/abpvn/abpvn/master/filter/abpvn_adguard.txt",
+                        "category":  "REGIONAL",
+                        "enabled":  false,
+                        "ruleCount":  60,
+                        "description":  "Vietnamese adblock filter list."
+                    },
+                    {
+                        "name":  "Adblock List for Finland",
+                        "url":  "https://raw.githubusercontent.com/finnish-easylist-addition/finnish-easylist-addition/gh-pages/Finland_adb.txt",
+                        "category":  "REGIONAL",
+                        "enabled":  false,
+                        "ruleCount":  932,
+                        "description":  "Finnish ad blocking filter list."
+                    },
+                    {
+                        "name":  "Adblock Warning Removal List",
+                        "url":  "https://easylist-downloads.adblockplus.org/antiadblockfilters.txt",
+                        "category":  "ANNOYANCES",
+                        "enabled":  false,
+                        "ruleCount":  2334,
+                        "description":  "Removes anti-adblock warnings and other obtrusive messages."
+                    },
+                    {
+                        "name":  "AdBlockID",
+                        "url":  "https://raw.githubusercontent.com/realodix/AdBlockID/main/dist/adblockid.adfl.txt",
+                        "category":  "REGIONAL",
+                        "enabled":  false,
+                        "ruleCount":  31,
+                        "description":  "Additional filter list for websites in Indonesian."
+                    },
+                    {
+                        "name":  "AdGuard Annoyances filter",
+                        "url":  "https://filters.adtidy.org/android/filters/14_optimized.txt",
+                        "category":  "ANNOYANCES",
+                        "enabled":  false,
+                        "ruleCount":  168,
+                        "description":  "Blocks irritating elements on web pages including cookie notices, third-party widgets and in-page pop-ups. Contains the following AdGuard filters: Cookie Notices, Popups, Mobile App Banners, Other Annoyances and Widgets."
+                    },
+                    {
+                        "name":  "AdGuard Chinese filter",
+                        "url":  "https://filters.adtidy.org/android/filters/224_optimized.txt",
+                        "category":  "REGIONAL",
+                        "enabled":  false,
+                        "ruleCount":  5725,
+                        "description":  "EasyList China + AdGuard Chinese filter. Filter list that specifically removes ads on websites in Chinese language."
+                    },
+                    {
+                        "name":  "AdGuard Cookie Notices filter",
+                        "url":  "https://filters.adtidy.org/android/filters/18_optimized.txt",
+                        "category":  "ANNOYANCES",
+                        "enabled":  false,
+                        "ruleCount":  69,
+                        "description":  "Blocks cookie notices on web pages."
+                    },
+                    {
+                        "name":  "AdGuard DNS filter",
+                        "url":  "https://filters.adtidy.org/android/filters/15_optimized.txt",
+                        "category":  "OTHER",
+                        "enabled":  true,
+                        "ruleCount":  191430,
+                        "description":  "Filter composed of several other filters (AdGuard Base filter, Social Media filter, Tracking Protection filter, Mobile Ads filter, EasyList and EasyPrivacy) and simplified specifically to be better compatible with DNS-level ad blocking."
+                    },
+                    {
+                        "name":  "AdGuard Dutch filter",
+                        "url":  "https://filters.adtidy.org/android/filters/8_optimized.txt",
+                        "category":  "REGIONAL",
+                        "enabled":  false,
+                        "ruleCount":  40,
+                        "description":  "EasyList Dutch + AdGuard Dutch filter. Filter list that specifically removes ads on websites in Dutch language."
+                    },
+                    {
+                        "name":  "AdGuard Experimental filter",
+                        "url":  "https://filters.adtidy.org/android/filters/5_optimized.txt",
+                        "category":  "OTHER",
+                        "enabled":  false,
+                        "ruleCount":  1,
+                        "description":  "Filter designed to test certain hazardous filtering rules before they are added to the basic filters."
+                    },
+                    {
+                        "name":  "AdGuard French filter",
+                        "url":  "https://filters.adtidy.org/android/filters/16_optimized.txt",
+                        "category":  "REGIONAL",
+                        "enabled":  false,
+                        "ruleCount":  968,
+                        "description":  "Liste FR + AdGuard French filter. Filter list that specifically removes ads on websites in French language."
+                    },
+                    {
+                        "name":  "AdGuard German filter",
+                        "url":  "https://filters.adtidy.org/android/filters/6_optimized.txt",
+                        "category":  "REGIONAL",
+                        "enabled":  false,
+                        "ruleCount":  67,
+                        "description":  "EasyList Germany + AdGuard German filter. Filter list that specifically removes ads on websites in German language."
+                    },
+                    {
+                        "name":  "AdGuard Japanese filter",
+                        "url":  "https://filters.adtidy.org/android/filters/7_optimized.txt",
+                        "category":  "REGIONAL",
+                        "enabled":  false,
+                        "ruleCount":  199,
+                        "description":  "Filter that enables ad blocking on websites in Japanese language."
+                    },
+                    {
+                        "name":  "AdGuard Mail Tracking Protection filter",
+                        "url":  "https://filters.adtidy.org/android/filters/25_optimized.txt",
+                        "category":  "PRIVACY",
+                        "enabled":  false,
+                        "ruleCount":  4,
+                        "description":  "This filter blocks tracking pixels in email clients."
+                    },
+                    {
+                        "name":  "AdGuard Mobile Ads filter",
+                        "url":  "https://filters.adtidy.org/android/filters/11_optimized.txt",
+                        "category":  "ADS",
+                        "enabled":  false,
+                        "ruleCount":  934,
+                        "description":  "Filter for all known mobile ad networks. Useful for mobile devices."
+                    },
+                    {
+                        "name":  "AdGuard Mobile App Banners filter",
+                        "url":  "https://filters.adtidy.org/android/filters/20_optimized.txt",
+                        "category":  "ANNOYANCES",
+                        "enabled":  false,
+                        "ruleCount":  2,
+                        "description":  "Blocks irritating banners that promote mobile apps of websites."
+                    },
+                    {
+                        "name":  "AdGuard Other Annoyances filter",
+                        "url":  "https://filters.adtidy.org/android/filters/21_optimized.txt",
+                        "category":  "ANNOYANCES",
+                        "enabled":  false,
+                        "ruleCount":  10,
+                        "description":  "Blocks irritating elements on web pages that do not fall under the popular categories of annoyances."
+                    },
+                    {
+                        "name":  "AdGuard Popups filter",
+                        "url":  "https://filters.adtidy.org/android/filters/19_optimized.txt",
+                        "category":  "ANNOYANCES",
+                        "enabled":  false,
+                        "ruleCount":  61,
+                        "description":  "Blocks all kinds of pop-ups that are not necessary for websites\u0027 operation according to our Filter policy."
+                    },
+                    {
+                        "name":  "AdGuard Russian filter",
+                        "url":  "https://filters.adtidy.org/android/filters/1_optimized.txt",
+                        "category":  "REGIONAL",
+                        "enabled":  false,
+                        "ruleCount":  572,
+                        "description":  "Filter that enables ad blocking on websites in Russian language."
+                    },
+                    {
+                        "name":  "AdGuard Social Media filter",
+                        "url":  "https://filters.adtidy.org/android/filters/4_optimized.txt",
+                        "category":  "SOCIAL",
+                        "enabled":  false,
+                        "ruleCount":  2,
+                        "description":  "Filter for social media widgets such as \u0027Like\u0027 and \u0027Share\u0027 buttons and more."
+                    },
+                    {
+                        "name":  "AdGuard Spanish/Portuguese filter",
+                        "url":  "https://filters.adtidy.org/android/filters/9_optimized.txt",
+                        "category":  "REGIONAL",
+                        "enabled":  false,
+                        "ruleCount":  94,
+                        "description":  "Filter list that specifically removes ads on websites in Spanish, Portuguese, and Brazilian Portuguese languages."
+                    },
+                    {
+                        "name":  "AdGuard Tracking Protection filter",
+                        "url":  "https://filters.adtidy.org/android/filters/3_optimized.txt",
+                        "category":  "PRIVACY",
+                        "enabled":  false,
+                        "ruleCount":  117916,
+                        "description":  "The most comprehensive list of various online counters and web analytics tools. Use this filter if you do not want your actions on the Internet to be tracked."
+                    },
+                    {
+                        "name":  "AdGuard Turkish filter",
+                        "url":  "https://filters.adtidy.org/android/filters/13_optimized.txt",
+                        "category":  "REGIONAL",
+                        "enabled":  false,
+                        "ruleCount":  125,
+                        "description":  "Filter list that specifically removes ads on websites in Turkish language."
+                    },
+                    {
+                        "name":  "AdGuard Ukrainian filter",
+                        "url":  "https://filters.adtidy.org/android/filters/23_optimized.txt",
+                        "category":  "REGIONAL",
+                        "enabled":  false,
+                        "ruleCount":  492,
+                        "description":  "Filter that enables ad blocking on websites in Ukrainian language."
+                    },
+                    {
+                        "name":  "AdGuard URL Tracking filter",
+                        "url":  "https://filters.adtidy.org/android/filters/17_optimized.txt",
+                        "category":  "PRIVACY",
+                        "enabled":  false,
+                        "ruleCount":  1,
+                        "description":  "Filter that enhances privacy by removing tracking parameters from URLs."
+                    },
+                    {
+                        "name":  "AdGuard Widgets filter",
+                        "url":  "https://filters.adtidy.org/android/filters/22_optimized.txt",
+                        "category":  "ANNOYANCES",
+                        "enabled":  false,
+                        "ruleCount":  26,
+                        "description":  "Blocks annoying third-party widgets: online assistants, live support chats, etc."
+                    },
+                    {
+                        "name":  "Bulgarian list",
+                        "url":  "https://stanev.org/abp/adblock_bg.txt",
+                        "category":  "REGIONAL",
+                        "enabled":  false,
+                        "ruleCount":  5,
+                        "description":  "Additional filter list for websites in Bulgarian."
+                    },
+                    {
+                        "name":  "CJX\u0027s Annoyances List",
+                        "url":  "https://raw.githubusercontent.com/cjx82630/cjxlist/master/cjx-annoyance.txt",
+                        "category":  "REGIONAL",
+                        "enabled":  false,
+                        "ruleCount":  115,
+                        "description":  "Supplement for EasyList China+EasyList and EasyPrivacy."
+                    },
+                    {
+                        "name":  "Dandelion Sprout\u0027s Anti-Malware List",
+                        "url":  "https://raw.githubusercontent.com/DandelionSprout/adfilt/master/Alternate%20versions%20Anti-Malware%20List/AntiMalwareAdGuard.txt",
+                        "category":  "SECURITY",
+                        "enabled":  true,
+                        "ruleCount":  11453,
+                        "description":  "Blocks more malware than most other major anti-malware lists - domains and URL patterns used in malware redirection chains, IP addresses that are solely used by malware, PUP nags, and a few scammers. Already included in Dandelion Sprout\u0027s Annoyances List."
+                    },
+                    {
+                        "name":  "Dandelion Sprout\u0027s Nordic Filters",
+                        "url":  "https://raw.githubusercontent.com/DandelionSprout/adfilt/master/NorwegianExperimentalList%20alternate%20versions/NordicFiltersAdGuard.txt",
+                        "category":  "REGIONAL",
+                        "enabled":  false,
+                        "ruleCount":  116,
+                        "description":  "This list covers websites for Norway, Denmark, Iceland, Danish territories, and the Sami indigenous population."
+                    },
+                    {
+                        "name":  "Dandelion Sprout\u0027s Serbo-Croatian List",
+                        "url":  "https://raw.githubusercontent.com/DandelionSprout/adfilt/master/SerboCroatianList.txt",
+                        "category":  "REGIONAL",
+                        "enabled":  false,
+                        "ruleCount":  14,
+                        "description":  "A filter list for websites in Serbian, Montenegrin, Croatian, and Bosnian."
+                    },
+                    {
+                        "name":  "EasyList China",
+                        "url":  "https://raw.githubusercontent.com/easylist/easylistchina/master/easylistchina.txt",
+                        "category":  "REGIONAL",
+                        "enabled":  false,
+                        "ruleCount":  5578,
+                        "description":  "Additional filter list for websites in Chinese. Already included in AdGuard Chinese filter."
+                    },
+                    {
+                        "name":  "EasyList Cookie List",
+                        "url":  "https://www.fanboy.co.nz/fanboy-cookiemonster.txt",
+                        "category":  "ANNOYANCES",
+                        "enabled":  false,
+                        "ruleCount":  180,
+                        "description":  "Removes cookie and privacy warnings. Already included in Fanboy\u0027s Annoyances list."
+                    },
+                    {
+                        "name":  "EasyList Czech and Slovak",
+                        "url":  "https://raw.githubusercontent.com/tomasko126/easylistczechandslovak/master/filters.txt",
+                        "category":  "REGIONAL",
+                        "enabled":  false,
+                        "ruleCount":  22,
+                        "description":  "Additional filter list for websites in Czech and Slovak."
+                    },
+                    {
+                        "name":  "EasyList Dutch",
+                        "url":  "https://easylist-downloads.adblockplus.org/easylistdutch.txt",
+                        "category":  "REGIONAL",
+                        "enabled":  false,
+                        "ruleCount":  26,
+                        "description":  "Additional filter list for websites in Dutch. Already included in AdGuard Dutch filter."
+                    },
+                    {
+                        "name":  "EasyList Germany",
+                        "url":  "https://easylist.to/easylistgermany/easylistgermany.txt",
+                        "category":  "REGIONAL",
+                        "enabled":  false,
+                        "ruleCount":  83,
+                        "description":  "Additional filter list for websites in German. Already included in AdGuard German filter."
+                    },
+                    {
+                        "name":  "EasyList Hebrew",
+                        "url":  "https://raw.githubusercontent.com/easylist/EasyListHebrew/master/EasyListHebrew.txt",
+                        "category":  "REGIONAL",
+                        "enabled":  false,
+                        "ruleCount":  32,
+                        "description":  "Additional filter list for websites in Hebrew."
+                    },
+                    {
+                        "name":  "EasyList Italy",
+                        "url":  "https://easylist-downloads.adblockplus.org/easylistitaly.txt",
+                        "category":  "REGIONAL",
+                        "enabled":  false,
+                        "ruleCount":  36,
+                        "description":  "Additional filter list for websites in Italian."
+                    },
+                    {
+                        "name":  "EasyList Lithuania",
+                        "url":  "https://raw.githubusercontent.com/EasyList-Lithuania/easylist_lithuania/master/easylistlithuania.txt",
+                        "category":  "REGIONAL",
+                        "enabled":  false,
+                        "ruleCount":  13,
+                        "description":  "Additional filter list for websites in Lithuanian."
+                    },
+                    {
+                        "name":  "EasyList Polish",
+                        "url":  "https://easylist-downloads.adblockplus.org/easylistpolish.txt",
+                        "category":  "REGIONAL",
+                        "enabled":  false,
+                        "ruleCount":  4,
+                        "description":  "Additional filter list for websites in Polish."
+                    },
+                    {
+                        "name":  "EasyList Portuguese",
+                        "url":  "https://easylist-downloads.adblockplus.org/easylistportuguese.txt",
+                        "category":  "REGIONAL",
+                        "enabled":  false,
+                        "ruleCount":  30,
+                        "description":  "Additional filter list for websites in Spanish and Portuguese."
+                    },
+                    {
+                        "name":  "EasyList Spanish",
+                        "url":  "https://easylist-downloads.adblockplus.org/easylistspanish.txt",
+                        "category":  "REGIONAL",
+                        "enabled":  false,
+                        "ruleCount":  27,
+                        "description":  "Additional filter list for websites in Spanish."
+                    },
+                    {
+                        "name":  "EasyList Thailand",
+                        "url":  "https://raw.githubusercontent.com/easylist-thailand/easylist-thailand/master/subscription/easylist-thailand.txt",
+                        "category":  "REGIONAL",
+                        "enabled":  false,
+                        "ruleCount":  614,
+                        "description":  "Filter that blocks ads on Thai sites."
+                    },
+                    {
+                        "name":  "Estonian List",
+                        "url":  "https://ubo-et.lepik.io/list.txt",
+                        "category":  "REGIONAL",
+                        "enabled":  false,
+                        "ruleCount":  7,
+                        "description":  "Filter for ad blocking on Estonian sites."
+                    },
+                    {
+                        "name":  "Fanboy\u0027s Annoyances",
+                        "url":  "https://secure.fanboy.co.nz/fanboy-annoyance_ubo.txt",
+                        "category":  "ANNOYANCES",
+                        "enabled":  false,
+                        "ruleCount":  237,
+                        "description":  "Removes in-page pop-ups and other annoyances. Includes Fanboy\u0027s Social Blocking \u0026 EasyList Cookie Lists."
+                    },
+                    {
+                        "name":  "Fanboy\u0027s Anti-Facebook List",
+                        "url":  "https://www.fanboy.co.nz/fanboy-antifacebook.txt",
+                        "category":  "PRIVACY",
+                        "enabled":  false,
+                        "ruleCount":  1,
+                        "description":  "Warning, it will break Facebook-based comments on some websites and may also break some Facebook apps or games."
+                    },
+                    {
+                        "name":  "Fanboy\u0027s Anti-thirdparty Fonts",
+                        "url":  "https://fanboy.co.nz/fanboy-antifonts.txt",
+                        "category":  "OTHER",
+                        "enabled":  false,
+                        "ruleCount":  2,
+                        "description":  "A filter that blocks third-party fonts. It may break the look and design of some websites."
+                    },
+                    {
+                        "name":  "Fanboy\u0027s Social Blocking List",
+                        "url":  "https://easylist-downloads.adblockplus.org/fanboy-social.txt",
+                        "category":  "SOCIAL",
+                        "enabled":  false,
+                        "ruleCount":  13204,
+                        "description":  "Hides and blocks social content, social widgets, social scripts and social icons. Already included in Fanboy\u0027s Annoyances list."
+                    },
+                    {
+                        "name":  "Filter unblocking search ads and self-promotion",
+                        "url":  "https://filters.adtidy.org/android/filters/10_optimized.txt",
+                        "category":  "OTHER",
+                        "enabled":  false,
+                        "ruleCount":  9,
+                        "description":  "Filter that unblocks search ads in Google, DuckDuckGo, Bing, or Yahoo and self-promotion on websites."
+                    },
+                    {
+                        "name":  "Frellwit\u0027s Swedish Filter",
+                        "url":  "https://raw.githubusercontent.com/lassekongo83/Frellwits-filter-lists/master/Frellwits-Swedish-Filter.txt",
+                        "category":  "REGIONAL",
+                        "enabled":  false,
+                        "ruleCount":  72,
+                        "description":  "Filter that aims to remove regional Swedish ads, tracking, social media, annoyances, sponsored articles etc."
+                    },
+                    {
+                        "name":  "Greek AdBlock Filter",
+                        "url":  "https://www.void.gr/kargig/void-gr-filters.txt",
+                        "category":  "REGIONAL",
+                        "enabled":  false,
+                        "ruleCount":  24,
+                        "description":  "Additional filter list for websites in Greek."
+                    },
+                    {
+                        "name":  "Hungarian filter",
+                        "url":  "https://filters.hufilter.hu/hufilter-adguard.txt",
+                        "category":  "REGIONAL",
+                        "enabled":  false,
+                        "ruleCount":  93,
+                        "description":  "Hufilter. Filter list that specifically removes ads, privacy threats, and security risks on websites in the Hungarian language."
+                    },
+                    {
+                        "name":  "Icelandic ABP List",
+                        "url":  "https://adblock.gardar.net/is.abp.txt",
+                        "category":  "REGIONAL",
+                        "enabled":  false,
+                        "ruleCount":  126,
+                        "description":  "Additional filter list for websites in Icelandic."
+                    },
+                    {
+                        "name":  "IndianList",
+                        "url":  "https://easylist-downloads.adblockplus.org/indianlist.txt",
+                        "category":  "REGIONAL",
+                        "enabled":  false,
+                        "ruleCount":  2,
+                        "description":  "Additional filter list for websites in Hindi, Tamil and other Dravidian and Indic languages."
+                    },
+                    {
+                        "name":  "KAD - Anti-Scam",
+                        "url":  "https://raw.githubusercontent.com/FiltersHeroes/KAD/master/KAD.txt",
+                        "category":  "REGIONAL",
+                        "enabled":  false,
+                        "ruleCount":  25352,
+                        "description":  "Filter that protects against various types of scams in the Polish network, such as mass text messaging, fake online stores, etc."
+                    },
+                    {
+                        "name":  "Latvian List",
+                        "url":  "https://raw.githubusercontent.com/Latvian-List/adblock-latvian/master/lists/latvian-list.txt",
+                        "category":  "REGIONAL",
+                        "enabled":  false,
+                        "ruleCount":  13,
+                        "description":  "Additional filter list for websites in Latvian."
+                    },
+                    {
+                        "name":  "Legitimate URL Shortener",
+                        "url":  "https://raw.githubusercontent.com/DandelionSprout/adfilt/master/LegitimateURLShortener.txt",
+                        "category":  "PRIVACY",
+                        "enabled":  false,
+                        "ruleCount":  3,
+                        "description":  "Automatically removes unnecessary \u0027$\u0027 and \u0027\u0026\u0027 values from URLs, making them easier to copy from the URL bar and pasting elsewhere as links. Already included in Dandelion Sprout\u0027s Annoyances List."
+                    },
+                    {
+                        "name":  "List-KR Classic filter list",
+                        "url":  "https://cdn.jsdelivr.net/npm/@list-kr/filterslists@latest/dist/filterslist-AdGuard-classic.txt",
+                        "category":  "REGIONAL",
+                        "enabled":  false,
+                        "ruleCount":  348,
+                        "description":  "The List-KR Сlassic filter list for AdGuard blocks ads and disables anti-adblock scripts on Korean-language websites and apps."
+                    },
+                    {
+                        "name":  "Liste AR",
+                        "url":  "https://easylist-downloads.adblockplus.org/Liste_AR.txt",
+                        "category":  "REGIONAL",
+                        "enabled":  false,
+                        "ruleCount":  19,
+                        "description":  "Additional filter list for websites in Arabic."
+                    },
+                    {
+                        "name":  "Liste FR",
+                        "url":  "https://easylist-downloads.adblockplus.org/liste_fr.txt",
+                        "category":  "REGIONAL",
+                        "enabled":  false,
+                        "ruleCount":  5554,
+                        "description":  "Additional filter list for websites in French. Already included in AdGuard French filter."
+                    },
+                    {
+                        "name":  "Macedonian adBlock Filters",
+                        "url":  "https://raw.githubusercontent.com/RandomAdversary/Macedonian-adBlock-Filters/master/Filters",
+                        "category":  "REGIONAL",
+                        "enabled":  false,
+                        "ruleCount":  138,
+                        "description":  "Blocks ads and trackers on various Macedonian websites."
+                    },
+                    {
+                        "name":  "Official Polish filters for AdBlock, uBlock Origin \u0026 AdGuard",
+                        "url":  "https://raw.githubusercontent.com/MajkiIT/polish-ads-filter/master/polish-adblock-filters/adblock.txt",
+                        "category":  "REGIONAL",
+                        "enabled":  false,
+                        "ruleCount":  289,
+                        "description":  "Additional filter list for websites in Polish."
+                    },
+                    {
+                        "name":  "Online Malicious URL Blocklist",
+                        "url":  "https://urlhaus-filter.pages.dev/urlhaus-filter-ag-online.txt",
+                        "category":  "SECURITY",
+                        "enabled":  false,
+                        "ruleCount":  522,
+                        "description":  "Blocks domains that are known to be used to propagate malware and spyware."
+                    },
+                    {
+                        "name":  "Peter Lowe\u0027s Blocklist",
+                        "url":  "https://pgl.yoyo.org/adservers/serverlist.php?hostformat=adblockplus\u0026mimetype=plaintext",
+                        "category":  "PRIVACY",
+                        "enabled":  false,
+                        "ruleCount":  3555,
+                        "description":  "Filter that blocks ads, trackers, and other nasty things."
+                    },
+                    {
+                        "name":  "Phishing URL Blocklist",
+                        "url":  "https://malware-filter.gitlab.io/malware-filter/phishing-filter-ag.txt",
+                        "category":  "SECURITY",
+                        "enabled":  false,
+                        "ruleCount":  16585,
+                        "description":  "Phishing URL blocklist for uBlock Origin (uBO), AdGuard, Vivaldi, Pi-hole, Hosts file, Dnsmasq, BIND, Unbound, Snort and Suricata."
+                    },
+                    {
+                        "name":  "Polish Annoyances Filters",
+                        "url":  "https://raw.githubusercontent.com/PolishFiltersTeam/PolishAnnoyanceFilters/master/PPB.txt",
+                        "category":  "REGIONAL",
+                        "enabled":  false,
+                        "ruleCount":  1,
+                        "description":  "Filter list that hides and blocks pop-ups, widgets, newsletters, push notifications, arrows, tagged internal links that are off-topic, and other irritating elements. Polish GDPR-Cookies Filters is already in it."
+                    },
+                    {
+                        "name":  "Polish Anti Adblock Filters",
+                        "url":  "https://raw.githubusercontent.com/olegwukr/polish-privacy-filters/master/anti-adblock.txt",
+                        "category":  "REGIONAL",
+                        "enabled":  false,
+                        "ruleCount":  349,
+                        "description":  "Official Polish filters against Adblock alerts."
+                    },
+                    {
+                        "name":  "Polish Anti-Annoying Special Supplement",
+                        "url":  "https://raw.githubusercontent.com/FiltersHeroes/PolishAntiAnnoyingSpecialSupplement/master/polish_rss_filters.txt",
+                        "category":  "REGIONAL",
+                        "enabled":  false,
+                        "ruleCount":  704,
+                        "description":  "Filters that block and hide RSS elements and remnants of hidden newsletters combined with social elements on Polish websites."
+                    },
+                    {
+                        "name":  "Polish GDPR-Cookies Filters",
+                        "url":  "https://raw.githubusercontent.com/MajkiIT/polish-ads-filter/master/cookies_filters/adblock_cookies.txt",
+                        "category":  "REGIONAL",
+                        "enabled":  false,
+                        "ruleCount":  5395,
+                        "description":  "Polish filter list for cookies blocking."
+                    },
+                    {
+                        "name":  "Polish Social Filters",
+                        "url":  "https://raw.githubusercontent.com/MajkiIT/polish-ads-filter/master/adblock_social_filters/adblock_social_list.txt",
+                        "category":  "REGIONAL",
+                        "enabled":  false,
+                        "ruleCount":  1,
+                        "description":  "Polish filter list for social widgets, popups, etc."
+                    },
+                    {
+                        "name":  "road-block light",
+                        "url":  "https://raw.githubusercontent.com/tcptomato/ROad-Block/master/road-block-filters-light.txt",
+                        "category":  "REGIONAL",
+                        "enabled":  false,
+                        "ruleCount":  81,
+                        "description":  "Romanian ad blocking filter subscription."
+                    },
+                    {
+                        "name":  "ROList",
+                        "url":  "https://www.zoso.ro/pages/rolist.txt",
+                        "category":  "REGIONAL",
+                        "enabled":  false,
+                        "ruleCount":  119,
+                        "description":  "Additional filter list for websites in Romanian."
+                    },
+                    {
+                        "name":  "ROLIST2",
+                        "url":  "https://www.zoso.ro/pages/rolist2.txt",
+                        "category":  "REGIONAL",
+                        "enabled":  false,
+                        "ruleCount":  14,
+                        "description":  "This is a complementary list for ROList with annoyances that are not necessarily banners. It is a very aggressive list and not recommended for beginners."
+                    },
+                    {
+                        "name":  "RU AdList: Counters",
+                        "url":  "https://easylist-downloads.adblockplus.org/cntblock.txt",
+                        "category":  "REGIONAL",
+                        "enabled":  false,
+                        "ruleCount":  120,
+                        "description":  "RU AdList supplement for trackers blocking."
+                    },
+                    {
+                        "name":  "Scam Blocklist by DurableNapkin",
+                        "url":  "https://raw.githubusercontent.com/durablenapkin/scamblocklist/master/adguard.txt",
+                        "category":  "SECURITY",
+                        "enabled":  false,
+                        "ruleCount":  908,
+                        "description":  "List for blocking untrustworthy websites."
+                    },
+                    {
+                        "name":  "Stevo\u0027s AI Blocklist",
+                        "url":  "https://raw.githubusercontent.com/Stevoisiak/Stevos-AI-Blocklist/refs/heads/main/GenAI-Blocklist.txt",
+                        "category":  "ANNOYANCES",
+                        "enabled":  false,
+                        "ruleCount":  20,
+                        "description":  "A filter list that hides website features which use generative AI and AI-generated content."
+                    },
+                    {
+                        "name":  "uBlock Origin – Badware risks",
+                        "url":  "https://raw.githubusercontent.com/uBlockOrigin/uAssets/master/filters/badware.txt",
+                        "category":  "SECURITY",
+                        "enabled":  false,
+                        "ruleCount":  3317,
+                        "description":  "Filter for risky sites, warning users of potential threats."
+                    },
+                    {
+                        "name":  "Xfiles",
+                        "url":  "https://raw.githubusercontent.com/gioxx/xfiles/master/filtri.txt",
+                        "category":  "REGIONAL",
+                        "enabled":  false,
+                        "ruleCount":  344,
+                        "description":  "Italian adblock filter list."
+                    },
+                    {
+                        "name":  "xinggsf",
+                        "url":  "https://raw.githubusercontent.com/xinggsf/Adblock-Plus-Rule/master/rule.txt",
+                        "category":  "REGIONAL",
+                        "enabled":  false,
+                        "ruleCount":  86,
+                        "description":  "Blocks ads on the Chinese video platforms (MangoTV, DouYu and others)."
+                    },
+                    {
+                        "name":  "YousList",
+                        "url":  "https://raw.githubusercontent.com/yous/YousList/master/youslist.txt",
+                        "category":  "REGIONAL",
+                        "enabled":  false,
+                        "ruleCount":  123,
+                        "description":  "Filter that blocks ads on Korean sites."
+                    },
+                    {
+                        "name":  "AdGuard Base Filter",
+                        "url":  "https://filters.adtidy.org/extension/ublock/filters/2.txt",
+                        "category":  "ADS",
+                        "enabled":  false,
+                        "ruleCount":  58423,
+                        "description":  "AdGuard base ad filter — comprehensive alternative to EasyList"
+                    },
+                    {
+                        "name":  "AdGuard Mobile Ads",
+                        "url":  "https://filters.adtidy.org/extension/ublock/filters/11.txt",
+                        "category":  "ADS",
+                        "enabled":  false,
+                        "ruleCount":  933,
+                        "description":  "Optimized filter for mobile ads in apps and mobile websites"
+                    },
+                    {
+                        "name":  "AdGuard Social Media",
+                        "url":  "https://filters.adtidy.org/extension/ublock/filters/4.txt",
+                        "category":  "SOCIAL",
+                        "enabled":  false,
+                        "ruleCount":  2,
+                        "description":  "Blocks social media widgets — like buttons, share buttons, and embeds"
+                    },
+                    {
+                        "name":  "EasyList",
+                        "url":  "https://easylist.to/easylist/easylist.txt",
+                        "category":  "ADS",
+                        "enabled":  false,
+                        "ruleCount":  46230,
+                        "description":  "Most popular global ad filter — blocks ads on most websites"
+                    },
+                    {
+                        "name":  "EasyPrivacy",
+                        "url":  "https://easylist.to/easylist/easyprivacy.txt",
+                        "category":  "PRIVACY",
+                        "enabled":  true,
+                        "ruleCount":  43507,
+                        "description":  "Blocks tracking scripts and privacy-invasive trackers"
+                    },
+                    {
+                        "name":  "Hagezi Normal",
+                        "url":  "https://cdn.jsdelivr.net/gh/hagezi/dns-blocklists@latest/adblock/multi.txt",
+                        "category":  "ADS",
+                        "enabled":  true,
+                        "ruleCount":  233957,
+                        "description":  "Hagezi Normal — all-round protection against ads, tracking \u0026 malware"
+                    },
+                    {
+                        "name":  "Hagezi Pro",
+                        "url":  "https://cdn.jsdelivr.net/gh/hagezi/dns-blocklists@latest/adblock/pro.txt",
+                        "category":  "ADS",
+                        "enabled":  false,
+                        "ruleCount":  283999,
+                        "description":  "Hagezi Pro — extended protection, recommended for advanced users"
+                    },
+                    {
+                        "name":  "Hagezi Pro++",
+                        "url":  "https://cdn.jsdelivr.net/gh/hagezi/dns-blocklists@latest/adblock/pro.plus.txt",
+                        "category":  "OTHER",
+                        "enabled":  false,
+                        "ruleCount":  297554,
+                        "description":  "Hagezi Pro++ — aggressive blocking, may break some apps/sites"
+                    },
+                    {
+                        "name":  "Hagezi TIF",
+                        "url":  "https://cdn.jsdelivr.net/gh/hagezi/dns-blocklists@latest/adblock/tif.txt",
+                        "category":  "SECURITY",
+                        "enabled":  false,
+                        "ruleCount":  1895500,
+                        "description":  "Hagezi Threat Intelligence — blocks malware, phishing, scam \u0026 cryptojacking"
+                    },
+                    {
+                        "name":  "Hagezi Ultimate",
+                        "url":  "https://cdn.jsdelivr.net/gh/hagezi/dns-blocklists@latest/adblock/ultimate.txt",
+                        "category":  "OTHER",
+                        "enabled":  false,
+                        "ruleCount":  327312,
+                        "description":  "Hagezi Ultimate — extremely aggressive blocking, will break most apps/sites"
+                    },
+                    {
+                        "name":  "HostsVN",
+                        "url":  "https://raw.githubusercontent.com/bigdargon/hostsVN/master/hosts",
+                        "category":  "REGIONAL",
+                        "enabled":  false,
+                        "ruleCount":  18607,
+                        "description":  "Vietnamese hosts-based ad blocker"
+                    },
+                    {
+                        "name":  "OpenPhish",
+                        "url":  "https://raw.githubusercontent.com/openphish/public_feed/refs/heads/main/feed.txt",
+                        "category":  "SECURITY",
+                        "enabled":  false,
+                        "ruleCount":  276,
+                        "description":  "Real-time phishing threat intelligence feed from OpenPhish."
+                    },
+                    {
+                        "name":  "PersianBlocker",
+                        "url":  "https://raw.githubusercontent.com/MasterKia/PersianBlocker/main/PersianBlocker.txt",
+                        "category":  "REGIONAL",
+                        "enabled":  false,
+                        "ruleCount":  274,
+                        "description":  "Optimal and extensive filter list to block ads, trackers, and annoyances on Persian (Farsi) websites."
+                    },
+                    {
+                        "name":  "PersianBlocker Hosts",
+                        "url":  "https://raw.githubusercontent.com/MasterKia/PersianBlocker/main/PersianBlockerHosts.txt",
+                        "category":  "REGIONAL",
+                        "enabled":  false,
+                        "ruleCount":  257,
+                        "description":  "Lightweight hosts-based filter list for blocking ads and trackers on Persian (Farsi) websites."
+                    },
+                    {
+                        "name":  "PhishTank Blocklist",
+                        "url":  "https://phishing.army/download/phishing_army_blocklist.txt",
+                        "category":  "SECURITY",
+                        "enabled":  false,
+                        "ruleCount":  146192,
+                        "description":  "Blocks known phishing websites that steal personal information"
+                    },
+                    {
+                        "name":  "StevenBlack Unified",
+                        "url":  "https://raw.githubusercontent.com/StevenBlack/hosts/master/hosts",
+                        "category":  "ADS",
+                        "enabled":  true,
+                        "ruleCount":  76088,
+                        "description":  "Unified hosts from multiple curated sources — ads \u0026 malware"
+                    },
+                    {
+                        "name":  "StevenBlack Gambling",
+                        "url":  "https://raw.githubusercontent.com/StevenBlack/hosts/master/alternates/gambling-only/hosts",
+                        "category":  "OTHER",
+                        "enabled":  false,
+                        "ruleCount":  6744,
+                        "description":  "Block gambling \u0026 betting sites"
+                    },
+                    {
+                        "name":  "StevenBlack Adult",
+                        "url":  "https://raw.githubusercontent.com/StevenBlack/hosts/master/alternates/porn-only/hosts",
+                        "category":  "OTHER",
+                        "enabled":  false,
+                        "ruleCount":  76806,
+                        "description":  "Block adult content domains"
+                    },
+                    {
+                        "name":  "StevenBlack Social",
+                        "url":  "https://raw.githubusercontent.com/StevenBlack/hosts/master/alternates/social-only/hosts",
+                        "category":  "SOCIAL",
+                        "enabled":  false,
+                        "ruleCount":  3808,
+                        "description":  "Block social media platforms"
+                    },
+                    {
+                        "name":  "URLhaus Malicious URL Blocklist",
+                        "url":  "https://urlhaus.abuse.ch/downloads/hostfile/",
+                        "category":  "SECURITY",
+                        "enabled":  false,
+                        "ruleCount":  421,
+                        "description":  "Blocks malware distribution sites — updated frequently by abuse.ch"
+                    },
+                    {
+                        "name":  "Peter Lowe\u0027s Ad and tracking server list",
+                        "url":  "https://pgl.yoyo.org/adservers/serverlist.php?hostformat=adblockplus\u0026showintro=1\u0026mimetype=plaintext",
+                        "category":  "PRIVACY",
+                        "enabled":  false,
+                        "ruleCount":  3555,
+                        "description":  "Lightweight host-based ad and tracking server blocklist"
+                    }
+                ],
+    "curatedPassthroughWhitelist":  [
+                                        {
+                                            "domain":  "turkiye.gov.tr",
+                                            "note":  "e-Devlet Kapisi"
+                                        },
+                                        {
+                                            "domain":  "giris.turkiye.gov.tr",
+                                            "note":  "e-Devlet Auth"
+                                        },
+                                        {
+                                            "domain":  "edevlet.gov.tr",
+                                            "note":  "e-Devlet"
+                                        },
+                                        {
+                                            "domain":  "gib.gov.tr",
+                                            "note":  "Gelir Idaresi Baskanligi"
+                                        },
+                                        {
+                                            "domain":  "ivd.gib.gov.tr",
+                                            "note":  "Interaktif Vergi Dairesi"
+                                        },
+                                        {
+                                            "domain":  "enabiz.gov.tr",
+                                            "note":  "e-Nabiz"
+                                        },
+                                        {
+                                            "domain":  "mhrs.gov.tr",
+                                            "note":  "MHRS"
+                                        },
+                                        {
+                                            "domain":  "uyap.gov.tr",
+                                            "note":  "UYAP"
+                                        },
+                                        {
+                                            "domain":  "nvi.gov.tr",
+                                            "note":  "Nufus ve Vatandaslik"
+                                        },
+                                        {
+                                            "domain":  "sgk.gov.tr",
+                                            "note":  "SGK"
+                                        },
+                                        {
+                                            "domain":  "ziraatbank.com.tr",
+                                            "note":  "Ziraat Bankasi"
+                                        },
+                                        {
+                                            "domain":  "garantibbva.com.tr",
+                                            "note":  "Garanti BBVA"
+                                        },
+                                        {
+                                            "domain":  "isbank.com.tr",
+                                            "note":  "Turkiye Is Bankasi"
+                                        },
+                                        {
+                                            "domain":  "yapikredi.com.tr",
+                                            "note":  "Yapi Kredi"
+                                        },
+                                        {
+                                            "domain":  "akbank.com",
+                                            "note":  "Akbank"
+                                        },
+                                        {
+                                            "domain":  "qnbfinansbank.com",
+                                            "note":  "QNB"
+                                        },
+                                        {
+                                            "domain":  "denizbank.com",
+                                            "note":  "DenizBank"
+                                        },
+                                        {
+                                            "domain":  "vakifbank.com.tr",
+                                            "note":  "VakifBank"
+                                        },
+                                        {
+                                            "domain":  "halkbank.com.tr",
+                                            "note":  "Halkbank"
+                                        },
+                                        {
+                                            "domain":  "kuveytturk.com.tr",
+                                            "note":  "Kuveyt Turk"
+                                        },
+                                        {
+                                            "domain":  "albarakaturk.com.tr",
+                                            "note":  "Albaraka Turk"
+                                        },
+                                        {
+                                            "domain":  "enpara.com",
+                                            "note":  "Enpara"
+                                        },
+                                        {
+                                            "domain":  "papara.com",
+                                            "note":  "Papara"
+                                        },
+                                        {
+                                            "domain":  "tosla.com",
+                                            "note":  "Tosla"
+                                        },
+                                        {
+                                            "domain":  "naysapp.com.tr",
+                                            "note":  "Nays"
+                                        },
+                                        {
+                                            "domain":  "bkm.com.tr",
+                                            "note":  "Bankalararasi Kart Merkezi"
+                                        },
+                                        {
+                                            "domain":  "troyodeme.com",
+                                            "note":  "TROY Payment"
+                                        },
+                                        {
+                                            "domain":  "iyzico.com",
+                                            "note":  "iyzico Payments"
+                                        },
+                                        {
+                                            "domain":  "paytr.com",
+                                            "note":  "PayTR Payments"
+                                        },
+                                        {
+                                            "domain":  "stripe.com",
+                                            "note":  "Stripe Payments"
+                                        },
+                                        {
+                                            "domain":  "checkout.stripe.com",
+                                            "note":  "Stripe Checkout"
+                                        },
+                                        {
+                                            "domain":  "paypal.com",
+                                            "note":  "PayPal"
+                                        },
+                                        {
+                                            "domain":  "visa.com",
+                                            "note":  "Visa 3DS"
+                                        },
+                                        {
+                                            "domain":  "mastercard.com",
+                                            "note":  "Mastercard 3DS"
+                                        },
+                                        {
+                                            "domain":  "accounts.google.com",
+                                            "note":  "Google Account Auth"
+                                        },
+                                        {
+                                            "domain":  "login.microsoftonline.com",
+                                            "note":  "Microsoft Auth"
+                                        },
+                                        {
+                                            "domain":  "appleid.apple.com",
+                                            "note":  "Apple ID Auth"
+                                        }
+                                    ]
 }

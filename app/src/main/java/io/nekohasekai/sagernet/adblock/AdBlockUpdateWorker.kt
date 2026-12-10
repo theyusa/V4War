@@ -10,6 +10,7 @@ import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
+import io.nekohasekai.sagernet.database.DataStore
 import io.nekohasekai.sagernet.ktx.Logs
 import java.util.concurrent.TimeUnit
 
@@ -41,16 +42,31 @@ class AdBlockUpdateWorker(
         private const val PERIODIC_WORK_NAME = "AdBlockFilterAutoUpdate"
         private const val IMMEDIATE_WORK_NAME = "AdBlockFilterImmediateUpdate"
 
-        fun schedulePeriodic(context: Context, intervalHours: Long = 24L) {
+        fun schedulePeriodic(
+            context: Context,
+            intervalHours: Long = runCatching { DataStore.adblockUpdateIntervalHours.toLong() }.getOrDefault(24L),
+            wifiOnly: Boolean = runCatching { DataStore.adblockUpdateWifiOnly }.getOrDefault(false),
+            replaceExisting: Boolean = false,
+        ) {
+            if (intervalHours <= 0L) {
+                cancelPeriodic(context)
+                return
+            }
+            val networkType = if (wifiOnly) NetworkType.UNMETERED else NetworkType.CONNECTED
             val constraints = Constraints.Builder()
-                .setRequiredNetworkType(NetworkType.CONNECTED)
+                .setRequiredNetworkType(networkType)
                 .build()
             val request = PeriodicWorkRequestBuilder<AdBlockUpdateWorker>(intervalHours, TimeUnit.HOURS)
                 .setConstraints(constraints)
                 .build()
+            val policy = if (replaceExisting) {
+                ExistingPeriodicWorkPolicy.UPDATE
+            } else {
+                ExistingPeriodicWorkPolicy.KEEP
+            }
             WorkManager.getInstance(context.applicationContext).enqueueUniquePeriodicWork(
                 PERIODIC_WORK_NAME,
-                ExistingPeriodicWorkPolicy.KEEP,
+                policy,
                 request,
             )
         }

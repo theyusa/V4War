@@ -177,10 +177,23 @@ class VpnService : BaseVpnService(),
             if (added == 0) builder.addAllowedApplication(packageName)
         }
         val excludePackage = options.getExcludePackage()
+        val excludedPackages = LinkedHashSet<String>()
         if (excludePackage.hasNext()) {
-            excludePackage.toList().forEach {
+            excludePackage.toList().forEach { pkg ->
+                if (excludedPackages.add(pkg)) {
+                    try {
+                        builder.addDisallowedApplication(pkg)
+                    } catch (_: PackageManager.NameNotFoundException) {
+                    }
+                }
+            }
+        }
+        // Per-app AdBlock bypass: exclude bypassed apps from TUN capture when not using allowlist mode.
+        if (!includePackage.hasNext() && DataStore.adblockEnable) {
+            for (pkg in DataStore.adblockBypassApps) {
+                if (pkg.isBlank() || pkg == packageName || !excludedPackages.add(pkg)) continue
                 try {
-                    builder.addDisallowedApplication(it)
+                    builder.addDisallowedApplication(pkg)
                 } catch (_: PackageManager.NameNotFoundException) {
                 }
             }

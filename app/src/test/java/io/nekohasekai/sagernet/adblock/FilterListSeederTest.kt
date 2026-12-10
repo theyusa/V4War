@@ -21,12 +21,18 @@ class FilterListSeederTest {
         val jsonText = locateDefaultFiltersAsset().readText(Charsets.UTF_8)
         val config = FilterListSeeder.parseSeedConfig(jsonText)
 
-        assertTrue("Expected at least 8 built-in filter lists", config.filters.size >= 8)
+        assertEquals("Expected all 103 blockads-android built-in filter lists", 103, config.filters.size)
         val categories = config.filters.map { it.category }.toSet()
         assertTrue(FilterCategory.ADS in categories)
-        assertTrue(FilterCategory.TRACKERS in categories)
+        assertTrue(FilterCategory.PRIVACY in categories)
         assertTrue(FilterCategory.SECURITY in categories)
+        assertTrue(FilterCategory.ANNOYANCES in categories)
+        assertTrue(FilterCategory.SOCIAL in categories)
         assertTrue(FilterCategory.REGIONAL in categories)
+        assertTrue(FilterCategory.OTHER in categories)
+
+        // Verify legacy TRACKERS string maps safely to PRIVACY for backward compatibility.
+        assertEquals(FilterCategory.PRIVACY, AdBlockConverters().toFilterCategory("TRACKERS"))
 
         val uniqueUrls = config.filters.map { it.url }.toSet()
         assertEquals("Filter URLs must be unique", config.filters.size, uniqueUrls.size)

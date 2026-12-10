@@ -8,11 +8,30 @@ import androidx.room.TypeConverter
 
 enum class FilterCategory {
     ADS,
-    TRACKERS,
+    PRIVACY,
     SECURITY,
+    ANNOYANCES,
+    SOCIAL,
     REGIONAL,
+    OTHER,
     CUSTOM,
 }
+
+data class TimeBucketStat(
+    val bucket: Long,
+    val total: Int,
+    val blocked: Int,
+)
+
+data class TopBlockedDomain(
+    val domain: String,
+    val count: Int,
+)
+
+data class BlockReasonStat(
+    val reason: String,
+    val count: Int,
+)
 
 enum class CustomRuleType {
     BLOCK,
@@ -86,8 +105,10 @@ class AdBlockConverters {
     fun fromFilterCategory(category: FilterCategory): String = category.name
 
     @TypeConverter
-    fun toFilterCategory(value: String): FilterCategory =
-        runCatching { FilterCategory.valueOf(value) }.getOrDefault(FilterCategory.CUSTOM)
+    fun toFilterCategory(value: String): FilterCategory = when (value.uppercase()) {
+        "TRACKERS" -> FilterCategory.PRIVACY
+        else -> runCatching { FilterCategory.valueOf(value.uppercase()) }.getOrDefault(FilterCategory.CUSTOM)
+    }
 
     @TypeConverter
     fun fromCustomRuleType(type: CustomRuleType): String = type.name

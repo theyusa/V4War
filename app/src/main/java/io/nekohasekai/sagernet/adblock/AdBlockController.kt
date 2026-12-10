@@ -5,6 +5,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import androidx.core.content.ContextCompat
+import io.nekohasekai.sagernet.bg.SagerConnection
 import io.nekohasekai.sagernet.database.DataStore
 import io.nekohasekai.sagernet.ktx.Logs
 import kotlinx.coroutines.CoroutineScope
@@ -20,6 +21,16 @@ import java.lang.reflect.Proxy
 import java.util.ArrayDeque
 import java.util.concurrent.atomic.AtomicInteger
 import java.util.concurrent.atomic.AtomicLong
+
+data class AdBlockAnalytics(
+    val todayTotal: Long = 0L,
+    val todayBlocked: Long = 0L,
+    val hourlyStats24h: List<TimeBucketStat> = emptyList(),
+    val dailyStats7d: List<TimeBucketStat> = emptyList(),
+    val dailyStats30d: List<TimeBucketStat> = emptyList(),
+    val topBlockedDomains: List<TopBlockedDomain> = emptyList(),
+    val blockReasons: List<BlockReasonStat> = emptyList(),
+)
 
 data class AdBlockStats(
     val enabled: Boolean = false,
@@ -153,6 +164,10 @@ object AdBlockController {
     const val ACTION_ADBLOCK_CLEAR_STATS = "io.nekohasekai.sagernet.adblock.CLEAR_STATS"
     const val EXTRA_ENABLED = "enabled"
 
+    const val PROTECTION_BASIC = "BASIC"
+    const val PROTECTION_STANDARD = "STANDARD"
+    const val PROTECTION_STRICT = "STRICT"
+
     private const val LIVE_LOG_MEMORY_CAP = 500
     private const val DB_TRIM_INTERVAL = 50
     private const val RUNTIME_STATS_FILE = "adblock/runtime_stats.json"
@@ -194,6 +209,9 @@ object AdBlockController {
     private val _lastUpdateMessage = MutableStateFlow<String?>(null)
     val lastUpdateMessage: StateFlow<String?> = _lastUpdateMessage.asStateFlow()
 
+    private val _analytics = MutableStateFlow(AdBlockAnalytics())
+    val analytics: StateFlow<AdBlockAnalytics> = _analytics.asStateFlow()
+
     /**
      * Replaces the Go engine bridge (for JUnit tests).
      */
@@ -217,14 +235,16 @@ object AdBlockController {
         _stats.value = AdBlockStats()
         _isUpdating.value = false
         _lastUpdateMessage.value = null
+        _analytics.value = AdBlockAnalytics()
     }
 
     /**
      * Called from `:bg` process (`CoreRuntime.setup` / `BoxInstance`) when the Go core starts.
      * Safe to call repeatedly across restarts; hot-reloads lists without restarting VPN.
      */
-    fun attachCoreRuntime(context: Context) {
+    fun attachCoreRuntime(context: Context, engineBridge: AdBlockEngineBridge? = null) {
         val appContext = context.applicationContext
+        engineBridge?.let { bridge = it }
         coreAttached = true
         registerCoreReceiver(appContext)
         seedAndSyncCore(appContext, enabledOverride = isEnabled())
@@ -232,9 +252,31 @@ object AdBlockController {
             onCoreDnsQuery(appContext, domain, blocked, reason, timestampMs)
         }
         AdBlockUpdateWorker.schedulePeriodic(appContext)
-        if (isEnabled() && _stats.value.activeBlockRuleCount == 0) {
-            AdBlockUpdateWorker.enqueueNow(appContext)
+        if (isEnabled()) {
+            scope.launch {
+                val db = AdBlockDatabase.getInstance(appContext)
+                if (db.filterListDao().getEnabled().any { it.lastUpdated == 0L }) {
+                    AdBlockUpdateWorker.enqueueNow(appContext)
+                }
+            }
         }
+    }
+
+    fun syncFromBinder(context: Context, enabled: Boolean) {
+        val appContext = context.applicationContext
+        runCatching { DataStore.adblockEnable = enabled }
+        seedAndSyncCore(appContext, enabledOverride = enabled)
+    }
+
+    fun clearStatsFromBinder(context: Context) {
+        val appContext = context.applicationContext
+        localTotalQueries.set(0L)
+        localBlockedQueries.set(0L)
+        if (isCoreProcessBound) {
+            bridge.clearStats()
+        }
+        writeRuntimeStatsSnapshot(appContext)
+        refreshStats(appContext)
     }
 
     fun isEnabled(): Boolean = runCatching { DataStore.adblockEnable }.getOrDefault(_stats.value.enabled)
@@ -253,17 +295,120 @@ object AdBlockController {
                 refreshStats(appContext)
             }
         } else {
-            sendCoreBroadcast(appContext, ACTION_ADBLOCK_RELOAD, enabled)
             if (enabled) {
                 val db = AdBlockDatabase.getInstance(appContext)
                 FilterListSeeder.seedIfNeeded(appContext, db)
-                val compiled = FilterListUpdater.ensureCompiledFilesExist(appContext, db)
-                if (compiled.totalBlockRules == 0 && !_isUpdating.value) {
+                FilterListUpdater.ensureCompiledFilesExist(appContext, db)
+                sendCoreBroadcast(appContext, ACTION_ADBLOCK_RELOAD, true)
+                if (db.filterListDao().getEnabled().any { it.lastUpdated == 0L } && !_isUpdating.value) {
                     updateAllListsNow(appContext)
                 }
+            } else {
+                sendCoreBroadcast(appContext, ACTION_ADBLOCK_RELOAD, false)
             }
             refreshStats(appContext)
         }
+    }
+
+    fun presetListNames(level: String): Set<String> = when (level.uppercase()) {
+        PROTECTION_BASIC -> setOf(
+            "StevenBlack Unified",
+            "AdGuard DNS filter",
+            "Peter Lowe's Blocklist",
+        )
+        PROTECTION_STRICT -> setOf(
+            "StevenBlack Unified",
+            "AdGuard DNS filter",
+            "EasyPrivacy",
+            "EasyList",
+            "Hagezi Pro",
+            "Peter Lowe's Blocklist",
+            "Dandelion Sprout's Anti-Malware List",
+            "Phishing URL Blocklist",
+            "URLhaus Malicious URL Blocklist",
+            "Fanboy's Social Blocking List",
+            "AdGuard Annoyances filter",
+        )
+        else -> setOf(
+            "StevenBlack Unified",
+            "AdGuard DNS filter",
+            "EasyPrivacy",
+            "Hagezi Normal",
+            "Dandelion Sprout's Anti-Malware List",
+        )
+    }
+
+    fun applyProtectionLevel(context: Context, level: String, onComplete: (() -> Unit)? = null) {
+        val normalized = when (level.uppercase()) {
+            PROTECTION_BASIC -> PROTECTION_BASIC
+            PROTECTION_STRICT -> PROTECTION_STRICT
+            else -> PROTECTION_STANDARD
+        }
+        val appContext = context.applicationContext
+        runCatching { DataStore.adblockProtectionLevel = normalized }
+        scope.launch {
+            val db = AdBlockDatabase.getInstance(appContext)
+            FilterListSeeder.seedIfNeeded(appContext, db)
+            val targets = presetListNames(normalized)
+            val allLists = db.filterListDao().getAll()
+            for (list in allLists) {
+                if (!list.isBuiltIn) continue
+                val shouldEnable = list.name in targets
+                if (list.enabled != shouldEnable) {
+                    db.filterListDao().setEnabled(list.id, shouldEnable)
+                }
+            }
+            val needsDownload = db.filterListDao().getEnabled().any {
+                it.lastUpdated == 0L || !FilterListUpdater.rawFileForList(appContext, it.id).exists()
+            }
+            if (needsDownload && !_isUpdating.value) {
+                _isUpdating.value = true
+                try {
+                    FilterListUpdater.updateAllEnabled(appContext, db)
+                } finally {
+                    _isUpdating.value = false
+                }
+            } else {
+                FilterListUpdater.recompileFromDatabase(appContext, db)
+            }
+            hotReload(appContext)
+            onComplete?.invoke()
+        }
+    }
+
+    fun setBlockDohBypass(context: Context, enabled: Boolean) {
+        val appContext = context.applicationContext
+        runCatching { DataStore.adblockBlockDohBypass = enabled }
+        scope.launch {
+            FilterListUpdater.recompileFromDatabase(appContext)
+            hotReload(appContext)
+        }
+    }
+
+    fun setUpdateSchedule(context: Context, intervalHours: Int, wifiOnly: Boolean) {
+        val appContext = context.applicationContext
+        runCatching {
+            DataStore.adblockUpdateIntervalHours = intervalHours
+            DataStore.adblockUpdateWifiOnly = wifiOnly
+        }
+        AdBlockUpdateWorker.schedulePeriodic(
+            context = appContext,
+            intervalHours = intervalHours.toLong(),
+            wifiOnly = wifiOnly,
+            replaceExisting = true,
+        )
+    }
+
+    fun isAppBypassed(packageName: String): Boolean =
+        runCatching { packageName in DataStore.adblockBypassApps }.getOrDefault(false)
+
+    fun toggleBypassApp(context: Context, packageName: String, bypassed: Boolean) {
+        runCatching {
+            val current = DataStore.adblockBypassApps.toMutableSet()
+            if (bypassed) current.add(packageName) else current.remove(packageName)
+            DataStore.adblockBypassApps = current.toList().sorted()
+        }
+        refreshStats(context.applicationContext)
     }
 
     fun hotReload(context: Context) {
@@ -554,6 +699,26 @@ object AdBlockController {
             lastUpdatedMs = lastUpdated,
             coreBound = bound || coreAttached,
         )
+        refreshAnalyticsWithDb(db)
+    }
+
+    private fun refreshAnalyticsWithDb(db: AdBlockDatabase) {
+        val now = System.currentTimeMillis()
+        val dao = db.dnsLogDao()
+        val since24h = now - 24L * 3600_000L
+        val since7d = now - 7L * 86400_000L
+        val since30d = now - 30L * 86400_000L
+        runCatching {
+            _analytics.value = AdBlockAnalytics(
+                todayTotal = dao.countSince(since24h).toLong(),
+                todayBlocked = dao.countBlockedSince(since24h).toLong(),
+                hourlyStats24h = dao.getHourlyStats(since24h),
+                dailyStats7d = dao.getDailyStats(since7d),
+                dailyStats30d = dao.getDailyStats(since30d),
+                topBlockedDomains = dao.getTopBlockedDomains(since7d, 10),
+                blockReasons = dao.getBlockReasonStats(since7d),
+            )
+        }
     }
 
     internal fun onCoreDnsQuery(
@@ -706,6 +871,17 @@ object AdBlockController {
         broadcastSenderForTesting?.let { sender ->
             sender(context, action, enabled)
             return
+        }
+        val activeBinder = runCatching { SagerConnection.activeService }.getOrNull()
+        if (activeBinder != null) {
+            val sentViaBinder = runCatching {
+                when (action) {
+                    ACTION_ADBLOCK_RELOAD -> activeBinder.reloadAdBlock(enabled)
+                    ACTION_ADBLOCK_CLEAR_STATS -> activeBinder.clearAdBlockStats()
+                }
+                true
+            }.getOrDefault(false)
+            if (sentViaBinder) return
         }
         runCatching {
             val intent = Intent(action).apply {

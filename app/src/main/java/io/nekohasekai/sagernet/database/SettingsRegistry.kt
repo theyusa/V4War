@@ -235,6 +235,11 @@ object SettingsRegistry {
     @JvmField val RULESET_MIRROR = int("ruleset_mirror", 1) { it in 0..5 }
     @JvmField val RULESET_DOWNLOAD_AFTER_VPN = bool("ruleset_download_after_vpn", false)
     @JvmField val ADBLOCK_ENABLE = bool("adblock_enable", false)
+    @JvmField val ADBLOCK_PROTECTION_LEVEL = oneOf("adblock_protection_level", "STANDARD", listOf("BASIC", "STANDARD", "STRICT"))
+    @JvmField val ADBLOCK_BLOCK_DOH_BYPASS = bool("adblock_block_doh_bypass", true)
+    @JvmField val ADBLOCK_UPDATE_INTERVAL_HOURS = int("adblock_update_interval_hours", 24) { it in listOf(0, 6, 12, 24, 48) }
+    @JvmField val ADBLOCK_UPDATE_WIFI_ONLY = bool("adblock_update_wifi_only", false)
+    @JvmField val ADBLOCK_BYPASS_APPS = stringList("adblock_bypass_apps", emptyList())
     /** Sign-encoded minutes: negative is off, effective only from [MIN_AUTO_UPDATE_MINUTES]. */
     @JvmField val ROUTE_AUTO_UPDATE = int("route_auto_update", -1440)
     /** Epoch seconds. */

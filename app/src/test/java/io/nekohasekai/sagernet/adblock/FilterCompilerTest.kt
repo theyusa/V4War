@@ -1,12 +1,23 @@
 package io.nekohasekai.sagernet.adblock
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import java.io.File
 
 class FilterCompilerTest {
+
+    private fun locateAdblockAsset(name: String): File {
+        val candidates = listOf(
+            File("src/main/assets/adblock/$name"),
+            File("app/src/main/assets/adblock/$name"),
+        )
+        return candidates.firstOrNull { it.exists() }
+            ?: error("Could not locate asset $name from ${File(".").absolutePath}")
+    }
 
     @get:Rule
     val tempFolder = TemporaryFolder()
@@ -42,7 +53,7 @@ class FilterCompilerTest {
         val lists = listOf(
             FilterListEntity(id = 1L, name = "Ads", url = "https://a", category = FilterCategory.ADS, enabled = true),
             FilterListEntity(id = 2L, name = "Sec", url = "https://b", category = FilterCategory.SECURITY, enabled = true),
-            FilterListEntity(id = 3L, name = "Off", url = "https://c", category = FilterCategory.TRACKERS, enabled = false),
+            FilterListEntity(id = 3L, name = "Off", url = "https://c", category = FilterCategory.PRIVACY, enabled = false),
         )
         val rawFiles = mapOf(1L to adFileRaw, 2L to secFileRaw, 3L to disabledFileRaw)
 
@@ -76,5 +87,49 @@ class FilterCompilerTest {
         )
         assertEquals(listOf("good.net"), compiled.customAllowFile.readLines())
         assertEquals(listOf("myblock.net"), compiled.customBlockFile.readLines())
+    }
+
+    @Test
+    fun `merges baseline ads and doh bypass domains when remote lists are empty`() {
+        val rawDir = tempFolder.newFolder("raw_fallback")
+        val compiledDir = tempFolder.newFolder("compiled_fallback")
+
+        val dohDomains = FilterParser.parseFile(locateAdblockAsset("blocklist_doh.txt")).blockDomains
+        val baselineDomains = FilterParser.parseFile(locateAdblockAsset("baseline_ads.txt")).blockDomains
+        assertTrue("dns.google" in dohDomains)
+        assertTrue("cloudflare-dns.com" in dohDomains)
+        assertTrue("adtago.s3.amazonaws.com" in baselineDomains)
+        assertTrue("pagead2.googlesyndication.com" in baselineDomains)
+
+        val compiledEmptyRemote = FilterListUpdater.compileLists(
+            compiledDirectory = compiledDir,
+            enabledLists = emptyList(),
+            rawFileProvider = { File(rawDir, "missing.txt") },
+            customRules = emptyList(),
+            whitelistDomains = emptyList(),
+            dohBypassDomains = dohDomains,
+            baselineAdsDomains = baselineDomains,
+        )
+        val mergedLines = compiledEmptyRemote.adFile.readLines().toSet()
+        assertTrue("adtago.s3.amazonaws.com" in mergedLines)
+        assertTrue("dns.google" in mergedLines)
+
+        // When remote lists are populated, baseline fallback is skipped while DoH block remains merged.
+        val rawRemote = File(rawDir, "list_1.txt").apply { writeText("remote-ad.example.com\n") }
+        val compiledWithRemote = FilterListUpdater.compileLists(
+            compiledDirectory = compiledDir,
+            enabledLists = listOf(
+                FilterListEntity(id = 1L, name = "Remote", url = "https://r", category = FilterCategory.ADS, enabled = true),
+            ),
+            rawFileProvider = { rawRemote },
+            customRules = emptyList(),
+            whitelistDomains = emptyList(),
+            dohBypassDomains = dohDomains,
+            baselineAdsDomains = listOf("fallback-only.example.org"),
+        )
+        val linesWithRemote = compiledWithRemote.adFile.readLines().toSet()
+        assertTrue("remote-ad.example.com" in linesWithRemote)
+        assertTrue("dns.google" in linesWithRemote)
+        assertFalse("fallback-only.example.org" in linesWithRemote)
     }
 }

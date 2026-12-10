@@ -1,10 +1,12 @@
 package io.nekohasekai.sagernet.adblock
 
 import android.content.Context
+import io.nekohasekai.sagernet.database.DataStore
 import io.nekohasekai.sagernet.ktx.Logs
 import io.nekohasekai.sagernet.ktx.appRequestsViaProxy
 import io.nekohasekai.sagernet.ktx.newHttpClient
 import okhttp3.Request
+import okhttp3.Response
 import java.io.File
 import java.io.IOException
 import java.util.TreeSet
@@ -16,6 +18,9 @@ object FilterListUpdater {
     const val WHITELIST_FILE = "whitelist.txt"
     const val CUSTOM_ALLOW_FILE = "custom_allow.txt"
     const val CUSTOM_BLOCK_FILE = "custom_block.txt"
+
+    const val DOH_BYPASS_ASSET_PATH = "adblock/blocklist_doh.txt"
+    const val BASELINE_ADS_ASSET_PATH = "adblock/baseline_ads.txt"
 
     private const val MAX_FILTER_BYTES = 50L * 1024L * 1024L
 
@@ -53,7 +58,8 @@ object FilterListUpdater {
         val dir = compiledDir(context)
         val required = listOf(AD_DOMAINS_FILE, SECURITY_DOMAINS_FILE, WHITELIST_FILE, CUSTOM_ALLOW_FILE, CUSTOM_BLOCK_FILE)
         val allExist = required.all { File(dir, it).exists() }
-        if (allExist) {
+        val adNonEmpty = File(dir, AD_DOMAINS_FILE).length() > 0L
+        if (allExist && adNonEmpty) {
             return readCompiledSummary(dir)
         }
         return recompileFromDatabase(context, db)
@@ -117,17 +123,12 @@ object FilterListUpdater {
             throw IllegalArgumentException("Unsupported filter URL scheme")
         }
 
-        val client = newHttpClient(viaProxy = appRequestsViaProxy(), timeoutSeconds = 45)
-        val request = Request.Builder()
-            .url(url)
-            .header("User-Agent", io.nekohasekai.sagernet.ktx.appUserAgent())
-            .build()
-
+        val primaryViaProxy = runCatching { appRequestsViaProxy() }.getOrDefault(false)
         val rawFile = rawFileForList(context, list.id)
         val tmpFile = File(rawFile.parentFile, "${rawFile.name}.tmp")
         var totalRules = 0
 
-        client.newCall(request).execute().use { response ->
+        executeWithFallback(url, primaryViaProxy).use { response ->
             if (!response.isSuccessful) {
                 throw IOException("HTTP ${response.code}")
             }
@@ -189,12 +190,17 @@ object FilterListUpdater {
         val enabledLists = db.filterListDao().getEnabled()
         val customRules = db.customRuleDao().getEnabled()
         val whitelistDomains = db.whitelistDao().getActiveDomains()
+        val includeDoh = runCatching { DataStore.adblockBlockDohBypass }.getOrDefault(true)
+        val dohDomains = if (includeDoh) loadAssetDomains(context, DOH_BYPASS_ASSET_PATH) else emptyList()
+        val baselineAds = loadAssetDomains(context, BASELINE_ADS_ASSET_PATH)
         return compileLists(
             compiledDirectory = compiledDir(context),
             enabledLists = enabledLists,
             rawFileProvider = { list -> rawFileForList(context, list.id) },
             customRules = customRules,
             whitelistDomains = whitelistDomains,
+            dohBypassDomains = dohDomains,
+            baselineAdsDomains = baselineAds,
         )
     }
 
@@ -208,6 +214,8 @@ object FilterListUpdater {
         rawFileProvider: (FilterListEntity) -> File,
         customRules: List<CustomRuleEntity>,
         whitelistDomains: List<String>,
+        dohBypassDomains: Collection<String> = emptyList(),
+        baselineAdsDomains: Collection<String> = emptyList(),
     ): CompiledFiles {
         compiledDirectory.mkdirs()
 
@@ -224,6 +232,19 @@ object FilterListUpdater {
             val targetSet = if (list.category == FilterCategory.SECURITY) securityDomains else adDomains
             targetSet.addAll(parsed.blockDomains)
             whitelist.addAll(parsed.allowDomains)
+        }
+
+        // Fall back to curated baseline ad/tracker domains before remote lists finish downloading.
+        if (adDomains.isEmpty() && baselineAdsDomains.isNotEmpty()) {
+            for (domain in baselineAdsDomains) {
+                FilterParser.normalizeDomain(domain)?.let { adDomains.add(it) }
+            }
+        }
+
+        if (dohBypassDomains.isNotEmpty()) {
+            for (domain in dohBypassDomains) {
+                FilterParser.normalizeDomain(domain)?.let { adDomains.add(it) }
+            }
         }
 
         for (rawDomain in whitelistDomains) {
@@ -278,6 +299,45 @@ object FilterListUpdater {
             tmp.copyTo(target, overwrite = true)
             tmp.delete()
         }
+    }
+
+    private fun executeWithFallback(url: String, primaryViaProxy: Boolean): Response {
+        val request = Request.Builder()
+            .url(url)
+            .header("User-Agent", io.nekohasekai.sagernet.ktx.appUserAgent())
+            .build()
+        return try {
+            val primary = newHttpClient(viaProxy = primaryViaProxy, timeoutSeconds = 45)
+                .newCall(request)
+                .execute()
+            if (primary.isSuccessful) {
+                primary
+            } else {
+                primary.close()
+                newHttpClient(viaProxy = !primaryViaProxy, timeoutSeconds = 45)
+                    .newCall(request)
+                    .execute()
+            }
+        } catch (e: IOException) {
+            Logs.w("AdBlock download failed viaProxy=$primaryViaProxy for $url, retrying direct/proxy: ${e.message}")
+            newHttpClient(viaProxy = !primaryViaProxy, timeoutSeconds = 45)
+                .newCall(request)
+                .execute()
+        }
+    }
+
+    private fun loadAssetDomains(context: Context, assetPath: String): List<String> {
+        return runCatching {
+            context.assets.open(assetPath).bufferedReader(Charsets.UTF_8).use { reader ->
+                val out = ArrayList<String>()
+                reader.forEachLine { line ->
+                    for (entry in FilterParser.parseLine(line)) {
+                        if (!entry.isAllow) out.add(entry.domain)
+                    }
+                }
+                out
+            }
+        }.getOrDefault(emptyList())
     }
 
     private fun countLines(file: File): Int {

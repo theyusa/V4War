@@ -134,6 +134,19 @@ class AdBlockControllerTest {
         assertTrue(File(tempFolder.root, "adblock/runtime_stats.json").exists())
     }
 
+    @Test
+    fun `protection level presets expand cleanly from basic to strict`() {
+        val basic = AdBlockController.presetListNames(AdBlockController.PROTECTION_BASIC)
+        val standard = AdBlockController.presetListNames(AdBlockController.PROTECTION_STANDARD)
+        val strict = AdBlockController.presetListNames(AdBlockController.PROTECTION_STRICT)
+
+        assertTrue(basic.contains("StevenBlack Unified"))
+        assertTrue(basic.contains("AdGuard DNS filter"))
+        assertTrue(standard.containsAll(setOf("StevenBlack Unified", "AdGuard DNS filter", "EasyPrivacy", "Hagezi Normal")))
+        assertTrue(strict.size > standard.size)
+        assertTrue(strict.contains("Hagezi Pro"))
+    }
+
     private class FakeEngineBridge(
         override val isAvailable: Boolean,
     ) : AdBlockEngineBridge {

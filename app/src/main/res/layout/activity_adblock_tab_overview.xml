@@ -269,10 +269,21 @@
                 </LinearLayout>
 
                 <TextView
-                    android:id="@+id/textLastUpdated"
+                    android:id="@+id/textTodaySummary"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="10dp"
+                    android:fontFamily="sans-serif-medium"
+                    android:fontFeatureSettings="tnum"
+                    android:textColor="?android:attr/textColorPrimary"
+                    android:textSize="12.5sp"
+                    tools:text="Today: 120 blocked / 840 queries" />
+
+                <TextView
+                    android:id="@+id/textLastUpdated"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
                     android:textColor="?android:attr/textColorSecondary"
                     android:textSize="12sp"
                     tools:text="Last updated: Today, 14:20" />
@@ -355,7 +366,186 @@
                     android:lineSpacingMultiplier="1.35"
                     android:textColor="?android:attr/textColorPrimary"
                     android:textSize="13sp"
-                    tools:text="Ads: 2 lists • Trackers: 0 lists • Security: 1 list • Regional: 0 lists" />
+                    tools:text="Ads: 2 lists • Privacy: 1 list • Security: 1 list" />
+            </LinearLayout>
+        </com.google.android.material.card.MaterialCardView>
+
+        <!-- DNS Activity Chart Card (24H / 7D / 30D) -->
+        <com.google.android.material.card.MaterialCardView
+            android:id="@+id/cardActivityChart"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="10dp"
+            app:cardBackgroundColor="?attr/cardElevatedSurfaceColor"
+            app:cardCornerRadius="20dp"
+            app:cardElevation="0dp"
+            app:strokeColor="?attr/colorOutline"
+            app:strokeWidth="?attr/cardStrokeWidth">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:padding="16dp">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <TextView
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:fontFamily="sans-serif-medium"
+                        android:text="@string/adblock_chart_title"
+                        android:textColor="?android:attr/textColorPrimary"
+                        android:textSize="14.5sp" />
+
+                    <TextView
+                        android:id="@+id/textLegendTotal"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:fontFamily="sans-serif-medium"
+                        android:text="@string/adblock_chart_total_legend"
+                        android:textSize="11.5sp" />
+
+                    <TextView
+                        android:id="@+id/textLegendBlocked"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="10dp"
+                        android:fontFamily="sans-serif-medium"
+                        android:text="@string/adblock_chart_blocked_legend"
+                        android:textSize="11.5sp" />
+                </LinearLayout>
+
+                <com.google.android.material.chip.ChipGroup
+                    android:id="@+id/chipGroupChartRange"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    app:selectionRequired="true"
+                    app:singleLine="true"
+                    app:singleSelection="true">
+
+                    <com.google.android.material.chip.Chip
+                        android:id="@+id/chipChart24h"
+                        style="@style/Widget.MaterialComponents.Chip.Filter"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:checked="true"
+                        android:text="@string/adblock_chart_24h" />
+
+                    <com.google.android.material.chip.Chip
+                        android:id="@+id/chipChart7d"
+                        style="@style/Widget.MaterialComponents.Chip.Filter"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/adblock_chart_7d" />
+
+                    <com.google.android.material.chip.Chip
+                        android:id="@+id/chipChart30d"
+                        style="@style/Widget.MaterialComponents.Chip.Filter"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/adblock_chart_30d" />
+                </com.google.android.material.chip.ChipGroup>
+
+                <io.nekohasekai.sagernet.ui.adblock.AdBlockActivityChartView
+                    android:id="@+id/chartActivity"
+                    android:layout_width="match_parent"
+                    android:layout_height="176dp"
+                    android:layout_marginTop="8dp" />
+            </LinearLayout>
+        </com.google.android.material.card.MaterialCardView>
+
+        <!-- Block Reasons Card -->
+        <com.google.android.material.card.MaterialCardView
+            android:id="@+id/cardBlockReasons"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="10dp"
+            app:cardBackgroundColor="?attr/cardElevatedSurfaceColor"
+            app:cardCornerRadius="20dp"
+            app:cardElevation="0dp"
+            app:strokeColor="?attr/colorOutline"
+            app:strokeWidth="?attr/cardStrokeWidth">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:padding="16dp">
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:fontFamily="sans-serif-medium"
+                    android:text="@string/adblock_reasons_title"
+                    android:textColor="?android:attr/textColorPrimary"
+                    android:textSize="14.5sp" />
+
+                <TextView
+                    android:id="@+id/textBlockReasonsEmpty"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:text="@string/adblock_reasons_empty"
+                    android:textColor="?android:attr/textColorSecondary"
+                    android:textSize="12.5sp" />
+
+                <LinearLayout
+                    android:id="@+id/containerBlockReasons"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:orientation="vertical" />
+            </LinearLayout>
+        </com.google.android.material.card.MaterialCardView>
+
+        <!-- Top Blocked Domains Card -->
+        <com.google.android.material.card.MaterialCardView
+            android:id="@+id/cardTopDomains"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="10dp"
+            app:cardBackgroundColor="?attr/cardElevatedSurfaceColor"
+            app:cardCornerRadius="20dp"
+            app:cardElevation="0dp"
+            app:strokeColor="?attr/colorOutline"
+            app:strokeWidth="?attr/cardStrokeWidth">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:padding="16dp">
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:fontFamily="sans-serif-medium"
+                    android:text="@string/adblock_top_domains_title"
+                    android:textColor="?android:attr/textColorPrimary"
+                    android:textSize="14.5sp" />
+
+                <TextView
+                    android:id="@+id/textTopDomainsEmpty"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:text="@string/adblock_top_domains_empty"
+                    android:textColor="?android:attr/textColorSecondary"
+                    android:textSize="12.5sp" />
+
+                <LinearLayout
+                    android:id="@+id/containerTopDomains"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:orientation="vertical" />
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
 

@@ -11,6 +11,7 @@ import io.nekohasekai.sagernet.BootReceiver
 import io.nekohasekai.sagernet.Key
 import io.nekohasekai.sagernet.R
 import io.nekohasekai.sagernet.SagerNet
+import io.nekohasekai.sagernet.adblock.AdBlockController
 import io.nekohasekai.sagernet.aidl.ISagerNetService
 import io.nekohasekai.sagernet.aidl.ISagerNetServiceCallback
 import io.nekohasekai.sagernet.aidl.LiveStatsBatch
@@ -323,6 +324,18 @@ class BaseService {
         override fun autoSelectorSelect(memberProfileId: Long) = AutoSelectorRuntime.select(memberProfileId)
 
         override fun liveStats(session: Long, afterSerial: Long): LiveStatsBatch = LiveStatsRecorder.batch(session, afterSerial)
+
+        override fun reloadAdBlock(enabled: Boolean) {
+            launch(Dispatchers.IO) {
+                AdBlockController.syncFromBinder(SagerNet.application, enabled)
+            }
+        }
+
+        override fun clearAdBlockStats() {
+            launch(Dispatchers.IO) {
+                AdBlockController.clearStatsFromBinder(SagerNet.application)
+            }
+        }
 
         fun stateChanged(s: State, msg: String?) = launch {
             val profileName = profileName
