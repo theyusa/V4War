@@ -6,6 +6,17 @@
     <string name="tools_category_diagnostics">Teşhis &amp; Test</string>
     <string name="tools_category_lookup">Sorgulama</string>
     <string name="tools_category_network_system">Ağ &amp; Sistem</string>
+    <string name="tools_row_lan_sharing_summary">Wi-Fi hotspot için SOCKS5 ve HTTP vekil sunucusu</string>
+    <string name="tools_row_traffic_usage_summary">Canlı tünel hızı ve oturum trafik istatistikleri</string>
+    <string name="tools_row_dns_leak_summary">Gerçek DNS çıkışını ve Fake-IP durumunu test et</string>
+    <string name="tools_row_nat_discovery_summary">UDP eşleme ve NAT tipini (STUN) analiz et</string>
+    <string name="tools_row_local_ping_summary">Canlı RTT grafiği, titreşim ve paket kaybı testi</string>
+    <string name="tools_row_connectivity_test_summary">Yapay zeka, yayın ve web erişimini kontrol et</string>
+    <string name="tools_row_ip_lookup_summary">Proxy ve doğrudan çıkış IP adreslerini kıyasla</string>
+    <string name="tools_row_dns_lookup_summary">UDP, DoH ve DoT üzerinden DNS kayıtlarını sorgula</string>
+    <string name="tools_row_cellular_network_summary">Android hücresel tanılama ve ağ türü ayarları</string>
+    <string name="tools_row_network_interfaces_summary">Ağ arayüzü, IP ve alt ağ öneklerini görüntüle</string>
+    <string name="tools_row_gps_locator_summary">Root gerektirmeyen sahte GPS konum simülasyonu</string>
     <string name="stun_test">NAT davranış keşfi</string>
     <string name="stun_test_summary">Mevcut ağın UDP eşlemelerini ve gelen yanıtları nasıl işlediğini denetler. Sesli/görüntülü aramaların, WebRTC ve eşler arası (P2P) oyunların doğrudan bağlanıp bağlanamayacağını açıklar.</string>
     <string name="cellular_network_title">Hücresel ağ menüsü</string>

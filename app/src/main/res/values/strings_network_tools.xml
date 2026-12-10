@@ -6,6 +6,17 @@
     <string name="tools_category_diagnostics">Diagnostics &amp; Testing</string>
     <string name="tools_category_lookup">Lookup</string>
     <string name="tools_category_network_system">Network &amp; System</string>
+    <string name="tools_row_lan_sharing_summary">SOCKS5 &amp; HTTP proxy gateway for Wi-Fi hotspot</string>
+    <string name="tools_row_traffic_usage_summary">Live tunnel speed and session traffic stats</string>
+    <string name="tools_row_dns_leak_summary">Test real DNS egress and Fake-IP status</string>
+    <string name="tools_row_nat_discovery_summary">Analyze UDP mapping and NAT type via STUN</string>
+    <string name="tools_row_local_ping_summary">Live RTT chart, jitter, and packet loss test</string>
+    <string name="tools_row_connectivity_test_summary">Check reachability of AI, media, and web services</string>
+    <string name="tools_row_ip_lookup_summary">Compare proxy and direct egress IP addresses</string>
+    <string name="tools_row_dns_lookup_summary">Query DNS records via UDP, DoH, and DoT</string>
+    <string name="tools_row_cellular_network_summary">Android cellular diagnostics and network type</string>
+    <string name="tools_row_network_interfaces_summary">View interface details, IPs, and subnet prefixes</string>
+    <string name="tools_row_gps_locator_summary">Rootless mock GPS location simulation</string>
     <string name="stun_test">NAT behaviour discovery</string>
     <string name="stun_test_summary">Check how the current network handles UDP mappings and incoming replies. This helps explain whether calls, WebRTC, and peer-to-peer games can connect directly.</string>
     <string name="cellular_network_title">Cellular network menu</string>

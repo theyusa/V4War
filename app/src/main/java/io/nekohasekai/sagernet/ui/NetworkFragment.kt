@@ -133,7 +133,7 @@ class NetworkFragment : Fragment(R.layout.layout_network) {
                 ToolCategory.SHARING,
                 R.drawable.ic_hardware_router,
                 R.string.lan_sharing,
-                R.string.lan_sharing_tools_summary,
+                R.string.tools_row_lan_sharing_summary,
                 LanSharingActivity::class.java.name,
             ),
             ToolRowSpec(
@@ -141,7 +141,7 @@ class NetworkFragment : Fragment(R.layout.layout_network) {
                 ToolCategory.SHARING,
                 R.drawable.ic_baseline_multiline_chart_24,
                 R.string.tools_traffic_usage,
-                R.string.tools_traffic_usage_summary,
+                R.string.tools_row_traffic_usage_summary,
                 TrafficUsageActivity::class.java.name,
             ),
             // Diagnostics & Testing
@@ -150,7 +150,7 @@ class NetworkFragment : Fragment(R.layout.layout_network) {
                 ToolCategory.DIAGNOSTICS,
                 R.drawable.ic_action_dns,
                 R.string.tools_dns_leak,
-                R.string.tools_dns_leak_summary,
+                R.string.tools_row_dns_leak_summary,
                 DnsLeakActivity::class.java.name,
             ),
             ToolRowSpec(
@@ -158,7 +158,7 @@ class NetworkFragment : Fragment(R.layout.layout_network) {
                 ToolCategory.DIAGNOSTICS,
                 R.drawable.ic_baseline_nat_24,
                 R.string.stun_test,
-                R.string.stun_test_summary,
+                R.string.tools_row_nat_discovery_summary,
                 StunActivity::class.java.name,
             ),
             ToolRowSpec(
@@ -166,7 +166,7 @@ class NetworkFragment : Fragment(R.layout.layout_network) {
                 ToolCategory.DIAGNOSTICS,
                 R.drawable.ic_test_latency_24,
                 R.string.tools_local_ping,
-                R.string.tools_local_ping_summary,
+                R.string.tools_row_local_ping_summary,
                 LocalPingActivity::class.java.name,
             ),
             ToolRowSpec(
@@ -174,7 +174,7 @@ class NetworkFragment : Fragment(R.layout.layout_network) {
                 ToolCategory.DIAGNOSTICS,
                 R.drawable.baseline_public_24,
                 R.string.tools_connectivity_test,
-                R.string.tools_connectivity_test_summary,
+                R.string.tools_row_connectivity_test_summary,
                 ConnectivityTestActivity::class.java.name,
             ),
             // Lookup
@@ -183,7 +183,7 @@ class NetworkFragment : Fragment(R.layout.layout_network) {
                 ToolCategory.LOOKUP,
                 R.drawable.ic_test_ip_24,
                 R.string.tools_ip_lookup,
-                R.string.tools_ip_lookup_summary,
+                R.string.tools_row_ip_lookup_summary,
                 IpLookupActivity::class.java.name,
             ),
             ToolRowSpec(
@@ -191,7 +191,7 @@ class NetworkFragment : Fragment(R.layout.layout_network) {
                 ToolCategory.LOOKUP,
                 R.drawable.ic_baseline_manage_search_24,
                 R.string.tools_dns_lookup,
-                R.string.tools_dns_lookup_summary,
+                R.string.tools_row_dns_lookup_summary,
                 DnsLookupActivity::class.java.name,
             ),
             // Network & System
@@ -200,7 +200,7 @@ class NetworkFragment : Fragment(R.layout.layout_network) {
                 ToolCategory.NETWORK_SYSTEM,
                 R.drawable.ic_device_data_usage,
                 R.string.cellular_network_title,
-                R.string.cellular_network_summary,
+                R.string.tools_row_cellular_network_summary,
                 CellularNetworkActivity::class.java.name,
             ),
             ToolRowSpec(
@@ -208,7 +208,7 @@ class NetworkFragment : Fragment(R.layout.layout_network) {
                 ToolCategory.NETWORK_SYSTEM,
                 R.drawable.ic_baseline_layers_24,
                 R.string.network_interfaces_title,
-                R.string.network_interfaces_summary,
+                R.string.tools_row_network_interfaces_summary,
                 NetworkInterfacesActivity::class.java.name,
             ),
             ToolRowSpec(
@@ -216,7 +216,7 @@ class NetworkFragment : Fragment(R.layout.layout_network) {
                 ToolCategory.NETWORK_SYSTEM,
                 R.drawable.ic_baseline_location_on_24,
                 R.string.tools_gps_locator,
-                R.string.tools_gps_locator_summary,
+                R.string.tools_row_gps_locator_summary,
                 "io.nekohasekai.sagernet.ui.gps.GpsLocatorActivity",
             ),
         )
