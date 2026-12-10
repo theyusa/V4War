@@ -64,7 +64,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:fontFamily="sans-serif-medium"
-                    android:text="Mock Location App Not Selected"
+                    android:text="@string/gps_setup_title"
                     android:textColor="?android:attr/textColorPrimary"
                     android:textSize="13.5sp" />
 
@@ -73,7 +73,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="1dp"
-                    android:text="Select V4War Lite in Developer Options -> Select mock location app."
+                    android:text="@string/gps_setup_subtitle"
                     android:textColor="?android:attr/textColorSecondary"
                     android:textSize="11.5sp" />
             </LinearLayout>
@@ -88,7 +88,7 @@
                 android:insetBottom="0dp"
                 android:minHeight="36dp"
                 android:paddingHorizontal="12dp"
-                android:text="Setup"
+                android:text="@string/gps_setup_btn"
                 android:textSize="12sp" />
         </LinearLayout>
     </com.google.android.material.card.MaterialCardView>
@@ -198,7 +198,7 @@
                     android:fontFamily="sans-serif-medium"
                     android:paddingHorizontal="12dp"
                     android:paddingVertical="6dp"
-                    android:text="Tap map to add waypoints"
+                    android:text="@string/gps_tap_waypoints"
                     android:textSize="12sp"
                     android:visibility="gone"
                     tools:visibility="visible" />
@@ -219,12 +219,17 @@
         app:strokeColor="?attr/colorOutline"
         app:strokeWidth="?attr/cardStrokeWidth">
 
-        <LinearLayout
-            android:id="@+id/layout_bottom_dock_inner"
+        <androidx.core.widget.NestedScrollView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:orientation="vertical"
-            android:padding="14dp">
+            android:fadeScrollbars="false">
+
+            <LinearLayout
+                android:id="@+id/layout_bottom_dock_inner"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:padding="12dp">
 
             <!-- Status & Coordinates Header Row -->
             <LinearLayout
@@ -265,7 +270,7 @@
                             android:ellipsize="end"
                             android:fontFamily="sans-serif-medium"
                             android:maxLines="1"
-                            android:text="Pinned Location"
+                            android:text="@string/gps_pinned_location"
                             android:textColor="?android:attr/textColorPrimary"
                             android:textSize="13.5sp" />
 
@@ -277,7 +282,7 @@
                             android:fontFamily="sans-serif-medium"
                             android:paddingHorizontal="8dp"
                             android:paddingVertical="2dp"
-                            android:text="Standby"
+                            android:text="@string/gps_status_standby"
                             android:textSize="10.5sp" />
                     </LinearLayout>
 
@@ -406,7 +411,7 @@
                         android:layout_height="wrap_content"
                         android:layout_marginEnd="6dp"
                         android:checkable="false"
-                        android:text="Search"
+                        android:text="@string/gps_chip_search"
                         app:chipIcon="@drawable/ic_baseline_manage_search_24"
                         app:chipIconVisible="true" />
 
@@ -416,7 +421,7 @@
                         android:layout_height="wrap_content"
                         android:layout_marginEnd="6dp"
                         android:checkable="false"
-                        android:text="Saved"
+                        android:text="@string/gps_chip_saved"
                         app:chipIcon="@drawable/ic_baseline_favorite_24"
                         app:chipIconVisible="true" />
 
@@ -426,7 +431,7 @@
                         android:layout_height="wrap_content"
                         android:layout_marginEnd="6dp"
                         android:checkable="false"
-                        android:text="Route / GPX"
+                        android:text="@string/gps_chip_route"
                         app:chipIcon="@drawable/ic_baseline_alt_route_24"
                         app:chipIconVisible="true" />
 
@@ -436,7 +441,7 @@
                         android:layout_height="wrap_content"
                         android:layout_marginEnd="6dp"
                         android:checkable="true"
-                        android:text="Joystick"
+                        android:text="@string/gps_chip_joystick"
                         app:chipIcon="@drawable/ic_maps_360"
                         app:chipIconVisible="true" />
 
@@ -446,7 +451,7 @@
                         android:layout_height="wrap_content"
                         android:layout_marginEnd="6dp"
                         android:checkable="false"
-                        android:text="Bookmark"
+                        android:text="@string/gps_chip_bookmark"
                         app:chipIcon="@drawable/ic_baseline_push_pin_24"
                         app:chipIconVisible="true" />
 
@@ -456,7 +461,7 @@
                         android:layout_height="wrap_content"
                         android:checkable="true"
                         android:checked="true"
-                        android:text="GPS Drift"
+                        android:text="@string/gps_chip_drift"
                         app:chipIcon="@drawable/ic_baseline_speed_24"
                         app:chipIconVisible="true" />
                 </LinearLayout>
@@ -479,7 +484,7 @@
                     android:insetTop="0dp"
                     android:insetBottom="0dp"
                     android:minHeight="44dp"
-                    android:text="Start Mock GPS"
+                    android:text="@string/gps_start_mock"
                     app:cornerRadius="16dp" />
 
                 <com.google.android.material.button.MaterialButton
@@ -491,13 +496,14 @@
                     android:insetTop="0dp"
                     android:insetBottom="0dp"
                     android:minHeight="44dp"
-                    android:text="Match VPN Exit"
+                    android:text="@string/gps_match_vpn_exit"
                     app:cornerRadius="16dp"
                     app:icon="@drawable/ic_service_connected"
                     app:iconSize="18dp" />
             </LinearLayout>
 
-        </LinearLayout>
+            </LinearLayout>
+        </androidx.core.widget.NestedScrollView>
     </com.google.android.material.card.MaterialCardView>
 
 </LinearLayout>

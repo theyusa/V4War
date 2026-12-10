@@ -1,5 +1,21 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="tools_gps_locator">GPS Locator</string>
-    <string name="tools_gps_locator_summary">Rootless mock GPS, OSM map pin, GPX/KML route playback, floating joystick, and VPN exit location match.</string>
+    <string name="tools_gps_locator_summary">Rootless mock GPS, map pin, GPX/KML route, joystick, and VPN exit match.</string>
+    <string name="gps_setup_title">Mock Location App Not Selected</string>
+    <string name="gps_setup_subtitle">Select V4War Lite in Developer Options -> Select mock location app.</string>
+    <string name="gps_setup_btn">Setup</string>
+    <string name="gps_tap_waypoints">Tap map to add waypoints</string>
+    <string name="gps_pinned_location">Pinned Location</string>
+    <string name="gps_status_standby">Standby</string>
+    <string name="gps_status_mocking">Mocking</string>
+    <string name="gps_chip_search">Search</string>
+    <string name="gps_chip_saved">Saved</string>
+    <string name="gps_chip_route">Route / GPX</string>
+    <string name="gps_chip_joystick">Joystick</string>
+    <string name="gps_chip_bookmark">Bookmark</string>
+    <string name="gps_chip_drift">GPS Drift</string>
+    <string name="gps_start_mock">Start Mock GPS</string>
+    <string name="gps_stop_mock">Stop Mock GPS</string>
+    <string name="gps_match_vpn_exit">Match VPN Exit</string>
 </resources>

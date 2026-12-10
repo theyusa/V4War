@@ -54,6 +54,7 @@ import io.nekohasekai.sagernet.tools.gps.RouteSimulator
 import io.nekohasekai.sagernet.tools.gps.SavedRoute
 import io.nekohasekai.sagernet.ui.SaveDocument
 import io.nekohasekai.sagernet.ui.ThemedActivity
+import io.nekohasekai.sagernet.widget.applyInsetMargin
 import io.nekohasekai.sagernet.ui.settings.ExpressiveSettingsHelper
 import io.nekohasekai.sagernet.utils.HapticHelper
 import io.nekohasekai.sagernet.utils.Theme
@@ -189,6 +190,7 @@ class GpsLocatorActivity : ThemedActivity() {
             binding.root,
             getString(R.string.tools_gps_locator),
         )
+        binding.cardBottomControls.applyInsetMargin(bottom = true, horizontal = true)
 
         styleUi()
         initMap()
@@ -635,7 +637,7 @@ class GpsLocatorActivity : ThemedActivity() {
         val gp = GeoPoint(normalized.latitude, normalized.longitude)
         pinMarker?.apply {
             position = gp
-            title = normalized.name.ifBlank { "Pinned Location" }
+            title = normalized.name.ifBlank { getString(R.string.gps_pinned_location) }
         }
         if (zoomTo != null) {
             binding.mapView.controller.setZoom(zoomTo)
@@ -650,7 +652,7 @@ class GpsLocatorActivity : ThemedActivity() {
     }
 
     private fun renderCoordinates() {
-        binding.textPinLabel.text = currentPin.name.ifBlank { "Pinned Location" }
+        binding.textPinLabel.text = currentPin.name.ifBlank { getString(R.string.gps_pinned_location) }
         binding.textCoordinates.text = formatCoordsLine(
             currentPin.latitude,
             currentPin.longitude,
@@ -677,12 +679,12 @@ class GpsLocatorActivity : ThemedActivity() {
         ExpressiveSettingsHelper.styleExpressiveBadge(binding.badgeMockStatus, accentColor = color)
 
         binding.badgeMockStatus.text = when {
-            !st.isMocking -> "Standby"
+            !st.isMocking -> getString(R.string.gps_status_standby)
             st.isRouteMode && st.isRoutePaused -> "Route Paused"
             st.isRouteMode -> String.format(Locale.US, "Route %.0fx", st.routeSpeedMultiplier)
-            else -> "Mocking"
+            else -> getString(R.string.gps_status_mocking)
         }
-        binding.btnToggleMock.text = if (st.isMocking) "Stop Mock GPS" else "Start Mock GPS"
+        binding.btnToggleMock.text = if (st.isMocking) getString(R.string.gps_stop_mock) else getString(R.string.gps_start_mock)
     }
 
     private fun renderRoutePlaybackBar() {
