@@ -619,7 +619,7 @@
     <string name="settings_tun">TUN / VPN</string>
     <string name="settings_tun_sum">Yığın, MTU, IPv6, özel aralıklar, uygulama bazlı vekil sunucu</string>
     <string name="settings_routing">Yönlendirme</string>
-    <string name="settings_routing_sum">Alan adı stratejileri, kural seti aynası, AdBlock, profil güncellemeleri</string>
+    <string name="settings_routing_sum">Alan adı stratejileri, kural seti aynası, profil güncellemeleri</string>
     <string name="settings_dns">DNS</string>
     <string name="settings_dns_sum">DNS sunucuları, FakeIP, önceden tanımlı yanıtlar, önbellek</string>
     <string name="settings_presets">Ön ayarlar</string>

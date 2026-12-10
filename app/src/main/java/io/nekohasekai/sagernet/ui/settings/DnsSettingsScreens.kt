@@ -1,6 +1,5 @@
 package io.nekohasekai.sagernet.ui.settings
 
-import android.content.Intent
 import androidx.lifecycle.lifecycleScope
 import androidx.preference.EditTextPreference
 import androidx.preference.Preference
@@ -18,21 +17,11 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /**
- * Screen 3: AdBlock & DNS (AdBlock entry card, Remote/Direct DNS, DNS routing, FakeDNS).
+ * Screen 3: DNS (Remote/Direct DNS, DNS routing, FakeDNS).
  */
 class DnsSettingsFragment : SettingsScreenFragment(R.xml.settings_dns) {
 
     override fun bind() {
-        pref<Preference>(KEY_OPEN_ADBLOCK).setOnPreferenceClickListener {
-            startActivity(
-                Intent().setClassName(
-                    requireContext(),
-                    "io.nekohasekai.sagernet.ui.adblock.AdBlockActivity",
-                )
-            )
-            true
-        }
-
         val server: Rule = { DnsServers.dnsAddressListProblem(it) }
         gateText(SettingsRegistry.REMOTE_DNS.key, server, invalid = R.string.invalid_dns_address) { it.isNotEmpty() }
         gateText(SettingsRegistry.DIRECT_DNS.key, server, invalid = R.string.invalid_dns_address) { it.isNotEmpty() }
@@ -93,7 +82,6 @@ class DnsSettingsFragment : SettingsScreenFragment(R.xml.settings_dns) {
     }
 
     private companion object {
-        const val KEY_OPEN_ADBLOCK = "openAdBlock"
         const val KEY_ROUTE_OVERRIDE = "dnsRouteOverride"
     }
 }

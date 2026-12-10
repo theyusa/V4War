@@ -739,8 +739,8 @@
     <string name="settings_tun_sum">Stack, MTU, IPv6, private ranges, per-app proxy</string>
     <string name="settings_routing">Routing &amp; Subscriptions</string>
     <string name="settings_routing_sum">Route profiles, WARP, subscriptions &amp; speed testing</string>
-    <string name="settings_dns">AdBlock &amp; DNS</string>
-    <string name="settings_dns_sum">AdBlock engine, DNS servers, DNS routing &amp; FakeIP</string>
+    <string name="settings_dns">DNS</string>
+    <string name="settings_dns_sum">DNS servers, DNS routing &amp; FakeIP</string>
     <string name="settings_presets">Presets</string>
     <string name="settings_presets_sum">Multiplex, TLS fragment, uTLS, HTTP/2 and QUIC defaults</string>
     <string name="settings_testing">Testing</string>

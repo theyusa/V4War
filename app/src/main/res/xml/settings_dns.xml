@@ -7,15 +7,6 @@
         app:persistent="false"
         app:selectable="false" />
 
-    <PreferenceCategory app:title="@string/menu_adblock">
-        <Preference
-            app:icon="@drawable/ic_baseline_block_24"
-            app:key="openAdBlock"
-            app:persistent="false"
-            app:summary="@string/settings_adblock_card_sum"
-            app:title="@string/menu_adblock" />
-    </PreferenceCategory>
-
     <PreferenceCategory
         app:key="dnsServers"
         app:title="@string/cag_dns_servers">
