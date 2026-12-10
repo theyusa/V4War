@@ -1,12 +1,29 @@
 package io.nekohasekai.sagernet.adblock
 
+import android.content.Context
+import android.content.ContextWrapper
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Rule
 import org.junit.Test
+import org.junit.rules.TemporaryFolder
+import java.io.File
 
 class AdBlockControllerTest {
+
+    @Rule
+    @JvmField
+    val tempFolder = TemporaryFolder()
+
+    private class FakeAppContext(private val rootDir: File) : ContextWrapper(null) {
+        override fun getApplicationContext(): Context = this
+        override fun getFilesDir(): File = rootDir
+        override fun getPackageName(): String = "com.v4war.lite.test"
+    }
 
     @After
     fun tearDown() {
@@ -66,5 +83,86 @@ class AdBlockControllerTest {
         assertEquals(100L to 25L, AdBlockController.parseStatsJson(fakeBridge.statsJson()))
         fakeBridge.clearStats()
         assertEquals(true, cleared)
+    }
+
+    @Test
+    fun `isCoreProcessBound requires both coreAttached and available bridge`() {
+        val availableBridge = FakeEngineBridge(isAvailable = true)
+        val unavailableBridge = FakeEngineBridge(isAvailable = false)
+
+        AdBlockController.setEngineBridgeForTesting(availableBridge)
+        AdBlockController.setCoreAttachedForTesting(false)
+        assertFalse(AdBlockController.isCoreProcessBound)
+
+        AdBlockController.setCoreAttachedForTesting(true)
+        assertTrue(AdBlockController.isCoreProcessBound)
+
+        AdBlockController.setEngineBridgeForTesting(unavailableBridge)
+        assertFalse(AdBlockController.isCoreProcessBound)
+    }
+
+    @Test
+    fun `ui process hotReload and clearStats broadcast to bg instead of calling local bridge`() {
+        val fakeBridge = FakeEngineBridge(isAvailable = true)
+        val broadcasts = mutableListOf<Pair<String, Boolean>>()
+        var refreshedCount = 0
+
+        AdBlockController.setEngineBridgeForTesting(fakeBridge)
+        AdBlockController.setCoreAttachedForTesting(false)
+        AdBlockController.broadcastSenderForTesting = { _, action, enabled ->
+            broadcasts.add(action to enabled)
+        }
+        AdBlockController.statsRefresherForTesting = { _ ->
+            refreshedCount++
+        }
+
+        val context = FakeAppContext(tempFolder.root)
+        AdBlockController.hotReload(context)
+        AdBlockController.clearStats(context)
+
+        assertEquals(0, fakeBridge.setEnabledCalls)
+        assertEquals(0, fakeBridge.loadListsCalls)
+        assertEquals(0, fakeBridge.clearStatsCalls)
+        assertEquals(
+            listOf(
+                AdBlockController.ACTION_ADBLOCK_RELOAD to false,
+                AdBlockController.ACTION_ADBLOCK_CLEAR_STATS to false,
+            ),
+            broadcasts,
+        )
+        assertEquals(2, refreshedCount)
+        assertTrue(File(tempFolder.root, "adblock/runtime_stats.json").exists())
+    }
+
+    private class FakeEngineBridge(
+        override val isAvailable: Boolean,
+    ) : AdBlockEngineBridge {
+        var setEnabledCalls = 0
+        var loadListsCalls = 0
+        var clearStatsCalls = 0
+
+        override fun setEnabled(enabled: Boolean) {
+            setEnabledCalls++
+        }
+
+        override fun loadLists(
+            adFile: String,
+            securityFile: String,
+            whitelistFile: String,
+            customAllowFile: String,
+            customBlockFile: String,
+        ) {
+            loadListsCalls++
+        }
+
+        override fun setLogCallback(
+            callback: ((domain: String, blocked: Boolean, reason: String, timestampMs: Long) -> Unit)?,
+        ) = Unit
+
+        override fun statsJson(): String = """{"total_queries": 0, "blocked_queries": 0}"""
+
+        override fun clearStats() {
+            clearStatsCalls++
+        }
     }
 }

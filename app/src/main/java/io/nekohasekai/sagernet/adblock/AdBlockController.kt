@@ -168,6 +168,13 @@ object AdBlockController {
     @Volatile
     private var receiverRegistered = false
 
+    internal var broadcastSenderForTesting: ((Context, String, Boolean) -> Unit)? = null
+
+    internal var statsRefresherForTesting: ((Context) -> Unit)? = null
+
+    internal val isCoreProcessBound: Boolean
+        get() = coreAttached && bridge.isAvailable
+
     private val liveBufferLock = Any()
     private val liveBuffer = ArrayDeque<DnsLogEntity>(LIVE_LOG_MEMORY_CAP)
     private val pendingTrimCount = AtomicInteger(0)
@@ -194,9 +201,15 @@ object AdBlockController {
         bridge = testBridge
     }
 
+    internal fun setCoreAttachedForTesting(attached: Boolean) {
+        coreAttached = attached
+    }
+
     fun resetForTesting() {
         bridge = MobileReflectionBridge
         coreAttached = false
+        broadcastSenderForTesting = null
+        statsRefresherForTesting = null
         localTotalQueries.set(0L)
         localBlockedQueries.set(0L)
         synchronized(liveBufferLock) { liveBuffer.clear() }
@@ -219,6 +232,9 @@ object AdBlockController {
             onCoreDnsQuery(appContext, domain, blocked, reason, timestampMs)
         }
         AdBlockUpdateWorker.schedulePeriodic(appContext)
+        if (isEnabled() && _stats.value.activeBlockRuleCount == 0) {
+            AdBlockUpdateWorker.enqueueNow(appContext)
+        }
     }
 
     fun isEnabled(): Boolean = runCatching { DataStore.adblockEnable }.getOrDefault(_stats.value.enabled)
@@ -228,20 +244,31 @@ object AdBlockController {
         runCatching { DataStore.adblockEnable = enabled }
         _stats.value = _stats.value.copy(enabled = enabled)
 
-        if (bridge.isAvailable) {
+        if (isCoreProcessBound) {
             bridge.setEnabled(enabled)
             if (enabled) {
                 seedAndSyncCore(appContext, enabledOverride = true)
+            } else {
+                writeRuntimeStatsSnapshot(appContext)
+                refreshStats(appContext)
             }
-            writeRuntimeStatsSnapshot(appContext)
         } else {
             sendCoreBroadcast(appContext, ACTION_ADBLOCK_RELOAD, enabled)
+            if (enabled) {
+                val db = AdBlockDatabase.getInstance(appContext)
+                FilterListSeeder.seedIfNeeded(appContext, db)
+                val compiled = FilterListUpdater.ensureCompiledFilesExist(appContext, db)
+                if (compiled.totalBlockRules == 0 && !_isUpdating.value) {
+                    updateAllListsNow(appContext)
+                }
+            }
+            refreshStats(appContext)
         }
     }
 
     fun hotReload(context: Context) {
         val appContext = context.applicationContext
-        if (bridge.isAvailable) {
+        if (isCoreProcessBound) {
             seedAndSyncCore(appContext, enabledOverride = isEnabled())
         } else {
             refreshStats(appContext)
@@ -493,7 +520,7 @@ object AdBlockController {
         val appContext = context.applicationContext
         localTotalQueries.set(0L)
         localBlockedQueries.set(0L)
-        if (bridge.isAvailable) {
+        if (isCoreProcessBound) {
             bridge.clearStats()
             writeRuntimeStatsSnapshot(appContext)
         } else {
@@ -504,6 +531,10 @@ object AdBlockController {
     }
 
     fun refreshStats(context: Context) {
+        statsRefresherForTesting?.let {
+            it(context)
+            return
+        }
         val appContext = context.applicationContext
         val db = AdBlockDatabase.getInstance(appContext)
         val compiled = FilterListUpdater.readCompiledSummary(FilterListUpdater.compiledDir(appContext))
@@ -592,7 +623,8 @@ object AdBlockController {
         val db = AdBlockDatabase.getInstance(context)
         FilterListSeeder.seedIfNeeded(context, db)
         val compiled = FilterListUpdater.ensureCompiledFilesExist(context, db)
-        if (bridge.isAvailable) {
+        _stats.value = _stats.value.copy(enabled = enabledOverride)
+        if (isCoreProcessBound) {
             bridge.loadLists(
                 adFile = compiled.adFile.absolutePath,
                 securityFile = compiled.securityFile.absolutePath,
@@ -601,13 +633,18 @@ object AdBlockController {
                 customBlockFile = compiled.customBlockFile.absolutePath,
             )
             bridge.setEnabled(enabledOverride)
+            Logs.i(
+                "AdBlock core synced: enabled=$enabledOverride, ad=${compiled.adCount}, " +
+                    "security=${compiled.securityCount}, whitelist=${compiled.whitelistCount}, " +
+                    "customAllow=${compiled.customAllowCount}, customBlock=${compiled.customBlockCount}",
+            )
             writeRuntimeStatsSnapshot(context)
         }
         refreshStats(context)
     }
 
     private fun readQueryCounters(context: Context, db: AdBlockDatabase): Triple<Long, Long, Boolean> {
-        if (bridge.isAvailable) {
+        if (isCoreProcessBound) {
             val parsed = parseStatsJson(bridge.statsJson())
             if (parsed != null) {
                 val total = maxOf(parsed.first, localTotalQueries.get())
@@ -635,7 +672,7 @@ object AdBlockController {
         val obj = JSONObject().apply {
             put("total_queries", total)
             put("blocked_queries", blocked)
-            put("core_bound", bridge.isAvailable)
+            put("core_bound", isCoreProcessBound)
             put("updated_at_ms", System.currentTimeMillis())
         }
         runCatching { file.writeText(obj.toString(), Charsets.UTF_8) }
@@ -666,6 +703,10 @@ object AdBlockController {
     }
 
     private fun sendCoreBroadcast(context: Context, action: String, enabled: Boolean) {
+        broadcastSenderForTesting?.let { sender ->
+            sender(context, action, enabled)
+            return
+        }
         runCatching {
             val intent = Intent(action).apply {
                 setPackage(context.packageName)
@@ -692,7 +733,9 @@ object AdBlockController {
                         ACTION_ADBLOCK_CLEAR_STATS -> {
                             localTotalQueries.set(0L)
                             localBlockedQueries.set(0L)
-                            bridge.clearStats()
+                            if (isCoreProcessBound) {
+                                bridge.clearStats()
+                            }
                             writeRuntimeStatsSnapshot(ctx.applicationContext)
                             refreshStats(ctx.applicationContext)
                         }
