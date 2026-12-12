@@ -36,7 +36,9 @@ object OutboundFactory {
     /** Every kept built-in factory string (plus `plugin` for external protocol plugins). */
     @JvmField
     val ALL_TYPES: List<String> = listOf(
-        "socks", "shadowsocks", "chain", "autoselector", "vmess", "trojan", "vless", "custom", "direct", "plugin",
+        "socks", "shadowsocks", "chain", "autoselector", "vmess", "trojan", "vless",
+        "hysteria", "hysteria2", "tuic", "anytls",
+        "custom", "direct", "plugin",
     )
 
     /** Maps legacy `xrayvless` rows to the unified `vless` model. */
@@ -50,6 +52,7 @@ object OutboundFactory {
     @JvmField
     val CONVENTION_CLASSES: Map<String, String> = mapOf(
         "vmess" to "Vmess", "trojan" to "Trojan", "vless" to "Vless",
+        "hysteria" to "Hysteria", "hysteria2" to "Hysteria2", "tuic" to "Tuic", "anytls" to "AnyTls",
         "custom" to "Custom", "direct" to "Direct", "chain" to "Chain",
         "autoselector" to "AutoSelector",
     )
@@ -125,6 +128,10 @@ object OutboundFactory {
         Protocol("vmess", listOf("vmess://"), listOf("vmess"), listOf("vmess")),
         Protocol("vless", listOf("vless://"), listOf("vless"), listOf("vless")),
         Protocol("trojan", listOf("trojan://"), listOf("trojan"), listOf("trojan")),
+        Protocol("hysteria", listOf("hysteria://"), listOf("hysteria"), listOf("hysteria")),
+        Protocol("hysteria2", listOf("hysteria2://", "hy2://"), listOf("hysteria2"), listOf("hysteria2")),
+        Protocol("tuic", listOf("tuic://"), listOf("tuic"), listOf("tuic")),
+        Protocol("anytls", listOf("anytls://"), listOf("anytls"), listOf("anytls")),
     )
 
     /** typeForScheme (SubscriptionParser.cpp:69-76): case-sensitive prefix match. */

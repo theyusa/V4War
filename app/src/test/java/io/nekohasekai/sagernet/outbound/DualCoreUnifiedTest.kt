@@ -22,14 +22,18 @@ class DualCoreUnifiedTest {
     @Test
     fun droppedProtocolsResolveToInvalidAndKeptTypesSucceed() {
         val dropped = listOf(
-            "anytls", "dnstt", "http", "hysteria", "hysteria2", "juicity", "masque", "masterdns",
+            "dnstt", "http", "juicity", "masque", "masterdns",
             "mieru", "naive", "openconnect", "openvpn", "shadowtls", "snell", "ssh", "trusttunnel",
-            "tuic", "wireguard",
+            "wireguard",
         )
         for (type in dropped) {
             assertTrue("$type should be InvalidOutbound", OutboundFactory.newByType(type).invalid)
         }
-        val kept = listOf("socks", "shadowsocks", "trojan", "vmess", "vless", "xrayvless", "chain", "autoselector", "custom", "direct", "plugin")
+        val kept = listOf(
+            "socks", "shadowsocks", "trojan", "vmess", "vless", "xrayvless",
+            "hysteria", "hysteria2", "tuic", "anytls",
+            "chain", "autoselector", "custom", "direct", "plugin",
+        )
         for (type in kept) {
             assertFalse("$type should construct cleanly", OutboundFactory.newByType(type).invalid)
         }

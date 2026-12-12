@@ -13,6 +13,10 @@ fun settingsActivityFor(type: String): Class<out ProfileSettingsActivity<*>> =
         "vmess" -> VMessSettingsActivity::class.java
         "vless" -> VlessSettingsActivity::class.java
         "trojan" -> TrojanSettingsActivity::class.java
+        "hysteria" -> HysteriaSettingsActivity::class.java
+        "hysteria2" -> Hysteria2SettingsActivity::class.java
+        "tuic" -> TuicSettingsActivity::class.java
+        "anytls" -> AnyTlsSettingsActivity::class.java
         "direct" -> DirectSettingsActivity::class.java
         "chain" -> ChainSettingsActivity::class.java
         "autoselector" -> AutoSelectorSettingsActivity::class.java

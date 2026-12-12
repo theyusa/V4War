@@ -19,7 +19,11 @@ import io.nekohasekai.sagernet.ui.profile.CustomSettingsActivity
 import io.nekohasekai.sagernet.ui.profile.DirectSettingsActivity
 import io.nekohasekai.sagernet.ui.profile.ShadowsocksSettingsActivity
 import io.nekohasekai.sagernet.ui.profile.SocksSettingsActivity
+import io.nekohasekai.sagernet.ui.profile.AnyTlsSettingsActivity
+import io.nekohasekai.sagernet.ui.profile.Hysteria2SettingsActivity
+import io.nekohasekai.sagernet.ui.profile.HysteriaSettingsActivity
 import io.nekohasekai.sagernet.ui.profile.TrojanSettingsActivity
+import io.nekohasekai.sagernet.ui.profile.TuicSettingsActivity
 import io.nekohasekai.sagernet.ui.profile.VMessSettingsActivity
 import io.nekohasekai.sagernet.ui.profile.VlessSettingsActivity
 
@@ -77,6 +81,10 @@ class ProfileImports(private val host: ConfigurationFragment) {
         R.id.action_new_vmess -> VMessSettingsActivity::class.java
         R.id.action_new_vless -> VlessSettingsActivity::class.java
         R.id.action_new_trojan -> TrojanSettingsActivity::class.java
+        R.id.action_new_hysteria -> HysteriaSettingsActivity::class.java
+        R.id.action_new_hysteria2 -> Hysteria2SettingsActivity::class.java
+        R.id.action_new_tuic -> TuicSettingsActivity::class.java
+        R.id.action_new_anytls -> AnyTlsSettingsActivity::class.java
         R.id.action_new_direct -> DirectSettingsActivity::class.java
         R.id.action_new_config -> CustomSettingsActivity::class.java
         R.id.action_new_chain -> ChainSettingsActivity::class.java

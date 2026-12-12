@@ -16,6 +16,10 @@
     <item name="action_new_vmess" type="id" />
     <item name="action_new_vless" type="id" />
     <item name="action_new_trojan" type="id" />
+    <item name="action_new_hysteria" type="id" />
+    <item name="action_new_hysteria2" type="id" />
+    <item name="action_new_tuic" type="id" />
+    <item name="action_new_anytls" type="id" />
     <item name="action_new_direct" type="id" />
     <item name="action_new_config" type="id" />
     <item name="action_new_chain" type="id" />
