@@ -24,6 +24,8 @@ internal class ChainRequest(
     val singToXrayPort: Int = -1,
     val xrayToSingPort: Int = -1,
     val xrayFullConfigPort: Int = -1,
+    /** Existing loopback bridge to reuse for a shared custom Xray full config hop (e.g. group front proxy in batch tests). */
+    val sharedXrayFullBridge: BridgeConfig? = null,
     /** Drops the user's own inbounds from a custom Xray full config (siblings would repeat the ports). */
     val soleXrayInbound: Boolean = false,
     /** Hop 0 is the WARP hop: it becomes `proxy` dialing through hop 1, which becomes `warp-bypass`. */
@@ -303,6 +305,7 @@ internal class ChainBuilder(
 
         state.singToXrayTransitioned = false
         state.xrayToSingTransitioned = false
+        state.lastXrayFullBridge = null
         val hops = ArrayList<Hop>()
         val scanError = resolveHops(req.hopIds, hops, req.origin)
         if (scanError.isNotEmpty()) {
@@ -317,44 +320,52 @@ internal class ChainBuilder(
                 state.error = "Failed to cast to Custom for Xray full config hop"
                 return ingressTag
             }
-            val userXrayConfig = custom.configObject()
-            if (userXrayConfig.isEmpty()) {
-                state.error = "Custom Xray full config is not valid JSON"
-                return ingressTag
+            val sharedBridge = req.sharedXrayFullBridge
+            if (sharedBridge != null && sharedBridge.needed) {
+                custom.bridgeHost = sharedBridge.host
+                custom.bridgePort = sharedBridge.port
+                custom.bridgeAuth = sharedBridge.auth
+                state.lastXrayFullBridge = sharedBridge
+            } else {
+                val userXrayConfig = custom.configObject()
+                if (userXrayConfig.isEmpty()) {
+                    state.error = "Custom Xray full config is not valid JSON"
+                    return ingressTag
+                }
+                // A pre-reserved 0 means the caller's reservation failed; reserve again rather than bake in a dead port.
+                var port = req.xrayFullConfigPort
+                if (port <= 0) port = state.ports.reserve(1, custom.bridgeHost)[0]
+                if (port <= 0) {
+                    state.error = "Could not reserve a local port for the custom Xray full config bridge"
+                    return ingressTag
+                }
+                // Custom.build() emits the socks outbound to this bridge when the hop is built (custom.h:127-135).
+                custom.bridgePort = port
+                custom.bridgeAuth = LocalPorts.randomAuth(32)
+                val bridge = BridgeConfig(true, custom.bridgePort, custom.bridgeAuth, custom.bridgeHost)
+                state.lastXrayFullBridge = bridge
+                val bridgeInbound = xraySocksInbound(Tags.XRAY_FULL_CONFIG_IN, bridge)
+                bridgeInbound["sniffing"] = jsonObjectOf(
+                    "enabled" to true,
+                    "destOverride" to JsonArray.of("http", "tls", "quic"),
+                    "routeOnly" to false,
+                )
+                // The bridge takes the place of the listener other clients feed, so the config's routing applies to it unchanged.
+                // Reads the inbounds, so it must run before they are dropped.
+                val listenerAt = Custom.xrayClientListenerIndex(userXrayConfig.array("inbounds"))
+                if (listenerAt >= 0) Custom.takeOverXrayListener(bridgeInbound, userXrayConfig.array("inbounds")[listenerAt] as JsonObject)
+                val inbounds = JsonArray()
+                inbounds.add(bridgeInbound)
+                if (!state.forTest && !req.soleXrayInbound) {
+                    for ((i, item) in userXrayConfig.array("inbounds").withIndex()) if (i != listenerAt) inbounds.add(item)
+                }
+                userXrayConfig["inbounds"] = inbounds
+                if (ctx.xrayUseSystemCA) {
+                    for (outbound in userXrayConfig.array("outbounds")) if (outbound is JsonObject) useXraySystemCA(outbound)
+                }
+                state.xrayConfig = userXrayConfig
+                state.isXrayNeeded = true
             }
-            // A pre-reserved 0 means the caller's reservation failed; reserve again rather than bake in a dead port.
-            var port = req.xrayFullConfigPort
-            if (port <= 0) port = state.ports.reserve(1, custom.bridgeHost)[0]
-            if (port <= 0) {
-                state.error = "Could not reserve a local port for the custom Xray full config bridge"
-                return ingressTag
-            }
-            // Custom.build() emits the socks outbound to this bridge when the hop is built (custom.h:127-135).
-            custom.bridgePort = port
-            custom.bridgeAuth = LocalPorts.randomAuth(32)
-            val bridgeInbound = xraySocksInbound(
-                Tags.XRAY_FULL_CONFIG_IN, BridgeConfig(true, custom.bridgePort, custom.bridgeAuth, custom.bridgeHost),
-            )
-            bridgeInbound["sniffing"] = jsonObjectOf(
-                "enabled" to true,
-                "destOverride" to JsonArray.of("http", "tls", "quic"),
-                "routeOnly" to false,
-            )
-            // The bridge takes the place of the listener other clients feed, so the config's routing applies to it unchanged.
-            // Reads the inbounds, so it must run before they are dropped.
-            val listenerAt = Custom.xrayClientListenerIndex(userXrayConfig.array("inbounds"))
-            if (listenerAt >= 0) Custom.takeOverXrayListener(bridgeInbound, userXrayConfig.array("inbounds")[listenerAt] as JsonObject)
-            val inbounds = JsonArray()
-            inbounds.add(bridgeInbound)
-            if (!state.forTest && !req.soleXrayInbound) {
-                for ((i, item) in userXrayConfig.array("inbounds").withIndex()) if (i != listenerAt) inbounds.add(item)
-            }
-            userXrayConfig["inbounds"] = inbounds
-            if (ctx.xrayUseSystemCA) {
-                for (outbound in userXrayConfig.array("outbounds")) if (outbound is JsonObject) useXraySystemCA(outbound)
-            }
-            state.xrayConfig = userXrayConfig
-            state.isXrayNeeded = true
         }
 
         val initialSingHops = ArrayList<Hop>()

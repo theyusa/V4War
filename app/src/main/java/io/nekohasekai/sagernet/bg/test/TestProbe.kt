@@ -172,9 +172,14 @@ internal suspend fun TestSession.screenXrayFullConfigs(profiles: List<ProxyEntit
  * The probe box's own Xray config reads geo assets too when a group's front proxy is a custom Xray full config; a
  * failure is left to the probe, whose start then fails and is split.
  */
-internal suspend fun TestSession.ensureSharedXrayAssets(xrayConfig: String?) {
-    if (xrayConfig == null || cancelled) return
-    val missing = withContext(Dispatchers.IO) { XrayGeoAssets.missing(XrayGeoAssets.needed(listOf(xrayConfig))) }
+internal suspend fun TestSession.ensureSharedXrayAssets(xrayConfig: String?, xrayFullConfigs: List<String> = emptyList()) {
+    if (cancelled) return
+    val configs = buildList {
+        if (xrayConfig != null) add(xrayConfig)
+        addAll(xrayFullConfigs)
+    }
+    if (configs.isEmpty()) return
+    val missing = withContext(Dispatchers.IO) { XrayGeoAssets.missing(XrayGeoAssets.needed(configs)) }
     if (missing.isNotEmpty()) ensureAssets(missing)
 }
 
@@ -266,7 +271,7 @@ internal abstract class LatencySweep(protected val session: TestSession) {
             for ((id, reason) in generated.skipped) {
                 results.trySend(if (isSkipReason(reason)) ProbeResult(id, error = reason, measured = false) else invalid(id, reason))
             }
-            session.ensureSharedXrayAssets(generated.xrayConfig)
+            session.ensureSharedXrayAssets(generated.xrayConfig, generated.xrayFullConfigs)
             coroutineScope {
                 for (probe in TestProbe.plan(generated)) launch {
                     val failure = TestTags.holding(probe.reportedTags()) {

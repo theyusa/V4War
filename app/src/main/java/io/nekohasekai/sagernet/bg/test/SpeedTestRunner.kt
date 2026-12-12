@@ -55,7 +55,7 @@ internal class SpeedTestRunner(private val session: TestSession) {
                     continue
                 }
                 for ((id, reason) in generated.skipped) session.reportSpeedUnmeasured(id, reason)
-                session.ensureSharedXrayAssets(generated.xrayConfig)
+                session.ensureSharedXrayAssets(generated.xrayConfig, generated.xrayFullConfigs)
                 for (probe in TestProbe.plan(generated)) {
                     runProbe(probe.request(), probe.profileIds, probe::profileOf, names, null)
                 }

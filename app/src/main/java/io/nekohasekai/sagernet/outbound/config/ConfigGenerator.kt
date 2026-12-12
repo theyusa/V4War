@@ -465,6 +465,7 @@ class ConfigGenerator @JvmOverloads constructor(
         val tagToProfileId = LinkedHashMap<String, Long>()
         val fullConfigs = LinkedHashMap<Long, String>()
         val xrayFullConfigs = ArrayList<String>()
+        val sharedXrayFullBridges = HashMap<Long, BridgeConfig>()
         val skipped = LinkedHashMap<Long, String>()
 
         // A repeated candidate would repeat its id-derived tags.
@@ -547,11 +548,14 @@ class ConfigGenerator @JvmOverloads constructor(
                 singToXrayPort = xrayPorts[xrayPortIdx++]
                 xrayToSingPort = xrayPorts[xrayPortIdx++]
             }
+            val terminalHopId = hopIds.lastOrNull()
+            val sharedBridge = terminalHopId?.let { sharedXrayFullBridges[it] }
             val mark = ChainBuildMark(state)
             val tag = chains.buildOutboundChain(
                 ChainRequest(
                     hopIds, options.chainPrefix?.let { hopTag(it, suffix) } ?: "${Tags.TEST_CHAIN_PREFIX}-$id",
-                    singToXrayPort = singToXrayPort, xrayToSingPort = xrayToSingPort, origin = origin,
+                    singToXrayPort = singToXrayPort, xrayToSingPort = xrayToSingPort,
+                    sharedXrayFullBridge = sharedBridge, origin = origin,
                 ),
             )
             // skipFailedBuild (generate.cpp): a profile whose chain fails halfway is reported failed; the rest still test.
@@ -561,6 +565,21 @@ class ConfigGenerator @JvmOverloads constructor(
                 mark.rollback()
                 suffix++
                 continue
+            }
+            // Share one Xray full config instance per front-proxy profile across the batch instead of overwriting state.xrayConfig.
+            val createdXrayFullBridge = state.lastXrayFullBridge
+            if (createdXrayFullBridge != null && sharedBridge == null && terminalHopId != null) {
+                if (!state.isXrayNeeded || state.xrayConfig.isEmpty()) {
+                    if (!options.validate) return GeneratedConfig.failure("Custom Xray full config produced no Xray config")
+                    skipped[id] = "Custom Xray full config produced no Xray config"
+                    mark.rollback()
+                    suffix++
+                    continue
+                }
+                xrayFullConfigs.add(state.xrayConfig.toCompact())
+                state.xrayConfig = JsonObject()
+                state.isXrayNeeded = false
+                sharedXrayFullBridges[terminalHopId] = createdXrayFullBridge
             }
             outboundTags.add(tag)
             tagToProfileId[tag] = id
@@ -1606,6 +1625,7 @@ private class ChainBuildMark(private val state: BuildState) {
     private val echResolvers = HashSet(state.echResolvers.keys)
     private val xrayConfig = state.xrayConfig
     private val isXrayNeeded = state.isXrayNeeded
+    private val lastXrayFullBridge = state.lastXrayFullBridge
 
     private fun <T> truncate(list: MutableList<T>, size: Int) {
         while (list.size > size) list.removeAt(list.size - 1)
@@ -1624,6 +1644,7 @@ private class ChainBuildMark(private val state: BuildState) {
         state.echResolvers.keys.retainAll(echResolvers)
         state.xrayConfig = xrayConfig
         state.isXrayNeeded = isXrayNeeded
+        state.lastXrayFullBridge = lastXrayFullBridge
         state.error = ""
     }
 }

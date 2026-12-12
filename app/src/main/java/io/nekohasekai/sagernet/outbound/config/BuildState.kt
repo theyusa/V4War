@@ -144,6 +144,9 @@ internal class BuildState(val forTest: Boolean, val ports: PortLease) {
     /** ECH query name -> the hop's own resolver, key-sorted like the desktop's QMap (generate.cpp:209). */
     val echResolvers = TreeMap<String, String>()
 
+    /** Bridge (host, port, auth) created or reused by the most recent custom Xray full config chain build. */
+    var lastXrayFullBridge: BridgeConfig? = null
+
     // BuildConfigResult (generate.h:35-51)
     val coreConfig = JsonObject()
     var xrayConfig = JsonObject()
