@@ -6,16 +6,15 @@ import io.nekohasekai.sagernet.outbound.Outbound
 import io.nekohasekai.sagernet.outbound.QtStrings
 import io.nekohasekai.sagernet.outbound.SecurityInfo
 import io.nekohasekai.sagernet.outbound.SecurityLevel
-import io.nekohasekai.sagernet.outbound.common.QuicFields
-import io.nekohasekai.sagernet.outbound.common.Tls
 import io.nekohasekai.sagernet.outbound.json.JsonArray
 import io.nekohasekai.sagernet.outbound.json.JsonObject
 import io.nekohasekai.sagernet.outbound.json.JsonValues
 
 /**
- * The built-in WARP hop of generate.cpp: the synthetic profile id (generate.h:98), the WireGuard or MASQUE endpoint
- * built from the warp_* settings (getWarpProfile, :475-524) and the missing-identity check of calculatePrerequisites
- * (:559-571). With enable_warp the main chain becomes [WARP as `proxy`, exit hop as `warp-bypass`, ...].
+ * The built-in WARP hop of generate.cpp: the synthetic profile id (generate.h:98), the WireGuard / AmneziaWG
+ * endpoint built from the warp_* settings (getWarpProfile, :475-524) and the missing-identity check of
+ * calculatePrerequisites (:559-571). MASQUE is handled via external plugins, so built-in WARP runs strictly
+ * over WireGuard / AmneziaWG. With enable_warp the main chain becomes [WARP as `proxy`, exit hop as `warp-bypass`, ...].
  */
 object WarpHop {
     const val PROFILE_ID = -2408L
@@ -23,43 +22,16 @@ object WarpHop {
     const val MISSING_ERROR =
         "Warp is enabled but its config has not been generated. Please generate the Warp config first in Routing Settings."
 
-    /** Whether the identity of the active warp_mode is incomplete (:559-567); amnezia also needs its packets. */
+    /** Whether the WireGuard/AmneziaWG identity is incomplete (:559-567); amnezia also needs its packets. */
     @JvmStatic
     fun missing(settings: GeneratorSettings): Boolean =
-        if (settings.warpMode == "masque") {
-            settings.warpMasquePrivateKey.isEmpty() || settings.warpMasquePeerPublicKey.isEmpty() ||
-                settings.warpMasqueEp.isEmpty() || settings.warpMasqueIfcAddrs.isEmpty()
-        } else {
-            settings.warpPrivateKey.isEmpty() || settings.warpPublicKey.isEmpty() ||
-                settings.warpEp.isEmpty() || settings.warpIfcAddrs.isEmpty() ||
-                (settings.warpMode == "amnezia" && settings.warpAmneziaPackets.isEmpty())
-        }
+        settings.warpPrivateKey.isEmpty() || settings.warpPublicKey.isEmpty() ||
+            settings.warpEp.isEmpty() || settings.warpIfcAddrs.isEmpty() ||
+            (settings.warpMode == "amnezia" && settings.warpAmneziaPackets.isEmpty())
 
-    /** getWarpProfile (:475-524): named "warp", MTU 1280, an endpoint either way; amnezia turns AmneziaWG on. */
+    /** getWarpProfile (:475-524): named "warp", MTU 1280, WireGuard endpoint; amnezia turns AmneziaWG on. */
     @JvmStatic
     fun outbound(settings: GeneratorSettings): Outbound {
-        if (settings.warpMode == "masque") {
-            val (host, port) = splitEndpoint(settings.warpMasqueEp, 443)
-            return WarpMasqueEndpoint().apply {
-                name = "warp"
-                server = host
-                serverPort = port
-                privateKey = settings.warpMasquePrivateKey
-                peerPublicKey = settings.warpMasquePeerPublicKey
-                address = settings.warpMasqueIfcAddrs.toMutableList()
-                mtu = 1280
-                if (settings.warpMasqueSni.isNotEmpty()) tls.server_name = settings.warpMasqueSni
-                when (settings.warpMasqueHttpMode) {
-                    1 -> {
-                        httpVersion = 3
-                        disableVersionFallback = true
-                    }
-
-                    2 -> httpVersion = 2
-                }
-            }
-        }
-
         val (host, port) = splitEndpoint(settings.warpEp, 2408)
         return WarpWireGuardEndpoint().apply {
             name = "warp"
@@ -113,53 +85,6 @@ object WarpHop {
         return host to if (parsed in 1..65535) parsed else defaultPort
     }
 
-    /** Internal sing-box MASQUE endpoint used exclusively by built-in WARP mode. */
-    internal class WarpMasqueEndpoint : Outbound("masque") {
-        var privateKey: String = ""
-        var peerPublicKey: String = ""
-        var address: MutableList<String> = ArrayList()
-        var mtu: Int = 1280
-        var httpVersion: Int = 0
-        var disableVersionFallback: Boolean = false
-        @JvmField val tls: Tls = Tls().apply {
-            enabled = true
-            server_name = "consumer-masque.cloudflareclient.com"
-        }
-        @JvmField val quic: QuicFields = QuicFields()
-
-        override fun hasTls(): Boolean = true
-        override fun mustTls(): Boolean = true
-        override fun hasQuic(): Boolean = true
-        override fun getTls(): Tls = tls
-        override fun getQuic(): QuicFields = quic
-        override fun isEndpoint(): Boolean = true
-        override fun displayType(): String = "WARP (MASQUE)"
-
-        override fun security(): SecurityInfo =
-            if (peerPublicKey.isNotEmpty()) SecurityInfo("TLS", "", SecurityLevel.Secure) else securityFromTls("")
-
-        override fun build(ctx: BuildContext): BuildResult {
-            if (privateKey.isEmpty()) return BuildResult(JsonObject(), "${displayTypeAndName()}: the private key is empty")
-            if (address.isEmpty()) return BuildResult(JsonObject(), "${displayTypeAndName()}: no address is set")
-            tls.enabled = true
-            val obj = JsonObject()
-            obj["type"] = "masque"
-            if (name.isNotEmpty()) obj["tag"] = name
-            obj.merge(baseBuild(ctx))
-            obj["private_key"] = privateKey
-            if (peerPublicKey.isNotEmpty()) obj["peer_public_key"] = peerPublicKey
-            obj["address"] = JsonValues.stringArray(address)
-            if (mtu > 0) obj["mtu"] = mtu
-            if (httpVersion != 0) obj["http_version"] = httpVersion
-            if (disableVersionFallback) obj["disable_version_fallback"] = true
-            val tlsObject = tls.build(ctx)
-            tlsObject.remove("reality")
-            obj["tls"] = tlsObject
-            obj.merge(quic.build(ctx))
-            return BuildResult(obj)
-        }
-    }
-
     /** Internal sing-box WireGuard / AmneziaWG endpoint used exclusively by built-in WARP mode. */
     internal class WarpWireGuardEndpoint : Outbound("wireguard") {
         var privateKey: String = ""
@@ -198,20 +123,19 @@ object WarpHop {
             if (address.isNotEmpty()) obj["address"] = JsonValues.stringArray(address)
             if (mtu > 0) obj["mtu"] = mtu
             if (enableAmnezia) {
-                val awg = JsonObject()
-                if (jc > 0) awg["jc"] = jc
-                if (jmin > 0) awg["jmin"] = jmin
-                if (jmax > 0) awg["jmax"] = jmax
-                if (h1.isNotEmpty()) awg["h1"] = h1
-                if (h2.isNotEmpty()) awg["h2"] = h2
-                if (h3.isNotEmpty()) awg["h3"] = h3
-                if (h4.isNotEmpty()) awg["h4"] = h4
-                if (i1.isNotEmpty()) awg["i1"] = i1
-                if (i2.isNotEmpty()) awg["i2"] = i2
-                if (i3.isNotEmpty()) awg["i3"] = i3
-                if (i4.isNotEmpty()) awg["i4"] = i4
-                if (i5.isNotEmpty()) awg["i5"] = i5
-                if (awg.isNotEmpty()) obj["amnezia_wg"] = awg
+                // sing-box embeds AmneziaWGOptions directly at the WireGuard endpoint root (option/wireguard.go).
+                if (jc > 0) obj["jc"] = jc
+                if (jmin > 0) obj["jmin"] = jmin
+                if (jmax > 0) obj["jmax"] = jmax
+                if (h1.isNotEmpty()) obj["h1"] = h1
+                if (h2.isNotEmpty()) obj["h2"] = h2
+                if (h3.isNotEmpty()) obj["h3"] = h3
+                if (h4.isNotEmpty()) obj["h4"] = h4
+                if (i1.isNotEmpty()) obj["i1"] = i1
+                if (i2.isNotEmpty()) obj["i2"] = i2
+                if (i3.isNotEmpty()) obj["i3"] = i3
+                if (i4.isNotEmpty()) obj["i4"] = i4
+                if (i5.isNotEmpty()) obj["i5"] = i5
             }
             val peer = JsonObject()
             if (peerAddress.isNotEmpty()) peer["address"] = peerAddress

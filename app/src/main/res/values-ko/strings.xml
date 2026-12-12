@@ -2067,8 +2067,6 @@
         <item quantity="other">프로필 %1$d개를 데이터베이스에 저장하지 못했습니다.</item>
     </plurals>
     <string name="validation_dns_empty">DNS 주소가 비어 있습니다.</string>
-    <string name="validation_dns_dhcp_interface">dhcp:// 뒤에 인터페이스 이름을 쓰거나 dhcp://auto를 사용하세요.</string>
-    <string name="validation_dns_bad_interface">\"%1$s\"은(는) 올바른 인터페이스 이름이 아닙니다.</string>
     <string name="validation_dns_scheme">\"%1$s\"은(는) 지원되는 DNS 스킴이 아닙니다. udp, tcp, tls, quic, https, h3, dhcp 또는 local을 사용하세요.</string>
     <string name="validation_dns_path">https://와 h3:// DNS 주소만 경로를 사용할 수 있습니다.</string>
     <string name="validation_dns_bracket">IPv6 주소에 닫는 대괄호가 없습니다.</string>

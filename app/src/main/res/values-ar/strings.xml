@@ -2236,8 +2236,6 @@
         <item quantity="other">تعذّر حفظ %1$d ملف في قاعدة البيانات.</item>
     </plurals>
     <string name="validation_dns_empty">عنوان DNS فارغ.</string>
-    <string name="validation_dns_dhcp_interface">اذكر اسم واجهة بعد dhcp://، أو استخدم dhcp://auto.</string>
-    <string name="validation_dns_bad_interface">«%1$s» ليس اسم واجهة صالحًا.</string>
     <string name="validation_dns_scheme">«%1$s» ليس مخطط DNS مدعومًا؛ استخدم udp أو tcp أو tls أو quic أو https أو h3 أو dhcp أو local.</string>
     <string name="validation_dns_path">عناوين DNS من نوع https:// وh3:// فقط تقبل مسارًا.</string>
     <string name="validation_dns_bracket">عنوان IPv6 ينقصه القوس المغلق.</string>

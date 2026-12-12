@@ -2166,8 +2166,6 @@
         <item quantity="other">%1$d профіляў не атрымалася захаваць у базе дадзеных.</item>
     </plurals>
     <string name="validation_dns_empty">Адрас DNS пусты.</string>
-    <string name="validation_dns_dhcp_interface">Пасля dhcp:// укажыце інтэрфейс або выкарыстоўвайце dhcp://auto.</string>
-    <string name="validation_dns_bad_interface">«%1$s» — не сапраўднае імя інтэрфейса.</string>
     <string name="validation_dns_scheme">«%1$s» — не падтрымліваная схема DNS; выкарыстоўвайце udp, tcp, tls, quic, https, h3, dhcp або local.</string>
     <string name="validation_dns_path">Шлях дапускаюць толькі адрасы DNS https:// і h3://.</string>
     <string name="validation_dns_bracket">У адрасе IPv6 няма закрывальнай дужкі.</string>

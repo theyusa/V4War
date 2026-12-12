@@ -125,7 +125,7 @@ object SettingsRegistry {
     val NTP_OUTBOUNDS = listOf("direct", "proxy")
 
     @JvmField
-    val WARP_MODES = listOf("wireguard", "masque", "amnezia")
+    val WARP_MODES = listOf("wireguard", "amnezia")
 
     @JvmField
     val CORE_TYPES = listOf("auto", "sing-box", "xray")

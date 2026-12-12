@@ -2083,8 +2083,6 @@
         <item quantity="other">有 %1$d 个配置无法保存到数据库。</item>
     </plurals>
     <string name="validation_dns_empty">DNS 地址为空。</string>
-    <string name="validation_dns_dhcp_interface">请在 dhcp:// 后填写接口名称，或使用 dhcp://auto。</string>
-    <string name="validation_dns_bad_interface">\"%1$s\" 不是有效的接口名称。</string>
     <string name="validation_dns_scheme">\"%1$s\" 不是受支持的 DNS 协议；请使用 udp、tcp、tls、quic、https、h3、dhcp 或 local。</string>
     <string name="validation_dns_path">只有 https:// 和 h3:// 的 DNS 地址可以带路径。</string>
     <string name="validation_dns_bracket">IPv6 地址缺少右方括号。</string>

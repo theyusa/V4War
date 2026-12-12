@@ -2101,8 +2101,6 @@
         <item quantity="other">%1$d profiler kunne ikke lagres i databasen.</item>
     </plurals>
     <string name="validation_dns_empty">DNS-adressen er tom.</string>
-    <string name="validation_dns_dhcp_interface">Oppgi et grensesnitt etter dhcp://, eller bruk dhcp://auto.</string>
-    <string name="validation_dns_bad_interface">\"%1$s\" er ikke et gyldig grensesnittnavn.</string>
     <string name="validation_dns_scheme">\"%1$s\" er ikke et støttet DNS-skjema; bruk udp, tcp, tls, quic, https, h3, dhcp eller local.</string>
     <string name="validation_dns_path">Bare DNS-adresser med https:// og h3:// kan ha en sti.</string>
     <string name="validation_dns_bracket">IPv6-adressen mangler den avsluttende hakeparentesen.</string>

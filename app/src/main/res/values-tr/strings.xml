@@ -2193,9 +2193,8 @@
         <item quantity="other">%1$d profil veritabanına kaydedilemedi.</item>
     </plurals>
     <string name="validation_dns_empty">DNS adresi boş.</string>
-    <string name="validation_dns_dhcp_interface">dhcp:// sonrasına bir arayüz adı yazın veya dhcp://auto kullanın.</string>
-    <string name="validation_dns_bad_interface">\"%1$s\" geçerli bir arayüz adı değil.</string>
-    <string name="validation_dns_scheme">\"%1$s\" desteklenen bir DNS şeması değil; udp, tcp, tls, quic, https, h3, dhcp veya local kullanın.</string>
+    <string name="validation_dns_dhcp_unsupported">dhcp:// DNS, V4War Lite çekirdeğinde desteklenmez; local, udp://, tcp://, tls://, quic://, https:// veya h3:// kullanın.</string>
+    <string name="validation_dns_scheme">\"%1$s\" desteklenen bir DNS şeması değil; udp, tcp, tls, quic, https, h3 veya local kullanın.</string>
     <string name="validation_dns_path">Yalnızca https:// ve h3:// DNS adresleri yol alabilir.</string>
     <string name="validation_dns_bracket">IPv6 adresinde kapanış köşeli parantezi eksik.</string>
     <string name="validation_dns_after_bracket">Köşeli parantezli bir IPv6 adresinden sonra yalnızca port gelebilir.</string>

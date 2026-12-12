@@ -2093,8 +2093,6 @@
         <item quantity="other">%1$d profil tidak dapat disimpan ke basis data.</item>
     </plurals>
     <string name="validation_dns_empty">Alamat DNS kosong.</string>
-    <string name="validation_dns_dhcp_interface">Sebutkan nama antarmuka setelah dhcp://, atau gunakan dhcp://auto.</string>
-    <string name="validation_dns_bad_interface">\"%1$s\" bukan nama antarmuka yang valid.</string>
     <string name="validation_dns_scheme">\"%1$s\" bukan skema DNS yang didukung; gunakan udp, tcp, tls, quic, https, h3, dhcp atau local.</string>
     <string name="validation_dns_path">Hanya alamat DNS https:// dan h3:// yang menerima path.</string>
     <string name="validation_dns_bracket">Alamat IPv6 tidak memiliki kurung siku penutup.</string>

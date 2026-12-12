@@ -34,7 +34,7 @@ import java.util.Locale
 import kotlin.reflect.KMutableProperty1
 
 /** XrayNetworks (xrayStreamSetting.h). */
-val xrayNetworks = listOf("raw", "xhttp", "ws", "httpupgrade", "grpc", "kcp", "xdrive")
+val xrayNetworks = listOf("raw", "xhttp", "ws", "httpupgrade", "grpc")
 
 /** XrayXDriveServices (xrayStreamSetting.h): Xray still takes "Google Drive" for google-drive; XrayXDrive.parseFromJson folds it. */
 val xrayXDriveServices = listOf("google-drive", "s3", "template", "local")

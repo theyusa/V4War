@@ -2497,9 +2497,8 @@
         <item quantity="other">%1$d profiles could not be saved to the database.</item>
     </plurals>
     <string name="validation_dns_empty">The DNS address is empty.</string>
-    <string name="validation_dns_dhcp_interface">Name an interface after dhcp://, or use dhcp://auto.</string>
-    <string name="validation_dns_bad_interface">\"%1$s\" is not a valid interface name.</string>
-    <string name="validation_dns_scheme">\"%1$s\" is not a supported DNS scheme; use udp, tcp, tls, quic, https, h3, dhcp or local.</string>
+    <string name="validation_dns_dhcp_unsupported">dhcp:// DNS is not supported in V4War Lite; use local, udp://, tcp://, tls://, quic://, https:// or h3://.</string>
+    <string name="validation_dns_scheme">\"%1$s\" is not a supported DNS scheme; use udp, tcp, tls, quic, https, h3 or local.</string>
     <string name="validation_dns_path">Only https:// and h3:// DNS addresses take a path.</string>
     <string name="validation_dns_bracket">The IPv6 address is missing its closing bracket.</string>
     <string name="validation_dns_after_bracket">Only a port may follow a bracketed IPv6 address.</string>

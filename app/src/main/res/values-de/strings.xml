@@ -2097,8 +2097,6 @@
         <item quantity="other">%1$d Profile konnten nicht in der Datenbank gespeichert werden.</item>
     </plurals>
     <string name="validation_dns_empty">Die DNS-Adresse ist leer.</string>
-    <string name="validation_dns_dhcp_interface">Gib nach dhcp:// eine Schnittstelle an oder verwende dhcp://auto.</string>
-    <string name="validation_dns_bad_interface">\"%1$s\" ist kein gültiger Schnittstellenname.</string>
     <string name="validation_dns_scheme">\"%1$s\" ist kein unterstütztes DNS-Schema; verwende udp, tcp, tls, quic, https, h3, dhcp oder local.</string>
     <string name="validation_dns_path">Nur DNS-Adressen mit https:// und h3:// können einen Pfad haben.</string>
     <string name="validation_dns_bracket">Der IPv6-Adresse fehlt die schließende Klammer.</string>

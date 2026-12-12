@@ -29,7 +29,6 @@ class DnsAddressParse(@JvmField val address: DnsAddress?, @JvmField val why: Str
 /** The desktop's DNS address syntax (ParseDnsAddress and buildDnsObj, generate.cpp) and the DoH upgrade table. */
 object DnsServers {
 
-    private val IFACE = Regex("^[^\\s/]+$")
     private val IPV4_LIKE = Regex("^[0-9.]+$")
     private val HOSTNAME = Regex(
         "^(?=.{1,253}\\.?$)[A-Za-z0-9_](?:[A-Za-z0-9_-]{0,61}[A-Za-z0-9_])?(?:\\.[A-Za-z0-9_](?:[A-Za-z0-9_-]{0,61}[A-Za-z0-9_])?)*\\.?$"
@@ -91,9 +90,7 @@ object DnsServers {
         var rest = if (schemeEnd < 0) address else address.substring(schemeEnd + 3)
 
         if (scheme == "dhcp") {
-            if (rest.isEmpty()) return fail(vtr(R.string.validation_dns_dhcp_interface))
-            if (!IFACE.matches(rest)) return fail(vtr(R.string.validation_dns_bad_interface, rest))
-            return DnsAddressParse(DnsAddress("dhcp", iface = if (rest.equals("auto", ignoreCase = true)) "" else rest), "")
+            return fail(vtr(R.string.validation_dns_dhcp_unsupported))
         }
 
         if (scheme !in PLAIN_SCHEMES && scheme !in PATH_SCHEMES) return fail(vtr(R.string.validation_dns_scheme, scheme))
@@ -180,6 +177,10 @@ object DnsServers {
     @JvmStatic
     @JvmOverloads
     fun buildDnsObj(address: String, forTest: Boolean = false): JsonObject {
+        if (address.trim().startsWith("dhcp://", ignoreCase = true)) {
+            if (!forTest) Logs.w("DNS address \"$address\" is unsupported in lite core; falling back to local")
+            return jsonObjectOf("type" to "local")
+        }
         val parsed = parseDnsAddress(address)
         val dns = parsed.address
         if (dns == null) {
@@ -187,7 +188,6 @@ object DnsServers {
             return legacyDnsObj(address)
         }
         if (dns.type == "local") return jsonObjectOf("type" to "local")
-        if (dns.type == "dhcp") return jsonObjectOf("type" to "dhcp", "interface" to dns.iface)
         val res = jsonObjectOf("type" to dns.type, "server" to dns.server)
         if (dns.port > 0) res["server_port"] = dns.port
         if (dns.path.isNotEmpty()) res["path"] = dns.path
@@ -197,13 +197,8 @@ object DnsServers {
     /** legacyDnsObj (generate.cpp): the old split, kept for refused addresses. */
     private fun legacyDnsObj(address: String): JsonObject {
         if (address.startsWith("local")) return JsonObject().also { it["type"] = "local" }
-        if (address.startsWith("dhcp://")) {
-            var ifcName = address.replace("dhcp://", "")
-            if (ifcName == "auto") ifcName = ""
-            return JsonObject().also {
-                it["type"] = "dhcp"
-                it["interface"] = ifcName
-            }
+        if (address.trim().startsWith("dhcp://", ignoreCase = true)) {
+            return JsonObject().also { it["type"] = "local" }
         }
         var addr = address
         var port = -1

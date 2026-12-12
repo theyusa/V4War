@@ -2105,8 +2105,6 @@
         <item quantity="other">%1$d profils n\'ont pas pu être enregistrés dans la base de données.</item>
     </plurals>
     <string name="validation_dns_empty">L\'adresse DNS est vide.</string>
-    <string name="validation_dns_dhcp_interface">Indiquez une interface après dhcp://, ou utilisez dhcp://auto.</string>
-    <string name="validation_dns_bad_interface">\"%1$s\" n\'est pas un nom d\'interface valide.</string>
     <string name="validation_dns_scheme">\"%1$s\" n\'est pas un schéma DNS pris en charge ; utilisez udp, tcp, tls, quic, https, h3, dhcp ou local.</string>
     <string name="validation_dns_path">Seules les adresses DNS https:// et h3:// acceptent un chemin.</string>
     <string name="validation_dns_bracket">Il manque le crochet fermant de l\'adresse IPv6.</string>

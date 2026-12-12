@@ -184,8 +184,6 @@ object OutboundFactory {
             (security == "reality" && query.value("pqv").isNotBlank())
         // Throne's Xray stream refuses any other network, which sing-box VLESS may still carry (http, quic), but it would drop the Xray-only values.
         if (transport.isNotEmpty() && transport !in xrayNetworks) return xrayOnly
-        // sing-box has no mKCP, so even a link Xray refuses goes there to get Xray's reason.
-        if (transport == "kcp") return true
         // Xray refuses REALITY over ws and httpupgrade, which sing-box carries.
         if (!xrayOnly && XrayChecks.xrayRealityNetwork(security, transport).isNotEmpty()) return false
         // sing-box's http transport speaks the raw HTTP header only in plaintext; TLS (which a bare sni also enables) turns it into h2
@@ -196,7 +194,6 @@ object OutboundFactory {
             preference == XrayVlessPreference.AllVLESS ||
             rawHttpOverTls ||
             transport == "xhttp" ||
-            transport == "xdrive" ||
             (security == "reality" && preference == XrayVlessPreference.XhttpAndReality)
     }
 

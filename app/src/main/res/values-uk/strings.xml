@@ -2177,8 +2177,6 @@
         <item quantity="other">%1$d профілю не вдалося зберегти в базі даних.</item>
     </plurals>
     <string name="validation_dns_empty">Адреса DNS порожня.</string>
-    <string name="validation_dns_dhcp_interface">Вкажіть інтерфейс після dhcp:// або використайте dhcp://auto.</string>
-    <string name="validation_dns_bad_interface">«%1$s» — недійсне ім’я інтерфейсу.</string>
     <string name="validation_dns_scheme">«%1$s» — непідтримувана схема DNS; використовуйте udp, tcp, tls, quic, https, h3, dhcp або local.</string>
     <string name="validation_dns_path">Лише адреси DNS https:// і h3:// можуть мати шлях.</string>
     <string name="validation_dns_bracket">В адресі IPv6 бракує закривної дужки.</string>

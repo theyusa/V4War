@@ -2097,8 +2097,6 @@
         <item quantity="other">%1$d profielen konden niet in de database worden opgeslagen.</item>
     </plurals>
     <string name="validation_dns_empty">Het DNS-adres is leeg.</string>
-    <string name="validation_dns_dhcp_interface">Geef een interface op na dhcp://, of gebruik dhcp://auto.</string>
-    <string name="validation_dns_bad_interface">\"%1$s\" is geen geldige interfacenaam.</string>
     <string name="validation_dns_scheme">\"%1$s\" is geen ondersteund DNS-schema; gebruik udp, tcp, tls, quic, https, h3, dhcp of local.</string>
     <string name="validation_dns_path">Alleen DNS-adressen met https:// en h3:// kunnen een pad hebben.</string>
     <string name="validation_dns_bracket">Het IPv6-adres mist de afsluitende haak.</string>

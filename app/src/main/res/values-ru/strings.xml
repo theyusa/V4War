@@ -2167,8 +2167,6 @@
         <item quantity="other">%1$d профиля не удалось сохранить в базе данных.</item>
     </plurals>
     <string name="validation_dns_empty">Адрес DNS пуст.</string>
-    <string name="validation_dns_dhcp_interface">Укажите интерфейс после dhcp:// или используйте dhcp://auto.</string>
-    <string name="validation_dns_bad_interface">«%1$s» — недопустимое имя интерфейса.</string>
     <string name="validation_dns_scheme">«%1$s» — неподдерживаемая схема DNS; используйте udp, tcp, tls, quic, https, h3, dhcp или local.</string>
     <string name="validation_dns_path">Путь допускают только адреса DNS https:// и h3://.</string>
     <string name="validation_dns_bracket">У адреса IPv6 нет закрывающей скобки.</string>

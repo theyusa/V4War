@@ -2105,8 +2105,6 @@
         <item quantity="other">%1$d profili non hanno potuto essere salvati nel database.</item>
     </plurals>
     <string name="validation_dns_empty">L\'indirizzo DNS è vuoto.</string>
-    <string name="validation_dns_dhcp_interface">Indica un\'interfaccia dopo dhcp://, oppure usa dhcp://auto.</string>
-    <string name="validation_dns_bad_interface">\"%1$s\" non è un nome di interfaccia valido.</string>
     <string name="validation_dns_scheme">\"%1$s\" non è uno schema DNS supportato; usa udp, tcp, tls, quic, https, h3, dhcp o local.</string>
     <string name="validation_dns_path">Solo gli indirizzi DNS https:// e h3:// accettano un percorso.</string>
     <string name="validation_dns_bracket">All\'indirizzo IPv6 manca la parentesi quadra di chiusura.</string>

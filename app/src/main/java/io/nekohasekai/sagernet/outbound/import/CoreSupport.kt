@@ -26,9 +26,9 @@ internal object CoreSupport {
         "splithttp" to setOf("xhttp"),
     )
 
-    /** outboundConfigLoader; Xray matches protocols lower-cased. */
+    /** outboundConfigLoader aligned with v4war-xray-core/main/distro/all/lite.go; Xray matches protocols lower-cased. */
     private val XRAY_PROTOCOLS = setOf(
-        "block", "blackhole", "loopback", "direct", "freedom", "http", "shadowsocks", "socks", "vless", "vmess",
+        "block", "blackhole", "direct", "freedom", "shadowsocks", "socks", "vless", "vmess",
         "trojan", "dns",
     )
 

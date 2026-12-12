@@ -2121,8 +2121,6 @@
         <item quantity="other">%1$d پروفایل در پایگاه داده ذخیره نشد.</item>
     </plurals>
     <string name="validation_dns_empty">آدرس DNS خالی است.</string>
-    <string name="validation_dns_dhcp_interface">بعد از dhcp:// نام یک واسط را بنویسید، یا از dhcp://auto استفاده کنید.</string>
-    <string name="validation_dns_bad_interface">\"%1$s\" نام واسط معتبری نیست.</string>
     <string name="validation_dns_scheme">\"%1$s\" یک scheme پشتیبانی‌شده برای DNS نیست؛ از udp، tcp، tls، quic، https، h3، dhcp یا local استفاده کنید.</string>
     <string name="validation_dns_path">فقط آدرس‌های DNS از نوع https:// و h3:// مسیر می‌پذیرند.</string>
     <string name="validation_dns_bracket">آدرس IPv6 براکت بستن ندارد.</string>

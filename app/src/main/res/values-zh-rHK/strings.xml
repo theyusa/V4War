@@ -2068,8 +2068,6 @@
         <item quantity="other">有 %1$d 個配置無法儲存到數據庫。</item>
     </plurals>
     <string name="validation_dns_empty">DNS 地址為空。</string>
-    <string name="validation_dns_dhcp_interface">請在 dhcp:// 後填寫網絡介面名稱，或使用 dhcp://auto。</string>
-    <string name="validation_dns_bad_interface">「%1$s」不是有效的介面名稱。</string>
     <string name="validation_dns_scheme">「%1$s」不是支持的 DNS 協議；請使用 udp、tcp、tls、quic、https、h3、dhcp 或 local。</string>
     <string name="validation_dns_path">只有 https:// 和 h3:// 的 DNS 地址可以帶路徑。</string>
     <string name="validation_dns_bracket">IPv6 地址缺少右方括號。</string>

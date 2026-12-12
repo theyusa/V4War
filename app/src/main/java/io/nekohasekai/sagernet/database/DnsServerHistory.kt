@@ -54,7 +54,6 @@ object DnsServerHistory {
 
     val DIRECT_OPTION_PRESETS: List<DnsPreset> = listOf(
         DnsPreset("localhost", "System / Localhost", DnsProtocol.SYSTEM, "Device network DNS"),
-        DnsPreset("dhcp://auto", "DHCP Auto", DnsProtocol.SYSTEM, "Automatic router DNS"),
         DnsPreset("1.1.1.1", "Cloudflare", DnsProtocol.UDP, "Fast direct IPv4"),
         DnsPreset("https://1.1.1.1/dns-query", "Cloudflare", DnsProtocol.DOH, "Encrypted DoH"),
         DnsPreset("8.8.8.8", "Google Public DNS", DnsProtocol.UDP, "Reliable IPv4"),

@@ -65,14 +65,9 @@ object WarpClient {
     /** generate.cpp:559-571: the key, endpoint or addresses of the active mode, or the amnezia packets, are missing. */
     fun isGenerated(): Boolean {
         val mode = DataStore.warpMode
-        return if (mode == TUNNEL_MASQUE) {
-            DataStore.warpMasquePrivateKey.isNotEmpty() && DataStore.warpMasquePeerPublicKey.isNotEmpty() &&
-                DataStore.warpMasqueEp.isNotEmpty() && DataStore.warpMasqueIfcAddrs.isNotEmpty()
-        } else {
-            DataStore.warpPrivateKey.isNotEmpty() && DataStore.warpPublicKey.isNotEmpty() &&
-                DataStore.warpEp.isNotEmpty() && DataStore.warpIfcAddrs.isNotEmpty() &&
-                (mode != MODE_AMNEZIA || DataStore.warpAmneziaPackets.isNotEmpty())
-        }
+        return DataStore.warpPrivateKey.isNotEmpty() && DataStore.warpPublicKey.isNotEmpty() &&
+            DataStore.warpEp.isNotEmpty() && DataStore.warpIfcAddrs.isNotEmpty() &&
+            (mode != MODE_AMNEZIA || DataStore.warpAmneziaPackets.isNotEmpty())
     }
 
     /** normalizeWarpApiHosts (dialog_manage_routes.cpp:38-49). */
