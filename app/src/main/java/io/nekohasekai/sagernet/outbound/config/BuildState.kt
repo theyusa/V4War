@@ -174,9 +174,6 @@ internal class BuildState(val forTest: Boolean, val ports: PortLease) {
         }
     }
 
-    /** collectDnsTunnelDomains (generate.cpp). */
-    fun collectDnsTunnelDomains(@Suppress("UNUSED_PARAMETER") hop: Outbound) {}
-
     /** bridgeIngressMismatch (generate.cpp:209-213). */
     fun bridgeIngressMismatch(): String =
         if (xrayToSingBridges.size != singIngressTags.size) "xray to sing-box bridges count does not match ingress tags count" else ""

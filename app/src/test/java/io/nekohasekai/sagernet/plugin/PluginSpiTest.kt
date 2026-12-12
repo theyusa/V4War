@@ -18,7 +18,7 @@ class PluginSpiTest {
     @Test
     fun unsupportedPluginSchemeWithoutInstalledPluginGivesClearMessage() {
         PluginManager.setPluginsForTest(emptyList())
-        val result = ProfileImport.parse("hy2://password@example.com:443#HyNode")
+        val result = ProfileImport.parse("masque://token@example.com:443#MasqueNode")
         assertTrue(result.outbounds.isEmpty())
         assertTrue(result.reports.isNotEmpty())
         val msg = result.reports.first().issues.joinToString { it.message }
@@ -30,21 +30,21 @@ class PluginSpiTest {
         PluginManager.setPluginsForTest(
             listOf(
                 ProtocolPlugin(
-                    packageName = "io.v4war.plugin.hysteria",
-                    label = "Hysteria Plugin",
-                    protocolType = "hysteria2",
-                    schemes = listOf("hy2", "hysteria2"),
-                    binaryName = "libhysteria.so",
+                    packageName = "io.v4war.plugin.juicity",
+                    label = "Juicity Plugin",
+                    protocolType = "juicity",
+                    schemes = listOf("juicity"),
+                    binaryName = "libjuicity.so",
                     versionName = "1.0.0",
                 ),
             ),
         )
 
-        val imported = ProfileImport.parse("hy2://password@example.com:443#HyNode")
+        val imported = ProfileImport.parse("juicity://uuid:password@example.com:443#JuicityNode")
         assertEquals(1, imported.outbounds.size)
         val outbound = imported.outbounds.first() as PluginOutbound
-        assertEquals("hysteria2", outbound.protocolType)
-        assertEquals("HyNode", outbound.name)
+        assertEquals("juicity", outbound.protocolType)
+        assertEquals("JuicityNode", outbound.name)
 
         outbound.localPort = 41234
         val sb = outbound.build(BuildContext.DEFAULT)
@@ -65,7 +65,7 @@ class PluginSpiTest {
     fun missingPluginRefusesBuildWithHelpfulError() {
         PluginManager.setPluginsForTest(emptyList())
         val outbound = PluginOutbound().apply {
-            protocolType = "tuic"
+            protocolType = "mieru"
             server = "example.com"
             serverPort = 443
             localPort = 41235

@@ -957,11 +957,7 @@ class ConfigGenerator @JvmOverloads constructor(
         val bridgePorts = state.ports.reserve(bridgeCount)
         var portIdx = 0
 
-        val builtAt = clock()
-        val warm = JsonArray()
-        var pinnedTag = ""
         val memberTags = JsonArray()
-        val tierTags = List(if (selector.prioritized) selector.tiers.size else 0) { JsonArray() }
         val members = LinkedHashMap<String, Long>()
         for ((idx, planned) in plannedMembers.withIndex()) {
             val bridges = planned.bridges
@@ -991,18 +987,7 @@ class ConfigGenerator @JvmOverloads constructor(
             }
             val member = planned.member
             memberTags.add(tag)
-            // Members matching no tier stay unlisted: the core ranks them after the last tier.
-            plan.tierOf[member.id]?.let { tier -> if (tier >= 0 && tier < tierTags.size) tierTags[tier].add(tag) }
             members[tag] = member.id
-            if (member.id == selector.pinnedID) pinnedTag = tag
-            // A direct result does not describe a member reached through the upstream.
-            if (!viaUpstream && member.latency != 0 && member.latencyAt > 0 && selector.resultValidityMins > 0) {
-                val age = builtAt - member.latencyAt
-                if (age >= 0 && age <= selector.resultValidityMins.toLong() * 60) {
-                    // rtt 0 is how the core reads "known bad" rather than "never measured".
-                    warm.add(jsonObjectOf("tag" to tag, "rtt" to (if (member.latency > 0) member.latency else 0), "age" to age))
-                }
-            }
         }
         if (memberTags.isEmpty()) {
             state.error = "Auto selector produced no usable members"
