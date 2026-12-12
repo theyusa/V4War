@@ -93,6 +93,14 @@ class AutoSelectorBuild(
 
     /** The member tag of a profile id, null when it is not built. */
     fun tagOf(profileId: Long): String? = members.entries.firstOrNull { it.value == profileId }?.key
+
+    companion object {
+        const val AUTO_SUFFIX = "-auto"
+
+        /** Inner urltest outbound tag paired with the outer selector [groupTag]. */
+        @JvmStatic
+        fun urlTestTag(groupTag: String): String = groupTag + AUTO_SUFFIX
+    }
 }
 
 /** One profile to test (BuildTestConfig takes profiles with their group's front / landing proxy, generate.cpp:2614-2621). */

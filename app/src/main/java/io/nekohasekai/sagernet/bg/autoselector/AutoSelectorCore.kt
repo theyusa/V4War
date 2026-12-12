@@ -1,29 +1,51 @@
 package io.nekohasekai.sagernet.bg.autoselector
 
+import io.nekohasekai.sagernet.outbound.config.AutoSelectorBuild
 import io.v4war.mobile.Instance
 import io.v4war.mobile.AutoSelectorStatus as CoreStatus
 
 /**
- * The running core's auto-selector [groupTag] (the desktop's QueryAutoSelectors / AutoSelectorAction RPC,
- * core/mobile/autoselector.go). Every call blocks: run it off the main thread.
+ * The running core's hybrid auto-selector ([groupTag] outer `selector` + [urlTestTag] inner `urltest`) backed by
+ * `core/mobile/autoselector.go` and `core/mobile/command.go`. Every call blocks: run it off the main thread.
  */
 class AutoSelectorCore(val box: Instance, private val groupTag: String) {
+
+    private val urlTestTag: String = AutoSelectorBuild.urlTestTag(groupTag)
 
     /** The group's state now, null when the core does not run it. */
     fun sample(): Sample? {
         val statuses = box.queryAutoSelectors() ?: return null
+        var matched: CoreStatus? = null
         while (statuses.hasNext()) {
             val status = statuses.next() ?: continue
-            if (status.tag == groupTag) return status.toSample()
+            if (status.tag == urlTestTag) {
+                matched = status
+                break
+            }
+            if (status.tag == groupTag && matched == null) {
+                matched = status
+            }
         }
-        return null
+        val status = matched ?: return null
+        val selectorChoice = currentSelectorChoice()
+        val pinnedTag = if (selectorChoice.isNotEmpty() && selectorChoice != urlTestTag) selectorChoice else ""
+        return status.toSample(pinnedTag)
     }
 
-    /** Pins [memberTag], "" hands the group back to automatic selection; throws the core's error. */
-    fun select(memberTag: String) = box.autoSelectorAction(groupTag, "select", memberTag)
+    /** Pins [memberTag], "" hands the group back to automatic selection (`urltest`); throws the core's error. */
+    fun select(memberTag: String) = box.selectOutbound(groupTag, memberTag.ifEmpty { urlTestTag })
 
     /** Re-probes every member now, in the background; throws the core's error. */
-    fun recheck() = box.autoSelectorAction(groupTag, "recheck", "")
+    fun recheck() = box.autoSelectorAction(urlTestTag, "recheck", "")
+
+    private fun currentSelectorChoice(): String {
+        val groups = box.groups() ?: return ""
+        while (groups.hasNext()) {
+            val group = groups.next() ?: continue
+            if (group.tag == groupTag) return group.selected.orEmpty()
+        }
+        return ""
+    }
 
     /** One status read in member tags; the runtime maps the tags to profiles. */
     class Sample(
@@ -56,7 +78,7 @@ class AutoSelectorCore(val box: Instance, private val groupTag: String) {
         val members: List<AutoSelectorStatus.Member>,
     )
 
-    private fun CoreStatus.toSample(): Sample {
+    private fun CoreStatus.toSample(pinnedOverride: String): Sample {
         val iterator = members()
         val list = ArrayList<AutoSelectorStatus.Member>(iterator.len())
         while (iterator.hasNext()) {
@@ -96,10 +118,12 @@ class AutoSelectorCore(val box: Instance, private val groupTag: String) {
                 )
             )
         }
+        val effectivePinned = pinnedOverride.ifEmpty { pinned }
+        val effectiveSelected = effectivePinned.ifEmpty { selected }
         return Sample(
             phase = phase,
-            selectedTag = selected,
-            pinnedTag = pinned,
+            selectedTag = effectiveSelected,
+            pinnedTag = effectivePinned,
             lastSwitchMs = lastSwitchMs,
             lastSwitchReason = lastSwitchReason,
             suspended = suspended,

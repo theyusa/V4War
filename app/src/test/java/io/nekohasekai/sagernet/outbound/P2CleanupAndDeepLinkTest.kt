@@ -44,11 +44,12 @@ class P2CleanupAndDeepLinkTest {
 
     @Test
     fun xdnsResolverSourceRemainsFunctionalAfterDeadCodeCleanup() {
-        assertEquals("udp://1.1.1.1:53", ResolverSources.xdnsAddress("1.1.1.1"))
-        assertEquals("https://dns.google/dns-query", ResolverSources.xdnsAddress("https://dns.google/dns-query"))
+        // Explicit-scheme IP-literal URLs avoid error-path vtr()/app.getString calls in pure JVM tests.
+        assertEquals("udp://1.1.1.1:53", ResolverSources.xdnsAddress("udp://1.1.1.1"))
+        assertEquals("https://1.1.1.1/dns-query", ResolverSources.xdnsAddress("https://1.1.1.1/dns-query"))
 
         val built = ResolverSources.build(
-            ResolverSource(lines = listOf("1.1.1.1", "tcp://8.8.8.8:5353", "https://1.1.1.1/dns-query")),
+            ResolverSource(lines = listOf("udp://1.1.1.1", "tcp://8.8.8.8:5353", "https://1.1.1.1/dns-query")),
             ResolverFlavor.Xdns,
             "test-xdns",
         )

@@ -959,6 +959,7 @@ class ConfigGenerator @JvmOverloads constructor(
 
         val memberTags = JsonArray()
         val members = LinkedHashMap<String, Long>()
+        var pinnedTag = ""
         for ((idx, planned) in plannedMembers.withIndex()) {
             val bridges = planned.bridges
             val tag = chains.buildOutboundChain(
@@ -988,22 +989,36 @@ class ConfigGenerator @JvmOverloads constructor(
             val member = planned.member
             memberTags.add(tag)
             members[tag] = member.id
+            if (member.id == selector.pinnedID) pinnedTag = tag
         }
         if (memberTags.isEmpty()) {
             state.error = "Auto selector produced no usable members"
             return
         }
 
-        val group = jsonObjectOf(
+        val autoTag = AutoSelectorBuild.urlTestTag(groupTag)
+        val urlTestGroup = jsonObjectOf(
             "type" to "urltest",
-            "tag" to groupTag,
+            "tag" to autoTag,
             "outbounds" to memberTags,
             "url" to selector.testURL.ifEmpty { settings.testUrl },
             "interval" to "${selector.intervalSec}s",
             "tolerance" to selector.toleranceMs,
             "interrupt_exist_connections" to selector.interruptOnSwitch,
         )
-        state.outbounds.add(group)
+        val selectorOutbounds = JsonArray().apply {
+            add(autoTag)
+            for (tag in memberTags) add(tag)
+        }
+        val selectorGroup = jsonObjectOf(
+            "type" to "selector",
+            "tag" to groupTag,
+            "outbounds" to selectorOutbounds,
+            "default" to pinnedTag.ifEmpty { autoTag },
+            "interrupt_exist_connections" to selector.interruptOnSwitch,
+        )
+        state.outbounds.add(urlTestGroup)
+        state.outbounds.add(selectorGroup)
         state.autoSelector = AutoSelectorBuild(
             groupTag = groupTag,
             selectorId = selectorId,
