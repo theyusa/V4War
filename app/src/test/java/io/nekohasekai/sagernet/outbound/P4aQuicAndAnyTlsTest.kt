@@ -118,6 +118,33 @@ class P4aQuicAndAnyTlsTest {
     }
 
     @Test
+    fun hysteria2PinSha256OmitsUnsupportedCertificateSha256InSingBoxBuild() {
+        val hexPin = "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+        val link = "hy2://pass123@hy2.example.com:443?sni=hy2.example.com&pinSHA256=$hexPin#PinnedHY2"
+        val hy2 = OutboundFactory.parseLink(link) as? Hysteria2
+        assertNotNull(hy2)
+        assertTrue("pinSHA256 should be preserved on model for round-trip", hy2!!.tls.certificate_sha256.isNotEmpty())
+        assertTrue("exportToJson should keep certificate_sha256 for storage/Xray", hy2.exportToJson().obj("tls").contains("certificate_sha256"))
+
+        val built = hy2.build(BuildContext.DEFAULT)
+        assertTrue(built.ok)
+        val tlsObj = built.json.obj("tls")
+        assertTrue(tlsObj.bool("enabled"))
+        assertEquals("hy2.example.com", tlsObj.string("server_name"))
+        assertFalse(
+            "sing-box OutboundTLSOptions does not accept certificate_sha256",
+            tlsObj.contains("certificate_sha256"),
+        )
+
+        // Verify supported certificate_public_key_sha256 still builds cleanly
+        hy2.tls.certificate_public_key_sha256 = arrayListOf("AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=")
+        val builtWithSpki = hy2.build(BuildContext.DEFAULT)
+        assertTrue(builtWithSpki.ok)
+        assertTrue(builtWithSpki.json.obj("tls").contains("certificate_public_key_sha256"))
+        assertFalse(builtWithSpki.json.obj("tls").contains("certificate_sha256"))
+    }
+
+    @Test
     fun tuicLinkJsonClashAndBuildMatchSingBoxSchema() {
         val uuid = "11111111-2222-3333-4444-555555555555"
         val link = "tuic://$uuid:tuicpass@tuic.example.com:443?congestion_control=bbr&alpn=h3&sni=tuic.example.com&udp_relay_mode=native&reduce_rtt=1&heartbeat=10s#TUIC5"

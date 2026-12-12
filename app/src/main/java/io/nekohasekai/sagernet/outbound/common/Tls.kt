@@ -1003,7 +1003,8 @@ class Tls {
         if (curve_preferences.isNotEmpty()) obj["curve_preferences"] = JsonValues.stringArray(curve_preferences)
         if (certificate.isNotEmpty()) obj["certificate"] = JsonValues.stringArray(certificate)
         if (certificate_path.isNotEmpty()) obj["certificate_path"] = certificate_path
-        if (certificate_sha256.isNotEmpty()) obj["certificate_sha256"] = JsonValues.stringArray(certificate_sha256)
+        // v4war-sing-box OutboundTLSOptions supports certificate_public_key_sha256, not full-cert certificate_sha256;
+        // certificate_sha256 is kept on the model for Xray pcs and profile round-trip only.
         if (certificate_public_key_sha256.isNotEmpty()) obj["certificate_public_key_sha256"] = JsonValues.stringArray(certificate_public_key_sha256)
         if (client_certificate.isNotEmpty()) obj["client_certificate"] = JsonValues.stringArray(client_certificate)
         if (client_certificate_path.isNotEmpty()) obj["client_certificate_path"] = client_certificate_path
