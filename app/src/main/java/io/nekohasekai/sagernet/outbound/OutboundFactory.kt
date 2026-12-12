@@ -36,8 +36,9 @@ object OutboundFactory {
     /** Every kept built-in factory string (plus `plugin` for external protocol plugins). */
     @JvmField
     val ALL_TYPES: List<String> = listOf(
-        "socks", "shadowsocks", "chain", "autoselector", "vmess", "trojan", "vless",
+        "socks", "http", "shadowsocks", "chain", "autoselector", "vmess", "trojan", "vless",
         "hysteria", "hysteria2", "tuic", "anytls",
+        "shadowtls", "ssh", "wireguard",
         "custom", "direct", "plugin",
     )
 
@@ -51,8 +52,9 @@ object OutboundFactory {
     /** Factory string to the class expected in io.nekohasekai.sagernet.outbound.types. */
     @JvmField
     val CONVENTION_CLASSES: Map<String, String> = mapOf(
-        "vmess" to "Vmess", "trojan" to "Trojan", "vless" to "Vless",
+        "http" to "Http", "vmess" to "Vmess", "trojan" to "Trojan", "vless" to "Vless",
         "hysteria" to "Hysteria", "hysteria2" to "Hysteria2", "tuic" to "Tuic", "anytls" to "AnyTls",
+        "shadowtls" to "ShadowTls", "ssh" to "Ssh", "wireguard" to "WireGuard",
         "custom" to "Custom", "direct" to "Direct", "chain" to "Chain",
         "autoselector" to "AutoSelector",
     )
@@ -132,6 +134,10 @@ object OutboundFactory {
         Protocol("hysteria2", listOf("hysteria2://", "hy2://"), listOf("hysteria2"), listOf("hysteria2")),
         Protocol("tuic", listOf("tuic://"), listOf("tuic"), listOf("tuic")),
         Protocol("anytls", listOf("anytls://"), listOf("anytls"), listOf("anytls")),
+        Protocol("http", listOf("http://", "https://"), listOf("http"), listOf("http")),
+        Protocol("ssh", listOf("ssh://"), listOf("ssh"), listOf("ssh")),
+        Protocol("shadowtls", listOf("shadowtls://"), listOf("shadowtls"), listOf("shadowtls")),
+        Protocol("wireguard", listOf("wireguard://", "wg://", "awg://"), listOf("wireguard"), listOf("wireguard")),
     )
 
     /** typeForScheme (SubscriptionParser.cpp:69-76): case-sensitive prefix match. */

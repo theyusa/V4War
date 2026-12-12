@@ -17,6 +17,10 @@ fun settingsActivityFor(type: String): Class<out ProfileSettingsActivity<*>> =
         "hysteria2" -> Hysteria2SettingsActivity::class.java
         "tuic" -> TuicSettingsActivity::class.java
         "anytls" -> AnyTlsSettingsActivity::class.java
+        "http" -> HttpSettingsActivity::class.java
+        "ssh" -> SshSettingsActivity::class.java
+        "shadowtls" -> ShadowTlsSettingsActivity::class.java
+        "wireguard" -> WireGuardSettingsActivity::class.java
         "direct" -> DirectSettingsActivity::class.java
         "chain" -> ChainSettingsActivity::class.java
         "autoselector" -> AutoSelectorSettingsActivity::class.java

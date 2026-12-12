@@ -91,6 +91,10 @@ import io.nekohasekai.sagernet.ui.profile.DirectSettingsActivity
 import io.nekohasekai.sagernet.ui.profile.ShadowsocksSettingsActivity
 import io.nekohasekai.sagernet.ui.profile.SocksSettingsActivity
 import io.nekohasekai.sagernet.ui.profile.AnyTlsSettingsActivity
+import io.nekohasekai.sagernet.ui.profile.HttpSettingsActivity
+import io.nekohasekai.sagernet.ui.profile.ShadowTlsSettingsActivity
+import io.nekohasekai.sagernet.ui.profile.SshSettingsActivity
+import io.nekohasekai.sagernet.ui.profile.WireGuardSettingsActivity
 import io.nekohasekai.sagernet.ui.profile.Hysteria2SettingsActivity
 import io.nekohasekai.sagernet.ui.profile.HysteriaSettingsActivity
 import io.nekohasekai.sagernet.ui.profile.TrojanSettingsActivity
@@ -175,6 +179,10 @@ class HomeFragment : ToolbarFragment(R.layout.layout_home) {
             ManualProfileOption(R.id.action_new_hysteria2, R.string.action_hysteria2, R.drawable.ic_baseline_speed_24, Hysteria2SettingsActivity::class.java),
             ManualProfileOption(R.id.action_new_tuic, R.string.action_tuic, R.drawable.ic_baseline_speed_24, TuicSettingsActivity::class.java),
             ManualProfileOption(R.id.action_new_anytls, R.string.action_anytls, R.drawable.ic_baseline_lock_24, AnyTlsSettingsActivity::class.java),
+            ManualProfileOption(R.id.action_new_http, R.string.action_http, R.drawable.ic_baseline_http_24, HttpSettingsActivity::class.java),
+            ManualProfileOption(R.id.action_new_shadowtls, R.string.action_shadowtls, R.drawable.ic_baseline_security_24, ShadowTlsSettingsActivity::class.java),
+            ManualProfileOption(R.id.action_new_ssh, R.string.action_ssh, R.drawable.ic_baseline_vpn_key_24, SshSettingsActivity::class.java),
+            ManualProfileOption(R.id.action_new_wireguard, R.string.action_wireguard, R.drawable.ic_baseline_vpn_key_24, WireGuardSettingsActivity::class.java),
             ManualProfileOption(R.id.action_new_direct, R.string.action_direct, R.drawable.baseline_public_24, DirectSettingsActivity::class.java),
             ManualProfileOption(R.id.action_new_config, R.string.custom_config, R.drawable.ic_baseline_code_24, CustomSettingsActivity::class.java),
             ManualProfileOption(R.id.action_new_chain, R.string.proxy_chain, R.drawable.ic_baseline_link_24, ChainSettingsActivity::class.java),
