@@ -47,6 +47,7 @@ import io.nekohasekai.sagernet.ktx.showExpressive
 import io.nekohasekai.sagernet.ui.settings.CoreSettingsFragment
 import io.nekohasekai.sagernet.widget.applyListInsets
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
@@ -125,6 +126,8 @@ class LogcatFragment : ToolbarFragment(R.layout.layout_logcat),
     private val applySearchRunnable = Runnable { compileSearchAndRefresh() }
 
     private var currentRows: List<DisplayRow> = emptyList()
+    private var refreshJob: Job? = null
+    private var syncingSettings = false
 
     private val saveLogs = registerForActivityResult(
         androidx.activity.result.contract.ActivityResultContracts.CreateDocument("text/plain")
@@ -339,10 +342,12 @@ class LogcatFragment : ToolbarFragment(R.layout.layout_logcat),
     private fun setupSettingsPanel() {
         val panel = binding.logSettingsPanel
         panel.switchForwardCoreLogs.setOnCheckedChangeListener { _, checked ->
+            if (syncingSettings) return@setOnCheckedChangeListener
             DataStore.forwardCoreLogs = checked
             panel.switchCoreLogsVerbose.isEnabled = checked
         }
         panel.switchCoreLogsVerbose.setOnCheckedChangeListener { _, checked ->
+            if (syncingSettings) return@setOnCheckedChangeListener
             DataStore.coreLogsVerbose = checked
         }
         val openLogLevelPicker = View.OnClickListener {
@@ -373,10 +378,12 @@ class LogcatFragment : ToolbarFragment(R.layout.layout_logcat),
         panel.btnChangeLogLevel.setOnClickListener(openLogLevelPicker)
 
         panel.switchHideSensitive.setOnCheckedChangeListener { _, checked ->
+            if (syncingSettings) return@setOnCheckedChangeListener
             DataStore.logExportRedact = checked
             toolbar?.menu?.findItem(R.id.action_hide_sensitive)?.isChecked = checked
         }
         panel.switchHideDestinations.setOnCheckedChangeListener { _, checked ->
+            if (syncingSettings) return@setOnCheckedChangeListener
             hideDestinations = checked
             toolbar?.menu?.findItem(R.id.action_hide_destinations)?.isChecked = checked
         }
@@ -396,10 +403,11 @@ class LogcatFragment : ToolbarFragment(R.layout.layout_logcat),
             }
         }
         panel.switchDebugApi.setOnCheckedChangeListener { _, checked ->
+            if (syncingSettings) return@setOnCheckedChangeListener
             DataStore.debugApiEnabled = checked
             runOnDefaultDispatcher {
                 moe.matsuri.nb4a.utils.DebugApiServer.syncFromSettings()
-                onMainDispatcher { syncSettingsPanel() }
+                onMainDispatcher { if (isAdded && view != null) syncSettingsPanel() }
             }
         }
         panel.btnCopyDebugCurl.setOnClickListener {
@@ -428,19 +436,24 @@ class LogcatFragment : ToolbarFragment(R.layout.layout_logcat),
     }
 
     private fun syncSettingsPanel() {
-        val panel = binding.logSettingsPanel
-        panel.switchForwardCoreLogs.isChecked = DataStore.forwardCoreLogs
-        panel.switchCoreLogsVerbose.isEnabled = DataStore.forwardCoreLogs
-        panel.switchCoreLogsVerbose.isChecked = DataStore.coreLogsVerbose
-        panel.textCurrentLogLevel.text = DataStore.logLevel
-        panel.switchHideSensitive.isChecked = DataStore.logExportRedact
-        panel.switchHideDestinations.isChecked = hideDestinations
-        val apiEnabled = DataStore.debugApiEnabled
-        panel.switchDebugApi.isChecked = apiEnabled
-        panel.textDebugApiStatus.text = if (apiEnabled) {
-            getString(R.string.log_settings_api_running, DataStore.debugApiPort)
-        } else {
-            getString(R.string.log_settings_api_stopped)
+        syncingSettings = true
+        try {
+            val panel = binding.logSettingsPanel
+            panel.switchForwardCoreLogs.isChecked = DataStore.forwardCoreLogs
+            panel.switchCoreLogsVerbose.isEnabled = DataStore.forwardCoreLogs
+            panel.switchCoreLogsVerbose.isChecked = DataStore.coreLogsVerbose
+            panel.textCurrentLogLevel.text = DataStore.logLevel
+            panel.switchHideSensitive.isChecked = DataStore.logExportRedact
+            panel.switchHideDestinations.isChecked = hideDestinations
+            val apiEnabled = DataStore.debugApiEnabled
+            panel.switchDebugApi.isChecked = apiEnabled
+            panel.textDebugApiStatus.text = if (apiEnabled) {
+                getString(R.string.log_settings_api_running, DataStore.debugApiPort)
+            } else {
+                getString(R.string.log_settings_api_stopped)
+            }
+        } finally {
+            syncingSettings = false
         }
     }
 
@@ -483,6 +496,7 @@ class LogcatFragment : ToolbarFragment(R.layout.layout_logcat),
     private fun refreshNow() {
         val ctx = context?.applicationContext ?: return
         val tab = activeTab
+        refreshJob?.cancel()
         if (tab == TAB_SETTINGS) {
             syncSettingsPanel()
             return
@@ -495,7 +509,7 @@ class LogcatFragment : ToolbarFragment(R.layout.layout_logcat),
         val regex = searchRegex
         val sensitive = caseSensitive
 
-        viewLifecycleOwner.lifecycleScope.launch {
+        refreshJob = viewLifecycleOwner.lifecycleScope.launch {
             val rows = withContext(Dispatchers.IO) {
                 when (tab) {
                     TAB_LOG -> loadLogRows(srcFilter, levels, q, regex, sensitive)
@@ -505,7 +519,7 @@ class LogcatFragment : ToolbarFragment(R.layout.layout_logcat),
                     else -> emptyList()
                 }
             }
-            if (!isAdded) return@launch
+            if (!isAdded || view == null || tab != activeTab) return@launch
             val searchChanged = adapter.submitSearch(q, regex, sensitive, hitBackground, hitForeground)
             if (rows != currentRows) {
                 currentRows = rows

@@ -35,7 +35,7 @@ object CrashReports {
                 File(app.filesDir, "core_versions.txt").takeIf { it.exists() }?.readText()?.trim()
             }.getOrNull().orEmpty()
             val text = buildString {
-                appendLine("=== ThroneForAndroid Crash Report ===")
+                appendLine("=== V4War Crash Report ===")
                 appendLine("Time    : ${SimpleDateFormat("yyyy-MM-dd HH:mm:ss.SSS", Locale.US).format(Date())}")
                 appendLine("App     : ${SagerNet.appVersionNameForDisplay} (${BuildConfig.VERSION_CODE}, ${BuildConfig.BUILD_TYPE})")
                 if (coreVersions.isNotEmpty()) appendLine("Core    : $coreVersions")

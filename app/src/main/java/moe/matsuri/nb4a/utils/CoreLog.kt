@@ -46,6 +46,18 @@ object CoreLog {
     @Volatile
     private var cachedSizeKb = 0
 
+    @Volatile
+    private var cachedForwardCoreLogs = true
+
+    @Volatile
+    private var cachedCoreLogsVerbose = false
+
+    val forwardCoreLogs: Boolean
+        get() = cachedForwardCoreLogs
+
+    val coreLogsVerbose: Boolean
+        get() = cachedCoreLogsVerbose
+
     private var watching = false
 
     private val refreshTicket = AtomicLong()
@@ -66,19 +78,31 @@ object CoreLog {
         // Overlapping refreshes (tracker callbacks run concurrently) may finish out of order: the one that started
         // last read the freshest value, so an older read never overwrites it. The DB read stays outside the monitor.
         val ticket = refreshTicket.incrementAndGet()
-        val (level, sizeKb) = runCatching { DataStore.logLevel to DataStore.logBufSize }.getOrNull() ?: return
+        val snapshot = runCatching {
+            Triple(DataStore.logLevel, DataStore.logBufSize, DataStore.forwardCoreLogs to DataStore.coreLogsVerbose)
+        }.getOrNull() ?: return
+        val (level, sizeKb, flags) = snapshot
         synchronized(this) {
             if (ticket > appliedTicket) {
                 appliedTicket = ticket
                 cachedSizeKb = sizeKb
                 cachedLevel = level
+                cachedForwardCoreLogs = flags.first
+                cachedCoreLogsVerbose = flags.second
             }
             if (watching) return
             watching = true
         }
         DataStore.configurationStore.registerChangeListener(object : OnPreferenceDataStoreChangeListener {
             override fun onPreferenceDataStoreChanged(store: PreferenceDataStore, key: String) {
-                if (key == SettingsRegistry.LOG_LEVEL.key || key == Key.LOG_BUF_SIZE) refreshSettings()
+                if (
+                    key == SettingsRegistry.LOG_LEVEL.key ||
+                    key == Key.LOG_BUF_SIZE ||
+                    key == SettingsRegistry.FORWARD_CORE_LOGS.key ||
+                    key == SettingsRegistry.CORE_LOGS_VERBOSE.key
+                ) {
+                    refreshSettings()
+                }
             }
         })
         // The listener only hears this process; the table observer also hears the other one and bulk restores.
@@ -109,6 +133,11 @@ object CoreLog {
         return FileOutputStream(file, true).also { stream = it }
     }
 
+    private fun closeStreamLocked() {
+        runCatching { stream?.close() }
+        stream = null
+    }
+
     // The core colours its lines for terminals; the Log screen and exports are plain text.
     private val ansiColor = Regex("\u001B\\[[0-9;]*m")
 
@@ -123,7 +152,7 @@ object CoreLog {
                 val max = maxSizeBytes()
                 if (out.channel.size() + bytes.size > max) rotate(out.channel, max, bytes.size)
                 out.write(bytes)
-            }.onFailure { stream = null }
+            }.onFailure { closeStreamLocked() }
         }
     }
 
@@ -161,14 +190,14 @@ object CoreLog {
                 } finally {
                     fileLock.release()
                 }
-            }.onFailure { stream = null }
+            }.onFailure { closeStreamLocked() }
         }
     }
 
     /** Clears both the current and the previous session. */
     fun clear() {
         synchronized(lock) {
-            runCatching { stream().channel.truncate(0) }.onFailure { stream = null }
+            runCatching { stream().channel.truncate(0) }.onFailure { closeStreamLocked() }
             runCatching { previousFile.delete() }
         }
         runCatching { AppLog.clearAll() }

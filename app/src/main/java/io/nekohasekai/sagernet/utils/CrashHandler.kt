@@ -27,8 +27,12 @@ object CrashHandler : Thread.UncaughtExceptionHandler {
         try {
             Logs.e(thread.toString())
             Logs.e(throwable.stackTraceToString())
+        } catch (_: Throwable) {
+        }
+
+        try {
             moe.matsuri.nb4a.utils.CrashReports.recordJvmCrash(thread, throwable)
-        } catch (e: Exception) {
+        } catch (_: Throwable) {
         }
 
         if (reporting) {

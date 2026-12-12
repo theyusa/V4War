@@ -32,11 +32,16 @@ import kotlin.concurrent.thread
  */
 object DebugApiServer {
 
+    private const val MAX_HEADER_LINE_BYTES = 8 * 1024
+    private const val MAX_HEADERS = 64
+
     private val startedAtMs = System.currentTimeMillis()
     private val lock = Any()
     private var serverSocket: ServerSocket? = null
     private var acceptThread: Thread? = null
-    private val workerPool = Executors.newCachedThreadPool()
+    private val workerPool = Executors.newFixedThreadPool(4) { runnable ->
+        Thread(runnable, "DebugApiWorker").apply { isDaemon = true }
+    }
 
     @Volatile
     private var activePort: Int = 0
@@ -113,6 +118,10 @@ object DebugApiServer {
                 while (true) {
                     val line = readLine(input) ?: break
                     if (line.isEmpty()) break
+                    if (headers.size >= MAX_HEADERS) {
+                        writeJson(sock.getOutputStream(), 431, JSONObject().put("error", "headers_too_large"))
+                        return
+                    }
                     val idx = line.indexOf(':')
                     if (idx > 0) {
                         headers[line.substring(0, idx).trim().lowercase(Locale.US)] =
@@ -158,7 +167,7 @@ object DebugApiServer {
                     200,
                     JSONObject()
                         .put("ok", true)
-                        .put("app", "ThroneForAndroid")
+                        .put("app", "V4War")
                         .put("version", SagerNet.appVersionNameForDisplay)
                         .put("versionCode", BuildConfig.VERSION_CODE)
                         .put("uptimeSeconds", uptimeSec),
@@ -358,8 +367,10 @@ object DebugApiServer {
         for (pair in raw.split('&')) {
             if (pair.isEmpty()) continue
             val idx = pair.indexOf('=')
-            val k = URLDecoder.decode(if (idx >= 0) pair.substring(0, idx) else pair, "UTF-8")
-            val v = if (idx >= 0) URLDecoder.decode(pair.substring(idx + 1), "UTF-8") else ""
+            val rawK = if (idx >= 0) pair.substring(0, idx) else pair
+            val rawV = if (idx >= 0) pair.substring(idx + 1) else ""
+            val k = runCatching { URLDecoder.decode(rawK, "UTF-8") }.getOrDefault(rawK)
+            val v = runCatching { URLDecoder.decode(rawV, "UTF-8") }.getOrDefault(rawV)
             map[k] = v
         }
         return map
@@ -371,7 +382,12 @@ object DebugApiServer {
             val b = input.read()
             if (b == -1) return if (buf.size() == 0) null else buf.toString("UTF-8")
             if (b == '\n'.code) break
-            if (b != '\r'.code) buf.write(b)
+            if (b != '\r'.code) {
+                if (buf.size() >= MAX_HEADER_LINE_BYTES) {
+                    throw IllegalArgumentException("header_line_too_long")
+                }
+                buf.write(b)
+            }
         }
         return buf.toString("UTF-8")
     }

@@ -77,6 +77,10 @@ class SingBoxApiClient(
         .readTimeout(0, TimeUnit.MILLISECONDS)
         .build()
 
+    companion object {
+        private const val MAX_TRACKED_CONNECTIONS = 2000
+    }
+
     private val rows = ConcurrentHashMap<String, ConnectionInfo>()
     private var totalSeen = 0
     private var streamCall: Call? = null
@@ -85,7 +89,9 @@ class SingBoxApiClient(
     @Volatile
     private var closed = false
 
+    @Synchronized
     fun start() {
+        if (workerThread?.isAlive == true && !closed) return
         closed = false
         workerThread = thread(isDaemon = true, name = "SingBoxApiStream") {
             while (!closed) {
@@ -101,6 +107,7 @@ class SingBoxApiClient(
         }
     }
 
+    @Synchronized
     fun stop() {
         closed = true
         runCatching { streamCall?.cancel() }
@@ -108,6 +115,8 @@ class SingBoxApiClient(
         workerThread?.interrupt()
         workerThread = null
         rows.clear()
+        runCatching { client.connectionPool.evictAll() }
+        runCatching { client.dispatcher.executorService.shutdown() }
     }
 
     private fun streamConnections() {
@@ -279,6 +288,17 @@ class SingBoxApiClient(
                     }
                 }
             }
+        }
+        if (rows.size > MAX_TRACKED_CONNECTIONS) {
+            val overflow = rows.size - MAX_TRACKED_CONNECTIONS
+            val toEvict = rows.entries
+                .asSequence()
+                .filter { it.value.closedAtMs > 0L }
+                .sortedBy { it.value.closedAtMs }
+                .take(overflow)
+                .map { it.key }
+                .toList()
+            for (id in toEvict) rows.remove(id)
         }
         onConnectionsUpdated(rows.values.toList(), totalSeen)
     }

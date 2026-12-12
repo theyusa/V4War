@@ -183,10 +183,8 @@ object CoreRuntime {
         )
 
         override fun write(level: Int, message: String) {
-            val forward = runCatching { DataStore.forwardCoreLogs }.getOrDefault(true)
-            if (!forward) return
-            val verbose = runCatching { DataStore.coreLogsVerbose }.getOrDefault(false)
-            if (!verbose && level > logLevel) return
+            if (!CoreLog.forwardCoreLogs) return
+            if (!CoreLog.coreLogsVerbose && level > logLevel) return
 
             val source = if (xrayMarkers.containsMatchIn(message)) AppLog.Source.XRAY else AppLog.Source.SINGBOX
             AppLog.write(source, appLevel(level), message)

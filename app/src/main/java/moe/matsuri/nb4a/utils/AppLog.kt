@@ -79,20 +79,31 @@ object AppLog {
     @Volatile
     var coreTeardown: Boolean = false
 
-    @Volatile
-    private var errorsTotal: Long = 0L
+    private val errorsTotal = AtomicLong(0L)
+    private val errorsSeenAt = AtomicLong(0L)
 
     @Volatile
-    private var errorsSeenAt: Long = 0L
+    internal var logsDirOverride: File? = null
 
     val errorsSinceSeen: Long
-        get() = (errorsTotal - errorsSeenAt).coerceAtLeast(0L)
+        get() = (errorsTotal.get() - errorsSeenAt.get()).coerceAtLeast(0L)
 
     fun markErrorsSeen() {
-        errorsSeenAt = errorsTotal
+        errorsSeenAt.set(errorsTotal.get())
     }
 
-    private fun logsDir(): File = File(app.filesDir, LOGS_DIR).apply { mkdirs() }
+    internal fun resetForTest(dir: File?) {
+        synchronized(lock) {
+            streams.values.forEach { runCatching { it.close() } }
+            streams.clear()
+            logsDirOverride = dir
+            coreTeardown = false
+            errorsTotal.set(0L)
+            errorsSeenAt.set(0L)
+        }
+    }
+
+    private fun logsDir(): File = (logsDirOverride ?: File(app.filesDir, LOGS_DIR)).apply { mkdirs() }
 
     fun fileFor(source: Source): File = File(logsDir(), "${source.id}.log")
 
@@ -112,7 +123,7 @@ object AppLog {
         if (clean.isEmpty()) return
 
         if (level == Level.ERROR && !(coreTeardown && source != Source.APP)) {
-            errorsTotal++
+            errorsTotal.incrementAndGet()
         }
 
         val nowMs = System.currentTimeMillis()
@@ -130,7 +141,7 @@ object AppLog {
                 }
                 out.write(encodedLine)
             }.onFailure {
-                streams.remove(source)
+                runCatching { streams.remove(source)?.close() }
             }
 
             if (level == Level.WARNING || level == Level.ERROR) {
@@ -156,7 +167,7 @@ object AppLog {
                     }
                     if (!file.exists()) file.createNewFile()
                 }.onFailure {
-                    streams.remove(source)
+                    runCatching { streams.remove(source)?.close() }
                 }
             }
         }
@@ -164,7 +175,9 @@ object AppLog {
 
     fun clearSource(source: Source) {
         synchronized(lock) {
-            runCatching { streamFor(source).channel.truncate(0) }.onFailure { streams.remove(source) }
+            runCatching { streamFor(source).channel.truncate(0) }.onFailure {
+                runCatching { streams.remove(source)?.close() }
+            }
             runCatching { persistFileFor(source).delete() }
         }
     }
@@ -173,7 +186,7 @@ object AppLog {
         for (source in Source.entries) {
             clearSource(source)
         }
-        errorsSeenAt = errorsTotal
+        errorsSeenAt.set(errorsTotal.get())
     }
 
     /**
@@ -194,12 +207,24 @@ object AppLog {
 
         for (source in sources) {
             val fileEntries = readLiveFile(source)
+            val liveKeys = if (includePreviousSession && fileEntries.isNotEmpty()) {
+                HashSet<String>(fileEntries.size).apply {
+                    for (entry in fileEntries) {
+                        if (entry.level == Level.WARNING || entry.level == Level.ERROR) {
+                            add(persistDedupKey(entry.timestampText, entry.level, entry.message))
+                        }
+                    }
+                }
+            } else {
+                emptySet()
+            }
             for (entry in fileEntries) {
                 if (matches(entry, levels, q, regex)) result.add(entry)
             }
             if (includePreviousSession) {
                 val prevEntries = readPersistentFile(source)
                 for (entry in prevEntries) {
+                    if (persistDedupKey(entry.timestampText, entry.level, entry.message) in liveKeys) continue
                     if (matches(entry, levels, q, regex)) result.add(entry)
                 }
             }
@@ -207,11 +232,11 @@ object AppLog {
 
         if (newestFirst) {
             result.sortWith(compareByDescending<Entry> { it.timestampMs }.thenByDescending { it.id })
+            return if (result.size > limit) result.subList(0, limit) else result
         } else {
             result.sortWith(compareBy<Entry> { it.timestampMs }.thenBy { it.id })
+            return if (result.size > limit) result.subList(result.size - limit, result.size) else result
         }
-
-        return if (result.size > limit) result.subList(0, limit) else result
     }
 
     private fun matches(entry: Entry, levels: Set<Level>, query: String, regex: Regex?): Boolean {
@@ -285,6 +310,11 @@ object AppLog {
         return out
     }
 
+    private fun persistDedupKey(stamp: String, level: Level, message: String): String {
+        val truncated = if (message.length > 4000) message.take(4000) + "…" else message
+        return "$stamp|${level.id}|$truncated"
+    }
+
     private fun appendPersistent(source: Source, tsMs: Long, stamp: String, level: Level, message: String) {
         runCatching {
             val file = persistFileFor(source)
@@ -294,10 +324,21 @@ object AppLog {
                 put("level", level.id)
                 put("message", if (message.length > 4000) message.take(4000) + "…" else message)
             }.toString()
-            file.appendText(json + "\n", Charsets.UTF_8)
-            if (file.length() > PERSIST_MAX_BYTES) {
-                val kept = file.readLines(Charsets.UTF_8).takeLast(PERSIST_MAX_LINES)
-                file.writeText(kept.joinToString("\n", postfix = "\n"), Charsets.UTF_8)
+            val encoded = (json + "\n").toByteArray(Charsets.UTF_8)
+            FileOutputStream(file, true).use { fos ->
+                val ch = fos.channel
+                val fileLock = ch.lock()
+                try {
+                    fos.write(encoded)
+                    if (ch.size() > PERSIST_MAX_BYTES) {
+                        val kept = file.readLines(Charsets.UTF_8).takeLast(PERSIST_MAX_LINES)
+                        val trimmed = kept.joinToString("\n", postfix = "\n").toByteArray(Charsets.UTF_8)
+                        ch.truncate(0)
+                        ch.write(ByteBuffer.wrap(trimmed))
+                    }
+                } finally {
+                    fileLock.release()
+                }
             }
         }
     }

@@ -1,11 +1,29 @@
 package moe.matsuri.nb4a.utils
 
+import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
+import org.junit.Before
 import org.junit.Test
+import java.io.File
+import java.nio.file.Files
 
 class AppLogTest {
+
+    private lateinit var tempDir: File
+
+    @Before
+    fun setUp() {
+        tempDir = Files.createTempDirectory("v4war-applog-test-").toFile()
+        AppLog.resetForTest(tempDir)
+    }
+
+    @After
+    fun tearDown() {
+        AppLog.resetForTest(null)
+        tempDir.deleteRecursively()
+    }
 
     @Test
     fun levelParsingMapsCoreAndAppLevels() {
@@ -54,5 +72,112 @@ class AppLogTest {
         assertTrue(text.contains("Xray"))
         assertTrue(text.contains("[PREV]"))
         assertFalse(text.lines().first().contains("[PREV]"))
+    }
+
+    @Test
+    fun readEntriesOldestFirstWithLimitKeepsNewestEntries() {
+        for (i in 1..10) {
+            AppLog.write(AppLog.Source.APP, AppLog.Level.INFO, "msg-%02d".format(i), maxFileBytes = 64 * 1024L)
+        }
+
+        val chronological = AppLog.readEntries(
+            sources = setOf(AppLog.Source.APP),
+            includePreviousSession = false,
+            limit = 3,
+            newestFirst = false,
+        )
+        assertEquals(listOf("msg-08", "msg-09", "msg-10"), chronological.map { it.message })
+
+        val newestFirst = AppLog.readEntries(
+            sources = setOf(AppLog.Source.APP),
+            includePreviousSession = false,
+            limit = 3,
+            newestFirst = true,
+        )
+        assertEquals(listOf("msg-10", "msg-09", "msg-08"), newestFirst.map { it.message })
+    }
+
+    @Test
+    fun currentSessionWarningsAndErrorsAreNotDuplicatedAsPrev() {
+        AppLog.write(AppLog.Source.SINGBOX, AppLog.Level.WARNING, "dns fallback", maxFileBytes = 64 * 1024L)
+        AppLog.write(AppLog.Source.SINGBOX, AppLog.Level.ERROR, "tls handshake failed", maxFileBytes = 64 * 1024L)
+
+        val current = AppLog.readEntries(
+            sources = setOf(AppLog.Source.SINGBOX),
+            includePreviousSession = true,
+            newestFirst = false,
+        )
+        assertEquals(2, current.size)
+        assertTrue(current.none { it.fromPreviousSession })
+        assertEquals(listOf("dns fallback", "tls handshake failed"), current.map { it.message })
+
+        AppLog.newSession()
+
+        val afterRestart = AppLog.readEntries(
+            sources = setOf(AppLog.Source.SINGBOX),
+            includePreviousSession = true,
+            newestFirst = false,
+        )
+        assertEquals(2, afterRestart.size)
+        assertTrue(afterRestart.all { it.fromPreviousSession })
+        assertEquals(listOf("dns fallback", "tls handshake failed"), afterRestart.map { it.message })
+    }
+
+    @Test
+    fun errorCounterTracksNewErrorsAndSuppressesCoreTeardown() {
+        assertEquals(0L, AppLog.errorsSinceSeen)
+
+        AppLog.write(AppLog.Source.SINGBOX, AppLog.Level.ERROR, "dial timeout", maxFileBytes = 64 * 1024L)
+        AppLog.write(AppLog.Source.APP, AppLog.Level.WARNING, "minor warning", maxFileBytes = 64 * 1024L)
+        assertEquals(1L, AppLog.errorsSinceSeen)
+
+        AppLog.markErrorsSeen()
+        assertEquals(0L, AppLog.errorsSinceSeen)
+
+        AppLog.coreTeardown = true
+        AppLog.write(AppLog.Source.SINGBOX, AppLog.Level.ERROR, "expected shutdown error", maxFileBytes = 64 * 1024L)
+        AppLog.write(AppLog.Source.XRAY, AppLog.Level.ERROR, "expected xray stop", maxFileBytes = 64 * 1024L)
+        assertEquals(0L, AppLog.errorsSinceSeen)
+
+        AppLog.write(AppLog.Source.APP, AppLog.Level.ERROR, "app error during teardown", maxFileBytes = 64 * 1024L)
+        assertEquals(1L, AppLog.errorsSinceSeen)
+    }
+
+    @Test
+    fun rotationCapsFileSizeAndPreservesValidLines() {
+        val cap = 512L
+        for (i in 1..40) {
+            AppLog.write(AppLog.Source.XRAY, AppLog.Level.INFO, "xray-line-%02d-payload".format(i), maxFileBytes = cap)
+        }
+
+        val file = AppLog.fileFor(AppLog.Source.XRAY)
+        assertTrue("Expected rotated log file to stay within cap", file.length() <= cap)
+
+        val entries = AppLog.readEntries(
+            sources = setOf(AppLog.Source.XRAY),
+            includePreviousSession = false,
+            newestFirst = false,
+        )
+        assertTrue(entries.isNotEmpty())
+        assertEquals("xray-line-40-payload", entries.last().message)
+    }
+
+    @Test
+    fun logRedactorMasksSecretsPublicIpsAndOptionalDestinations() {
+        val baseRedactor = LogRedactor(hideDestinations = false)
+        val line = "connect https://user:pass@proxy.example.com/v1?a=1 token=abc12345 127.0.0.1 -> 8.8.8.8"
+        val redacted = baseRedactor.redact(line)
+
+        assertFalse(redacted.contains("user:pass"))
+        assertFalse(redacted.contains("abc12345"))
+        assertFalse(redacted.contains("8.8.8.8"))
+        assertTrue(redacted.contains("127.0.0.1"))
+        assertTrue(redacted.contains("<redacted>"))
+        assertTrue(redacted.contains("<ip>"))
+
+        val strictRedactor = LogRedactor(hideDestinations = true)
+        val dnsLine = strictRedactor.redact("dns lookup for secret.example.org")
+        assertFalse(dnsLine.contains("secret.example.org"))
+        assertTrue(dnsLine.contains("<domain>.org"))
     }
 }
