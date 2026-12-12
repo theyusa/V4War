@@ -270,6 +270,7 @@
                 <data android:scheme="mieru" />
                 <data android:scheme="mierus" />
                 <data android:scheme="snell" />
+                <data android:scheme="masque" />
                 <data android:scheme="wireguard" />
                 <data android:scheme="wg" />
                 <data android:scheme="awg" />
@@ -279,6 +280,7 @@
                 <data android:scheme="masterdns" />
                 <data android:scheme="stormdns" />
                 <data android:scheme="throne" />
+                <data android:scheme="v4war" />
                 <data android:scheme="json" />
             </intent-filter>
         </activity>

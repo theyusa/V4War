@@ -54,15 +54,13 @@ object OutboundFactory {
         "autoselector" to "AutoSelector",
     )
 
-    /** Schemes from dropped built-in protocols that require an external protocol plugin APK unless one is installed. */
+    /** Schemes for external-plugin protocols that require an installable protocol plugin APK unless one is installed. */
     @JvmField
     val PLUGIN_REQUIRED_SCHEMES: Map<String, String> = mapOf(
-        "hy2" to "Hysteria 2", "hysteria2" to "Hysteria 2", "hysteria" to "Hysteria",
-        "tuic" to "TUIC", "wg" to "WireGuard", "wireguard" to "WireGuard", "awg" to "AmneziaWG",
         "naive+https" to "NaiveProxy", "naive+quic" to "NaiveProxy",
-        "anytls" to "AnyTLS", "juicity" to "Juicity", "tt" to "TrustTunnel",
+        "juicity" to "Juicity", "tt" to "TrustTunnel",
         "mieru" to "Mieru", "mierus" to "Mieru", "snell" to "Snell",
-        "shadowtls" to "ShadowTLS", "ssh" to "SSH", "http" to "HTTP Proxy", "https" to "HTTPS Proxy",
+        "masque" to "MASQUE",
         "dnst" to "DNSTT", "masterdns" to "MasterDNS", "stormdns" to "MasterDNS",
         "slipnet" to "SlipNet", "slipnet-enc" to "SlipNet", "slipnet-bundle-enc" to "SlipNet",
     )
