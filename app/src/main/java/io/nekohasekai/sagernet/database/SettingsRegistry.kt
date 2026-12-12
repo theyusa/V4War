@@ -392,6 +392,11 @@ object SettingsRegistry {
     /** Android "warn" (decision D9; desktop "info"). */
     @JvmField val LOG_LEVEL = oneOf("log_level", "warn", LOG_LEVELS)
     @JvmField val XRAY_LOG_LEVEL = oneOf("xray_log_level", "warning", XRAY_LOG_LEVELS)
+    @JvmField val FORWARD_CORE_LOGS = bool("forward_core_logs", true)
+    @JvmField val CORE_LOGS_VERBOSE = bool("core_logs_verbose", false)
+    @JvmField val DEBUG_API_ENABLED = bool("debug_api_enabled", false)
+    @JvmField val DEBUG_API_PORT = int("debug_api_port", 8111, SettingValidators::isPort)
+    @JvmField val DEBUG_API_TOKEN = string("debug_api_token", "")
     @JvmField val ENABLE_STATS = bool("enable_stats", true)
     @JvmField val DISABLE_TRAFFIC_STATS = bool("disable_traffic_stats", false)
     /**

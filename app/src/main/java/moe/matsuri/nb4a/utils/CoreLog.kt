@@ -99,6 +99,8 @@ object CoreLog {
         return (if (kb <= 0) DEFAULT_SIZE_KB else kb.coerceIn(MIN_SIZE_KB, MAX_SIZE_KB)) * 1024L
     }
 
+    fun maxSizeBytesPublic(): Long = maxSizeBytes()
+
     // "panic" keeps the file empty, the way the old "none" level did.
     private fun enabled(): Boolean = logLevel != "panic"
 
@@ -169,6 +171,7 @@ object CoreLog {
             runCatching { stream().channel.truncate(0) }.onFailure { stream = null }
             runCatching { previousFile.delete() }
         }
+        runCatching { AppLog.clearAll() }
     }
 
     fun read(maxBytes: Long): ByteArray = read(file, maxBytes)

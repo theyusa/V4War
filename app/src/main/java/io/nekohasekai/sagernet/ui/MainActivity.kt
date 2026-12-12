@@ -674,6 +674,7 @@ class MainActivity : ThemedActivity(),
         is ToolsFragment -> R.id.nav_tools
         is LogcatFragment -> R.id.nav_logcat
         is LiveGraphsFragment -> R.id.nav_live_graphs
+        is StatisticsFragment -> R.id.nav_statistics
         is AboutFragment -> R.id.nav_about
         else -> null
     }
@@ -855,6 +856,7 @@ class MainActivity : ThemedActivity(),
             R.id.nav_tools -> displayFragment(if (tab >= 0) ToolsFragment.newInstance(tab) else ToolsFragment())
             R.id.nav_logcat -> displayFragment(LogcatFragment())
             R.id.nav_live_graphs -> displayFragment(LiveGraphsFragment())
+            R.id.nav_statistics -> displayFragment(StatisticsFragment())
             R.id.nav_faq -> {
                 launchCustomTab("https://v4war.theyusa.tr")
                 return false

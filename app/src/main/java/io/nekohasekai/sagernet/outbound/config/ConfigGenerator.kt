@@ -1499,19 +1499,8 @@ class ConfigGenerator @JvmOverloads constructor(
     private fun buildExperimentalSection(state: BuildState) {
         if (state.forTest) return
         val experimental = JsonObject()
-        if (settings.clashApiEnabled) {
-            // An empty host would listen on every interface.
-            var listenHost = settings.clashApiListen.trim().ifEmpty { "127.0.0.1" }
-            if (listenHost.contains(':') && !listenHost.startsWith('[') && Validation.ip(listenHost.substringBefore('%'), Family.V6).isEmpty()) {
-                listenHost = "[$listenHost]"
-            }
-            val clashApi = jsonObjectOf(
-                "external_controller" to "$listenHost:${settings.clashApiPort}",
-                "secret" to settings.clashApiSecret,
-            )
-            if (settings.clashApiExternalUi.isNotEmpty()) clashApi["external_ui"] = settings.clashApiExternalUi
-            experimental["clash_api"] = clashApi
-        }
+        // V4WarLiteCore is built without -tags with_clash_api; experimental.clash_api is unsupported and fails start.
+        // API/dashboard traffic is served via services[{type:"api"}] in buildServicesSection.
         // enabled is unconditional: the same file backs the remote rule-set cache and the auto-selector's last pick.
         // FakeIP mappings are always kept: apps still dial the previous run's fake addresses (TTL 600 s) after a
         // restart, which Android does on every reload, and a fresh store does not know them.
@@ -1531,12 +1520,14 @@ class ConfigGenerator @JvmOverloads constructor(
     private fun buildServicesSection(state: BuildState) {
         if (state.forTest) return
         val dashboard = settings.apiPort > 0
-        if (!dashboard && !settings.trafficStats) return
+        val effectivePort = if (dashboard) settings.apiPort else if (settings.clashApiEnabled) settings.clashApiPort else 0
+        val effectiveSecret = if (dashboard) settings.apiSecret else settings.clashApiSecret
+        if (effectivePort <= 0 && !settings.trafficStats) return
         val api = jsonObjectOf(
             "type" to "api",
             "listen" to "127.0.0.1",
-            "listen_port" to if (dashboard) settings.apiPort else 0,
-            "secret" to settings.apiSecret,
+            "listen_port" to effectivePort,
+            "secret" to effectiveSecret,
         )
         if (dashboard) {
             // Defaults to "*", i.e. any page the user visits could reach loopback.

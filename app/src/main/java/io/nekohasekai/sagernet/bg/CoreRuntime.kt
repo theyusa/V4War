@@ -6,6 +6,7 @@ import io.nekohasekai.sagernet.BuildConfig
 import io.nekohasekai.sagernet.adblock.AdBlockController
 import io.nekohasekai.sagernet.adblock.AdBlockEngineBridge
 import io.nekohasekai.sagernet.bg.test.TestEngine
+import io.nekohasekai.sagernet.database.DataStore
 import io.nekohasekai.sagernet.outbound.json.JsonInput
 import io.v4war.mobile.AdBlockLogCallback
 import io.v4war.mobile.Instance
@@ -13,6 +14,7 @@ import io.v4war.mobile.LogSink
 import io.v4war.mobile.Mobile
 import io.v4war.mobile.SetupOptions
 import moe.matsuri.nb4a.NativeInterface
+import moe.matsuri.nb4a.utils.AppLog
 import moe.matsuri.nb4a.utils.CoreLog
 import java.io.File
 
@@ -56,6 +58,7 @@ object CoreRuntime {
     fun setup(app: Application) {
         Seq.setContext(app)
         CoreLog.newSession()
+        AppLog.newSession()
         logLevel = CoreLog.logLevel?.let(::levelOf) ?: Mobile.LogLevelWarn
         Mobile.setup(SetupOptions().apply {
             basePath = app.filesDir.absolutePath
@@ -66,6 +69,7 @@ object CoreRuntime {
         })
         val coreSummary = "sing-box ${Mobile.version()} · xray ${Mobile.xrayVersion()} · ${Mobile.goVersion()}"
         CoreLog.write("[Info] core: $coreSummary")
+        AppLog.write(AppLog.Source.APP, AppLog.Level.INFO, "core: $coreSummary")
         runCatching { File(app.filesDir, "core_versions.txt").writeText(coreSummary) }
         Mobile.setLogSink(CoreLogSink)
         AdBlockController.attachCoreRuntime(app, CoreAdBlockBridge)
@@ -80,6 +84,7 @@ object CoreRuntime {
         override fun setEnabled(enabled: Boolean) {
             Mobile.adblockSetEnabled(enabled)
             CoreLog.write("[Info] adblock: setEnabled=$enabled")
+            AppLog.write(AppLog.Source.APP, AppLog.Level.INFO, "adblock: setEnabled=$enabled")
         }
 
         override fun loadLists(
@@ -91,9 +96,12 @@ object CoreRuntime {
         ) {
             runCatching {
                 Mobile.adblockLoadLists(adFile, securityFile, whitelistFile, customAllowFile, customBlockFile)
-                CoreLog.write("[Info] adblock: lists loaded -> ${Mobile.adblockStatsJson()}")
+                val stats = Mobile.adblockStatsJson()
+                CoreLog.write("[Info] adblock: lists loaded -> $stats")
+                AppLog.write(AppLog.Source.APP, AppLog.Level.INFO, "adblock: lists loaded -> $stats")
             }.onFailure {
                 CoreLog.write("[Warning] adblock: loadLists failed: ${it.message}")
+                AppLog.write(AppLog.Source.APP, AppLog.Level.WARNING, "adblock: loadLists failed: ${it.message}")
             }
         }
 
@@ -170,9 +178,26 @@ object CoreRuntime {
     }
 
     private object CoreLogSink : LogSink {
+        private val xrayMarkers = Regex(
+            """(?i)(\[xray\]|\bxray\b|v2ray|app/dispatcher|app/proxyman|transport/internet|proxy/(vless|vmess|trojan|shadowsocks|freedom|blackhole))"""
+        )
+
         override fun write(level: Int, message: String) {
-            if (level > logLevel) return
+            val forward = runCatching { DataStore.forwardCoreLogs }.getOrDefault(true)
+            if (!forward) return
+            val verbose = runCatching { DataStore.coreLogsVerbose }.getOrDefault(false)
+            if (!verbose && level > logLevel) return
+
+            val source = if (xrayMarkers.containsMatchIn(message)) AppLog.Source.XRAY else AppLog.Source.SINGBOX
+            AppLog.write(source, appLevel(level), message)
             CoreLog.write("[${levelName(level)}] $message")
+        }
+
+        private fun appLevel(level: Int): AppLog.Level = when (level) {
+            Mobile.LogLevelPanic, Mobile.LogLevelFatal, Mobile.LogLevelError -> AppLog.Level.ERROR
+            Mobile.LogLevelWarn -> AppLog.Level.WARNING
+            Mobile.LogLevelInfo -> AppLog.Level.INFO
+            else -> AppLog.Level.DEBUG
         }
 
         private fun levelName(level: Int): String = when (level) {

@@ -140,6 +140,41 @@
             app:title="@string/clash_api_secret" />
     </PreferenceCategory>
 
+    <PreferenceCategory app:title="@string/cag_diagnostics">
+        <SwitchPreference
+            app:defaultValue="true"
+            app:icon="@drawable/ic_baseline_bug_report_24"
+            app:key="forward_core_logs"
+            app:summary="@string/forward_core_logs_sum"
+            app:title="@string/forward_core_logs" />
+        <SwitchPreference
+            app:defaultValue="false"
+            app:dependency="forward_core_logs"
+            app:icon="@drawable/ic_baseline_manage_search_24"
+            app:key="core_logs_verbose"
+            app:summary="@string/core_logs_verbose_sum"
+            app:title="@string/core_logs_verbose" />
+        <SwitchPreference
+            app:defaultValue="false"
+            app:icon="@drawable/baseline_construction_24"
+            app:key="debug_api_enabled"
+            app:summary="@string/debug_api_enabled_sum"
+            app:title="@string/debug_api_enabled" />
+        <EditTextPreference
+            app:defaultValue="8111"
+            app:dependency="debug_api_enabled"
+            app:icon="@drawable/ic_hardware_router"
+            app:key="debug_api_port"
+            app:title="@string/debug_api_port"
+            app:useSimpleSummaryProvider="true" />
+        <Preference
+            app:dependency="debug_api_enabled"
+            app:icon="@drawable/ic_settings_password"
+            app:key="debug_api_token_action"
+            app:persistent="false"
+            app:title="@string/debug_api_token" />
+    </PreferenceCategory>
+
     <PreferenceCategory app:title="@string/cag_ntp">
         <SwitchPreference
             app:icon="@drawable/ic_baseline_timelapse_24"

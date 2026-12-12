@@ -98,6 +98,7 @@ class SagerNet : Application(),
             AppLocale.apply()
             UpdateManager.onAppStart(this)
             HotspotGatewayManager.init()
+            runOnIoDispatcher { moe.matsuri.nb4a.utils.DebugApiServer.syncFromSettings() }
             runOnDefaultDispatcher {
                 DefaultNetworkListener.start(this) {
                     underlyingNetwork = it

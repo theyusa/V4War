@@ -1,0 +1,1420 @@
+package io.nekohasekai.sagernet.ui
+
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
+import android.content.pm.PackageManager
+import android.content.res.ColorStateList
+import android.graphics.Typeface
+import android.graphics.drawable.Drawable
+import android.graphics.drawable.GradientDrawable
+import android.os.Bundle
+import android.os.Debug
+import android.os.SystemClock
+import android.text.format.Formatter
+import android.util.TypedValue
+import android.view.Gravity
+import android.view.LayoutInflater
+import android.view.View
+import android.view.ViewGroup
+import android.widget.ImageButton
+import android.widget.ImageView
+import android.widget.LinearLayout
+import android.widget.PopupMenu
+import android.widget.ScrollView
+import android.widget.TextView
+import androidx.core.view.isVisible
+import androidx.core.widget.doAfterTextChanged
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
+import androidx.recyclerview.widget.DiffUtil
+import androidx.recyclerview.widget.LinearLayoutManager
+import androidx.recyclerview.widget.ListAdapter
+import androidx.recyclerview.widget.RecyclerView
+import com.google.android.material.bottomsheet.BottomSheetDialog
+import com.google.android.material.button.MaterialButton
+import com.google.android.material.chip.Chip
+import com.google.android.material.chip.ChipGroup
+import com.google.android.material.color.MaterialColors
+import com.google.android.material.divider.MaterialDivider
+import com.google.android.material.tabs.TabLayout
+import com.google.android.material.textfield.TextInputEditText
+import com.google.android.material.textfield.TextInputLayout
+import io.nekohasekai.sagernet.R
+import io.nekohasekai.sagernet.adblock.AdBlockDatabase
+import io.nekohasekai.sagernet.aidl.LiveStatsBatch
+import io.nekohasekai.sagernet.bg.BaseService
+import io.nekohasekai.sagernet.bg.SingBoxApiClient
+import io.nekohasekai.sagernet.database.DataStore
+import io.nekohasekai.sagernet.databinding.ItemAppPickerRowBinding
+import io.nekohasekai.sagernet.databinding.ItemStatRowBinding
+import io.nekohasekai.sagernet.databinding.ItemStatRuleCardBinding
+import io.nekohasekai.sagernet.databinding.LayoutStatisticsBinding
+import io.nekohasekai.sagernet.databinding.SheetAppPickerBinding
+import io.nekohasekai.sagernet.databinding.SheetProfilerFilterBinding
+import io.nekohasekai.sagernet.ktx.onMainDispatcher
+import io.nekohasekai.sagernet.ktx.runOnDefaultDispatcher
+import io.nekohasekai.sagernet.ktx.safeSnackbar
+import io.nekohasekai.sagernet.widget.LiveChartView
+import io.nekohasekai.sagernet.widget.applyListInsets
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import org.json.JSONArray
+import org.json.JSONObject
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+import java.util.concurrent.ConcurrentHashMap
+
+/**
+ * Dedicated Statistics screen modeled directly after LxBox's `StatsScreen`:
+ * - Stats: 4-column summary card + expandable Traffic by Rule cards + By Routing Rule hits card + Memory bottom sheet.
+ * - Conns: History toggle, sort, search, active/closed dimming, per-row close, structured Connection Detail sheet.
+ * - Profiler: Recording card with status dot + START/STOP pill, Keep 1m/10m/1h, Stream/Domain/IP, 4-tab Filter sheet.
+ */
+class StatisticsFragment : ToolbarFragment(R.layout.layout_statistics) {
+
+    companion object {
+        private const val TAB_OVERVIEW = 0
+        private const val TAB_CONNS = 1
+        private const val TAB_PROFILER = 2
+        private const val POLL_MS = 1000L
+        private const val STALE_MS = 3000L
+        private const val MAX_PROFILER_EVENTS = 500
+    }
+
+    private enum class ProfilerMode(val label: String) {
+        STREAM("Stream ▾"),
+        DOMAIN("Domain ▾"),
+        IP("IP ▾"),
+    }
+
+    private data class ProfilerEvent(
+        val id: String,
+        val timestampMs: Long,
+        val timeText: String,
+        val proto: String,
+        val title: String,
+        val subtitle: String,
+        val badge: String,
+        val pkgName: String,
+        val domain: String,
+        val destIp: String,
+        val rule: String,
+        val outbound: String,
+        val conn: SingBoxApiClient.ConnectionInfo? = null,
+    )
+
+    private data class StatRow(
+        val id: String,
+        val title: String,
+        val subtitle: String,
+        val badge: String,
+        val timeText: String = "",
+        val proto: String = "",
+        val pkgName: String = "",
+        val icon: Drawable? = null,
+        val dimmed: Boolean = false,
+        val closeConnId: String? = null,
+        val conn: SingBoxApiClient.ConnectionInfo? = null,
+    )
+
+    private lateinit var binding: LayoutStatisticsBinding
+    private lateinit var listAdapter: StatRowAdapter
+
+    private var apiClient: SingBoxApiClient? = null
+    private var apiPortBound = 0
+
+    private var activeTab = TAB_OVERVIEW
+    private var sortByTraffic = true
+    private var showClosedConns = true
+    private var paused = false
+    private var profilerRecording = false
+    private var profilerStartedAtMs = 0L
+    private var profilerKeepMinutes = 10
+    private var profilerMode = ProfilerMode.STREAM
+
+    private val profilerProtoFilter = mutableSetOf("DNS", "TCP", "UDP")
+    private val profilerAppFilters = mutableSetOf<String>()
+    private var profilerRuleFilter: String = ""
+    private var profilerOutboundFilter: String = ""
+    private var searchQuery = ""
+
+    @Volatile
+    private var latestConns: List<SingBoxApiClient.ConnectionInfo> = emptyList()
+
+    @Volatile
+    private var totalConnsSeen = 0
+
+    private var sessionStartedTimeStr = ""
+    private var lastDnsTimestampSeen = 0L
+
+    private val expandedRules = HashSet<String>()
+    private val profilerEvents = ArrayDeque<ProfilerEvent>()
+    private val profilerTimeFmt = SimpleDateFormat("HH:mm:ss", Locale.US)
+    private val hmFmt = SimpleDateFormat("HH:mm", Locale.US)
+    private val fullTimeFmt = SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.US)
+    private val iconCache = ConcurrentHashMap<String, Drawable?>()
+    private val labelCache = ConcurrentHashMap<String, String>()
+
+    override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
+        super.onViewCreated(view, savedInstanceState)
+        binding = LayoutStatisticsBinding.bind(view)
+        toolbar?.setTitle(R.string.menu_statistics)
+        sessionStartedTimeStr = hmFmt.format(Date())
+
+        listAdapter = StatRowAdapter(
+            onClick = { row -> row.conn?.let(::showConnDetailsSheet) },
+            onCloseClick = { id -> closeConnection(id) },
+        )
+
+        binding.statsListRecycler.layoutManager = LinearLayoutManager(requireContext())
+        binding.statsListRecycler.itemAnimator = null
+        binding.statsListRecycler.adapter = listAdapter
+        binding.statsListRecycler.applyListInsets()
+        binding.statsOverviewScroll.applyListInsets()
+
+        setupControls()
+
+        viewLifecycleOwner.lifecycleScope.launch {
+            viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+                ensureApiClient()
+                while (isActive) {
+                    ensureApiClient()
+                    if (!paused) {
+                        pullLiveStatsAndDns()
+                        renderActiveTab()
+                    }
+                    delay(POLL_MS)
+                }
+            }
+        }
+    }
+
+    override fun onDestroyView() {
+        apiClient?.stop()
+        apiClient = null
+        apiPortBound = 0
+        super.onDestroyView()
+    }
+
+    private fun ensureApiClient() {
+        val connected = DataStore.serviceState == BaseService.State.Connected
+        val port = DataStore.coreBoxApiPort
+        if (!connected || port <= 0) {
+            if (apiClient != null) {
+                apiClient?.stop()
+                apiClient = null
+                apiPortBound = 0
+                latestConns = emptyList()
+            }
+            return
+        }
+        if (apiClient != null && apiPortBound == port) return
+        apiClient?.stop()
+        apiPortBound = port
+        sessionStartedTimeStr = hmFmt.format(Date())
+        apiClient = SingBoxApiClient(
+            port = port,
+            secret = DataStore.coreBoxApiSecret,
+            onConnectionsUpdated = { list, seen ->
+                latestConns = list
+                totalConnsSeen = seen
+                if (!paused && isAdded) {
+                    activity?.runOnUiThread { if (isAdded) renderActiveTab() }
+                }
+            },
+            onConnectionEvent = { evType, conn ->
+                if (profilerRecording) {
+                    recordProfilerEvent(evType, conn)
+                    if (!paused && isAdded) {
+                        activity?.runOnUiThread {
+                            if (isAdded && activeTab == TAB_PROFILER) renderActiveTab()
+                        }
+                    }
+                }
+            },
+        ).also { it.start() }
+    }
+
+    private fun recordProfilerEvent(evType: SingBoxApiClient.EventType, conn: SingBoxApiClient.ConnectionInfo) {
+        val nowMs = System.currentTimeMillis()
+        val timeStr = profilerTimeFmt.format(Date(nowMs))
+        val closedSuffix = if (evType == SingBoxApiClient.EventType.CLOSED) " closed" else ""
+        val chain = conn.chainList.joinToString(" → ").ifEmpty { conn.outbound.ifEmpty { "direct" } }
+        val pkg = conn.primaryPackage
+        val proto = conn.network.uppercase(Locale.US).ifEmpty { "TCP" }
+        val ev = ProfilerEvent(
+            id = "prof_${evType.name}_${conn.id}_${System.nanoTime()}",
+            timestampMs = nowMs,
+            timeText = timeStr,
+            proto = proto,
+            title = "${conn.displayTarget}$closedSuffix",
+            subtitle = "${conn.rule.ifEmpty { "final" }} → $chain",
+            badge = if (evType == SingBoxApiClient.EventType.CLOSED) {
+                "↑${fmtShort(conn.uplinkTotal)} ↓${fmtShort(conn.downlinkTotal)}"
+            } else {
+                ""
+            },
+            pkgName = pkg,
+            domain = conn.domain.ifEmpty { conn.displayTarget.substringBeforeLast(':') },
+            destIp = conn.destination.substringBeforeLast(':'),
+            rule = conn.rule.ifEmpty { "final" },
+            outbound = conn.outbound.ifEmpty { "direct" },
+            conn = conn,
+        )
+        addProfilerEvent(ev)
+    }
+
+    private fun addProfilerEvent(ev: ProfilerEvent) {
+        synchronized(profilerEvents) {
+            profilerEvents.addFirst(ev)
+            val cutoff = System.currentTimeMillis() - profilerKeepMinutes * 60_000L
+            while (profilerEvents.size > MAX_PROFILER_EVENTS ||
+                (profilerEvents.isNotEmpty() && profilerEvents.last().timestampMs < cutoff)
+            ) {
+                profilerEvents.removeLast()
+            }
+        }
+    }
+
+    private fun setupControls() {
+        binding.statsTabs.addOnTabSelectedListener(object : TabLayout.OnTabSelectedListener {
+            override fun onTabSelected(tab: TabLayout.Tab) {
+                activeTab = tab.position
+                updateTabVisibility()
+                renderActiveTab()
+            }
+
+            override fun onTabUnselected(tab: TabLayout.Tab) = Unit
+            override fun onTabReselected(tab: TabLayout.Tab) = Unit
+        })
+
+        binding.statsCardConnsTap.setOnClickListener { binding.statsTabs.getTabAt(TAB_CONNS)?.select() }
+        binding.statsCardMemoryTap.setOnClickListener { showMemorySheet() }
+
+        binding.btnConnsHistory.setOnClickListener {
+            showClosedConns = !showClosedConns
+            updateHistoryButtonTint()
+            renderActiveTab()
+        }
+        updateHistoryButtonTint()
+
+        binding.statsConnsSort.addOnButtonCheckedListener { _, checkedId, isChecked ->
+            if (!isChecked) return@addOnButtonCheckedListener
+            sortByTraffic = checkedId == R.id.btn_sort_traffic
+            renderActiveTab()
+        }
+
+        binding.statsSearch.doAfterTextChanged {
+            searchQuery = it?.toString()?.trim().orEmpty()
+            renderActiveTab()
+        }
+
+        binding.btnCloseAllConns.setOnClickListener { closeAllConnections() }
+
+        binding.btnProfilerToggle.setOnClickListener {
+            profilerRecording = !profilerRecording
+            if (profilerRecording) {
+                profilerStartedAtMs = System.currentTimeMillis()
+                lastDnsTimestampSeen = System.currentTimeMillis() - 10_000L
+                latestConns.filter { it.closedAtMs == 0L }.take(30).forEach { c ->
+                    recordProfilerEvent(SingBoxApiClient.EventType.NEW, c)
+                }
+            }
+            updateProfilerBanner()
+            renderActiveTab()
+        }
+
+        binding.btnProfilerPause.setOnClickListener {
+            paused = !paused
+            binding.btnProfilerPause.setImageResource(
+                if (paused) R.drawable.ic_baseline_play_arrow_24 else R.drawable.ic_baseline_pause_24
+            )
+        }
+
+        binding.btnProfilerWindow.setOnClickListener { anchor ->
+            PopupMenu(requireContext(), anchor).apply {
+                menu.add(0, 1, 0, (if (profilerKeepMinutes == 1) "● " else "○ ") + getString(R.string.stats_keep_1m))
+                menu.add(0, 10, 1, (if (profilerKeepMinutes == 10) "● " else "○ ") + getString(R.string.stats_keep_10m))
+                menu.add(0, 60, 2, (if (profilerKeepMinutes == 60) "● " else "○ ") + getString(R.string.stats_keep_1h))
+                setOnMenuItemClickListener { item ->
+                    profilerKeepMinutes = item.itemId
+                    binding.btnProfilerWindow.text = if (item.itemId == 60) "1h" else "${item.itemId}m"
+                    renderActiveTab()
+                    true
+                }
+                show()
+            }
+        }
+
+        binding.btnProfilerMode.setOnClickListener { anchor ->
+            PopupMenu(requireContext(), anchor).apply {
+                menu.add(0, 0, 0, (if (profilerMode == ProfilerMode.STREAM) "● " else "○ ") + getString(R.string.stats_mode_stream))
+                menu.add(0, 1, 1, (if (profilerMode == ProfilerMode.DOMAIN) "● " else "○ ") + getString(R.string.stats_mode_domain))
+                menu.add(0, 2, 2, (if (profilerMode == ProfilerMode.IP) "● " else "○ ") + getString(R.string.stats_mode_ip))
+                setOnMenuItemClickListener { item ->
+                    profilerMode = ProfilerMode.entries[item.itemId]
+                    updateProfilerModeLabel()
+                    renderActiveTab()
+                    true
+                }
+                show()
+            }
+        }
+        updateProfilerModeLabel()
+
+        binding.btnProfilerFilter.setOnClickListener { showProfilerFilterSheet() }
+
+        binding.btnProfilerExport.setOnClickListener {
+            val snapshot = synchronized(profilerEvents) { profilerEvents.toList() }
+            val text = snapshot.joinToString("\n") {
+                "${it.timeText} [${it.proto}] ${it.title} (${it.pkgName.ifEmpty { "system" }}) -> ${it.subtitle}"
+            }
+            val cm = requireContext().getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+            cm.setPrimaryClip(ClipData.newPlainText("Profiler Events", text))
+            safeSnackbar(getString(R.string.log_copied_count, snapshot.size))
+        }
+
+        updateTabVisibility()
+    }
+
+    private fun updateHistoryButtonTint() {
+        val ctx = context ?: return
+        val color = if (showClosedConns) {
+            MaterialColors.getColor(ctx, androidx.appcompat.R.attr.colorPrimary, 0xFF3B82F6.toInt())
+        } else {
+            MaterialColors.getColor(ctx, com.google.android.material.R.attr.colorOnSurfaceVariant, 0xFF888888.toInt())
+        }
+        binding.btnConnsHistory.imageTintList = ColorStateList.valueOf(color)
+    }
+
+    private fun updateTabVisibility() {
+        binding.statsOverviewScroll.isVisible = activeTab == TAB_OVERVIEW
+        binding.statsListContainer.isVisible = activeTab != TAB_OVERVIEW
+        binding.statsProfilerHeader.isVisible = activeTab == TAB_PROFILER
+        binding.statsConnsControls.isVisible = activeTab == TAB_CONNS
+        if (activeTab == TAB_PROFILER) updateProfilerBanner()
+        renderActiveTab()
+    }
+
+    private fun updateProfilerModeLabel() {
+        binding.btnProfilerMode.setText(
+            when (profilerMode) {
+                ProfilerMode.STREAM -> R.string.stats_mode_stream_short
+                ProfilerMode.DOMAIN -> R.string.stats_mode_domain_short
+                ProfilerMode.IP -> R.string.stats_mode_ip_short
+            }
+        )
+    }
+
+    private fun countActiveProfilerFilters(): Int {
+        var n = 0
+        if (searchQuery.isNotEmpty()) n++
+        if (profilerProtoFilter.size < 3) n++
+        if (profilerAppFilters.isNotEmpty()) n++
+        if (profilerRuleFilter.isNotEmpty()) n++
+        if (profilerOutboundFilter.isNotEmpty()) n++
+        return n
+    }
+
+    private fun formatElapsedDuration(totalSec: Long): String {
+        val m = totalSec / 60L
+        val s = totalSec % 60L
+        return if (m > 0L) "${m}m ${s}s" else "${s}s"
+    }
+
+    private fun updateProfilerBanner() {
+        val ctx = context ?: return
+        val count = synchronized(profilerEvents) { profilerEvents.size }
+        val activeFilters = countActiveProfilerFilters()
+        binding.btnProfilerFilter.text = if (activeFilters > 0) {
+            getString(R.string.stats_filter_count, activeFilters)
+        } else {
+            getString(R.string.log_filter)
+        }
+        if (profilerRecording) {
+            val sec = ((System.currentTimeMillis() - profilerStartedAtMs) / 1000L).coerceAtLeast(0L)
+            binding.statsProfilerDot.backgroundTintList = ColorStateList.valueOf(0xFFEF4444.toInt())
+            binding.statsProfilerStatusTitle.setText(R.string.stats_profiler_recording)
+            binding.statsProfilerStatusSub.text = "${formatElapsedDuration(sec)} · $count"
+            binding.btnProfilerToggle.text = "■ " + getString(R.string.stats_profiler_stop)
+            val errBg = MaterialColors.getColor(ctx, com.google.android.material.R.attr.colorErrorContainer, 0xFF93000A.toInt())
+            val errFg = MaterialColors.getColor(ctx, com.google.android.material.R.attr.colorOnErrorContainer, 0xFFFFDAD6.toInt())
+            binding.btnProfilerToggle.backgroundTintList = ColorStateList.valueOf(errBg)
+            binding.btnProfilerToggle.setTextColor(errFg)
+        } else {
+            val muted = MaterialColors.getColor(ctx, com.google.android.material.R.attr.colorOutline, 0xFF888888.toInt())
+            binding.statsProfilerDot.backgroundTintList = ColorStateList.valueOf(muted)
+            binding.statsProfilerStatusTitle.setText(R.string.stats_profiler_idle)
+            binding.statsProfilerStatusSub.setText(R.string.stats_profiler_idle_sub)
+            binding.btnProfilerToggle.text = "● " + getString(R.string.stats_profiler_start)
+            val priBg = MaterialColors.getColor(ctx, androidx.appcompat.R.attr.colorPrimary, 0xFF3B82F6.toInt())
+            val priFg = MaterialColors.getColor(ctx, com.google.android.material.R.attr.colorOnPrimary, 0xFFFFFFFF.toInt())
+            binding.btnProfilerToggle.backgroundTintList = ColorStateList.valueOf(priBg)
+            binding.btnProfilerToggle.setTextColor(priFg)
+        }
+    }
+
+    private suspend fun pullLiveStatsAndDns() {
+        val ctx = context?.applicationContext
+        val service = (activity as? MainActivity)?.connection?.service
+        if (service != null) {
+            val batch = withContext(Dispatchers.IO) {
+                runCatching { service.liveStats(LiveHistory.session, LiveHistory.serial) }.getOrNull()
+            }
+            if (batch != null) LiveHistory.merge(batch)
+        }
+        if (profilerRecording && ctx != null) {
+            val dnsLogs = withContext(Dispatchers.IO) {
+                runCatching { AdBlockDatabase.getInstance(ctx).dnsLogDao().getRecent(50) }.getOrDefault(emptyList())
+            }
+            var maxSeen = lastDnsTimestampSeen
+            for (d in dnsLogs.asReversed()) {
+                if (d.timestampMs > lastDnsTimestampSeen) {
+                    if (d.timestampMs > maxSeen) maxSeen = d.timestampMs
+                    val verdict = if (d.blocked) "blocked (${d.blockReason})" else "allowed"
+                    addProfilerEvent(
+                        ProfilerEvent(
+                            id = "dns_${d.id}_${d.timestampMs}",
+                            timestampMs = d.timestampMs,
+                            timeText = profilerTimeFmt.format(Date(d.timestampMs)),
+                            proto = "DNS",
+                            title = d.domain,
+                            subtitle = "dns : $verdict",
+                            badge = if (d.blocked) "BLOCK" else "OK",
+                            pkgName = "",
+                            domain = d.domain,
+                            destIp = "",
+                            rule = if (d.blocked) "adblock" else "dns",
+                            outbound = "dns",
+                        )
+                    )
+                }
+            }
+            lastDnsTimestampSeen = maxSeen
+        }
+    }
+
+    private fun renderActiveTab() {
+        if (!isAdded) return
+        val ctx = requireContext()
+        val running = DataStore.serviceState == BaseService.State.Connected
+        val series = LiveHistory.series
+        val last = if (series.size > 0 && SystemClock.elapsedRealtime() - series.latestTime <= STALE_MS) {
+            series.size - 1
+        } else {
+            -1
+        }
+        val rateAxis = LiveChartView.rateAxis(ctx)
+        val bytesAxis = LiveChartView.bytesAxis(ctx)
+
+        val connsSnapshot = latestConns
+        val activeConns = connsSnapshot.filter { it.closedAtMs == 0L }
+
+        if (activeTab == TAB_OVERVIEW) {
+            if (last < 0) {
+                binding.statsSpeedDown.setText(R.string.stats_download)
+                binding.statsSpeedUp.setText(R.string.stats_upload)
+                binding.statsMemoryValue.text = "—"
+                binding.statsCpuValue.text = "RAM ›"
+            } else {
+                val downRate = (series.value(LiveStatsBatch.PROXY_DOWN, last).takeIf { !it.isNaN() } ?: 0f) +
+                    (series.value(LiveStatsBatch.DIRECT_DOWN, last).takeIf { !it.isNaN() } ?: 0f)
+                val upRate = (series.value(LiveStatsBatch.PROXY_UP, last).takeIf { !it.isNaN() } ?: 0f) +
+                    (series.value(LiveStatsBatch.DIRECT_UP, last).takeIf { !it.isNaN() } ?: 0f)
+                binding.statsSpeedDown.text = if (downRate > 0f) rateAxis.format(downRate.toDouble()) else getString(R.string.stats_download)
+                binding.statsSpeedUp.text = if (upRate > 0f) rateAxis.format(upRate.toDouble()) else getString(R.string.stats_upload)
+
+                val mem = series.value(LiveStatsBatch.MEMORY, last)
+                binding.statsMemoryValue.text = if (mem.isNaN()) "—" else bytesAxis.format(mem.toDouble())
+                val cpu = series.value(LiveStatsBatch.CPU, last)
+                binding.statsCpuValue.text = if (cpu.isNaN()) "RAM ›" else "CPU ${cpu.toInt()}% ›"
+            }
+
+            val connCount = if (activeConns.isNotEmpty()) {
+                activeConns.size
+            } else if (last >= 0) {
+                series.value(LiveStatsBatch.CONNECTIONS, last).takeIf { !it.isNaN() }?.toInt() ?: 0
+            } else {
+                0
+            }
+            binding.statsConnsCount.text = if (running) connCount.toString() else "—"
+            binding.statsConnsState.text = if (running) "${getString(R.string.stats_tab_conns)} ›" else getString(R.string.stats_state_stopped)
+
+            var totalDown = 0.0
+            var totalUp = 0.0
+            for (i in 1 until series.size) {
+                val dt = ((series.time(i) - series.time(i - 1)).coerceIn(0L, 5000L)) / 1000.0
+                val d = (series.value(LiveStatsBatch.PROXY_DOWN, i).takeIf { !it.isNaN() } ?: 0f) +
+                    (series.value(LiveStatsBatch.DIRECT_DOWN, i).takeIf { !it.isNaN() } ?: 0f)
+                val u = (series.value(LiveStatsBatch.PROXY_UP, i).takeIf { !it.isNaN() } ?: 0f) +
+                    (series.value(LiveStatsBatch.DIRECT_UP, i).takeIf { !it.isNaN() } ?: 0f)
+                totalDown += d * dt
+                totalUp += u * dt
+            }
+            binding.statsTrafficDown.text = bytesAxis.format(totalDown)
+            binding.statsTrafficUp.text = bytesAxis.format(totalUp)
+
+            // 1. Expandable Traffic by Rule cards (LxBox rounded cards)
+            val grouped = activeConns.groupBy { it.rule.ifEmpty { "final" } }
+            binding.statsRuleCardsContainer.removeAllViews()
+            binding.statsOverviewRulesEmpty.isVisible = grouped.isEmpty()
+            grouped.entries
+                .sortedByDescending { e -> e.value.sumOf { it.uplinkTotal + it.downlinkTotal } }
+                .forEach { (ruleName, items) ->
+                    val cardBinding = ItemStatRuleCardBinding.inflate(layoutInflater, binding.statsRuleCardsContainer, false)
+                    val sumUp = items.sumOf { it.uplinkTotal }
+                    val sumDown = items.sumOf { it.downlinkTotal }
+                    val expanded = ruleName in expandedRules
+
+                    cardBinding.ruleCardTitle.text = ruleName
+                    cardBinding.ruleCardCount.text = getString(R.string.stats_conns_count_label, items.size)
+                    cardBinding.ruleCardUp.text = "↑ ${fmtShort(sumUp)}"
+                    cardBinding.ruleCardDown.text = "↓ ${fmtShort(sumDown)}"
+                    cardBinding.ruleCardChevron.text = if (expanded) "⌃" else "⌄"
+                    cardBinding.ruleCardDivider.isVisible = expanded
+                    cardBinding.ruleCardChildren.isVisible = expanded
+
+                    cardBinding.ruleCardHeader.setOnClickListener {
+                        if (!expandedRules.add(ruleName)) expandedRules.remove(ruleName)
+                        renderActiveTab()
+                    }
+
+                    if (expanded) {
+                        for (c in items.sortedByDescending { it.uplinkTotal + it.downlinkTotal }) {
+                            val rowBinding = ItemStatRowBinding.inflate(layoutInflater, cardBinding.ruleCardChildren, false)
+                            val pkg = c.primaryPackage
+                            rowBinding.statRowTitle.text = c.displayTarget
+                            rowBinding.statRowSubtitle.text = "${c.network.uppercase(Locale.US)} · ${c.outbound.ifEmpty { "proxy" }}"
+                            rowBinding.statRowBadge.text = "↑ ${fmtShort(c.uplinkTotal)} ↓ ${fmtShort(c.downlinkTotal)}"
+                            rowBinding.statRowPkg.isVisible = pkg.isNotEmpty()
+                            rowBinding.statRowPkg.text = pkg
+                            val icon = loadAppIcon(pkg)
+                            rowBinding.statRowIcon.isVisible = icon != null
+                            if (icon != null) rowBinding.statRowIcon.setImageDrawable(icon)
+                            rowBinding.root.setOnClickListener { showConnDetailsSheet(c) }
+                            cardBinding.ruleCardChildren.addView(rowBinding.root)
+                        }
+                    }
+                    binding.statsRuleCardsContainer.addView(cardBinding.root)
+                }
+
+            // 2. By routing rule hits card (LxBox style)
+            binding.statsHitsSince.text = getString(R.string.stats_hits_since, sessionStartedTimeStr)
+            binding.statsRoutingHitsList.removeAllViews()
+            val allByRule = connsSnapshot.groupBy { it.rule.ifEmpty { "final" } }
+            binding.statsRoutingHitsCard.isVisible = allByRule.isNotEmpty()
+            allByRule.entries
+                .sortedByDescending { it.value.size }
+                .forEach { (ruleName, items) ->
+                    val sumUp = items.sumOf { it.uplinkTotal }
+                    val sumDown = items.sumOf { it.downlinkTotal }
+                    val row = LinearLayout(ctx).apply {
+                        orientation = LinearLayout.HORIZONTAL
+                        gravity = Gravity.CENTER_VERTICAL
+                        setPadding(0, 12, 0, 12)
+                    }
+                    val left = TextView(ctx).apply {
+                        text = if (ruleName == "final") "Default traffic (final)" else ruleName
+                        layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
+                        setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f)
+                    }
+                    val hits = TextView(ctx).apply {
+                        text = "⚡ ${items.size}   "
+                        typeface = Typeface.MONOSPACE
+                        setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
+                        setTextColor(0xFFF59E0B.toInt())
+                    }
+                    val traffic = TextView(ctx).apply {
+                        text = "↑${fmtShort(sumUp)} ↓${fmtShort(sumDown)}"
+                        typeface = Typeface.MONOSPACE
+                        setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
+                        setTextColor(MaterialColors.getColor(ctx, com.google.android.material.R.attr.colorOnSurfaceVariant, 0xFFAAAAAA.toInt()))
+                    }
+                    row.addView(left)
+                    row.addView(hits)
+                    row.addView(traffic)
+                    binding.statsRoutingHitsList.addView(row)
+                }
+        } else if (activeTab == TAB_CONNS) {
+            val q = searchQuery
+            val baseList = if (showClosedConns) connsSnapshot else activeConns
+            val filtered = baseList.filter { c ->
+                q.isEmpty() ||
+                    c.displayTarget.contains(q, ignoreCase = true) ||
+                    c.destination.contains(q, ignoreCase = true) ||
+                    c.rule.contains(q, ignoreCase = true) ||
+                    c.outbound.contains(q, ignoreCase = true) ||
+                    c.primaryPackage.contains(q, ignoreCase = true)
+            }
+            val sorted = if (sortByTraffic) {
+                filtered.sortedWith(
+                    compareBy<SingBoxApiClient.ConnectionInfo> { it.closedAtMs != 0L }
+                        .thenByDescending { it.uplinkTotal + it.downlinkTotal }
+                )
+            } else {
+                filtered.sortedWith(
+                    compareBy<SingBoxApiClient.ConnectionInfo> { it.closedAtMs != 0L }
+                        .thenByDescending { it.createdAtMs }
+                )
+            }
+            binding.statsConnsSummary.text = getString(
+                R.string.stats_active_total,
+                activeConns.size,
+                totalConnsSeen.coerceAtLeast(connsSnapshot.size),
+            )
+            val nowMs = System.currentTimeMillis()
+            val rows = sorted.map { c ->
+                val pkg = c.primaryPackage
+                val chain = c.chainList.joinToString(" → ").ifEmpty { c.outbound.ifEmpty { "direct" } }
+                val durSec = if (c.createdAtMs > 0L) ((nowMs - c.createdAtMs) / 1000L).coerceAtLeast(0L) else 0L
+                val isClosed = c.closedAtMs > 0L
+                val statusStr = if (isClosed) "closed" else "${durSec}s"
+                StatRow(
+                    id = "conn_${c.id}",
+                    title = c.displayTarget,
+                    subtitle = "${c.rule.ifEmpty { "final" }} → $chain · $statusStr",
+                    badge = "↑ ${fmtShort(c.uplinkTotal)} ↓ ${fmtShort(c.downlinkTotal)}",
+                    pkgName = pkg,
+                    icon = loadAppIcon(pkg),
+                    dimmed = isClosed,
+                    closeConnId = if (!isClosed) c.id else null,
+                    conn = c,
+                )
+            }
+            listAdapter.submitList(rows)
+            binding.statsListEmpty.setText(R.string.stats_no_active_conns)
+            binding.statsListEmpty.isVisible = rows.isEmpty()
+        } else if (activeTab == TAB_PROFILER) {
+            updateProfilerBanner()
+            val q = searchQuery
+            val snapshot = synchronized(profilerEvents) { profilerEvents.toList() }
+            val filtered = snapshot.filter { ev ->
+                (profilerProtoFilter.isEmpty() || ev.proto in profilerProtoFilter) &&
+                    (profilerAppFilters.isEmpty() || ev.pkgName in profilerAppFilters) &&
+                    (profilerRuleFilter.isEmpty() || ev.rule.equals(profilerRuleFilter, ignoreCase = true)) &&
+                    (profilerOutboundFilter.isEmpty() || ev.outbound.equals(profilerOutboundFilter, ignoreCase = true)) &&
+                    (q.isEmpty() || ev.title.contains(q, ignoreCase = true) ||
+                        ev.subtitle.contains(q, ignoreCase = true) || ev.pkgName.contains(q, ignoreCase = true) ||
+                        ev.destIp.contains(q, ignoreCase = true))
+            }
+            val rows = when (profilerMode) {
+                ProfilerMode.STREAM -> filtered.map { ev ->
+                    StatRow(
+                        id = ev.id,
+                        title = ev.title,
+                        subtitle = ev.subtitle,
+                        badge = ev.badge,
+                        timeText = ev.timeText,
+                        proto = ev.proto,
+                        pkgName = ev.pkgName,
+                        icon = loadAppIcon(ev.pkgName),
+                        conn = ev.conn,
+                    )
+                }
+                ProfilerMode.DOMAIN -> filtered.groupBy { it.domain.ifEmpty { it.title } }.entries
+                    .sortedByDescending { it.value.size }
+                    .map { (dom, items) ->
+                        val first = items.first()
+                        StatRow(
+                            id = "dom_$dom",
+                            title = dom,
+                            subtitle = "${items.size} events · ${first.pkgName.ifEmpty { first.rule }}",
+                            badge = "${items.size}x",
+                            proto = first.proto,
+                            icon = loadAppIcon(first.pkgName),
+                            conn = first.conn,
+                        )
+                    }
+                ProfilerMode.IP -> filtered.groupBy { it.destIp.ifEmpty { it.title } }.entries
+                    .sortedByDescending { it.value.size }
+                    .map { (ip, items) ->
+                        val first = items.first()
+                        StatRow(
+                            id = "ip_$ip",
+                            title = ip,
+                            subtitle = "${items.size} events · ${first.domain}",
+                            badge = "${items.size}x",
+                            proto = first.proto,
+                            icon = loadAppIcon(first.pkgName),
+                            conn = first.conn,
+                        )
+                    }
+            }
+            listAdapter.submitList(rows)
+            binding.statsListEmpty.setText(R.string.stats_profiler_empty)
+            binding.statsListEmpty.isVisible = rows.isEmpty()
+        }
+    }
+
+    private fun makeDragHandle(ctx: Context): View = View(ctx).apply {
+        val dp = resources.displayMetrics.density
+        layoutParams = LinearLayout.LayoutParams((36 * dp).toInt(), (4 * dp).toInt()).apply {
+            gravity = Gravity.CENTER_HORIZONTAL
+            bottomMargin = (14 * dp).toInt()
+        }
+        background = GradientDrawable().apply {
+            cornerRadius = 4 * dp
+            setColor(MaterialColors.getColor(ctx, com.google.android.material.R.attr.colorOutlineVariant, 0xFF666666.toInt()))
+        }
+    }
+
+    private fun addSectionHeader(container: LinearLayout, ctx: Context, title: String) {
+        val tv = TextView(ctx).apply {
+            text = title
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 11f)
+            setTypeface(null, Typeface.BOLD)
+            setTextColor(MaterialColors.getColor(ctx, androidx.appcompat.R.attr.colorPrimary, 0xFF3B82F6.toInt()))
+            setPadding(0, 28, 0, 8)
+        }
+        container.addView(tv)
+    }
+
+    private fun addKeyValueRow(
+        container: LinearLayout,
+        ctx: Context,
+        label: String,
+        value: String,
+        onQuickFilter: (() -> Unit)? = null,
+    ) {
+        val row = LinearLayout(ctx).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(0, 8, 0, 8)
+        }
+        val lTv = TextView(ctx).apply {
+            text = label
+            layoutParams = LinearLayout.LayoutParams((116 * resources.displayMetrics.density).toInt(), ViewGroup.LayoutParams.WRAP_CONTENT)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
+            setTextColor(MaterialColors.getColor(ctx, com.google.android.material.R.attr.colorOnSurfaceVariant, 0xFFAAAAAA.toInt()))
+        }
+        val vTv = TextView(ctx).apply {
+            text = value.ifEmpty { "—" }
+            layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
+            typeface = Typeface.MONOSPACE
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
+            setTextIsSelectable(true)
+            setTextColor(
+                if (onQuickFilter != null) {
+                    MaterialColors.getColor(ctx, androidx.appcompat.R.attr.colorPrimary, 0xFF3B82F6.toInt())
+                } else {
+                    MaterialColors.getColor(ctx, com.google.android.material.R.attr.colorOnSurface, 0xFFFFFFFF.toInt())
+                }
+            )
+        }
+        row.addView(lTv)
+        row.addView(vTv)
+        if (onQuickFilter != null) {
+            val btn = ImageButton(ctx).apply {
+                setImageResource(R.drawable.ic_baseline_manage_search_24)
+                background = null
+                setPadding(12, 4, 4, 4)
+                setOnClickListener { onQuickFilter() }
+            }
+            row.addView(btn)
+        }
+        container.addView(row)
+    }
+
+    private fun showProfilerFilterSheet() {
+        val ctx = context ?: return
+        val sheet = BottomSheetDialog(ctx)
+        val sb = SheetProfilerFilterBinding.inflate(layoutInflater)
+
+        sb.filterSearchInput.setText(searchQuery)
+        sb.filterSearchInput.doAfterTextChanged {
+            searchQuery = it?.toString()?.trim().orEmpty()
+            renderActiveTab()
+        }
+
+        sb.btnFilterReset.setOnClickListener {
+            searchQuery = ""
+            profilerProtoFilter.clear()
+            profilerProtoFilter.addAll(listOf("DNS", "TCP", "UDP"))
+            profilerAppFilters.clear()
+            profilerRuleFilter = ""
+            profilerOutboundFilter = ""
+            renderActiveTab()
+            sheet.dismiss()
+        }
+
+        val snapshot = synchronized(profilerEvents) { profilerEvents.toList() }
+
+        fun refreshTabDots() {
+            sb.filterTabs.getTabAt(0)?.text = getString(R.string.stats_filter_protocol) + if (profilerProtoFilter.size < 3) " •" else ""
+            sb.filterTabs.getTabAt(1)?.text = getString(R.string.stats_filter_app) + if (profilerAppFilters.isNotEmpty()) " •" else ""
+            sb.filterTabs.getTabAt(2)?.text = getString(R.string.stats_filter_rule) + if (profilerRuleFilter.isNotEmpty()) " •" else ""
+            sb.filterTabs.getTabAt(3)?.text = getString(R.string.stats_filter_outbound) + if (profilerOutboundFilter.isNotEmpty()) " •" else ""
+        }
+
+        fun populateChips(tabIdx: Int) {
+            sb.filterChipGroup.removeAllViews()
+            sb.btnAddAppFullList.isVisible = tabIdx == 1
+            sb.filterEmptyHint.isVisible = false
+            refreshTabDots()
+            when (tabIdx) {
+                0 -> for (proto in listOf("DNS", "TCP", "UDP")) {
+                    sb.filterChipGroup.addView(Chip(ctx).apply {
+                        text = proto
+                        isCheckable = true
+                        isChecked = proto in profilerProtoFilter
+                        setOnCheckedChangeListener { _, checked ->
+                            if (checked) profilerProtoFilter.add(proto) else profilerProtoFilter.remove(proto)
+                            refreshTabDots()
+                            renderActiveTab()
+                        }
+                    })
+                }
+                1 -> {
+                    val seenApps = (snapshot.mapNotNull { it.pkgName.takeIf { p -> p.isNotEmpty() } } + profilerAppFilters)
+                        .distinct()
+                        .sorted()
+                    sb.filterEmptyHint.isVisible = seenApps.isEmpty()
+                    for (pkg in seenApps) {
+                        sb.filterChipGroup.addView(Chip(ctx).apply {
+                            text = loadAppLabel(pkg).ifEmpty { pkg }
+                            isCheckable = true
+                            isChecked = pkg in profilerAppFilters
+                            setOnCheckedChangeListener { _, checked ->
+                                if (checked) profilerAppFilters.add(pkg) else profilerAppFilters.remove(pkg)
+                                refreshTabDots()
+                                renderActiveTab()
+                            }
+                        })
+                    }
+                }
+                2 -> {
+                    val rules = snapshot.map { it.rule }.distinct().sorted()
+                    for (rule in rules) {
+                        sb.filterChipGroup.addView(Chip(ctx).apply {
+                            text = rule
+                            isCheckable = true
+                            isChecked = profilerRuleFilter == rule
+                            setOnCheckedChangeListener { _, checked ->
+                                profilerRuleFilter = if (checked) rule else ""
+                                refreshTabDots()
+                                renderActiveTab()
+                            }
+                        })
+                    }
+                }
+                3 -> {
+                    val outbounds = snapshot.map { it.outbound }.distinct().sorted()
+                    for (ob in outbounds) {
+                        sb.filterChipGroup.addView(Chip(ctx).apply {
+                            text = ob
+                            isCheckable = true
+                            isChecked = profilerOutboundFilter == ob
+                            setOnCheckedChangeListener { _, checked ->
+                                profilerOutboundFilter = if (checked) ob else ""
+                                refreshTabDots()
+                                renderActiveTab()
+                            }
+                        })
+                    }
+                }
+            }
+        }
+
+        sb.btnAddAppFullList.setOnClickListener {
+            showAppPickerSheet {
+                populateChips(1)
+                renderActiveTab()
+            }
+        }
+
+        populateChips(0)
+        sb.filterTabs.addOnTabSelectedListener(object : TabLayout.OnTabSelectedListener {
+            override fun onTabSelected(tab: TabLayout.Tab) = populateChips(tab.position)
+            override fun onTabUnselected(tab: TabLayout.Tab) = Unit
+            override fun onTabReselected(tab: TabLayout.Tab) = Unit
+        })
+
+        sheet.setContentView(sb.root)
+        sheet.show()
+    }
+
+    private fun showAppPickerSheet(onSelectionChanged: () -> Unit) {
+        val ctx = context ?: return
+        val sheet = BottomSheetDialog(ctx)
+        val pb = SheetAppPickerBinding.inflate(layoutInflater)
+        var showSystem = false
+        var query = ""
+
+        data class AppEntry(val label: String, val pkg: String, val isSystem: Boolean)
+
+        var allApps: List<AppEntry> = emptyList()
+
+        val pickerAdapter = object : RecyclerView.Adapter<RecyclerView.ViewHolder>() {
+            var items: List<AppEntry> = emptyList()
+
+            override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): RecyclerView.ViewHolder {
+                val rb = ItemAppPickerRowBinding.inflate(LayoutInflater.from(parent.context), parent, false)
+                return object : RecyclerView.ViewHolder(rb.root) {
+                    val b = rb
+                }.apply { itemView.tag = rb }
+            }
+
+            override fun getItemCount(): Int = items.size
+
+            override fun onBindViewHolder(holder: RecyclerView.ViewHolder, position: Int) {
+                val rb = holder.itemView.tag as ItemAppPickerRowBinding
+                val item = items[position]
+                rb.appPickerName.text = item.label
+                rb.appPickerPkg.text = item.pkg
+                rb.appPickerCheckbox.isChecked = item.pkg in profilerAppFilters
+                val icon = loadAppIcon(item.pkg)
+                rb.appPickerIcon.setImageDrawable(icon)
+                rb.root.setOnClickListener {
+                    if (!profilerAppFilters.add(item.pkg)) profilerAppFilters.remove(item.pkg)
+                    rb.appPickerCheckbox.isChecked = item.pkg in profilerAppFilters
+                    onSelectionChanged()
+                }
+            }
+        }
+
+        fun applyFilter() {
+            val q = query.trim()
+            pickerAdapter.items = allApps.filter { app ->
+                (showSystem || !app.isSystem) &&
+                    (q.isEmpty() || app.label.contains(q, ignoreCase = true) || app.pkg.contains(q, ignoreCase = true))
+            }
+            pickerAdapter.notifyDataSetChanged()
+        }
+
+        pb.appPickerRecycler.layoutManager = LinearLayoutManager(ctx)
+        pb.appPickerRecycler.adapter = pickerAdapter
+
+        pb.appPickerSearch.doAfterTextChanged {
+            query = it?.toString().orEmpty()
+            applyFilter()
+        }
+
+        pb.btnToggleSystemApps.setOnClickListener {
+            showSystem = !showSystem
+            val tint = if (showSystem) {
+                MaterialColors.getColor(ctx, androidx.appcompat.R.attr.colorPrimary, 0xFF3B82F6.toInt())
+            } else {
+                MaterialColors.getColor(ctx, com.google.android.material.R.attr.colorOnSurfaceVariant, 0xFF888888.toInt())
+            }
+            pb.btnToggleSystemApps.imageTintList = ColorStateList.valueOf(tint)
+            applyFilter()
+        }
+
+        viewLifecycleOwner.lifecycleScope.launch {
+            val loaded = withContext(Dispatchers.IO) {
+                val pm = ctx.packageManager
+                @Suppress("DEPRECATION")
+                pm.getInstalledApplications(PackageManager.GET_META_DATA).map { ai ->
+                    val isSys = (ai.flags and android.content.pm.ApplicationInfo.FLAG_SYSTEM) != 0
+                    val label = runCatching { pm.getApplicationLabel(ai).toString() }.getOrDefault(ai.packageName)
+                    AppEntry(label, ai.packageName, isSys)
+                }.sortedBy { it.label.lowercase(Locale.getDefault()) }
+            }
+            allApps = loaded
+            applyFilter()
+        }
+
+        sheet.setContentView(pb.root)
+        sheet.show()
+    }
+
+    private fun showMemorySheet() {
+        val ctx = context ?: return
+        val sheet = BottomSheetDialog(ctx)
+        val memInfo = Debug.MemoryInfo()
+        Debug.getMemoryInfo(memInfo)
+
+        val series = LiveHistory.series
+        val last = if (series.size > 0) series.size - 1 else -1
+        val coreMem = if (last >= 0) series.value(LiveStatsBatch.MEMORY, last) else Float.NaN
+
+        val totalPss = memInfo.totalPss.toLong() * 1024L
+        val swap = memInfo.totalSwappablePss.toLong() * 1024L
+        val nativePss = memInfo.nativePss.toLong() * 1024L
+        val dalvikPss = memInfo.dalvikPss.toLong() * 1024L
+        val otherPss = memInfo.otherPss.toLong() * 1024L
+
+        val root = LinearLayout(ctx).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(48, 24, 48, 48)
+        }
+        root.addView(makeDragHandle(ctx))
+
+        val header = LinearLayout(ctx).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
+        val title = TextView(ctx).apply {
+            text = getString(R.string.stats_memory_title)
+            layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 18f)
+            setTypeface(null, Typeface.BOLD)
+        }
+        val totalTv = TextView(ctx).apply {
+            text = if (!coreMem.isNaN()) Formatter.formatFileSize(ctx, coreMem.toLong()) else Formatter.formatFileSize(ctx, totalPss)
+            typeface = Typeface.MONOSPACE
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f)
+            setTypeface(Typeface.MONOSPACE, Typeface.BOLD)
+        }
+        header.addView(title)
+        header.addView(totalTv)
+        root.addView(header)
+
+        root.addView(MaterialDivider(ctx).apply {
+            layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+                topMargin = 20
+            }
+        })
+
+        addSectionHeader(root, ctx, "PROCESS")
+        if (!coreMem.isNaN()) addKeyValueRow(root, ctx, "Core memory", Formatter.formatFileSize(ctx, coreMem.toLong()))
+        addKeyValueRow(root, ctx, "Total PSS", Formatter.formatFileSize(ctx, totalPss))
+        addKeyValueRow(root, ctx, "Swappable", Formatter.formatFileSize(ctx, swap))
+
+        addSectionHeader(root, ctx, "BREAKDOWN")
+        addKeyValueRow(root, ctx, "Native heap", Formatter.formatFileSize(ctx, nativePss))
+        addKeyValueRow(root, ctx, "Java/Dalvik", Formatter.formatFileSize(ctx, dalvikPss))
+        addKeyValueRow(root, ctx, "Other", Formatter.formatFileSize(ctx, otherPss))
+
+        addSectionHeader(root, ctx, "NATIVE HEAP")
+        addKeyValueRow(root, ctx, "Allocated", Formatter.formatFileSize(ctx, Debug.getNativeHeapAllocatedSize()))
+        addKeyValueRow(root, ctx, "Reserved", Formatter.formatFileSize(ctx, Debug.getNativeHeapSize()))
+
+        sheet.setContentView(root)
+        sheet.show()
+    }
+
+    private fun showConnDetailsSheet(conn: SingBoxApiClient.ConnectionInfo) {
+        val ctx = context ?: return
+        val sheet = BottomSheetDialog(ctx)
+        val pkg = conn.primaryPackage
+        val appLabel = if (pkg.isNotEmpty()) loadAppLabel(pkg) else ""
+        val appIcon = loadAppIcon(pkg)
+        val hostOnly = conn.domain.ifEmpty { conn.destination.substringBeforeLast(':') }
+        val addrOnly = conn.destination.substringBeforeLast(':')
+        val portOnly = conn.destination.substringAfterLast(':', "")
+
+        val root = LinearLayout(ctx).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(48, 24, 48, 36)
+        }
+        root.addView(makeDragHandle(ctx))
+
+        // Header: App icon + host:port + TCP pill
+        val header = LinearLayout(ctx).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
+        if (appIcon != null) {
+            val iv = ImageView(ctx).apply {
+                val sz = (28 * resources.displayMetrics.density).toInt()
+                layoutParams = LinearLayout.LayoutParams(sz, sz).apply { marginEnd = 20 }
+                setImageDrawable(appIcon)
+            }
+            header.addView(iv)
+        }
+        val titleTv = TextView(ctx).apply {
+            text = conn.displayTarget
+            layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
+            typeface = Typeface.MONOSPACE
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f)
+            setTypeface(Typeface.MONOSPACE, Typeface.BOLD)
+            maxLines = 1
+        }
+        val protoPill = TextView(ctx).apply {
+            text = conn.network.uppercase(Locale.US).ifEmpty { "TCP" }
+            setBackgroundResource(R.drawable.bg_pill_outline)
+            setPadding(16, 4, 16, 4)
+            typeface = Typeface.MONOSPACE
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 11f)
+            setTextColor(MaterialColors.getColor(ctx, androidx.appcompat.R.attr.colorPrimary, 0xFF3B82F6.toInt()))
+        }
+        header.addView(titleTv)
+        header.addView(protoPill)
+        root.addView(header)
+
+        root.addView(MaterialDivider(ctx).apply {
+            layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+                topMargin = 20
+            }
+        })
+
+        val scroll = ScrollView(ctx).apply {
+            layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f)
+        }
+        val content = LinearLayout(ctx).apply {
+            orientation = LinearLayout.VERTICAL
+        }
+
+        if (pkg.isNotEmpty()) {
+            addSectionHeader(content, ctx, "APP")
+            val appRow = LinearLayout(ctx).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                setPadding(0, 6, 0, 10)
+            }
+            if (appIcon != null) {
+                appRow.addView(ImageView(ctx).apply {
+                    val sz = (32 * resources.displayMetrics.density).toInt()
+                    layoutParams = LinearLayout.LayoutParams(sz, sz).apply { marginEnd = 24 }
+                    setImageDrawable(appIcon)
+                })
+            }
+            val appTextCol = LinearLayout(ctx).apply {
+                orientation = LinearLayout.VERTICAL
+                layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
+            }
+            appTextCol.addView(TextView(ctx).apply {
+                text = appLabel.ifEmpty { pkg }
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
+                setTypeface(null, Typeface.BOLD)
+            })
+            appTextCol.addView(TextView(ctx).apply {
+                text = pkg
+                typeface = Typeface.MONOSPACE
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, 11f)
+                setTextColor(MaterialColors.getColor(ctx, com.google.android.material.R.attr.colorOnSurfaceVariant, 0xFFAAAAAA.toInt()))
+            })
+            appRow.addView(appTextCol)
+            appRow.addView(ImageButton(ctx).apply {
+                setImageResource(R.drawable.ic_baseline_manage_search_24)
+                background = null
+                setOnClickListener {
+                    searchQuery = pkg
+                    binding.statsSearch.setText(pkg)
+                    renderActiveTab()
+                    sheet.dismiss()
+                }
+            })
+            content.addView(appRow)
+        }
+
+        addSectionHeader(content, ctx, "SOURCE")
+        addKeyValueRow(content, ctx, "Source", conn.source)
+        addKeyValueRow(content, ctx, "Inbound", conn.inbound)
+        addKeyValueRow(content, ctx, "Inbound type", conn.inboundType)
+
+        addSectionHeader(content, ctx, "DESTINATION")
+        addKeyValueRow(content, ctx, "Host", hostOnly) {
+            searchQuery = hostOnly
+            binding.statsSearch.setText(hostOnly)
+            renderActiveTab()
+            sheet.dismiss()
+        }
+        addKeyValueRow(content, ctx, "Address", addrOnly) {
+            searchQuery = addrOnly
+            binding.statsSearch.setText(addrOnly)
+            renderActiveTab()
+            sheet.dismiss()
+        }
+        addKeyValueRow(content, ctx, "Port", portOnly)
+
+        addSectionHeader(content, ctx, "NETWORK")
+        addKeyValueRow(content, ctx, "Network", conn.network)
+        addKeyValueRow(content, ctx, "Protocol", conn.protocol)
+
+        addSectionHeader(content, ctx, "ROUTING")
+        addKeyValueRow(content, ctx, "Rule", conn.rule.ifEmpty { "final" })
+        addKeyValueRow(content, ctx, "Outbound", conn.outbound)
+        addKeyValueRow(content, ctx, "Outbound type", conn.outboundType)
+        if (conn.chainList.isNotEmpty()) {
+            addKeyValueRow(content, ctx, "Chain", conn.chainList.joinToString(" → "))
+        }
+
+        addSectionHeader(content, ctx, "TRAFFIC")
+        addKeyValueRow(content, ctx, "Upload", "${Formatter.formatFileSize(ctx, conn.uplinkTotal)} (${conn.uplinkTotal} B)")
+        addKeyValueRow(content, ctx, "Download", "${Formatter.formatFileSize(ctx, conn.downlinkTotal)} (${conn.downlinkTotal} B)")
+
+        if (conn.createdAtMs > 0L) {
+            addSectionHeader(content, ctx, "TIMING")
+            addKeyValueRow(content, ctx, "Started", fullTimeFmt.format(Date(conn.createdAtMs)))
+        }
+
+        addSectionHeader(content, ctx, "ID")
+        addKeyValueRow(content, ctx, "ID", conn.id)
+
+        scroll.addView(content)
+        root.addView(scroll)
+
+        val btnRow = LinearLayout(ctx).apply {
+            orientation = LinearLayout.HORIZONTAL
+            setPadding(0, 24, 0, 0)
+        }
+        val copyBtn = MaterialButton(ctx, null, com.google.android.material.R.attr.materialButtonOutlinedStyle).apply {
+            text = getString(R.string.stats_copy_json)
+            isAllCaps = false
+            layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { marginEnd = 12 }
+            setOnClickListener {
+                val json = JSONObject().apply {
+                    put("id", conn.id)
+                    put("inbound", conn.inbound)
+                    put("inboundType", conn.inboundType)
+                    put("network", conn.network)
+                    put("protocol", conn.protocol)
+                    put("source", conn.source)
+                    put("destination", conn.destination)
+                    put("domain", conn.domain)
+                    put("rule", conn.rule)
+                    put("outbound", conn.outbound)
+                    put("chainList", JSONArray(conn.chainList))
+                    put("uplinkTotal", conn.uplinkTotal)
+                    put("downlinkTotal", conn.downlinkTotal)
+                    if (pkg.isNotEmpty()) put("package", pkg)
+                }.toString(2)
+                val cm = ctx.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+                cm.setPrimaryClip(ClipData.newPlainText("Connection JSON", json))
+                safeSnackbar(getString(R.string.grp_copied))
+            }
+        }
+        val closeBtn = MaterialButton(ctx).apply {
+            text = getString(R.string.stats_close_conn)
+            isAllCaps = false
+            layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { marginStart = 12 }
+            setOnClickListener {
+                closeConnection(conn.id)
+                sheet.dismiss()
+            }
+        }
+        btnRow.addView(copyBtn)
+        btnRow.addView(closeBtn)
+        root.addView(btnRow)
+
+        sheet.setContentView(root)
+        sheet.show()
+    }
+
+    private fun closeConnection(id: String) {
+        val client = apiClient ?: return
+        runOnDefaultDispatcher {
+            val ok = client.closeConnection(id)
+            onMainDispatcher {
+                if (ok) safeSnackbar(getString(R.string.stats_conn_closed))
+            }
+        }
+    }
+
+    private fun closeAllConnections() {
+        val client = apiClient ?: return
+        runOnDefaultDispatcher {
+            val ok = client.closeAllConnections()
+            onMainDispatcher {
+                if (ok) {
+                    latestConns = emptyList()
+                    renderActiveTab()
+                    safeSnackbar(getString(R.string.stats_conns_closed_all))
+                }
+            }
+        }
+    }
+
+    private fun loadAppIcon(pkg: String): Drawable? {
+        if (pkg.isEmpty()) return null
+        iconCache[pkg]?.let { return it }
+        val pm = context?.packageManager ?: return null
+        val icon = runCatching { pm.getApplicationIcon(pkg) }.getOrNull()
+        if (icon != null) iconCache[pkg] = icon
+        return icon
+    }
+
+    private fun loadAppLabel(pkg: String): String {
+        if (pkg.isEmpty()) return ""
+        labelCache[pkg]?.let { return it }
+        val pm = context?.packageManager ?: return pkg
+        val label = runCatching {
+            val ai = pm.getApplicationInfo(pkg, PackageManager.ApplicationInfoFlags.of(0))
+            pm.getApplicationLabel(ai).toString()
+        }.getOrElse {
+            runCatching {
+                @Suppress("DEPRECATION")
+                pm.getApplicationLabel(pm.getApplicationInfo(pkg, 0)).toString()
+            }.getOrDefault(pkg)
+        }
+        labelCache[pkg] = label
+        return label
+    }
+
+    private fun fmtShort(bytes: Long): String {
+        val ctx = context ?: return "$bytes B"
+        return Formatter.formatShortFileSize(ctx, bytes)
+    }
+
+    private class StatRowAdapter(
+        private val onClick: (StatRow) -> Unit,
+        private val onCloseClick: (String) -> Unit,
+    ) : ListAdapter<StatRow, StatRowAdapter.Holder>(DIFF) {
+
+        override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): Holder {
+            val binding = ItemStatRowBinding.inflate(LayoutInflater.from(parent.context), parent, false)
+            return Holder(binding, onClick, onCloseClick)
+        }
+
+        override fun onBindViewHolder(holder: Holder, position: Int) {
+            holder.bind(getItem(position))
+        }
+
+        class Holder(
+            private val binding: ItemStatRowBinding,
+            private val onClick: (StatRow) -> Unit,
+            private val onCloseClick: (String) -> Unit,
+        ) : RecyclerView.ViewHolder(binding.root) {
+
+            fun bind(row: StatRow) {
+                binding.root.alpha = if (row.dimmed) 0.48f else 1.0f
+                binding.statRowTitle.text = row.title
+                binding.statRowSubtitle.text = row.subtitle
+                binding.statRowBadge.text = row.badge
+                binding.statRowProgress.isVisible = false
+
+                if (row.timeText.isNotEmpty()) {
+                    binding.statRowTime.isVisible = true
+                    binding.statRowTime.text = row.timeText
+                } else {
+                    binding.statRowTime.isVisible = false
+                }
+
+                if (row.icon != null) {
+                    binding.statRowIcon.isVisible = true
+                    binding.statRowIcon.setImageDrawable(row.icon)
+                } else {
+                    binding.statRowIcon.isVisible = false
+                }
+
+                if (row.proto.isNotEmpty()) {
+                    binding.statRowProto.isVisible = true
+                    binding.statRowProto.text = row.proto
+                } else {
+                    binding.statRowProto.isVisible = false
+                }
+
+                if (row.pkgName.isNotEmpty()) {
+                    binding.statRowPkg.isVisible = true
+                    binding.statRowPkg.text = row.pkgName
+                } else {
+                    binding.statRowPkg.isVisible = false
+                }
+
+                if (row.closeConnId != null) {
+                    binding.statRowClose.isVisible = true
+                    binding.statRowClose.setOnClickListener { onCloseClick(row.closeConnId) }
+                } else {
+                    binding.statRowClose.isVisible = false
+                }
+
+                binding.root.setOnClickListener { onClick(row) }
+            }
+        }
+
+        companion object {
+            private val DIFF = object : DiffUtil.ItemCallback<StatRow>() {
+                override fun areItemsTheSame(oldItem: StatRow, newItem: StatRow): Boolean = oldItem.id == newItem.id
+                override fun areContentsTheSame(oldItem: StatRow, newItem: StatRow): Boolean = oldItem == newItem
+            }
+        }
+    }
+}

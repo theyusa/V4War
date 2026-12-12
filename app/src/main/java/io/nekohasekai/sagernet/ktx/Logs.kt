@@ -1,6 +1,7 @@
 package io.nekohasekai.sagernet.ktx
 
 import io.nekohasekai.sagernet.database.SettingsRegistry
+import moe.matsuri.nb4a.utils.AppLog
 import moe.matsuri.nb4a.utils.CoreLog
 import java.io.InputStream
 import java.io.OutputStream
@@ -19,58 +20,59 @@ object Logs {
     }
 
     // No app context in JVM unit tests: a failed write is ignored.
-    private fun printLog(line: String) {
-        runCatching { CoreLog.write(line) }
+    private fun printLog(level: AppLog.Level, tag: String, body: String, legacyPrefix: String) {
+        runCatching { AppLog.write(AppLog.Source.APP, level, "[$tag] $body") }
+        runCatching { CoreLog.write("[$legacyPrefix] [$tag] $body") }
     }
 
     fun d(message: String) {
         if (!enabled("debug")) return
-        printLog("[Debug] [${mkTag()}] $message")
+        printLog(AppLog.Level.DEBUG, mkTag(), message, "Debug")
     }
 
     fun d(message: String, exception: Throwable) {
         if (!enabled("debug")) return
-        printLog("[Debug] [${mkTag()}] $message" + "\n" + exception.stackTraceToString())
+        printLog(AppLog.Level.DEBUG, mkTag(), "$message\n${exception.stackTraceToString()}", "Debug")
     }
 
     fun i(message: String) {
         if (!enabled("info")) return
-        printLog("[Info] [${mkTag()}] $message")
+        printLog(AppLog.Level.INFO, mkTag(), message, "Info")
     }
 
     fun i(message: String, exception: Throwable) {
         if (!enabled("info")) return
-        printLog("[Info] [${mkTag()}] $message" + "\n" + exception.stackTraceToString())
+        printLog(AppLog.Level.INFO, mkTag(), "$message\n${exception.stackTraceToString()}", "Info")
     }
 
     fun w(message: String) {
         if (!enabled("warn")) return
-        printLog("[Warning] [${mkTag()}] $message")
+        printLog(AppLog.Level.WARNING, mkTag(), message, "Warning")
     }
 
     fun w(message: String, exception: Throwable) {
         if (!enabled("warn")) return
-        printLog("[Warning] [${mkTag()}] $message" + "\n" + exception.stackTraceToString())
+        printLog(AppLog.Level.WARNING, mkTag(), "$message\n${exception.stackTraceToString()}", "Warning")
     }
 
     fun w(exception: Throwable) {
         if (!enabled("warn")) return
-        printLog("[Warning] [${mkTag()}] " + exception.stackTraceToString())
+        printLog(AppLog.Level.WARNING, mkTag(), exception.stackTraceToString(), "Warning")
     }
 
     fun e(message: String) {
         if (!enabled("error")) return
-        printLog("[Error] [${mkTag()}] $message")
+        printLog(AppLog.Level.ERROR, mkTag(), message, "Error")
     }
 
     fun e(message: String, exception: Throwable) {
         if (!enabled("error")) return
-        printLog("[Error] [${mkTag()}] $message" + "\n" + exception.stackTraceToString())
+        printLog(AppLog.Level.ERROR, mkTag(), "$message\n${exception.stackTraceToString()}", "Error")
     }
 
     fun e(exception: Throwable) {
         if (!enabled("error")) return
-        printLog("[Error] [${mkTag()}] " + exception.stackTraceToString())
+        printLog(AppLog.Level.ERROR, mkTag(), exception.stackTraceToString(), "Error")
     }
 
 }

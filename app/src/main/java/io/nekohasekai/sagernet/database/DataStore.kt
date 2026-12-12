@@ -407,6 +407,15 @@ object DataStore : OnPreferenceDataStoreChangeListener {
     // core
     var logLevel by SettingsRegistry.LOG_LEVEL
     var xrayLogLevel by SettingsRegistry.XRAY_LOG_LEVEL
+    var forwardCoreLogs by SettingsRegistry.FORWARD_CORE_LOGS
+    var coreLogsVerbose by SettingsRegistry.CORE_LOGS_VERBOSE
+    var debugApiEnabled by SettingsRegistry.DEBUG_API_ENABLED
+    var debugApiPort by SettingsRegistry.DEBUG_API_PORT
+    var debugApiToken: String
+        get() = SettingsRegistry.DEBUG_API_TOKEN.read(configurationStore).ifEmpty {
+            UUID.randomUUID().toString().replace("-", "").also { debugApiToken = it }
+        }
+        set(value) = SettingsRegistry.DEBUG_API_TOKEN.write(configurationStore, value)
     var enableStats by SettingsRegistry.ENABLE_STATS
     var disableTrafficStats by SettingsRegistry.DISABLE_TRAFFIC_STATS
     var coreBoxClashApi by SettingsRegistry.CORE_BOX_CLASH_API

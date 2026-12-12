@@ -135,7 +135,77 @@ class CoreSettingsFragment : SettingsScreenFragment(R.xml.settings_core) {
         )
 
         bindClashApi()
+        bindDiagnostics()
         bindNtp()
+    }
+
+    private fun bindDiagnostics() {
+        val forward = pref<SwitchPreference>(SettingsRegistry.FORWARD_CORE_LOGS.key)
+        val verbose = pref<SwitchPreference>(SettingsRegistry.CORE_LOGS_VERBOSE.key)
+        val debugEnabled = pref<SwitchPreference>(SettingsRegistry.DEBUG_API_ENABLED.key)
+        val debugPort = pref<EditTextPreference>(SettingsRegistry.DEBUG_API_PORT.key)
+        val debugTokenPref = pref<Preference>(KEY_DEBUG_API_TOKEN_ACTION)
+
+        verbose.isEnabled = forward.isChecked
+        forward.setOnPreferenceChangeListener { _, newValue ->
+            verbose.isEnabled = newValue as Boolean
+            true
+        }
+
+        fun refreshTokenSummary() {
+            val token = DataStore.debugApiToken
+            val port = DataStore.debugApiPort
+            val masked = if (token.length > 8) "${token.take(4)}…${token.takeLast(4)}" else token
+            debugTokenPref.summary = "127.0.0.1:$port · Bearer $masked"
+        }
+        refreshTokenSummary()
+
+        debugPort.setOnBindEditTextListener(EditTextPreferenceModifiers.Port)
+        debugPort.setOnPreferenceChangeListener { _, newValue ->
+            val value = newValue?.toString()?.trim()?.toIntOrNull()
+            if (value == null || !SettingValidators.isPort(value)) {
+                toast(R.string.invalid_port, newValue?.toString().orEmpty())
+                return@setOnPreferenceChangeListener false
+            }
+            DataStore.debugApiPort = value
+            runOnIoDispatcher { moe.matsuri.nb4a.utils.DebugApiServer.syncFromSettings() }
+            refreshTokenSummary()
+            true
+        }
+
+        debugEnabled.setOnPreferenceChangeListener { _, newValue ->
+            DataStore.debugApiEnabled = newValue as Boolean
+            runOnIoDispatcher { moe.matsuri.nb4a.utils.DebugApiServer.syncFromSettings() }
+            true
+        }
+
+        debugTokenPref.setOnPreferenceClickListener {
+            val ctx = context ?: return@setOnPreferenceClickListener true
+            val token = DataStore.debugApiToken
+            val port = DataStore.debugApiPort
+            val curlCmd = "adb forward tcp:$port tcp:$port && curl -H \"Authorization: Bearer $token\" http://127.0.0.1:$port/logs"
+            val dialog = MaterialAlertDialogBuilder(ctx)
+                .setTitle(R.string.debug_api_token)
+                .setMessage("Bearer $token\n\n$curlCmd")
+                .setPositiveButton(R.string.action_copy) { _, _ ->
+                    val cm = ctx.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
+                    cm.setPrimaryClip(android.content.ClipData.newPlainText("Debug API Token", token))
+                    toast(R.string.grp_copied)
+                }
+                .setNeutralButton(R.string.debug_api_token_regenerate) { _, _ ->
+                    DataStore.debugApiToken = java.util.UUID.randomUUID().toString().replace("-", "")
+                    runOnIoDispatcher { moe.matsuri.nb4a.utils.DebugApiServer.syncFromSettings() }
+                    refreshTokenSummary()
+                    toast(R.string.debug_api_token_regenerated)
+                }
+                .setNegativeButton(android.R.string.cancel, null)
+                .create()
+            dialog.setOnShowListener {
+                ExpressiveSettingsHelper.styleExpressiveAlertDialog(dialog)
+            }
+            dialog.show()
+            true
+        }
     }
 
     private fun bindClashApi() {
@@ -231,5 +301,6 @@ class CoreSettingsFragment : SettingsScreenFragment(R.xml.settings_core) {
         const val KEY_DEFAULT_CORE = "default_core"
         const val KEY_CLASH_ENABLED = "coreClashApiEnabled"
         const val KEY_CLASH_PORT = "coreClashApiPort"
+        const val KEY_DEBUG_API_TOKEN_ACTION = "debug_api_token_action"
     }
 }
