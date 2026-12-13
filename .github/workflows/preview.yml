@@ -1,12 +1,42 @@
 name: Preview
+
 on:
   workflow_dispatch:
+    inputs:
+      publish:
+        description: Publish as a GitHub Prerelease (disabled by default; when false, uploads workflow artifacts only)
+        type: boolean
+        default: false
+      prerelease_name:
+        description: Optional Prerelease title (defaults to the computed tag, e.g. lite-vX.Y.Z-pre.N)
+        type: string
+        required: false
+        default: ''
+      tag:
+        description: Optional custom tag name (leave empty for lite-v<VERSION_NAME>-pre.<BUILD>)
+        type: string
+        required: false
+        default: ''
+      notes:
+        description: Optional note to prepend to the Prerelease description
+        type: string
+        required: false
+        default: ''
+      debug_package:
+        description: Use .debug package name so preview installs alongside stable
+        type: boolean
+        default: true
+
 concurrency:
   group: preview-${{ github.ref }}
   cancel-in-progress: true
+
+permissions:
+  contents: write
+
 jobs:
   preview:
-    name: Build a preview
+    name: Build preview
     runs-on: ubuntu-latest
     env:
       SIGNING_KEYSTORE_B64: ${{ secrets.SIGNING_KEYSTORE_B64 }}
@@ -19,46 +49,181 @@ jobs:
         with:
           fetch-depth: 0
           fetch-tags: true
-      # BUILD = commits since the last stable tag (vX.Y.Z), at most 998: previews of X.Y.Z sort below its release (999).
-      - name: Build number
+
+      # BUILD = commits since the last stable tag (lite-vX.Y.Z), capped at 998 so
+      # previews of X.Y.Z always sort below its stable release (999).
+      - name: Compute version and validate inputs
         id: version
+        env:
+          INPUT_PUBLISH: ${{ inputs.publish }}
+          INPUT_PRERELEASE_NAME: ${{ inputs.prerelease_name }}
+          INPUT_TAG: ${{ inputs.tag }}
+          INPUT_DEBUG_PACKAGE: ${{ inputs.debug_package }}
         run: |
           set -euo pipefail
           VERSION_NAME=$(sed -n 's/^VERSION_NAME=//p' nb4a.properties | tr -d '\r[:space:]')
           test -n "$VERSION_NAME"
+
           LAST=$(git describe --tags --abbrev=0 --match 'lite-v[0-9]*' --exclude '*-*' 2>/dev/null || true)
-          if [ -n "$LAST" ]; then COUNT=$(git rev-list --count "$LAST..HEAD"); else COUNT=$(git rev-list --count HEAD); fi
-          if [ "$COUNT" -eq 0 ]; then
-            echo "::notice::HEAD is the stable tag $LAST: no preview"
-            echo "skip=true" >> "$GITHUB_OUTPUT"
-            exit 0
+          if [ -n "$LAST" ]; then
+            COUNT=$(git rev-list --count "$LAST..HEAD")
+          else
+            COUNT=$(git rev-list --count HEAD)
           fi
-          BUILD=$(( COUNT > 998 ? 998 : COUNT ))
-          echo "Last stable tag: ${LAST:-none}, $COUNT commits since, preview ${VERSION_NAME}-pre.${BUILD}"
+
+          # Manual workflow_dispatch always builds; if HEAD is on a stable tag and no custom tag is set,
+          # fall back to build 1 instead of silently skipping.
+          RAW_BUILD=$(( COUNT > 0 ? COUNT : 1 ))
+          BUILD=$(( RAW_BUILD > 998 ? 998 : RAW_BUILD ))
+          PREVIEW_VERSION="${VERSION_NAME}-pre.${BUILD}"
+
+          TRIMMED_TAG=$(printf '%s' "$INPUT_TAG" | xargs)
+          if [ -n "$TRIMMED_TAG" ]; then
+            TAG="$TRIMMED_TAG"
+          else
+            TAG="lite-v${PREVIEW_VERSION}"
+          fi
+
+          TRIMMED_TITLE=$(printf '%s' "$INPUT_PRERELEASE_NAME" | xargs)
+          TITLE="${TRIMMED_TITLE:-$TAG}"
+
+          if [ "$INPUT_PUBLISH" = "true" ] && git ls-remote --exit-code --tags origin "refs/tags/$TAG" > /dev/null 2>&1; then
+            echo "::error::Tag '$TAG' already exists on origin. Provide a unique custom tag or push new commits."
+            exit 1
+          fi
+
+          echo "Last stable tag: ${LAST:-none}, commits since: $COUNT, preview version: $PREVIEW_VERSION, tag: $TAG, publish: $INPUT_PUBLISH"
           {
-            echo "skip=false"
+            echo "version=$VERSION_NAME"
+            echo "preview_version=$PREVIEW_VERSION"
             echo "build=$BUILD"
-            echo "tag=lite-v${VERSION_NAME}-pre.${BUILD}"
+            echo "tag=$TAG"
+            echo "title=$TITLE"
+            echo "last_tag=$LAST"
+            echo "publish=$INPUT_PUBLISH"
+            echo "debug_package=$INPUT_DEBUG_PACKAGE"
           } >> "$GITHUB_OUTPUT"
-      - name: Use .debug package name
-        if: steps.version.outputs.skip != 'true'
-        run: sed -i 's/^PACKAGE_NAME=.*/PACKAGE_NAME=tr.theyusa.v4war.debug/' nb4a.properties
+
+      - name: Configure package name
+        env:
+          USE_DEBUG_PACKAGE: ${{ steps.version.outputs.debug_package }}
+        run: |
+          set -euo pipefail
+          if [ "$USE_DEBUG_PACKAGE" = "true" ]; then
+            sed -i 's/^PACKAGE_NAME=.*/PACKAGE_NAME=tr.theyusa.v4war.debug/' nb4a.properties
+          fi
+          PKG=$(sed -n 's/^PACKAGE_NAME=//p' nb4a.properties | tr -d '\r[:space:]')
+          echo "Using packageName: $PKG"
+
       - name: Build
-        if: steps.version.outputs.skip != 'true'
         uses: ./.github/actions/android-build
         with:
           tasks: app:assembleOssRelease
           channel: preview
           build-number: ${{ steps.version.outputs.build }}
           sign: 'true'
-      - name: Release assets
-        if: steps.version.outputs.skip != 'true'
+
+      - name: Collect release assets
         run: python3 buildScript/release_assets.py app/build/outputs/apk/oss/release dist preview
-      - name: Upload artifact
-        if: steps.version.outputs.skip != 'true'
+
+      - name: Upload bundle artifact (ZIP)
         uses: actions/upload-artifact@v7
         with:
           name: V4War-Lite-${{ steps.version.outputs.tag }}
           path: dist/
           if-no-files-found: error
           retention-days: 14
+
+      - name: Upload per-ABI APK artifacts
+        uses: actions/upload-artifact@v7
+        with:
+          name: V4War-Lite-${{ steps.version.outputs.tag }}-apks
+          path: |
+            dist/*-universal.apk
+            dist/*-arm64-v8a.apk
+            dist/*-armeabi-v7a.apk
+            dist/*-x86_64.apk
+            dist/SHA256SUMS
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Upload individual arm64-v8a APK
+        uses: actions/upload-artifact@v7
+        with:
+          name: V4War-Lite-${{ steps.version.outputs.tag }}-arm64-v8a
+          path: dist/*-arm64-v8a.apk
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Upload individual universal APK
+        uses: actions/upload-artifact@v7
+        with:
+          name: V4War-Lite-${{ steps.version.outputs.tag }}-universal
+          path: dist/*-universal.apk
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Publish GitHub Prerelease (unzipped APKs + SHA256SUMS)
+        id: publish_release
+        if: steps.version.outputs.publish == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ steps.version.outputs.tag }}
+          TITLE: ${{ steps.version.outputs.title }}
+          PREVIEW_VERSION: ${{ steps.version.outputs.preview_version }}
+          LAST_TAG: ${{ steps.version.outputs.last_tag }}
+          INPUT_NOTES: ${{ inputs.notes }}
+        run: |
+          set -euo pipefail
+          NOTES_FILE="$RUNNER_TEMP/preview-commits.txt"
+          if [ -n "$LAST_TAG" ]; then
+            git log --pretty=format:'%h %s' "${LAST_TAG}..HEAD" -n 30 > "$NOTES_FILE" || true
+          else
+            git log --pretty=format:'%h %s' -n 15 > "$NOTES_FILE" || true
+          fi
+
+          {
+            if [ -n "$INPUT_NOTES" ]; then
+              printf '%s\n\n' "$INPUT_NOTES"
+            fi
+            bash buildScript/auto_release_notes.sh "$TAG" "$PREVIEW_VERSION" "$NOTES_FILE"
+          } > "$RUNNER_TEMP/release.md"
+
+          RELEASE_URL=$(gh release create "$TAG" dist/* \
+            --prerelease \
+            --target "$GITHUB_SHA" \
+            --title "$TITLE" \
+            --notes-file "$RUNNER_TEMP/release.md")
+          echo "url=$RELEASE_URL" >> "$GITHUB_OUTPUT"
+
+      - name: Write job summary
+        env:
+          TAG: ${{ steps.version.outputs.tag }}
+          TITLE: ${{ steps.version.outputs.title }}
+          PREVIEW_VERSION: ${{ steps.version.outputs.preview_version }}
+          PUBLISH: ${{ steps.version.outputs.publish }}
+          RELEASE_URL: ${{ steps.publish_release.outputs.url }}
+        run: |
+          set -euo pipefail
+          {
+            echo "## V4War Lite Preview Build"
+            echo ""
+            echo "| Field | Value |"
+            echo "|---|---|"
+            echo "| Tag | \`$TAG\` |"
+            echo "| Version | \`$PREVIEW_VERSION\` |"
+            echo "| Prerelease Published | \`$PUBLISH\` |"
+            if [ -n "$RELEASE_URL" ]; then
+              echo "| Release Title | $TITLE |"
+              echo "| Prerelease URL | $RELEASE_URL |"
+            fi
+            echo ""
+            echo "### SHA256SUMS"
+            echo '```'
+            cat dist/SHA256SUMS
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
