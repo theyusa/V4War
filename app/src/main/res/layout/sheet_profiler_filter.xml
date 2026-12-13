@@ -31,11 +31,17 @@
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btn_filter_reset"
-            style="@style/Widget.Material3.Button.TextButton"
+            style="@style/Widget.Material3.Button.OutlinedButton"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
+            android:minHeight="40dp"
             android:text="@string/stats_filter_clear"
-            android:textAllCaps="false" />
+            android:textAllCaps="false"
+            android:textColor="?attr/colorOnSurface"
+            app:backgroundTint="?attr/colorSurfaceContainerHighest"
+            app:cornerRadius="12dp"
+            app:strokeColor="?attr/colorOutlineVariant"
+            app:strokeWidth="1dp" />
     </LinearLayout>
 
     <com.google.android.material.textfield.TextInputLayout
@@ -104,10 +110,15 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="12dp"
+            android:minHeight="48dp"
             android:text="@string/stats_add_app_full_list"
             android:textAllCaps="false"
+            android:textColor="?attr/colorOnSurface"
             android:visibility="gone"
-            app:cornerRadius="24dp" />
+            app:backgroundTint="?attr/colorSurfaceContainerHighest"
+            app:cornerRadius="14dp"
+            app:strokeColor="?attr/colorOutlineVariant"
+            app:strokeWidth="1dp" />
 
         <com.google.android.material.chip.ChipGroup
             android:id="@+id/filter_chip_group"

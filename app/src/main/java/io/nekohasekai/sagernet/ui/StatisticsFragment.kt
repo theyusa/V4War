@@ -35,7 +35,6 @@ import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.ListAdapter
 import androidx.recyclerview.widget.RecyclerView
 import com.google.android.material.bottomsheet.BottomSheetDialog
-import com.google.android.material.button.MaterialButton
 import com.google.android.material.chip.Chip
 import com.google.android.material.chip.ChipGroup
 import com.google.android.material.color.MaterialColors
@@ -431,9 +430,9 @@ class StatisticsFragment : ToolbarFragment(R.layout.layout_statistics) {
             val ctx = context ?: return@setOnClickListener
             val windowMinutes = listOf(1, 10, 60)
             val options = listOf(
-                ExpressiveChoiceOption(getString(R.string.stats_keep_1m), R.drawable.ic_baseline_timelapse_24),
-                ExpressiveChoiceOption(getString(R.string.stats_keep_10m), R.drawable.ic_baseline_timelapse_24),
-                ExpressiveChoiceOption(getString(R.string.stats_keep_1h), R.drawable.ic_baseline_timelapse_24),
+                ExpressiveChoiceOption(label = getString(R.string.stats_keep_1m), iconRes = R.drawable.ic_baseline_timelapse_24),
+                ExpressiveChoiceOption(label = getString(R.string.stats_keep_10m), iconRes = R.drawable.ic_baseline_alarm_24),
+                ExpressiveChoiceOption(label = getString(R.string.stats_keep_1h), iconRes = R.drawable.ic_baseline_hourglass_empty_24),
             )
             val currentIdx = windowMinutes.indexOf(profilerKeepMinutes).coerceAtLeast(0)
             showExpressiveChoiceSheet(
@@ -453,9 +452,9 @@ class StatisticsFragment : ToolbarFragment(R.layout.layout_statistics) {
         binding.btnProfilerMode.setOnClickListener {
             val ctx = context ?: return@setOnClickListener
             val options = listOf(
-                ExpressiveChoiceOption(getString(R.string.stats_mode_stream), R.drawable.ic_baseline_format_align_left_24),
-                ExpressiveChoiceOption(getString(R.string.stats_mode_domain), R.drawable.baseline_public_24),
-                ExpressiveChoiceOption(getString(R.string.stats_mode_ip), R.drawable.ic_baseline_grid_3x3_24),
+                ExpressiveChoiceOption(label = getString(R.string.stats_mode_stream), iconRes = R.drawable.ic_baseline_format_align_left_24),
+                ExpressiveChoiceOption(label = getString(R.string.stats_mode_domain), iconRes = R.drawable.baseline_public_24),
+                ExpressiveChoiceOption(label = getString(R.string.stats_mode_ip), iconRes = R.drawable.ic_baseline_grid_3x3_24),
             )
             showExpressiveChoiceSheet(
                 context = ctx,
@@ -1259,7 +1258,7 @@ class StatisticsFragment : ToolbarFragment(R.layout.layout_statistics) {
             setPadding(16, 4, 16, 4)
             typeface = Typeface.MONOSPACE
             setTextSize(TypedValue.COMPLEX_UNIT_SP, 11f)
-            setTextColor(MaterialColors.getColor(ctx, androidx.appcompat.R.attr.colorPrimary, 0xFF3B82F6.toInt()))
+            setTextColor(resolveThemeColor(ctx, androidx.appcompat.R.attr.colorPrimary))
         }
         header.addView(titleTv)
         header.addView(protoPill)
@@ -1305,7 +1304,7 @@ class StatisticsFragment : ToolbarFragment(R.layout.layout_statistics) {
                 text = pkg
                 typeface = Typeface.MONOSPACE
                 setTextSize(TypedValue.COMPLEX_UNIT_SP, 11f)
-                setTextColor(MaterialColors.getColor(ctx, com.google.android.material.R.attr.colorOnSurfaceVariant, 0xFFAAAAAA.toInt()))
+                setTextColor(resolveThemeColor(ctx, com.google.android.material.R.attr.colorOnSurfaceVariant, com.google.android.material.R.attr.colorOnSurface))
             })
             appRow.addView(appTextCol)
             appRow.addView(ImageButton(ctx).apply {
@@ -1368,14 +1367,14 @@ class StatisticsFragment : ToolbarFragment(R.layout.layout_statistics) {
         scroll.addView(content)
         root.addView(scroll)
 
+        val dp = ctx.resources.displayMetrics.density
+        val gapHalf = (4 * dp).toInt()
         val btnRow = LinearLayout(ctx).apply {
             orientation = LinearLayout.HORIZONTAL
-            setPadding(0, 24, 0, 0)
+            setPadding(0, (14 * dp).toInt(), 0, 0)
         }
-        val copyBtn = MaterialButton(ctx, null, com.google.android.material.R.attr.materialButtonOutlinedStyle).apply {
-            text = getString(R.string.stats_copy_json)
-            isAllCaps = false
-            layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { marginEnd = 12 }
+        val copyBtn = createExpressiveActionButton(ctx, getString(R.string.stats_copy_json), primary = false).apply {
+            layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { marginEnd = gapHalf }
             setOnClickListener {
                 val json = JSONObject().apply {
                     put("id", conn.id)
@@ -1398,10 +1397,8 @@ class StatisticsFragment : ToolbarFragment(R.layout.layout_statistics) {
                 safeSnackbar(getString(R.string.grp_copied))
             }
         }
-        val closeBtn = MaterialButton(ctx).apply {
-            text = getString(R.string.stats_close_conn)
-            isAllCaps = false
-            layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { marginStart = 12 }
+        val closeBtn = createExpressiveActionButton(ctx, getString(R.string.stats_close_conn), primary = true).apply {
+            layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { marginStart = gapHalf }
             setOnClickListener {
                 closeConnection(conn.id)
                 sheet.dismiss()

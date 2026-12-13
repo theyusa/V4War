@@ -11,13 +11,10 @@ import android.text.SpannableStringBuilder
 import android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
 import android.text.style.BackgroundColorSpan
 import android.text.style.ForegroundColorSpan
-import android.util.TypedValue
 import android.view.LayoutInflater
 import android.view.MenuItem
 import android.view.View
 import android.view.ViewGroup
-import android.widget.ScrollView
-import android.widget.TextView
 import androidx.appcompat.widget.Toolbar
 import androidx.core.view.isVisible
 import androidx.core.widget.doAfterTextChanged
@@ -29,7 +26,6 @@ import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.ListAdapter
 import androidx.recyclerview.widget.RecyclerView
 import com.google.android.material.color.MaterialColors
-import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.tabs.TabLayout
 import io.nekohasekai.sagernet.R
 import io.nekohasekai.sagernet.adblock.AdBlockDatabase
@@ -43,7 +39,6 @@ import io.nekohasekai.sagernet.ktx.onMainDispatcher
 import io.nekohasekai.sagernet.ktx.readableMessage
 import io.nekohasekai.sagernet.ktx.runOnDefaultDispatcher
 import io.nekohasekai.sagernet.ktx.safeSnackbar
-import io.nekohasekai.sagernet.ktx.showExpressive
 import io.nekohasekai.sagernet.ui.settings.CoreSettingsFragment
 import io.nekohasekai.sagernet.widget.applyListInsets
 import kotlinx.coroutines.Dispatchers
@@ -354,7 +349,16 @@ class LogcatFragment : ToolbarFragment(R.layout.layout_logcat),
             val ctx = context ?: return@OnClickListener
             val levels = io.nekohasekai.sagernet.database.SettingsRegistry.LOG_LEVELS
             val currentIdx = levels.indexOf(DataStore.logLevel).coerceAtLeast(0)
-            val options = levels.map { ExpressiveChoiceOption(it, R.drawable.ic_baseline_filter_list_24) }
+            val options = levels.map { lvl ->
+                val dotAttr = when (lvl) {
+                    "trace", "debug" -> com.google.android.material.R.attr.colorOutline
+                    "info" -> androidx.appcompat.R.attr.colorPrimary
+                    "warn" -> com.google.android.material.R.attr.colorTertiary
+                    "error", "fatal", "panic" -> com.google.android.material.R.attr.colorError
+                    else -> com.google.android.material.R.attr.colorOnSurfaceVariant
+                }
+                ExpressiveChoiceOption(label = lvl, badgeColorAttr = dotAttr)
+            }
             showExpressiveChoiceSheet(
                 context = ctx,
                 title = getString(R.string.log_level),
@@ -687,26 +691,22 @@ class LogcatFragment : ToolbarFragment(R.layout.layout_logcat),
     private fun showCrashReportDialog(report: CrashReports.Report) {
         val ctx = context ?: return
         val content = runCatching { report.file.readText(Charsets.UTF_8) }.getOrDefault("")
-        val tv = TextView(ctx).apply {
-            text = content
-            typeface = Typeface.MONOSPACE
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, 11f)
-            setPadding(40, 24, 40, 24)
-            setTextIsSelectable(true)
-        }
-        val scroll = ScrollView(ctx).apply { addView(tv) }
-        MaterialAlertDialogBuilder(ctx)
-            .setTitle(report.name)
-            .setView(scroll)
-            .setPositiveButton(R.string.action_copy) { _, _ ->
-                copyTextToClipboard(content)
-                safeSnackbar(getString(R.string.grp_copied))
-            }
-            .setNeutralButton(R.string.log_share) { _, _ ->
-                SendLog.share(ctx, report.file, report.name)
-            }
-            .setNegativeButton(android.R.string.cancel, null)
-            .showExpressive()
+        showExpressiveInfoSheet(
+            context = ctx,
+            title = report.name,
+            body = content,
+            monospaceBody = true,
+            actions = listOf(
+                ExpressiveSheetAction(label = getString(android.R.string.cancel), primary = false),
+                ExpressiveSheetAction(label = getString(R.string.action_copy), primary = false) {
+                    copyTextToClipboard(content)
+                    safeSnackbar(getString(R.string.grp_copied))
+                },
+                ExpressiveSheetAction(label = getString(R.string.log_share), primary = true) {
+                    SendLog.share(ctx, report.file, report.name)
+                },
+            ),
+        )
     }
 
     private fun levelColor(level: AppLog.Level): Int = when (level) {

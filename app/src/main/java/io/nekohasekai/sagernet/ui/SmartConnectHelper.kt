@@ -17,7 +17,6 @@ import androidx.annotation.DrawableRes
 import androidx.fragment.app.FragmentActivity
 import androidx.lifecycle.lifecycleScope
 import com.google.android.material.bottomsheet.BottomSheetDialog
-import com.google.android.material.color.MaterialColors
 import io.nekohasekai.sagernet.R
 import io.nekohasekai.sagernet.SagerNet
 import io.nekohasekai.sagernet.bg.autoselector.AutoSelectorClient
@@ -114,13 +113,17 @@ object SmartConnectHelper {
         val dp = activity.resources.displayMetrics.density
         val px = { v: Int -> (v * dp).toInt() }
 
-        val onSurface = MaterialColors.getColor(activity, com.google.android.material.R.attr.colorOnSurface, 0xFFFFFFFF.toInt())
-        val onSurfaceVar = MaterialColors.getColor(activity, com.google.android.material.R.attr.colorOnSurfaceVariant, 0xFFAAAAAA.toInt())
-        val outlineVar = MaterialColors.getColor(activity, com.google.android.material.R.attr.colorOutlineVariant, 0xFF555555.toInt())
-        val primary = MaterialColors.getColor(activity, androidx.appcompat.R.attr.colorPrimary, 0xFF3B82F6.toInt())
-        val secondaryContainer = MaterialColors.getColor(activity, com.google.android.material.R.attr.colorSecondaryContainer, 0xFF2B3A55.toInt())
-        val onSecondaryContainer = MaterialColors.getColor(activity, com.google.android.material.R.attr.colorOnSecondaryContainer, onSurface)
-        val cardBg = MaterialColors.getColor(activity, com.google.android.material.R.attr.colorSurfaceContainer, 0xFF26262B.toInt())
+        val onSurface = resolveThemeColor(activity, com.google.android.material.R.attr.colorOnSurface)
+        val onSurfaceVar = resolveThemeColor(activity, com.google.android.material.R.attr.colorOnSurfaceVariant, com.google.android.material.R.attr.colorOnSurface)
+        val outlineVar = resolveThemeColor(activity, com.google.android.material.R.attr.colorOutlineVariant)
+        val primary = resolveThemeColor(activity, androidx.appcompat.R.attr.colorPrimary)
+        val secondaryContainer = resolveThemeColor(activity, com.google.android.material.R.attr.colorSecondaryContainer)
+        val onSecondaryContainer = resolveThemeColor(activity, com.google.android.material.R.attr.colorOnSecondaryContainer, com.google.android.material.R.attr.colorOnSurface)
+        val cardBg = resolveThemeColor(
+            activity,
+            com.google.android.material.R.attr.colorSurfaceContainerHighest,
+            com.google.android.material.R.attr.colorSurfaceContainerHigh,
+        )
 
         val root = LinearLayout(activity).apply {
             orientation = LinearLayout.VERTICAL
@@ -157,23 +160,21 @@ object SmartConnectHelper {
         val isRunning = live.phase != AutoSelectorStatus.PHASE_IDLE && live.selectorId > 0L
         val groupLabel = snap.targetGroupName.ifBlank { activity.getString(R.string.group_default_name) }
 
-        // Status summary card
-        val summaryCard = LinearLayout(activity).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(px(14), px(12), px(14), px(12))
-            layoutParams = LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT,
-                ViewGroup.LayoutParams.WRAP_CONTENT,
-            ).apply { bottomMargin = px(12) }
-            background = GradientDrawable().apply {
-                shape = GradientDrawable.RECTANGLE
-                cornerRadius = 14f * dp
-                setColor(if (isRunning) secondaryContainer else cardBg)
-                setStroke(px(1), if (isRunning) primary else outlineVar)
-            }
-        }
-
         if (isRunning) {
+            val summaryCard = LinearLayout(activity).apply {
+                orientation = LinearLayout.VERTICAL
+                setPadding(px(14), px(12), px(14), px(12))
+                layoutParams = LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT,
+                ).apply { bottomMargin = px(12) }
+                background = GradientDrawable().apply {
+                    shape = GradientDrawable.RECTANGLE
+                    cornerRadius = 14f * dp
+                    setColor(secondaryContainer)
+                    setStroke(px(1).coerceAtLeast(1), primary)
+                }
+            }
             val summaryTitle = AutoSelectorTexts.summary(activity, live)
                 ?: live.selectorName.ifEmpty { activity.getString(R.string.smart_connect_title) }
             val details = ArrayList<String>(4)
@@ -200,21 +201,22 @@ object SmartConnectHelper {
                     },
                 )
             }
+            root.addView(summaryCard)
         } else {
             val msg = if (snap.serverCountInGroup > 0) {
                 activity.getString(R.string.smart_connect_onboarding_msg_group, groupLabel, snap.serverCountInGroup)
             } else {
                 activity.getString(R.string.smart_connect_onboarding_msg)
             }
-            summaryCard.addView(
+            root.addView(
                 TextView(activity).apply {
                     text = msg
                     setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f)
                     setTextColor(onSurfaceVar)
+                    setPadding(px(4), 0, px(4), px(14))
                 },
             )
         }
-        root.addView(summaryCard)
 
         val actionsList = LinearLayout(activity).apply {
             orientation = LinearLayout.VERTICAL
@@ -237,12 +239,13 @@ object SmartConnectHelper {
                 ).apply {
                     if (actionsList.childCount > 0) topMargin = px(8)
                 }
-                background = GradientDrawable().apply {
-                    shape = GradientDrawable.RECTANGLE
-                    cornerRadius = 14f * dp
-                    setColor(if (highlighted) secondaryContainer else cardBg)
-                    setStroke(px(1), if (highlighted) primary else outlineVar)
-                }
+                background = createExpressiveCardBackground(
+                    context = activity,
+                    fillColor = if (highlighted) secondaryContainer else cardBg,
+                    strokeColor = if (highlighted) primary else outlineVar,
+                    strokeWidthDp = if (highlighted) 1.5f else 1f,
+                    cornerRadiusDp = 14f,
+                )
                 isClickable = true
                 isFocusable = true
                 setOnClickListener {
