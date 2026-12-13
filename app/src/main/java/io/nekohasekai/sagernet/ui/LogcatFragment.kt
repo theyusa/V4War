@@ -354,7 +354,7 @@ class LogcatFragment : ToolbarFragment(R.layout.layout_logcat),
                     "trace", "debug" -> com.google.android.material.R.attr.colorOutline
                     "info" -> androidx.appcompat.R.attr.colorPrimary
                     "warn" -> com.google.android.material.R.attr.colorTertiary
-                    "error", "fatal", "panic" -> com.google.android.material.R.attr.colorError
+                    "error", "fatal", "panic" -> androidx.appcompat.R.attr.colorError
                     else -> com.google.android.material.R.attr.colorOnSurfaceVariant
                 }
                 ExpressiveChoiceOption(label = lvl, badgeColorAttr = dotAttr)

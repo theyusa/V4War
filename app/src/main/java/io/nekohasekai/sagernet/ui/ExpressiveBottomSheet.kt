@@ -79,7 +79,7 @@ internal fun createExpressiveCardBackground(
     }
     val rippleColor = resolveThemeColor(
         context,
-        com.google.android.material.R.attr.colorControlHighlight,
+        androidx.appcompat.R.attr.colorControlHighlight,
         com.google.android.material.R.attr.colorSecondaryContainer,
     )
     return RippleDrawable(ColorStateList.valueOf(rippleColor), content, mask)
