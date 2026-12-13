@@ -32,17 +32,50 @@ class LocalPingActivity : ThemedActivity(), SagerConnection.Callback {
     private val connection = SagerConnection(SagerConnection.CONNECTION_ID_MAIN_ACTIVITY_BACKGROUND)
     private var pingJob: Job? = null
     private val samples = mutableListOf<PingSample>()
+    private var lastProtocol: PingProtocol = PingProtocol.TCP
+    private var lastPort: Int = 443
+    private var copyAction: ExpressiveSettingsHelper.FloatingPillAction? = null
+    private var clearAction: ExpressiveSettingsHelper.FloatingPillAction? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         binding = ActivityLocalPingBinding.inflate(layoutInflater)
         setContentView(binding.root)
 
-        ExpressiveSettingsHelper.attachActivityFloatingHeader(
+        val header = ExpressiveSettingsHelper.attachActivityFloatingHeader(
             this,
             binding.root,
             getString(R.string.tools_local_ping),
         )
+        copyAction = header?.addActionButton(
+            this,
+            R.drawable.ic_content_copy,
+            getString(R.string.action_copy),
+        ) {
+            if (samples.isEmpty()) return@addActionButton
+            val host = binding.editHost.text?.toString().orEmpty().trim().ifEmpty { "1.1.1.1" }
+            val proto = selectedProtocol()
+            val port = binding.editPort.text?.toString()?.toIntOrNull()
+                ?: if (proto == PingProtocol.UDP) 53 else 443
+            val report = LocalPingEngine.formatReport(host, port, proto, samples)
+            val ok = SagerNet.trySetPrimaryClip(report)
+            Toast.makeText(
+                this,
+                if (ok) R.string.grp_copied else R.string.action_export_err,
+                Toast.LENGTH_SHORT,
+            ).show()
+        }
+        clearAction = header?.addActionButton(
+            this,
+            R.drawable.ic_baseline_delete_24,
+            getString(R.string.ping_clear),
+        ) {
+            if (pingJob?.isActive == true) stopPing()
+            samples.clear()
+            refreshStatsAndLog()
+        }
+        copyAction?.container?.visibility = View.GONE
+        clearAction?.container?.visibility = View.GONE
         styleUi()
 
         binding.chipGroupProtocol.setOnCheckedStateChangeListener { _, _ ->
@@ -90,26 +123,7 @@ class LocalPingActivity : ThemedActivity(), SagerConnection.Callback {
             }
         }
 
-        binding.btnCopyReport.setOnClickListener {
-            if (samples.isEmpty()) return@setOnClickListener
-            val host = binding.editHost.text?.toString().orEmpty().trim().ifEmpty { "1.1.1.1" }
-            val proto = selectedProtocol()
-            val port = binding.editPort.text?.toString()?.toIntOrNull()
-                ?: if (proto == PingProtocol.UDP) 53 else 443
-            val report = LocalPingEngine.formatReport(host, port, proto, samples)
-            val ok = SagerNet.trySetPrimaryClip(report)
-            Toast.makeText(
-                this,
-                if (ok) R.string.grp_copied else R.string.action_export_err,
-                Toast.LENGTH_SHORT,
-            ).show()
-        }
 
-        binding.btnClear.setOnClickListener {
-            if (pingJob?.isActive == true) stopPing()
-            samples.clear()
-            refreshStatsAndLog()
-        }
     }
 
     override fun onStart() {
@@ -132,12 +146,15 @@ class LocalPingActivity : ThemedActivity(), SagerConnection.Callback {
         ExpressiveSettingsHelper.styleExpressiveCard(binding.cardControls, cornerRadiusDp = 20f)
         ExpressiveSettingsHelper.styleExpressiveCard(binding.cardMetrics, cornerRadiusDp = 20f)
         ExpressiveSettingsHelper.styleExpressiveCard(binding.cardLog, cornerRadiusDp = 20f)
-        ExpressiveSettingsHelper.styleExpressiveNestedBox(binding.boxStats, cornerRadiusDp = 14f, strokeAlpha = 160)
+        listOf(
+            binding.tileStatAvg,
+            binding.tileStatLoss,
+            binding.tileStatMinmax,
+            binding.tileStatJitter,
+        ).forEach { ExpressiveSettingsHelper.styleExpressiveNestedBox(it, cornerRadiusDp = 14f, strokeAlpha = 160) }
         ExpressiveSettingsHelper.applySquircleIcon(binding.iconPing, R.drawable.ic_test_latency_24)
         ExpressiveSettingsHelper.stylePrimaryButton(binding.btnStartStop)
         ExpressiveSettingsHelper.styleOutlinedButton(binding.btnPresets)
-        ExpressiveSettingsHelper.styleOutlinedButton(binding.btnClear)
-        ExpressiveSettingsHelper.styleOutlinedButton(binding.btnCopyReport)
         ExpressiveSettingsHelper.styleExpressiveChips(binding.root)
 
         val accent = ExpressiveSettingsHelper.resolveAccentColor(this)
@@ -156,9 +173,22 @@ class LocalPingActivity : ThemedActivity(), SagerConnection.Callback {
     }
 
     private fun selectedCount(): Int = when {
+        binding.chipCount5.isChecked -> 5
         binding.chipCount25.isChecked -> 25
         binding.chipCountContinuous.isChecked -> 0
         else -> 10
+    }
+
+    private fun selectedIntervalMs(): Long = when {
+        binding.chipInterval200.isChecked -> 200L
+        binding.chipInterval1000.isChecked -> 1000L
+        else -> 500L
+    }
+
+    private fun selectedPayloadSize(): Int = when {
+        binding.chipSize32.isChecked -> 32
+        binding.chipSize1472.isChecked -> 1472
+        else -> 56
     }
 
     private fun startPing() {
@@ -170,7 +200,11 @@ class LocalPingActivity : ThemedActivity(), SagerConnection.Callback {
         val protocol = selectedProtocol()
         val port = binding.editPort.text?.toString()?.toIntOrNull()
             ?: if (protocol == PingProtocol.UDP) 53 else 443
+        lastProtocol = protocol
+        lastPort = port
         val count = selectedCount()
+        val intervalMs = selectedIntervalMs()
+        val payloadSize = selectedPayloadSize()
         val direct = binding.chipBypassVpn.isChecked
         val cm = getSystemService(ConnectivityManager::class.java)
 
@@ -187,10 +221,11 @@ class LocalPingActivity : ThemedActivity(), SagerConnection.Callback {
                 port = port,
                 protocol = protocol,
                 count = count,
-                intervalMs = 650L,
+                intervalMs = intervalMs,
                 timeoutMs = 2500,
                 directPhysical = direct,
                 connectivity = cm,
+                payloadSize = payloadSize,
             ).collect { sample ->
                 samples.add(sample)
                 refreshStatsAndLog()
@@ -208,23 +243,45 @@ class LocalPingActivity : ThemedActivity(), SagerConnection.Callback {
     }
 
     private fun refreshStatsAndLog() {
+        val hasSamples = samples.isNotEmpty()
+        copyAction?.container?.visibility = if (hasSamples) View.VISIBLE else View.GONE
+        clearAction?.container?.visibility = if (hasSamples) View.VISIBLE else View.GONE
+
         binding.chartRtt.setSamples(samples)
         val stats = LocalPingEngine.computeStats(samples)
+        val colorSuccess = ExpressiveSettingsHelper.resolveSemanticColor(this, ExpressiveSettingsHelper.SemanticRole.SUCCESS)
+        val colorWarning = ExpressiveSettingsHelper.resolveSemanticColor(this, ExpressiveSettingsHelper.SemanticRole.WARNING)
+        val colorError = ExpressiveSettingsHelper.resolveSemanticColor(this, ExpressiveSettingsHelper.SemanticRole.ERROR)
+        val primaryInk = getColorAttr(android.R.attr.textColorPrimary)
+        val secondaryInk = getColorAttr(android.R.attr.textColorSecondary)
+
         if (stats.sent == 0) {
             binding.textStatAvg.text = "-"
+            binding.textStatAvg.setTextColor(primaryInk)
             binding.textStatMinmax.text = "-"
             binding.textStatJitter.text = "-"
             binding.textStatLoss.text = "-"
+            binding.textStatLoss.setTextColor(primaryInk)
         } else if (stats.received == 0) {
             binding.textStatAvg.text = "-"
+            binding.textStatAvg.setTextColor(primaryInk)
             binding.textStatMinmax.text = "-"
             binding.textStatJitter.text = "-"
             binding.textStatLoss.text = String.format("%.0f%% (%d/%d)", stats.lossPercent, stats.received, stats.sent)
+            binding.textStatLoss.setTextColor(colorError)
         } else {
             binding.textStatAvg.text = String.format("%.1f ms", stats.avgMs)
-            binding.textStatMinmax.text = String.format("%.0f/%.0f", stats.minMs, stats.maxMs)
+            binding.textStatAvg.setTextColor(latencyColor(stats.avgMs, colorSuccess, colorWarning, colorError))
+            binding.textStatMinmax.text = String.format("%.0f/%.0f ms", stats.minMs, stats.maxMs)
             binding.textStatJitter.text = String.format("%.1f ms", stats.jitterMs)
             binding.textStatLoss.text = String.format("%.0f%%", stats.lossPercent)
+            binding.textStatLoss.setTextColor(
+                when {
+                    stats.lossPercent <= 0.0 -> colorSuccess
+                    stats.lossPercent < 50.0 -> colorWarning
+                    else -> colorError
+                },
+            )
         }
 
         binding.containerSamples.removeAllViews()
@@ -233,40 +290,68 @@ class LocalPingActivity : ThemedActivity(), SagerConnection.Callback {
             val row = LinearLayout(this).apply {
                 orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.CENTER_VERTICAL
-                setPadding(0, dp2px(4), 0, dp2px(4))
+                setPadding(0, dp2px(5), 0, dp2px(5))
+            }
+            val dotColor = if (sample.success) {
+                latencyColor(sample.rttMs, colorSuccess, colorWarning, colorError)
+            } else {
+                colorError
+            }
+            val dotView = View(this).apply {
+                layoutParams = LinearLayout.LayoutParams(dp2px(8), dp2px(8)).apply {
+                    marginEnd = dp2px(8)
+                }
+                background = android.graphics.drawable.GradientDrawable().apply {
+                    shape = android.graphics.drawable.GradientDrawable.OVAL
+                    setColor(dotColor)
+                }
             }
             val seqTv = TextView(this).apply {
                 text = "#${sample.seq}"
                 textSize = 12.5f
                 fontFeatureSettings = "tnum"
                 typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
-                setTextColor(getColorAttr(android.R.attr.textColorSecondary))
-                setPadding(0, 0, dp2px(10), 0)
+                setTextColor(secondaryInk)
+                setPadding(0, 0, dp2px(8), 0)
             }
             val detailText = buildString {
-                append(sample.detail.ifBlank { "-" })
-                if (sample.ttl > 0) append(" · TTL ").append(sample.ttl)
+                if (lastProtocol == PingProtocol.ICMP) {
+                    if (sample.ttl > 0) {
+                        append("TTL ").append(sample.ttl).append(" · ")
+                    } else if (sample.detail.isNotBlank()) {
+                        append(sample.detail).append(" · ")
+                    }
+                    append(sample.payloadSize).append(" B")
+                } else {
+                    append(lastProtocol.name).append(':').append(lastPort)
+                    append(" · ").append(sample.payloadSize).append(" B")
+                }
             }
             val detailTv = TextView(this).apply {
                 layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
                 text = detailText
                 textSize = 12.5f
-                setTextColor(getColorAttr(android.R.attr.textColorSecondary))
+                fontFeatureSettings = "tnum"
+                setTextColor(secondaryInk)
             }
             val rttTv = TextView(this).apply {
                 text = if (sample.success) String.format("%.1f ms", sample.rttMs) else "TIMEOUT"
                 textSize = 13f
                 fontFeatureSettings = "tnum"
-                typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
-                setTextColor(
-                    if (sample.success) getColorAttr(android.R.attr.textColorPrimary)
-                    else resolveThemeColor(this@LocalPingActivity, androidx.appcompat.R.attr.colorError),
-                )
+                typeface = Typeface.create("sans-serif-medium", Typeface.BOLD)
+                setTextColor(dotColor)
             }
+            row.addView(dotView)
             row.addView(seqTv)
             row.addView(detailTv)
             row.addView(rttTv)
             binding.containerSamples.addView(row)
         }
+    }
+
+    private fun latencyColor(ms: Double, success: Int, warning: Int, error: Int): Int = when {
+        ms < 100.0 -> success
+        ms < 250.0 -> warning
+        else -> error
     }
 }

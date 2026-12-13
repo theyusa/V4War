@@ -318,4 +318,65 @@
         <item quantity="one">%1$d profile</item>
         <item quantity="other">%1$d profiles</item>
     </plurals>
+
+    <!-- Tools Overhaul: iPerf3 / Traceroute / DNS Leak / Local Ping / IP Lookup -->
+    <string name="iperf3_err_busy">Server is busy with another client. Try another port or preset.</string>
+    <string name="iperf3_err_closed">Server closed the control connection unexpectedly.</string>
+    <string name="iperf3_err_dns">Could not resolve server hostname.</string>
+    <string name="iperf3_err_refused">Connection refused by server. Check host and port.</string>
+    <string name="iperf3_err_server">Server returned an error.</string>
+    <string name="iperf3_err_timeout">Connection timed out.</string>
+
+    <string name="dns_leak_active_dns_fmt">Active DNS: %1$s (%2$s)</string>
+    <string name="dns_leak_auto">Auto</string>
+    <string name="dns_leak_edns_inconclusive">EDNS subnet check inconclusive</string>
+    <string name="dns_leak_edns_success">EDNS subnet check completed</string>
+    <string name="dns_leak_fakeip_inactive_direct_desc">Fake-IP is disabled while VPN is disconnected.</string>
+    <string name="dns_leak_fakeip_inactive_vpn_desc">Fake-IP is inactive; real DNS responses are used directly.</string>
+    <string name="dns_leak_isp_geo_fmt">ISP / Geo: %1$s</string>
+    <string name="dns_leak_isp_geo_unknown">ISP / Geo: Unknown</string>
+    <string name="dns_leak_location_fmt">Location: %1$s</string>
+    <string name="dns_leak_location_unknown">Location: Unknown</string>
+    <string name="dns_leak_none">None</string>
+    <string name="dns_leak_rec_direct">Connect the VPN to test whether DNS queries stay inside the tunnel.</string>
+    <string name="dns_leak_test_failed_desc">Could not reach the DNS leak test endpoints. Check your connection and retry.</string>
+    <string name="dns_leak_test_failed_rec">Verify network connectivity or switch to a working profile, then re-run the test.</string>
+    <string name="dns_leak_test_failed_title">DNS leak check failed</string>
+
+    <string name="ping_param_count">Count</string>
+    <string name="ping_param_interval">Interval</string>
+    <string name="ping_param_size">Size</string>
+    <string name="ping_stat_loss">Loss</string>
+
+    <string name="ip_lookup_local_network">Local Network</string>
+    <string name="ip_lookup_local_connection">Connection</string>
+    <string name="ip_lookup_local_lan_ip">LAN IP</string>
+    <string name="ip_lookup_local_gateway">Gateway</string>
+    <string name="ip_lookup_local_dns">System DNS</string>
+    <string name="ip_lookup_transport_wifi">Wi-Fi</string>
+    <string name="ip_lookup_transport_cellular">Cellular</string>
+    <string name="ip_lookup_transport_ethernet">Ethernet</string>
+    <string name="ip_lookup_transport_other">Network</string>
+
+    <string name="ip_lookup_risk_analyze">Analyze IP risk</string>
+    <string name="ip_lookup_risk_title">IP Risk &amp; Quality Analysis</string>
+    <string name="ip_lookup_risk_loading">Querying risk intelligence sources…</string>
+    <string name="ip_lookup_risk_failed">Could not retrieve risk intelligence for this IP.</string>
+    <string name="ip_lookup_risk_low">Low Risk</string>
+    <string name="ip_lookup_risk_medium">Medium Risk</string>
+    <string name="ip_lookup_risk_high">High Risk</string>
+    <string name="ip_lookup_risk_very_high">Very High Risk</string>
+    <string name="ip_lookup_risk_type_label">IP Classification</string>
+    <string name="ip_lookup_risk_residential">Clean Residential IP</string>
+    <string name="ip_lookup_risk_datacenter">Datacenter / Hosting</string>
+    <string name="ip_lookup_risk_res_proxy">Residential Proxy</string>
+    <string name="ip_lookup_risk_blacklists">Blacklist Flags</string>
+    <string name="ip_lookup_risk_proxy_types">Proxy Types</string>
+    <string name="ip_lookup_risk_hostname">Hostname (rDNS)</string>
+    <string name="ip_lookup_risk_key_anon_vpn">Anonymizing VPN</string>
+    <string name="ip_lookup_risk_key_tor">Tor Exit Node</string>
+    <string name="ip_lookup_risk_key_server">Server</string>
+    <string name="ip_lookup_risk_key_public_proxy">Public Proxy</string>
+    <string name="ip_lookup_risk_key_web_proxy">Web Proxy</string>
+    <string name="ip_lookup_risk_key_bot">Search Engine Bot</string>
 </resources>

@@ -28,17 +28,35 @@ class TracerouteActivity : ThemedActivity() {
     private lateinit var binding: ActivityTracerouteBinding
     private var traceJob: Job? = null
     private val hops = mutableListOf<TracerouteHop>()
+    private var currentTargetHost: String = "1.1.1.1"
+    private var copyAction: ExpressiveSettingsHelper.FloatingPillAction? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         binding = ActivityTracerouteBinding.inflate(layoutInflater)
         setContentView(binding.root)
 
-        ExpressiveSettingsHelper.attachActivityFloatingHeader(
+        val header = ExpressiveSettingsHelper.attachActivityFloatingHeader(
             this,
             binding.root,
             getString(R.string.tools_traceroute),
         )
+        copyAction = header?.addActionButton(
+            this,
+            R.drawable.ic_content_copy,
+            getString(R.string.action_copy),
+        ) {
+            if (hops.isEmpty()) return@addActionButton
+            val host = TracerouteEngine.sanitizeHost(binding.editHost.text?.toString().orEmpty()).ifEmpty { "1.1.1.1" }
+            val textReport = TracerouteEngine.formatReport(host, hops)
+            val ok = SagerNet.trySetPrimaryClip(textReport)
+            Toast.makeText(
+                this,
+                if (ok) R.string.grp_copied else R.string.action_export_err,
+                Toast.LENGTH_SHORT,
+            ).show()
+        }
+        copyAction?.container?.visibility = View.GONE
         styleUi()
 
         binding.btnStartStop.setOnClickListener {
@@ -74,17 +92,7 @@ class TracerouteActivity : ThemedActivity() {
                 binding.editHost.setSelection(presets[idx].first.length)
             }
         }
-        binding.btnCopy.setOnClickListener {
-            if (hops.isEmpty()) return@setOnClickListener
-            val host = TracerouteEngine.sanitizeHost(binding.editHost.text?.toString().orEmpty()).ifEmpty { "1.1.1.1" }
-            val text = TracerouteEngine.formatReport(host, hops)
-            val ok = SagerNet.trySetPrimaryClip(text)
-            Toast.makeText(
-                this,
-                if (ok) R.string.grp_copied else R.string.action_export_err,
-                Toast.LENGTH_SHORT,
-            ).show()
-        }
+
     }
 
     override fun onDestroy() {
@@ -96,11 +104,16 @@ class TracerouteActivity : ThemedActivity() {
         binding.scrollTraceroute.applyListInsets()
         ExpressiveSettingsHelper.styleExpressiveCard(binding.cardControls, cornerRadiusDp = 20f)
         ExpressiveSettingsHelper.styleExpressiveCard(binding.cardHops, cornerRadiusDp = 20f)
-        ExpressiveSettingsHelper.styleExpressiveNestedBox(binding.boxTraceSummary, cornerRadiusDp = 14f, strokeAlpha = 160)
+        listOf(
+            binding.boxTraceStatus,
+            binding.tileTraceHops,
+            binding.tileTraceAvg,
+            binding.tileTraceLoss,
+            binding.tileTracePeak,
+        ).forEach { ExpressiveSettingsHelper.styleExpressiveNestedBox(it, cornerRadiusDp = 14f, strokeAlpha = 160) }
         ExpressiveSettingsHelper.applySquircleIcon(binding.iconTraceroute, R.drawable.ic_baseline_alt_route_24)
         ExpressiveSettingsHelper.stylePrimaryButton(binding.btnStartStop)
         ExpressiveSettingsHelper.styleOutlinedButton(binding.btnPresets)
-        ExpressiveSettingsHelper.styleOutlinedButton(binding.btnCopy)
         ExpressiveSettingsHelper.styleExpressiveChips(binding.root)
 
         val accent = ExpressiveSettingsHelper.resolveAccentColor(this)
@@ -120,6 +133,7 @@ class TracerouteActivity : ThemedActivity() {
             Toast.makeText(this, R.string.ping_empty_host_error, Toast.LENGTH_SHORT).show()
             return
         }
+        currentTargetHost = host
         hops.clear()
         renderHops()
         binding.progressIndicator.visibility = View.VISIBLE
@@ -161,31 +175,64 @@ class TracerouteActivity : ThemedActivity() {
     private fun renderHops() {
         binding.containerHops.removeAllViews()
         if (hops.isEmpty()) {
+            copyAction?.container?.visibility = View.GONE
             binding.textHopsHeader.text = getString(R.string.traceroute_hops_title)
             binding.boxTraceSummary.visibility = View.GONE
             binding.textHopsEmpty.visibility = View.VISIBLE
             binding.containerHops.visibility = View.GONE
             return
         }
+        copyAction?.container?.visibility = View.VISIBLE
         binding.textHopsEmpty.visibility = View.GONE
         binding.containerHops.visibility = View.VISIBLE
         binding.textHopsHeader.text = getString(R.string.traceroute_hops_count, hops.size)
+
+        val colorSuccess = ExpressiveSettingsHelper.resolveSemanticColor(this, ExpressiveSettingsHelper.SemanticRole.SUCCESS)
+        val colorWarning = ExpressiveSettingsHelper.resolveSemanticColor(this, ExpressiveSettingsHelper.SemanticRole.WARNING)
+        val colorError = ExpressiveSettingsHelper.resolveSemanticColor(this, ExpressiveSettingsHelper.SemanticRole.ERROR)
+        val colorInfo = ExpressiveSettingsHelper.resolveSemanticColor(this, ExpressiveSettingsHelper.SemanticRole.INFO)
+        val isNight = io.nekohasekai.sagernet.utils.Theme.usingNightMode(this)
+
         val summary = TracerouteEngine.computeSummary(hops)
+        val totalSent = hops.sumOf { it.sent.coerceAtLeast(1) }
+        val totalLost = hops.sumOf { if (it.timedOut) it.sent.coerceAtLeast(1) else ((it.lossPercent / 100.0) * it.sent.coerceAtLeast(1)).toInt() }
+        val overallLoss = if (totalSent > 0) (totalLost * 100.0) / totalSent else 0.0
+
         binding.boxTraceSummary.visibility = View.VISIBLE
-        binding.textSummaryStatus.text = if (summary.reachedTarget) {
-            getString(R.string.traceroute_status_reached)
-        } else if (traceJob?.isActive == true) {
-            getString(R.string.traceroute_status_tracing)
-        } else {
-            getString(R.string.traceroute_status_incomplete)
+        val isActiveTrace = traceJob?.isActive == true
+        val statusColor = when {
+            summary.reachedTarget -> colorSuccess
+            isActiveTrace -> colorInfo
+            else -> colorWarning
         }
+        val statusIcon = if (summary.reachedTarget) R.drawable.ic_baseline_check_circle_24 else R.drawable.ic_baseline_alt_route_24
+        ExpressiveSettingsHelper.applySquircleIcon(
+            binding.iconTraceStatus,
+            statusIcon,
+            sizeDp = 36,
+            iconSizeDp = 20,
+            customContainerColor = ColorUtils.setAlphaComponent(statusColor, if (isNight) 54 else 34),
+            customIconColor = statusColor,
+        )
+        binding.textSummaryStatus.text = when {
+            summary.reachedTarget -> getString(R.string.traceroute_status_reached)
+            isActiveTrace -> getString(R.string.traceroute_status_tracing)
+            else -> getString(R.string.traceroute_status_incomplete)
+        }
+        val targetDisplay = hops.lastOrNull { it.reachedTarget }?.address ?: currentTargetHost
+        binding.textSummarySubtitle.text = "$targetDisplay · ${if (binding.chipProbes3.isChecked) "3x" else "1x"}"
+
+        binding.textSummaryHops.text = hops.size.toString()
         binding.textSummaryAvg.text = summary.avgRttMs?.let { String.format("%.1f ms", it) } ?: "-"
+        binding.textSummaryAvg.setTextColor(latencySemanticColor(summary.avgRttMs, colorSuccess, colorWarning, colorError, getColorAttr(android.R.attr.textColorPrimary)))
+        binding.textSummaryLoss.text = String.format("%.0f%%", overallLoss)
+        binding.textSummaryLoss.setTextColor(lossSemanticColor(overallLoss, colorSuccess, colorWarning, colorError))
         binding.textSummaryPeak.text = summary.peakRttMs?.let { String.format("%.1f ms", it) } ?: "-"
+        binding.textSummaryPeak.setTextColor(latencySemanticColor(summary.peakRttMs, colorSuccess, colorWarning, colorError, getColorAttr(android.R.attr.textColorPrimary)))
 
         val primaryInk = getColorAttr(android.R.attr.textColorPrimary)
         val secondaryInk = getColorAttr(android.R.attr.textColorSecondary)
         val accent = ExpressiveSettingsHelper.resolveAccentColor(this)
-        val errorColor = resolveThemeColor(this, androidx.appcompat.R.attr.colorError)
         val rowBg = resolveThemeColor(
             this,
             com.google.android.material.R.attr.colorSurfaceContainerHighest,
@@ -235,34 +282,73 @@ class TracerouteActivity : ThemedActivity() {
                 addrCol.addView(
                     TextView(this).apply {
                         text = String.format(
-                            "min %.1f · max %.1f ms · loss %.0f%%",
+                            "min %.1f · max %.1f ms",
                             hop.bestMs ?: hop.rttMs ?: 0.0,
                             hop.worstMs ?: hop.rttMs ?: 0.0,
-                            hop.lossPercent,
                         )
                         textSize = 11f
                         fontFeatureSettings = "tnum"
-                        setTextColor(if (hop.lossPercent > 0.0) errorColor else secondaryInk)
+                        setTextColor(secondaryInk)
                     },
                 )
             }
-            val rttTv = TextView(this).apply {
-                text = hop.rttMs?.let { String.format("%.1f ms", it) } ?: "*"
-                textSize = 12.5f
-                fontFeatureSettings = "tnum"
-                typeface = Typeface.create("sans-serif-medium", Typeface.BOLD)
-                setTextColor(
-                    when {
-                        hop.timedOut -> errorColor
-                        hop.reachedTarget -> accent
-                        else -> primaryInk
-                    },
-                )
+
+            val rightCol = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                gravity = Gravity.END
+                setPadding(dp2px(8), 0, 0, 0)
             }
+            val hopLoss = if (hop.timedOut) 100.0 else hop.lossPercent
+            val rttColor = when {
+                hop.timedOut -> colorError
+                else -> latencySemanticColor(hop.rttMs, colorSuccess, colorWarning, colorError, primaryInk)
+            }
+            rightCol.addView(
+                TextView(this).apply {
+                    text = hop.rttMs?.let { String.format("%.1f ms", it) } ?: "*"
+                    textSize = 12.5f
+                    fontFeatureSettings = "tnum"
+                    typeface = Typeface.create("sans-serif-medium", Typeface.BOLD)
+                    setTextColor(rttColor)
+                },
+            )
+            rightCol.addView(
+                TextView(this).apply {
+                    text = String.format("%.0f%%", hopLoss)
+                    textSize = 11f
+                    fontFeatureSettings = "tnum"
+                    setTextColor(lossSemanticColor(hopLoss, colorSuccess, colorWarning, colorError))
+                },
+            )
+
             row.addView(ttlTv)
             row.addView(addrCol)
-            row.addView(rttTv)
+            row.addView(rightCol)
             binding.containerHops.addView(row)
         }
+    }
+
+    private fun latencySemanticColor(
+        ms: Double?,
+        success: Int,
+        warning: Int,
+        error: Int,
+        fallback: Int,
+    ): Int = when {
+        ms == null -> fallback
+        ms < 100.0 -> success
+        ms < 250.0 -> warning
+        else -> error
+    }
+
+    private fun lossSemanticColor(
+        lossPercent: Double,
+        success: Int,
+        warning: Int,
+        error: Int,
+    ): Int = when {
+        lossPercent <= 0.0 -> success
+        lossPercent < 50.0 -> warning
+        else -> error
     }
 }

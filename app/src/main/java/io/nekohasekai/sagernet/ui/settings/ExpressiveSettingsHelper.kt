@@ -339,6 +339,11 @@ object ExpressiveSettingsHelper {
     /**
      * Compact `36dp` M3 Expressive floating header bar (`[navButton] [titlePill]`) shared across Settings and Tools.
      */
+    data class FloatingPillAction(
+        val container: FrameLayout,
+        val icon: ImageView,
+    )
+
     class FloatingPillHeader(
         val root: LinearLayout,
         private val navButton: FrameLayout,
@@ -365,6 +370,55 @@ object ExpressiveSettingsHelper {
                 DrawableCompat.setTint(drawable, textPrimary)
                 navIcon.setImageDrawable(drawable)
             }
+        }
+
+        fun addActionButton(
+            context: Context,
+            iconRes: Int,
+            contentDescription: CharSequence,
+            onClick: () -> Unit,
+        ): FloatingPillAction {
+            val isNight = Theme.usingNightMode(context)
+            val pillBg = Theme.resolveCardBackground(context)
+            val pillStroke = Theme.resolveCardStrokeColor(context, selected = false)
+            val strokePx = Theme.resolveCardStrokeWidthPx(context, selected = false).toInt().coerceAtLeast(1)
+            val textPrimary = context.getColorAttr(android.R.attr.textColorPrimary)
+            val rippleColor = ColorUtils.setAlphaComponent(textPrimary, if (isNight) 38 else 28)
+            val pillHeight = dp2px(36)
+
+            val btn = FrameLayout(context).apply {
+                layoutParams = LinearLayout.LayoutParams(pillHeight, pillHeight).apply {
+                    marginStart = dp2px(8)
+                }
+                isClickable = true
+                isFocusable = true
+                this.contentDescription = contentDescription
+                val bgShape = GradientDrawable().apply {
+                    shape = GradientDrawable.OVAL
+                    setColor(pillBg)
+                    setStroke(strokePx, pillStroke)
+                }
+                val mask = GradientDrawable().apply {
+                    shape = GradientDrawable.OVAL
+                    setColor(Color.WHITE)
+                }
+                background = RippleDrawable(ColorStateList.valueOf(rippleColor), bgShape, mask)
+                setOnClickListener {
+                    HapticHelper.perform(context, this, HapticHelper.HapticKind.TAP)
+                    onClick()
+                }
+            }
+            val icon = ImageView(context).apply {
+                layoutParams = FrameLayout.LayoutParams(dp2px(18), dp2px(18), Gravity.CENTER)
+                val drawable = ResourcesCompat.getDrawable(context.resources, iconRes, null)?.mutate()
+                if (drawable != null) {
+                    DrawableCompat.setTint(drawable, textPrimary)
+                    setImageDrawable(drawable)
+                }
+            }
+            btn.addView(icon)
+            root.addView(btn)
+            return FloatingPillAction(btn, icon)
         }
     }
 
@@ -439,6 +493,9 @@ object ExpressiveSettingsHelper {
         }
         titlePill.addView(titleText)
         headerRow.addView(titlePill)
+        headerRow.addView(android.widget.Space(context).apply {
+            layoutParams = LinearLayout.LayoutParams(0, 1, 1f)
+        })
 
         appbar.addView(headerRow)
         return FloatingPillHeader(headerRow, navButton, navIcon, titleText)
@@ -586,7 +643,7 @@ object ExpressiveSettingsHelper {
         tabLayout.post(runnable)
     }
 
-    fun attachActivityFloatingHeader(activity: AppCompatActivity, root: View, title: CharSequence) {
+    fun attachActivityFloatingHeader(activity: AppCompatActivity, root: View, title: CharSequence): FloatingPillHeader? {
         val isAmoled = Theme.isBlackTheme(activity)
         val screenBg = if (DataStore.liveBackground != 0) Color.TRANSPARENT
         else if (isAmoled) Color.BLACK
@@ -598,7 +655,8 @@ object ExpressiveSettingsHelper {
         appbar?.setBackgroundColor(screenBg)
         toolbar?.visibility = View.GONE
 
-        attachFloatingPillHeader(appbar, activity)?.update(
+        val header = attachFloatingPillHeader(appbar, activity)
+        header?.update(
             context = activity,
             title = title,
             iconRes = R.drawable.baseline_arrow_back_24,
@@ -606,6 +664,7 @@ object ExpressiveSettingsHelper {
         ) {
             activity.onBackPressedDispatcher.onBackPressed()
         }
+        return header
     }
 
     fun applySquircleIcon(

@@ -18,6 +18,7 @@ import io.nekohasekai.sagernet.ktx.dp2px
 import io.nekohasekai.sagernet.ktx.getColorAttr
 import io.nekohasekai.sagernet.ui.settings.ExpressiveSettingsHelper
 import io.nekohasekai.sagernet.utils.toolbox.Iperf3Direction
+import io.nekohasekai.sagernet.utils.toolbox.Iperf3ErrorCode
 import io.nekohasekai.sagernet.utils.toolbox.Iperf3Engine
 import io.nekohasekai.sagernet.utils.toolbox.Iperf3Phase
 import io.nekohasekai.sagernet.utils.toolbox.Iperf3Progress
@@ -30,19 +31,50 @@ import java.util.Locale
 class IperfActivity : ThemedActivity() {
 
     private lateinit var binding: ActivityIperfBinding
+    private data class IperfPresetServer(
+        val host: String,
+        val defaultPort: Int,
+        val portRange: IntRange,
+        val description: String,
+    )
+
+    private val presetServers = listOf(
+        IperfPresetServer("iperf3.moji.fr", 5201, 5200..5209, "France · Moji (5200–5209)"),
+        IperfPresetServer("bouygues.iperf.fr", 5201, 5200..5209, "France · Bouygues (5200–5209)"),
+        IperfPresetServer("ping.online.net", 5201, 5200..5209, "France · Scaleway (5200–5209)"),
+        IperfPresetServer("speedtest.uztelecom.uz", 5200, 5200..5209, "Uzbekistan · Uztelecom (5200–5209)"),
+        IperfPresetServer("iperf.biznetnetworks.com", 5201, 5201..5203, "Indonesia · Biznet (5201–5203)"),
+        IperfPresetServer("speedtest.serverius.net", 5002, 5002..5002, "Netherlands · Serverius (5002)"),
+    )
+
     private var testJob: Job? = null
     private var lastProgress: Iperf3Progress? = null
+    private var copyAction: ExpressiveSettingsHelper.FloatingPillAction? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         binding = ActivityIperfBinding.inflate(layoutInflater)
         setContentView(binding.root)
 
-        ExpressiveSettingsHelper.attachActivityFloatingHeader(
+        val header = ExpressiveSettingsHelper.attachActivityFloatingHeader(
             this,
             binding.root,
             getString(R.string.tools_iperf3),
         )
+        copyAction = header?.addActionButton(
+            this,
+            R.drawable.ic_content_copy,
+            getString(R.string.action_copy),
+        ) {
+            val state = lastProgress ?: return@addActionButton
+            val ok = SagerNet.trySetPrimaryClip(Iperf3Engine.formatReport(state))
+            Toast.makeText(
+                this,
+                if (ok) R.string.grp_copied else R.string.action_export_err,
+                Toast.LENGTH_SHORT,
+            ).show()
+        }
+        copyAction?.container?.visibility = View.GONE
         styleUi()
 
         binding.btnStartStop.setOnClickListener {
@@ -54,41 +86,25 @@ class IperfActivity : ThemedActivity() {
         }
 
         binding.btnPresets.setOnClickListener {
-            val presets = listOf(
-                Triple("iperf3.moji.fr", 5201, "France (Public iPerf3)"),
-                Triple("speedtest.uztelecom.uz", 5200, "Uztelecom (Public iPerf3)"),
-                Triple("bouygues.iperf.fr", 5201, "Bouygues Telecom (FR)"),
-                Triple("192.168.1.1", 5201, "Local LAN Server"),
-            )
             val current = binding.editHost.text?.toString().orEmpty().trim()
-            val selectedIdx = presets.indexOfFirst { it.first.equals(current, ignoreCase = true) }
+            val selectedIdx = presetServers.indexOfFirst { it.host.equals(current, ignoreCase = true) }
             showExpressiveChoiceSheet(
                 context = this,
                 title = getString(R.string.iperf3_presets),
-                options = presets.map { (host, port, desc) ->
+                options = presetServers.map { preset ->
                     ExpressiveChoiceOption(
-                        label = "$host:$port",
-                        description = desc,
+                        label = "${preset.host}:${preset.defaultPort}",
+                        description = preset.description,
                         iconRes = R.drawable.ic_baseline_multiline_chart_24,
                     )
                 },
                 selectedIndex = selectedIdx,
             ) { idx ->
-                val (host, port, _) = presets[idx]
-                binding.editHost.setText(host)
-                binding.editHost.setSelection(host.length)
-                binding.editPort.setText(port.toString())
+                val preset = presetServers[idx]
+                binding.editHost.setText(preset.host)
+                binding.editHost.setSelection(preset.host.length)
+                binding.editPort.setText(preset.defaultPort.toString())
             }
-        }
-
-        binding.btnCopyReport.setOnClickListener {
-            val state = lastProgress ?: return@setOnClickListener
-            val ok = SagerNet.trySetPrimaryClip(Iperf3Engine.formatReport(state))
-            Toast.makeText(
-                this,
-                if (ok) R.string.grp_copied else R.string.action_export_err,
-                Toast.LENGTH_SHORT,
-            ).show()
         }
     }
 
@@ -106,7 +122,6 @@ class IperfActivity : ThemedActivity() {
         ExpressiveSettingsHelper.applySquircleIcon(binding.iconIperf, R.drawable.ic_baseline_multiline_chart_24)
         ExpressiveSettingsHelper.stylePrimaryButton(binding.btnStartStop)
         ExpressiveSettingsHelper.styleOutlinedButton(binding.btnPresets)
-        ExpressiveSettingsHelper.styleOutlinedButton(binding.btnCopyReport)
         ExpressiveSettingsHelper.styleExpressiveChips(binding.root)
 
         val accent = ExpressiveSettingsHelper.resolveAccentColor(this)
@@ -145,14 +160,17 @@ class IperfActivity : ThemedActivity() {
         val direction = selectedDirection()
         val parallel = selectedParallel()
         val duration = selectedDuration()
-        val direct = binding.chipBypassVpn.isChecked
+        val direct = binding.switchBypassVpn.isChecked
         val cm = getSystemService(ConnectivityManager::class.java)
+        val matchedPreset = presetServers.firstOrNull { it.host.equals(host, ignoreCase = true) }
+        val fallbackRange = matchedPreset?.portRange ?: if (port in 5200..5209) 5200..5209 else null
 
         binding.textError.visibility = View.GONE
         binding.containerIntervals.removeAllViews()
         binding.chartSpeed.setSamples(emptyList(), resolveThemeColor(this, androidx.appcompat.R.attr.colorPrimary))
         binding.progressIndicator.visibility = View.VISIBLE
         binding.btnStartStop.setText(R.string.ping_stop)
+        copyAction?.container?.visibility = View.GONE
 
         testJob?.cancel()
         testJob = lifecycleScope.launch {
@@ -165,6 +183,7 @@ class IperfActivity : ThemedActivity() {
                 durationSec = duration,
                 directPhysical = direct,
                 connectivity = cm,
+                portFallbackRange = fallbackRange,
             ).collect { progress ->
                 lastProgress = progress
                 renderProgress(progress)
@@ -211,9 +230,13 @@ class IperfActivity : ThemedActivity() {
             }
         }
 
+        copyAction?.container?.visibility = View.VISIBLE
+        if (binding.editPort.text?.toString()?.toIntOrNull() != p.port) {
+            binding.editPort.setText(p.port.toString())
+        }
         if (p.error.isNotBlank()) {
             binding.textError.visibility = View.VISIBLE
-            binding.textError.text = p.error
+            binding.textError.text = formatFriendlyError(p)
         } else {
             binding.textError.visibility = View.GONE
         }
@@ -260,5 +283,16 @@ class IperfActivity : ThemedActivity() {
             )
             binding.containerIntervals.addView(row)
         }
+    }
+
+    private fun formatFriendlyError(p: Iperf3Progress): String = when (p.errorCode) {
+        Iperf3ErrorCode.SERVER_BUSY -> getString(R.string.iperf3_err_busy)
+        Iperf3ErrorCode.TIMEOUT -> getString(R.string.iperf3_err_timeout)
+        Iperf3ErrorCode.CONNECTION_REFUSED -> getString(R.string.iperf3_err_refused)
+        Iperf3ErrorCode.DNS_FAILED -> getString(R.string.iperf3_err_dns)
+        Iperf3ErrorCode.SERVER_ERROR -> getString(R.string.iperf3_err_server)
+        Iperf3ErrorCode.CONNECTION_CLOSED -> getString(R.string.iperf3_err_closed)
+        Iperf3ErrorCode.INVALID_HOST -> getString(R.string.ping_empty_host_error)
+        else -> p.error
     }
 }

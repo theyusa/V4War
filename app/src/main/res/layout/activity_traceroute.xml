@@ -78,7 +78,11 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="14dp"
-                        android:hint="@string/traceroute_host_hint">
+                        android:hint="@string/traceroute_host_hint"
+                        app:boxCornerRadiusBottomEnd="14dp"
+                        app:boxCornerRadiusBottomStart="14dp"
+                        app:boxCornerRadiusTopEnd="14dp"
+                        app:boxCornerRadiusTopStart="14dp">
 
                         <com.google.android.material.textfield.TextInputEditText
                             android:id="@+id/edit_host"
@@ -90,11 +94,22 @@
                             android:text="1.1.1.1" />
                     </com.google.android.material.textfield.TextInputLayout>
 
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btn_presets"
+                        style="@style/Widget.Material3.Button.OutlinedButton"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        android:insetTop="0dp"
+                        android:insetBottom="0dp"
+                        android:minHeight="38dp"
+                        android:text="@string/tools_quick_presets" />
+
                     <com.google.android.material.chip.ChipGroup
                         android:id="@+id/chip_group_hops"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="10dp"
+                        android:layout_marginTop="8dp"
                         app:chipSpacingHorizontal="8dp"
                         app:chipSpacingVertical="4dp"
                         app:selectionRequired="true"
@@ -104,6 +119,7 @@
                         <com.google.android.material.chip.Chip
                             android:id="@+id/chip_hops_15"
                             style="@style/Widget.Material3.Chip.Filter"
+                            app:checkedIconVisible="false"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:text="@string/traceroute_hops_15" />
@@ -111,6 +127,7 @@
                         <com.google.android.material.chip.Chip
                             android:id="@+id/chip_hops_20"
                             style="@style/Widget.Material3.Chip.Filter"
+                            app:checkedIconVisible="false"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:checked="true"
@@ -119,88 +136,59 @@
                         <com.google.android.material.chip.Chip
                             android:id="@+id/chip_hops_30"
                             style="@style/Widget.Material3.Chip.Filter"
+                            app:checkedIconVisible="false"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:text="@string/traceroute_hops_30" />
                     </com.google.android.material.chip.ChipGroup>
 
-                    <LinearLayout
+                    <com.google.android.material.chip.ChipGroup
+                        android:id="@+id/chip_group_probes"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="4dp"
-                        android:gravity="center_vertical"
-                        android:orientation="horizontal">
-
-                        <com.google.android.material.chip.ChipGroup
-                            android:id="@+id/chip_group_probes"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            app:chipSpacingHorizontal="8dp"
-                            app:selectionRequired="true"
-                            app:singleLine="false"
-                            app:singleSelection="true">
-
-                            <com.google.android.material.chip.Chip
-                                android:id="@+id/chip_probes_1"
-                                style="@style/Widget.Material3.Chip.Filter"
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:checked="true"
-                                android:text="@string/traceroute_probes_1" />
-
-                            <com.google.android.material.chip.Chip
-                                android:id="@+id/chip_probes_3"
-                                style="@style/Widget.Material3.Chip.Filter"
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:text="@string/traceroute_probes_3" />
-                        </com.google.android.material.chip.ChipGroup>
-
-                        <Space
-                            android:layout_width="8dp"
-                            android:layout_height="wrap_content" />
+                        app:chipSpacingHorizontal="8dp"
+                        app:selectionRequired="true"
+                        app:singleLine="false"
+                        app:singleSelection="true">
 
                         <com.google.android.material.chip.Chip
-                            android:id="@+id/chip_bypass_vpn"
+                            android:id="@+id/chip_probes_1"
                             style="@style/Widget.Material3.Chip.Filter"
+                            app:checkedIconVisible="false"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:checked="true"
-                            android:text="@string/ping_bypass_vpn" />
-                    </LinearLayout>
+                            android:text="@string/traceroute_probes_1" />
 
-                    <LinearLayout
+                        <com.google.android.material.chip.Chip
+                            android:id="@+id/chip_probes_3"
+                            style="@style/Widget.Material3.Chip.Filter"
+                            app:checkedIconVisible="false"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="@string/traceroute_probes_3" />
+                    </com.google.android.material.chip.ChipGroup>
+
+                    <com.google.android.material.chip.Chip
+                        android:id="@+id/chip_bypass_vpn"
+                        style="@style/Widget.Material3.Chip.Filter"
+                        app:checkedIconVisible="false"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="4dp"
+                        android:checked="true"
+                        android:text="@string/ping_bypass_vpn" />
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btn_start_stop"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="12dp"
-                        android:orientation="horizontal">
-
-                        <com.google.android.material.button.MaterialButton
-                            android:id="@+id/btn_start_stop"
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:layout_weight="1"
-                            android:minHeight="48dp"
-                            android:text="@string/traceroute_start" />
-
-                        <com.google.android.material.button.MaterialButton
-                            android:id="@+id/btn_presets"
-                            style="@style/Widget.Material3.Button.OutlinedButton"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_marginStart="8dp"
-                            android:minHeight="48dp"
-                            android:text="@string/tools_quick_presets" />
-
-                        <com.google.android.material.button.MaterialButton
-                            android:id="@+id/btn_copy"
-                            style="@style/Widget.Material3.Button.OutlinedButton"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_marginStart="8dp"
-                            android:minHeight="48dp"
-                            android:text="@string/action_copy" />
-                    </LinearLayout>
+                        android:insetTop="0dp"
+                        android:insetBottom="0dp"
+                        android:minHeight="48dp"
+                        android:text="@string/traceroute_start" />
 
                     <com.google.android.material.progressindicator.LinearProgressIndicator
                         android:id="@+id/progress_indicator"
@@ -238,83 +226,187 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="10dp"
-                        android:baselineAligned="false"
-                        android:orientation="horizontal"
-                        android:padding="12dp"
+                        android:orientation="vertical"
                         android:visibility="gone">
 
+                        <!-- Top Status Card with Circular Icon -->
                         <LinearLayout
-                            android:layout_width="0dp"
+                            android:id="@+id/box_trace_status"
+                            android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:layout_weight="1"
-                            android:orientation="vertical">
+                            android:gravity="center_vertical"
+                            android:orientation="horizontal"
+                            android:padding="12dp">
 
-                            <TextView
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:text="@string/traceroute_summary_status"
-                                android:textColor="?android:attr/textColorSecondary"
-                                android:textSize="11.5sp" />
+                            <ImageView
+                                android:id="@+id/icon_trace_status"
+                                android:layout_width="36dp"
+                                android:layout_height="36dp"
+                                android:layout_marginEnd="12dp"
+                                android:importantForAccessibility="no" />
 
-                            <TextView
-                                android:id="@+id/text_summary_status"
-                                android:layout_width="wrap_content"
+                            <LinearLayout
+                                android:layout_width="0dp"
                                 android:layout_height="wrap_content"
-                                android:fontFamily="sans-serif-medium"
-                                android:text="-"
-                                android:textColor="?android:attr/textColorPrimary"
-                                android:textSize="13.5sp"
-                                android:textStyle="bold" />
+                                android:layout_weight="1"
+                                android:orientation="vertical">
+
+                                <TextView
+                                    android:id="@+id/text_summary_status"
+                                    android:layout_width="match_parent"
+                                    android:layout_height="wrap_content"
+                                    android:fontFamily="sans-serif-medium"
+                                    android:text="-"
+                                    android:textColor="?android:attr/textColorPrimary"
+                                    android:textSize="14.5sp"
+                                    android:textStyle="bold" />
+
+                                <TextView
+                                    android:id="@+id/text_summary_subtitle"
+                                    android:layout_width="match_parent"
+                                    android:layout_height="wrap_content"
+                                    android:layout_marginTop="2dp"
+                                    android:fontFeatureSettings="tnum"
+                                    android:textColor="?android:attr/textColorSecondary"
+                                    android:textSize="12sp" />
+                            </LinearLayout>
+                        </LinearLayout>
+
+                        <!-- 2x2 Metric Cards -->
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="8dp"
+                            android:baselineAligned="false"
+                            android:orientation="horizontal">
+
+                            <LinearLayout
+                                android:id="@+id/tile_trace_hops"
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_weight="1"
+                                android:orientation="vertical"
+                                android:padding="12dp">
+
+                                <TextView
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:text="@string/traceroute_hops_title"
+                                    android:textColor="?android:attr/textColorSecondary"
+                                    android:textSize="11.5sp" />
+
+                                <TextView
+                                    android:id="@+id/text_summary_hops"
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:layout_marginTop="2dp"
+                                    android:fontFamily="sans-serif-medium"
+                                    android:fontFeatureSettings="tnum"
+                                    android:text="-"
+                                    android:textColor="?android:attr/textColorPrimary"
+                                    android:textSize="15sp"
+                                    android:textStyle="bold" />
+                            </LinearLayout>
+
+                            <Space
+                                android:layout_width="8dp"
+                                android:layout_height="wrap_content" />
+
+                            <LinearLayout
+                                android:id="@+id/tile_trace_avg"
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_weight="1"
+                                android:orientation="vertical"
+                                android:padding="12dp">
+
+                                <TextView
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:text="@string/ping_stat_avg"
+                                    android:textColor="?android:attr/textColorSecondary"
+                                    android:textSize="11.5sp" />
+
+                                <TextView
+                                    android:id="@+id/text_summary_avg"
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:layout_marginTop="2dp"
+                                    android:fontFamily="sans-serif-medium"
+                                    android:fontFeatureSettings="tnum"
+                                    android:text="-"
+                                    android:textColor="?android:attr/textColorPrimary"
+                                    android:textSize="15sp"
+                                    android:textStyle="bold" />
+                            </LinearLayout>
                         </LinearLayout>
 
                         <LinearLayout
-                            android:layout_width="0dp"
+                            android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:layout_weight="1"
-                            android:orientation="vertical">
+                            android:layout_marginTop="8dp"
+                            android:baselineAligned="false"
+                            android:orientation="horizontal">
 
-                            <TextView
-                                android:layout_width="wrap_content"
+                            <LinearLayout
+                                android:id="@+id/tile_trace_loss"
+                                android:layout_width="0dp"
                                 android:layout_height="wrap_content"
-                                android:text="@string/ping_stat_avg"
-                                android:textColor="?android:attr/textColorSecondary"
-                                android:textSize="11.5sp" />
+                                android:layout_weight="1"
+                                android:orientation="vertical"
+                                android:padding="12dp">
 
-                            <TextView
-                                android:id="@+id/text_summary_avg"
-                                android:layout_width="wrap_content"
+                                <TextView
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:text="@string/ping_stat_loss"
+                                    android:textColor="?android:attr/textColorSecondary"
+                                    android:textSize="11.5sp" />
+
+                                <TextView
+                                    android:id="@+id/text_summary_loss"
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:layout_marginTop="2dp"
+                                    android:fontFamily="sans-serif-medium"
+                                    android:fontFeatureSettings="tnum"
+                                    android:text="-"
+                                    android:textColor="?android:attr/textColorPrimary"
+                                    android:textSize="15sp"
+                                    android:textStyle="bold" />
+                            </LinearLayout>
+
+                            <Space
+                                android:layout_width="8dp"
+                                android:layout_height="wrap_content" />
+
+                            <LinearLayout
+                                android:id="@+id/tile_trace_peak"
+                                android:layout_width="0dp"
                                 android:layout_height="wrap_content"
-                                android:fontFamily="sans-serif-medium"
-                                android:fontFeatureSettings="tnum"
-                                android:text="-"
-                                android:textColor="?android:attr/textColorPrimary"
-                                android:textSize="13.5sp"
-                                android:textStyle="bold" />
-                        </LinearLayout>
+                                android:layout_weight="1"
+                                android:orientation="vertical"
+                                android:padding="12dp">
 
-                        <LinearLayout
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:layout_weight="1"
-                            android:orientation="vertical">
+                                <TextView
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:text="@string/traceroute_summary_peak"
+                                    android:textColor="?android:attr/textColorSecondary"
+                                    android:textSize="11.5sp" />
 
-                            <TextView
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:text="@string/traceroute_summary_peak"
-                                android:textColor="?android:attr/textColorSecondary"
-                                android:textSize="11.5sp" />
-
-                            <TextView
-                                android:id="@+id/text_summary_peak"
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:fontFamily="sans-serif-medium"
-                                android:fontFeatureSettings="tnum"
-                                android:text="-"
-                                android:textColor="?android:attr/textColorPrimary"
-                                android:textSize="13.5sp"
-                                android:textStyle="bold" />
+                                <TextView
+                                    android:id="@+id/text_summary_peak"
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:layout_marginTop="2dp"
+                                    android:fontFamily="sans-serif-medium"
+                                    android:fontFeatureSettings="tnum"
+                                    android:text="-"
+                                    android:textColor="?android:attr/textColorPrimary"
+                                    android:textSize="15sp"
+                                    android:textStyle="bold" />
+                            </LinearLayout>
                         </LinearLayout>
                     </LinearLayout>
 

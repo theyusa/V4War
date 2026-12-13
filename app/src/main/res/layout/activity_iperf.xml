@@ -164,6 +164,7 @@
                                 <com.google.android.material.chip.Chip
                                     android:id="@+id/chip_proto_tcp"
                                     style="@style/Widget.MaterialComponents.Chip.Filter"
+                                app:checkedIconVisible="false"
                                     android:layout_width="wrap_content"
                                     android:layout_height="wrap_content"
                                     android:checked="true"
@@ -172,6 +173,7 @@
                                 <com.google.android.material.chip.Chip
                                     android:id="@+id/chip_proto_udp"
                                     style="@style/Widget.MaterialComponents.Chip.Filter"
+                                app:checkedIconVisible="false"
                                     android:layout_width="wrap_content"
                                     android:layout_height="wrap_content"
                                     android:text="UDP" />
@@ -192,6 +194,7 @@
                                 <com.google.android.material.chip.Chip
                                     android:id="@+id/chip_dir_upload"
                                     style="@style/Widget.MaterialComponents.Chip.Filter"
+                                app:checkedIconVisible="false"
                                     android:layout_width="wrap_content"
                                     android:layout_height="wrap_content"
                                     android:checked="true"
@@ -200,6 +203,7 @@
                                 <com.google.android.material.chip.Chip
                                     android:id="@+id/chip_dir_download"
                                     style="@style/Widget.MaterialComponents.Chip.Filter"
+                                app:checkedIconVisible="false"
                                     android:layout_width="wrap_content"
                                     android:layout_height="wrap_content"
                                     android:text="@string/stats_download" />
@@ -236,6 +240,7 @@
                             <com.google.android.material.chip.Chip
                                 android:id="@+id/chip_p1"
                                 style="@style/Widget.MaterialComponents.Chip.Filter"
+                                app:checkedIconVisible="false"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:text="1x" />
@@ -243,6 +248,7 @@
                             <com.google.android.material.chip.Chip
                                 android:id="@+id/chip_p4"
                                 style="@style/Widget.MaterialComponents.Chip.Filter"
+                                app:checkedIconVisible="false"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:checked="true"
@@ -251,6 +257,7 @@
                             <com.google.android.material.chip.Chip
                                 android:id="@+id/chip_p8"
                                 style="@style/Widget.MaterialComponents.Chip.Filter"
+                                app:checkedIconVisible="false"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:text="8x" />
@@ -286,6 +293,7 @@
                             <com.google.android.material.chip.Chip
                                 android:id="@+id/chip_dur_5"
                                 style="@style/Widget.MaterialComponents.Chip.Filter"
+                                app:checkedIconVisible="false"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:text="5s" />
@@ -293,6 +301,7 @@
                             <com.google.android.material.chip.Chip
                                 android:id="@+id/chip_dur_10"
                                 style="@style/Widget.MaterialComponents.Chip.Filter"
+                                app:checkedIconVisible="false"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:checked="true"
@@ -301,49 +310,57 @@
                             <com.google.android.material.chip.Chip
                                 android:id="@+id/chip_dur_20"
                                 style="@style/Widget.MaterialComponents.Chip.Filter"
+                                app:checkedIconVisible="false"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:text="20s" />
                         </com.google.android.material.chip.ChipGroup>
                     </LinearLayout>
 
-                    <!-- Bypass VPN Chip -->
-                    <com.google.android.material.chip.Chip
-                        android:id="@+id/chip_bypass_vpn"
-                        style="@style/Widget.MaterialComponents.Chip.Filter"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="2dp"
-                        android:text="@string/ping_bypass_vpn" />
-
+                    <!-- Bypass VPN Switch Row -->
                     <LinearLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="10dp"
+                        android:layout_marginTop="6dp"
+                        android:gravity="center_vertical"
                         android:orientation="horizontal">
 
-                        <com.google.android.material.button.MaterialButton
-                            android:id="@+id/btn_start_stop"
-                            style="@style/Widget.SagerNet.Button"
+                        <TextView
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
                             android:layout_weight="1"
-                            android:insetTop="0dp"
-                            android:insetBottom="0dp"
-                            android:minHeight="48dp"
-                            android:text="@string/iperf3_start" />
+                            android:fontFamily="sans-serif-medium"
+                            android:text="@string/ping_bypass_vpn"
+                            android:textColor="?android:attr/textColorPrimary"
+                            android:textSize="13.5sp" />
 
-                        <com.google.android.material.button.MaterialButton
-                            android:id="@+id/btn_presets"
-                            style="@style/Widget.SagerNet.Button.OutlinedButton"
+                        <com.google.android.material.materialswitch.MaterialSwitch
+                            android:id="@+id/switch_bypass_vpn"
                             android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_marginStart="8dp"
-                            android:insetTop="0dp"
-                            android:insetBottom="0dp"
-                            android:minHeight="48dp"
-                            android:text="@string/iperf3_presets" />
+                            android:layout_height="wrap_content" />
                     </LinearLayout>
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btn_presets"
+                        style="@style/Widget.SagerNet.Button.OutlinedButton"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="4dp"
+                        android:insetTop="0dp"
+                        android:insetBottom="0dp"
+                        android:minHeight="40dp"
+                        android:text="@string/iperf3_presets" />
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btn_start_stop"
+                        style="@style/Widget.SagerNet.Button"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="10dp"
+                        android:insetTop="0dp"
+                        android:insetBottom="0dp"
+                        android:minHeight="48dp"
+                        android:text="@string/iperf3_start" />
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
 
@@ -522,32 +539,14 @@
                     android:orientation="vertical"
                     android:padding="16dp">
 
-                    <LinearLayout
+                    <TextView
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:gravity="center_vertical"
-                        android:orientation="horizontal">
-
-                        <TextView
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:layout_weight="1"
-                            android:fontFamily="sans-serif-medium"
-                            android:text="@string/iperf3_intervals_title"
-                            android:textColor="?android:attr/textColorPrimary"
-                            android:textSize="14.5sp"
-                            android:textStyle="bold" />
-
-                        <com.google.android.material.button.MaterialButton
-                            android:id="@+id/btn_copy_report"
-                            style="@style/Widget.SagerNet.Button.OutlinedButton"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:insetTop="0dp"
-                            android:insetBottom="0dp"
-                            android:minHeight="36dp"
-                            android:text="@string/action_copy" />
-                    </LinearLayout>
+                        android:fontFamily="sans-serif-medium"
+                        android:text="@string/iperf3_intervals_title"
+                        android:textColor="?android:attr/textColorPrimary"
+                        android:textSize="14.5sp"
+                        android:textStyle="bold" />
 
                     <LinearLayout
                         android:id="@+id/container_intervals"

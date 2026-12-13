@@ -318,4 +318,65 @@
         <item quantity="one">%1$d profil</item>
         <item quantity="other">%1$d profil</item>
     </plurals>
+
+    <!-- Tools Overhaul: iPerf3 / Traceroute / DNS Leak / Local Ping / IP Lookup -->
+    <string name="iperf3_err_busy">Sunucu başka bir istemciyle meşgul. Başka bir port veya ön ayar deneyin.</string>
+    <string name="iperf3_err_closed">Sunucu kontrol bağlantısını beklenmedik şekilde kapattı.</string>
+    <string name="iperf3_err_dns">Sunucu alan adı çözümlenemedi.</string>
+    <string name="iperf3_err_refused">Sunucu bağlantıyı reddetti. Adres ve portu kontrol edin.</string>
+    <string name="iperf3_err_server">Sunucu bir hata döndürdü.</string>
+    <string name="iperf3_err_timeout">Bağlantı zaman aşımına uğradı.</string>
+
+    <string name="dns_leak_active_dns_fmt">Etkin DNS: %1$s (%2$s)</string>
+    <string name="dns_leak_auto">Otomatik</string>
+    <string name="dns_leak_edns_inconclusive">EDNS alt ağ kontrolü belirsiz</string>
+    <string name="dns_leak_edns_success">EDNS alt ağ kontrolü tamamlandı</string>
+    <string name="dns_leak_fakeip_inactive_direct_desc">VPN bağlı değilken Fake-IP devre dışıdır.</string>
+    <string name="dns_leak_fakeip_inactive_vpn_desc">Fake-IP etkin değil; gerçek DNS yanıtları doğrudan kullanılıyor.</string>
+    <string name="dns_leak_isp_geo_fmt">İSS / Konum: %1$s</string>
+    <string name="dns_leak_isp_geo_unknown">İSS / Konum: Bilinmiyor</string>
+    <string name="dns_leak_location_fmt">Konum: %1$s</string>
+    <string name="dns_leak_location_unknown">Konum: Bilinmiyor</string>
+    <string name="dns_leak_none">Yok</string>
+    <string name="dns_leak_rec_direct">DNS sorgularının tünel içinde kalıp kalmadığını test etmek için VPN\'i bağlayın.</string>
+    <string name="dns_leak_test_failed_desc">DNS sızıntısı test uç noktalarına ulaşılamadı. Bağlantınızı kontrol edip tekrar deneyin.</string>
+    <string name="dns_leak_test_failed_rec">Ağ bağlantısını doğrulayın veya çalışan bir profile geçip testi yeniden çalıştırın.</string>
+    <string name="dns_leak_test_failed_title">DNS sızıntısı kontrolü başarısız</string>
+
+    <string name="ping_param_count">Adet</string>
+    <string name="ping_param_interval">Aralık</string>
+    <string name="ping_param_size">Boyut</string>
+    <string name="ping_stat_loss">Kayıp</string>
+
+    <string name="ip_lookup_local_network">Yerel Ağ</string>
+    <string name="ip_lookup_local_connection">Bağlantı</string>
+    <string name="ip_lookup_local_lan_ip">LAN IP</string>
+    <string name="ip_lookup_local_gateway">Ağ Geçidi</string>
+    <string name="ip_lookup_local_dns">Sistem DNS</string>
+    <string name="ip_lookup_transport_wifi">Wi-Fi</string>
+    <string name="ip_lookup_transport_cellular">Hücresel</string>
+    <string name="ip_lookup_transport_ethernet">Ethernet</string>
+    <string name="ip_lookup_transport_other">Ağ</string>
+
+    <string name="ip_lookup_risk_analyze">IP riskini analiz et</string>
+    <string name="ip_lookup_risk_title">IP Risk ve Kalite Analizi</string>
+    <string name="ip_lookup_risk_loading">Risk istihbarat kaynakları sorgulanıyor…</string>
+    <string name="ip_lookup_risk_failed">Bu IP için risk istihbaratı alınamadı.</string>
+    <string name="ip_lookup_risk_low">Düşük Risk</string>
+    <string name="ip_lookup_risk_medium">Orta Risk</string>
+    <string name="ip_lookup_risk_high">Yüksek Risk</string>
+    <string name="ip_lookup_risk_very_high">Çok Yüksek Risk</string>
+    <string name="ip_lookup_risk_type_label">IP Sınıflandırması</string>
+    <string name="ip_lookup_risk_residential">Temiz Konut IP\'si</string>
+    <string name="ip_lookup_risk_datacenter">Veri Merkezi / Barındırma</string>
+    <string name="ip_lookup_risk_res_proxy">Konut Proxy\'si</string>
+    <string name="ip_lookup_risk_blacklists">Kara Liste Kayıtları</string>
+    <string name="ip_lookup_risk_proxy_types">Proxy Türleri</string>
+    <string name="ip_lookup_risk_hostname">Alan Adı (rDNS)</string>
+    <string name="ip_lookup_risk_key_anon_vpn">Anonimleştirici VPN</string>
+    <string name="ip_lookup_risk_key_tor">Tor Çıkış Düğümü</string>
+    <string name="ip_lookup_risk_key_server">Sunucu</string>
+    <string name="ip_lookup_risk_key_public_proxy">Genel Proxy</string>
+    <string name="ip_lookup_risk_key_web_proxy">Web Proxy</string>
+    <string name="ip_lookup_risk_key_bot">Arama Motoru Botu</string>
 </resources>

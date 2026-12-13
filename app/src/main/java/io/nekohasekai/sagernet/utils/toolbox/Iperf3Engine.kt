@@ -35,6 +35,18 @@ enum class Iperf3Direction { UPLOAD, DOWNLOAD }
 
 enum class Iperf3Phase { CONNECTING, RUNNING, DONE, ERROR }
 
+enum class Iperf3ErrorCode {
+    NONE,
+    INVALID_HOST,
+    DNS_FAILED,
+    SERVER_BUSY,
+    CONNECTION_REFUSED,
+    TIMEOUT,
+    SERVER_ERROR,
+    CONNECTION_CLOSED,
+    UNKNOWN,
+}
+
 data class Iperf3Interval(
     val second: Int,
     val mbps: Double,
@@ -57,6 +69,7 @@ data class Iperf3Progress(
     val samples: List<Double> = emptyList(),
     val intervals: List<Iperf3Interval> = emptyList(),
     val error: String = "",
+    val errorCode: Iperf3ErrorCode = Iperf3ErrorCode.NONE,
 )
 
 /**
@@ -173,13 +186,14 @@ object Iperf3Engine {
         udpBandwidthMbps: Int = 50,
         directPhysical: Boolean = false,
         connectivity: ConnectivityManager? = null,
+        portFallbackRange: IntRange? = if (port in 5200..5209) 5200..5209 else null,
     ): Flow<Iperf3Progress> = channelFlow {
         val cleanHost = parseHostPort(host, port).first
         val safePort = port.coerceIn(1, 65535)
         val safeParallel = parallel.coerceIn(1, 16)
         val safeDuration = durationSec.coerceIn(1, 60)
 
-        val base = Iperf3Progress(
+        var base = Iperf3Progress(
             phase = Iperf3Phase.CONNECTING,
             host = cleanHost,
             port = safePort,
@@ -191,7 +205,7 @@ object Iperf3Engine {
         send(base)
 
         if (cleanHost.isBlank()) {
-            send(base.copy(phase = Iperf3Phase.ERROR, error = "Invalid host"))
+            send(base.copy(phase = Iperf3Phase.ERROR, error = "Invalid host", errorCode = Iperf3ErrorCode.INVALID_HOST))
             return@channelFlow
         }
 
@@ -206,35 +220,56 @@ object Iperf3Engine {
         } catch (e: CancellationException) {
             throw e
         } catch (e: Throwable) {
-            send(base.copy(phase = Iperf3Phase.ERROR, error = "DNS lookup failed: ${e.message ?: cleanHost}"))
+            send(
+                base.copy(
+                    phase = Iperf3Phase.ERROR,
+                    error = "DNS lookup failed: ${e.message ?: cleanHost}",
+                    errorCode = Iperf3ErrorCode.DNS_FAILED,
+                ),
+            )
             return@channelFlow
         }
 
-        val controlSocket = physicalNet?.socketFactory?.createSocket() ?: Socket()
-        val dataSockets = mutableListOf<Socket>()
-        val udpSockets = mutableListOf<DatagramSocket>()
-        val runningFlag = AtomicBoolean(false)
-        val totalBytes = AtomicLong(0L)
-        val intervalBytes = AtomicLong(0L)
-        val workerJobs = mutableListOf<Job>()
-        val samples = mutableListOf<Double>()
-        val intervals = mutableListOf<Iperf3Interval>()
-        var peakMbps = 0.0
-        var startWallMs = 0L
-
-        fun closeAllSockets() {
-            runningFlag.set(false)
-            runCatching { controlSocket.close() }
-            dataSockets.forEach { runCatching { it.close() } }
-            udpSockets.forEach { runCatching { it.close() } }
+        val candidatePorts = buildList {
+            add(safePort)
+            portFallbackRange?.forEach { p ->
+                if (p != safePort && p in 1..65535 && size < 6) add(p)
+            }
         }
 
-        try {
-            withImmediateCancel(onCancel = { closeAllSockets() }) {
-                controlSocket.connect(InetSocketAddress(resolved, safePort), CONNECT_TIMEOUT_MS)
-                controlSocket.tcpNoDelay = true
-                controlSocket.soTimeout = 15_000
+        for ((attemptIdx, attemptPort) in candidatePorts.withIndex()) {
+            val hasNextPort = attemptIdx < candidatePorts.lastIndex
+            base = base.copy(port = attemptPort)
+            if (attemptIdx > 0) {
+                send(base.copy(phase = Iperf3Phase.CONNECTING))
             }
+
+            val controlSocket = physicalNet?.socketFactory?.createSocket() ?: Socket()
+            val dataSockets = mutableListOf<Socket>()
+            val udpSockets = mutableListOf<DatagramSocket>()
+            val runningFlag = AtomicBoolean(false)
+            val totalBytes = AtomicLong(0L)
+            val intervalBytes = AtomicLong(0L)
+            val workerJobs = mutableListOf<Job>()
+            val samples = mutableListOf<Double>()
+            val intervals = mutableListOf<Iperf3Interval>()
+            var peakMbps = 0.0
+            var startWallMs = 0L
+            var retryNextPort = false
+
+            fun closeAllSockets() {
+                runningFlag.set(false)
+                runCatching { controlSocket.close() }
+                dataSockets.forEach { runCatching { it.close() } }
+                udpSockets.forEach { runCatching { it.close() } }
+            }
+
+            try {
+                withImmediateCancel(onCancel = { closeAllSockets() }) {
+                    controlSocket.connect(InetSocketAddress(resolved, attemptPort), CONNECT_TIMEOUT_MS)
+                    controlSocket.tcpNoDelay = true
+                    controlSocket.soTimeout = 15_000
+                }
 
             val ctrlIn = DataInputStream(controlSocket.getInputStream())
             val ctrlOut = DataOutputStream(controlSocket.getOutputStream())
@@ -261,7 +296,7 @@ object Iperf3Engine {
                             repeat(safeParallel) {
                                 val s = physicalNet?.socketFactory?.createSocket() ?: Socket()
                                 withImmediateCancel(onCancel = { runCatching { s.close() } }) {
-                                    s.connect(InetSocketAddress(resolved, safePort), CONNECT_TIMEOUT_MS)
+                                    s.connect(InetSocketAddress(resolved, attemptPort), CONNECT_TIMEOUT_MS)
                                     s.soTimeout = 10_000
                                     s.getOutputStream().write(cookie)
                                     s.getOutputStream().flush()
@@ -273,7 +308,7 @@ object Iperf3Engine {
                                 val ds = DatagramSocket()
                                 physicalNet?.let { runCatching { it.bindSocket(ds) } }
                                 ds.soTimeout = 3_000
-                                ds.connect(resolved, safePort)
+                                ds.connect(resolved, attemptPort)
                                 val hello = byteArrayOf(0x12, 0x34, 0x56, 0x78)
                                 ds.send(DatagramPacket(hello, hello.size))
                                 val ackBuf = ByteArray(16)
@@ -443,13 +478,35 @@ object Iperf3Engine {
                     }
 
                     STATE_ACCESS_DENIED -> {
-                        send(base.copy(phase = Iperf3Phase.ERROR, error = "Server busy (access denied by iPerf3 server)"))
-                        return@channelFlow
+                        if (hasNextPort) {
+                            retryNextPort = true
+                            done = true
+                        } else {
+                            send(
+                                base.copy(
+                                    phase = Iperf3Phase.ERROR,
+                                    error = "Server busy (access denied by iPerf3 server)",
+                                    errorCode = Iperf3ErrorCode.SERVER_BUSY,
+                                ),
+                            )
+                            return@channelFlow
+                        }
                     }
 
                     STATE_SERVER_ERROR -> {
-                        send(base.copy(phase = Iperf3Phase.ERROR, error = "iPerf3 server returned an internal error"))
-                        return@channelFlow
+                        if (hasNextPort && totalBytes.get() == 0L) {
+                            retryNextPort = true
+                            done = true
+                        } else {
+                            send(
+                                base.copy(
+                                    phase = Iperf3Phase.ERROR,
+                                    error = "iPerf3 server returned an internal error",
+                                    errorCode = Iperf3ErrorCode.SERVER_ERROR,
+                                ),
+                            )
+                            return@channelFlow
+                        }
                     }
 
                     else -> {
@@ -458,21 +515,24 @@ object Iperf3Engine {
                 }
             }
 
-            val elapsed = if (startWallMs > 0L) max(0.1, (System.currentTimeMillis() - startWallMs) / 1000.0) else safeDuration.toDouble()
-            val tot = totalBytes.get()
-            val avg = (tot * 8.0) / (elapsed * 1_000_000.0)
-            send(
-                base.copy(
-                    phase = Iperf3Phase.DONE,
-                    elapsedSec = elapsed,
-                    currentMbps = samples.lastOrNull() ?: avg,
-                    avgMbps = avg,
-                    peakMbps = max(peakMbps, avg),
-                    totalBytes = tot,
-                    samples = samples.toList(),
-                    intervals = intervals.toList(),
-                ),
-            )
+            if (!retryNextPort) {
+                val elapsed = if (startWallMs > 0L) max(0.1, (System.currentTimeMillis() - startWallMs) / 1000.0) else safeDuration.toDouble()
+                val tot = totalBytes.get()
+                val avg = (tot * 8.0) / (elapsed * 1_000_000.0)
+                send(
+                    base.copy(
+                        phase = Iperf3Phase.DONE,
+                        elapsedSec = elapsed,
+                        currentMbps = samples.lastOrNull() ?: avg,
+                        avgMbps = avg,
+                        peakMbps = max(peakMbps, avg),
+                        totalBytes = tot,
+                        samples = samples.toList(),
+                        intervals = intervals.toList(),
+                    ),
+                )
+                return@channelFlow
+            }
         } catch (e: CancellationException) {
             throw e
         } catch (e: EOFException) {
@@ -492,13 +552,40 @@ object Iperf3Engine {
                         intervals = intervals.toList(),
                     ),
                 )
-            } else {
-                send(base.copy(phase = Iperf3Phase.ERROR, error = "Connection closed by server"))
+                return@channelFlow
+            } else if (!hasNextPort) {
+                send(
+                    base.copy(
+                        phase = Iperf3Phase.ERROR,
+                        error = "Connection closed by server",
+                        errorCode = Iperf3ErrorCode.CONNECTION_CLOSED,
+                    ),
+                )
+                return@channelFlow
             }
         } catch (e: Throwable) {
-            send(base.copy(phase = Iperf3Phase.ERROR, error = e.message ?: "iPerf3 test failed"))
+            val isRefused = e is java.net.ConnectException
+            val isTimeout = e is java.net.SocketTimeoutException
+            if (hasNextPort && totalBytes.get() == 0L && (isRefused || isTimeout)) {
+                // Fall through to next port in range
+            } else {
+                val code = when {
+                    isRefused -> Iperf3ErrorCode.CONNECTION_REFUSED
+                    isTimeout -> Iperf3ErrorCode.TIMEOUT
+                    else -> Iperf3ErrorCode.UNKNOWN
+                }
+                send(
+                    base.copy(
+                        phase = Iperf3Phase.ERROR,
+                        error = e.message ?: "iPerf3 test failed",
+                        errorCode = code,
+                    ),
+                )
+                return@channelFlow
+            }
         } finally {
             closeAllSockets()
+        }
         }
     }.flowOn(Dispatchers.IO)
 

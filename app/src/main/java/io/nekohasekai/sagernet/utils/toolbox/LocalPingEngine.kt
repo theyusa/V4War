@@ -30,6 +30,7 @@ data class PingSample(
     val rttMs: Double = 0.0,
     val detail: String = "",
     val ttl: Int = 0,
+    val payloadSize: Int = 56,
 )
 
 data class PingStats(
@@ -133,6 +134,7 @@ object LocalPingEngine {
         timeoutMs: Int,
         directPhysical: Boolean,
         connectivity: ConnectivityManager?,
+        payloadSize: Int = 56,
     ): Flow<PingSample> = flow {
         val cleanHost = IpLookupEngine.normalizeTarget(host)
         var physicalNet: Network? = null
@@ -169,10 +171,11 @@ object LocalPingEngine {
         var seq = 0
         while (currentCoroutineContext().isActive && (count <= 0 || seq < count)) {
             seq++
+            val safeSize = payloadSize.coerceIn(0, 65000)
             val sample = when (protocol) {
-                PingProtocol.TCP -> probeTcp(seq, resolvedAddress, port.coerceIn(1, 65535), timeoutMs, physicalNet)
-                PingProtocol.UDP -> probeUdpDns(seq, resolvedAddress, port.coerceIn(1, 65535), timeoutMs, physicalNet)
-                PingProtocol.ICMP -> probeIcmp(seq, resolvedAddress, timeoutMs, physicalNet, physicalIface)
+                PingProtocol.TCP -> probeTcp(seq, resolvedAddress, port.coerceIn(1, 65535), timeoutMs, physicalNet, safeSize)
+                PingProtocol.UDP -> probeUdpDns(seq, resolvedAddress, port.coerceIn(1, 65535), timeoutMs, physicalNet, safeSize)
+                PingProtocol.ICMP -> probeIcmp(seq, resolvedAddress, timeoutMs, physicalNet, physicalIface, safeSize)
             }
             emit(sample)
             if (currentCoroutineContext().isActive && (count <= 0 || seq < count)) {
@@ -187,6 +190,7 @@ object LocalPingEngine {
         port: Int,
         timeoutMs: Int,
         physicalNet: Network?,
+        payloadSize: Int,
     ): PingSample {
         val startNs = System.nanoTime()
         return try {
@@ -197,11 +201,11 @@ object LocalPingEngine {
                 }
             }
             val rtt = (System.nanoTime() - startNs) / 1_000_000.0
-            PingSample(seq, true, rtt, "${address.hostAddress}:$port")
+            PingSample(seq, true, rtt, "${address.hostAddress}:$port", payloadSize = payloadSize)
         } catch (e: CancellationException) {
             throw e
         } catch (e: Throwable) {
-            PingSample(seq, false, 0.0, e.message ?: "TCP timeout")
+            PingSample(seq, false, 0.0, e.message ?: "TCP timeout", payloadSize = payloadSize)
         }
     }
 
@@ -211,10 +215,15 @@ object LocalPingEngine {
         port: Int,
         timeoutMs: Int,
         physicalNet: Network?,
+        payloadSize: Int,
     ): PingSample {
         val startNs = System.nanoTime()
+        val packet = if (port == 53) {
+            DnsWireCodec.encodeQuery("example.com", DnsRecordType.A)
+        } else {
+            ByteArray(payloadSize.coerceIn(1, 1472)) { 0x42 }
+        }
         return try {
-            val packet = DnsWireCodec.encodeQuery("example.com", DnsRecordType.A)
             DatagramSocket().use { socket ->
                 withImmediateCancel(onCancel = { runCatching { socket.close() } }) {
                     physicalNet?.bindSocket(socket)
@@ -226,11 +235,11 @@ object LocalPingEngine {
                 }
             }
             val rtt = (System.nanoTime() - startNs) / 1_000_000.0
-            PingSample(seq, true, rtt, "${address.hostAddress}:$port")
+            PingSample(seq, true, rtt, "${address.hostAddress}:$port", payloadSize = packet.size)
         } catch (e: CancellationException) {
             throw e
         } catch (e: Throwable) {
-            PingSample(seq, false, 0.0, e.message ?: "UDP timeout")
+            PingSample(seq, false, 0.0, e.message ?: "UDP timeout", payloadSize = packet.size)
         }
     }
 
@@ -240,9 +249,9 @@ object LocalPingEngine {
         timeoutMs: Int,
         physicalNet: Network?,
         physicalIface: String?,
+        payloadSize: Int,
     ): PingSample {
         val hostIp = address.hostAddress.orEmpty()
-        // When no specific physical binding is needed, or when physical interface name is known, /system/bin/ping gives accurate ICMP RTT.
         if ((physicalNet == null || !physicalIface.isNullOrBlank()) && hostIp.isNotBlank()) {
             val cmdRes = runCatching {
                 val bin = if (hostIp.contains(':')) "/system/bin/ping6" else "/system/bin/ping"
@@ -257,6 +266,8 @@ object LocalPingEngine {
                     add("1")
                     add("-W")
                     add(waitSec)
+                    add("-s")
+                    add(payloadSize.coerceIn(0, 65000).toString())
                     add(hostIp)
                 }
                 val proc = ProcessBuilder(cmd).redirectErrorStream(true).start()
@@ -266,7 +277,7 @@ object LocalPingEngine {
                         val exit = proc.waitFor()
                         val parsed = parseSystemPingTimeMs(text)
                         if (exit == 0 && parsed != null) {
-                            PingSample(seq, true, parsed, hostIp, ttl = parseSystemPingTtl(text))
+                            PingSample(seq, true, parsed, hostIp, ttl = parseSystemPingTtl(text), payloadSize = payloadSize)
                         } else {
                             null
                         }
@@ -280,16 +291,15 @@ object LocalPingEngine {
             if (cmdRes != null) return cmdRes
         }
 
-        // Fallback to InetAddress.isReachable (bound to physical interface if known)
         val startNs = System.nanoTime()
         return runCatching {
             val netIf = physicalIface?.let { runCatching { NetworkInterface.getByName(it) }.getOrNull() }
             val ok = if (netIf != null) address.isReachable(netIf, 0, timeoutMs) else address.isReachable(timeoutMs)
             val rtt = (System.nanoTime() - startNs) / 1_000_000.0
-            if (ok) PingSample(seq, true, rtt, hostIp)
-            else PingSample(seq, false, 0.0, "Timeout")
+            if (ok) PingSample(seq, true, rtt, hostIp, payloadSize = payloadSize)
+            else PingSample(seq, false, 0.0, "Timeout", payloadSize = payloadSize)
         }.getOrElse { e ->
-            PingSample(seq, false, 0.0, e.message ?: "Unreachable")
+            PingSample(seq, false, 0.0, e.message ?: "Unreachable", payloadSize = payloadSize)
         }
     }
 }
