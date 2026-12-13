@@ -1,10 +1,23 @@
 package io.nekohasekai.sagernet.ui
 
 import android.content.Intent
+import android.content.res.ColorStateList
+import android.graphics.Typeface
+import android.graphics.drawable.GradientDrawable
+import android.util.TypedValue
+import android.view.Gravity
+import android.view.View
+import android.view.ViewGroup
+import android.widget.ImageView
+import android.widget.LinearLayout
+import android.widget.ScrollView
+import android.widget.TextView
 import android.widget.Toast
+import androidx.annotation.DrawableRes
 import androidx.fragment.app.FragmentActivity
 import androidx.lifecycle.lifecycleScope
-import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import com.google.android.material.bottomsheet.BottomSheetDialog
+import com.google.android.material.color.MaterialColors
 import io.nekohasekai.sagernet.R
 import io.nekohasekai.sagernet.SagerNet
 import io.nekohasekai.sagernet.bg.autoselector.AutoSelectorClient
@@ -13,7 +26,6 @@ import io.nekohasekai.sagernet.database.DataStore
 import io.nekohasekai.sagernet.database.ProfileManager
 import io.nekohasekai.sagernet.database.ProxyEntity
 import io.nekohasekai.sagernet.database.SagerDatabase
-import io.nekohasekai.sagernet.ktx.showExpressive
 import io.nekohasekai.sagernet.outbound.types.AutoSelector
 import io.nekohasekai.sagernet.ui.profile.AutoSelectorSettingsActivity
 import io.nekohasekai.sagernet.ui.profile.profileSettingsIntent
@@ -22,10 +34,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /**
- * Unified user-facing entry point for Smart Connect (Auto Selector).
- * - If a Smart Connect selector is currently running, opens its live status screen directly.
- * - If one or more Smart Connect profiles exist, offers 1-tap activation, live status, editing, or creating a new one.
- * - If none exist yet, offers 1-tap Quick Create for the active group or full customization.
+ * Unified user-facing entry point and M3 Expressive control sheet for Auto Selector.
  */
 object SmartConnectHelper {
 
@@ -33,6 +42,7 @@ object SmartConnectHelper {
 
     data class Snapshot(
         val runningStatus: AutoSelectorStatus,
+        val runningSelectedPingMs: Int,
         val selectors: List<ProxyEntity>,
         val targetGroupId: Long,
         val targetGroupName: String,
@@ -43,6 +53,11 @@ object SmartConnectHelper {
     suspend fun loadSnapshot(preferredGroupId: Long = DataStore.currentGroupId()): Snapshot =
         withContext(Dispatchers.IO) {
             val runningStatus = AutoSelectorClient.status.value
+            val runningPing = if (runningStatus.selectedId > 0L) {
+                runCatching { ProfileManager.getProfile(runningStatus.selectedId)?.ping ?: 0 }.getOrDefault(0)
+            } else {
+                0
+            }
             val groups = SagerDatabase.groupDao.allGroups()
             val targetGroup = groups.firstOrNull { it.id == preferredGroupId }
                 ?: groups.firstOrNull()
@@ -63,7 +78,6 @@ object SmartConnectHelper {
                 emptyList()
             } else {
                 val entities = SagerDatabase.proxyDao.getEntities(selectorIds)
-                // Prefer selectors in the active group first, then selected profile.
                 val selectedId = DataStore.selectedProxy
                 entities.sortedWith(
                     compareByDescending<ProxyEntity> { it.id == selectedId }
@@ -74,6 +88,7 @@ object SmartConnectHelper {
 
             Snapshot(
                 runningStatus = runningStatus,
+                runningSelectedPingMs = runningPing,
                 selectors = selectors,
                 targetGroupId = targetGroupId,
                 targetGroupName = targetGroupName,
@@ -83,100 +98,264 @@ object SmartConnectHelper {
         }
 
     fun open(activity: FragmentActivity, preferredGroupId: Long = DataStore.currentGroupId()) {
-        val live = AutoSelectorClient.status.value
-        if (live.phase != AutoSelectorStatus.PHASE_IDLE && live.selectorId > 0) {
-            activity.startActivity(AutoSelectorStatusActivity.intent(activity, live.selectorId))
-            return
-        }
+        openControlSheet(activity, preferredGroupId)
+    }
 
+    fun openControlSheet(activity: FragmentActivity, preferredGroupId: Long = DataStore.currentGroupId()) {
         activity.lifecycleScope.launch {
             val snap = loadSnapshot(preferredGroupId)
             if (activity.isFinishing || activity.isDestroyed) return@launch
-
-            if (snap.selectors.isEmpty()) {
-                showOnboardingDialog(activity, snap)
-            } else if (snap.selectors.size == 1) {
-                showSingleSelectorDialog(activity, snap, snap.selectors.first())
-            } else {
-                showMultiSelectorDialog(activity, snap)
-            }
+            showControlBottomSheet(activity, snap)
         }
     }
 
-    private fun showOnboardingDialog(activity: FragmentActivity, snap: Snapshot) {
+    private fun showControlBottomSheet(activity: FragmentActivity, snap: Snapshot) {
+        val sheet = BottomSheetDialog(activity)
+        val dp = activity.resources.displayMetrics.density
+        val px = { v: Int -> (v * dp).toInt() }
+
+        val onSurface = MaterialColors.getColor(activity, com.google.android.material.R.attr.colorOnSurface, 0xFFFFFFFF.toInt())
+        val onSurfaceVar = MaterialColors.getColor(activity, com.google.android.material.R.attr.colorOnSurfaceVariant, 0xFFAAAAAA.toInt())
+        val outlineVar = MaterialColors.getColor(activity, com.google.android.material.R.attr.colorOutlineVariant, 0xFF555555.toInt())
+        val primary = MaterialColors.getColor(activity, androidx.appcompat.R.attr.colorPrimary, 0xFF3B82F6.toInt())
+        val secondaryContainer = MaterialColors.getColor(activity, com.google.android.material.R.attr.colorSecondaryContainer, 0xFF2B3A55.toInt())
+        val onSecondaryContainer = MaterialColors.getColor(activity, com.google.android.material.R.attr.colorOnSecondaryContainer, onSurface)
+        val cardBg = MaterialColors.getColor(activity, com.google.android.material.R.attr.colorSurfaceContainer, 0xFF26262B.toInt())
+
+        val root = LinearLayout(activity).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(px(18), px(12), px(18), px(20))
+        }
+
+        // Drag handle
+        root.addView(
+            View(activity).apply {
+                layoutParams = LinearLayout.LayoutParams(px(36), px(4)).apply {
+                    gravity = Gravity.CENTER_HORIZONTAL
+                    bottomMargin = px(14)
+                }
+                background = GradientDrawable().apply {
+                    shape = GradientDrawable.RECTANGLE
+                    cornerRadius = 2f * dp
+                    setColor(outlineVar)
+                }
+            },
+        )
+
+        // Title
+        root.addView(
+            TextView(activity).apply {
+                text = activity.getString(R.string.smart_connect_title)
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, 17f)
+                setTypeface(null, Typeface.BOLD)
+                setTextColor(onSurface)
+                setPadding(px(4), 0, px(4), px(10))
+            },
+        )
+
+        val live = snap.runningStatus
+        val isRunning = live.phase != AutoSelectorStatus.PHASE_IDLE && live.selectorId > 0L
         val groupLabel = snap.targetGroupName.ifBlank { activity.getString(R.string.group_default_name) }
-        val message = if (snap.serverCountInGroup > 0) {
-            activity.getString(R.string.smart_connect_onboarding_msg_group, groupLabel, snap.serverCountInGroup)
+
+        // Status summary card
+        val summaryCard = LinearLayout(activity).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(px(14), px(12), px(14), px(12))
+            layoutParams = LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT,
+            ).apply { bottomMargin = px(12) }
+            background = GradientDrawable().apply {
+                shape = GradientDrawable.RECTANGLE
+                cornerRadius = 14f * dp
+                setColor(if (isRunning) secondaryContainer else cardBg)
+                setStroke(px(1), if (isRunning) primary else outlineVar)
+            }
+        }
+
+        if (isRunning) {
+            val summaryTitle = AutoSelectorTexts.summary(activity, live)
+                ?: live.selectorName.ifEmpty { activity.getString(R.string.smart_connect_title) }
+            val details = ArrayList<String>(4)
+            if (live.selectedName.isNotEmpty()) details.add(live.selectedName)
+            if (snap.runningSelectedPingMs > 0) details.add("${snap.runningSelectedPingMs} ms")
+            if (live.strategy.isNotEmpty()) details.add(live.strategy)
+            if (live.membersTotal > 0) details.add("${live.membersQualified}/${live.membersTotal}")
+
+            summaryCard.addView(
+                TextView(activity).apply {
+                    text = summaryTitle
+                    setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
+                    setTypeface(null, Typeface.BOLD)
+                    setTextColor(onSecondaryContainer)
+                },
+            )
+            if (details.isNotEmpty()) {
+                summaryCard.addView(
+                    TextView(activity).apply {
+                        text = details.joinToString(" · ")
+                        setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f)
+                        setTextColor(onSecondaryContainer)
+                        setPadding(0, px(4), 0, 0)
+                    },
+                )
+            }
         } else {
-            activity.getString(R.string.smart_connect_onboarding_msg)
-        }
-
-        val builder = MaterialAlertDialogBuilder(activity)
-            .setTitle(R.string.smart_connect_title)
-            .setMessage(message)
-            .setNegativeButton(R.string.smart_connect_customize) { _, _ ->
-                openCreateEditor(activity, snap.targetGroupId)
-            }
-
-        if (snap.targetGroupId >= 0) {
-            builder.setPositiveButton(R.string.smart_connect_quick_create) { _, _ ->
-                quickCreateAndSelect(activity, snap.targetGroupId, groupLabel)
-            }
-        }
-
-        builder.showExpressive()
-    }
-
-    private fun showSingleSelectorDialog(
-        activity: FragmentActivity,
-        snap: Snapshot,
-        selector: ProxyEntity,
-    ) {
-        val isSelected = selector.id == snap.selectedProxyId
-        val items = ArrayList<String>()
-        val actions = ArrayList<() -> Unit>()
-
-        if (!isSelected) {
-            items.add(activity.getString(R.string.smart_connect_select_activate, selector.displayName()))
-            actions.add { activateSelector(activity, selector) }
-        }
-        items.add(activity.getString(R.string.smart_connect_view_status))
-        actions.add { activity.startActivity(AutoSelectorStatusActivity.intent(activity, selector.id)) }
-
-        items.add(activity.getString(R.string.smart_connect_configure))
-        actions.add { openEditEditor(activity, selector) }
-
-        items.add(activity.getString(R.string.smart_connect_create_new))
-        actions.add { openCreateEditor(activity, snap.targetGroupId) }
-
-        MaterialAlertDialogBuilder(activity)
-            .setTitle(selector.displayName())
-            .setItems(items.toTypedArray()) { _, which -> actions[which]() }
-            .showExpressive()
-    }
-
-    private fun showMultiSelectorDialog(activity: FragmentActivity, snap: Snapshot) {
-        val items = ArrayList<String>(snap.selectors.size + 1)
-        for (selector in snap.selectors) {
-            val label = if (selector.id == snap.selectedProxyId) {
-                "✓ ${selector.displayName()}"
+            val msg = if (snap.serverCountInGroup > 0) {
+                activity.getString(R.string.smart_connect_onboarding_msg_group, groupLabel, snap.serverCountInGroup)
             } else {
-                selector.displayName()
+                activity.getString(R.string.smart_connect_onboarding_msg)
             }
-            items.add(label)
+            summaryCard.addView(
+                TextView(activity).apply {
+                    text = msg
+                    setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f)
+                    setTextColor(onSurfaceVar)
+                },
+            )
         }
-        items.add("+ ${activity.getString(R.string.smart_connect_create_new)}")
+        root.addView(summaryCard)
 
-        MaterialAlertDialogBuilder(activity)
-            .setTitle(R.string.smart_connect_title)
-            .setItems(items.toTypedArray()) { _, which ->
-                if (which == snap.selectors.size) {
-                    openCreateEditor(activity, snap.targetGroupId)
-                } else {
-                    showSingleSelectorDialog(activity, snap, snap.selectors[which])
+        val actionsList = LinearLayout(activity).apply {
+            orientation = LinearLayout.VERTICAL
+        }
+
+        fun addActionCard(
+            label: CharSequence,
+            @DrawableRes iconRes: Int,
+            highlighted: Boolean = false,
+            onClick: () -> Unit,
+        ) {
+            val row = LinearLayout(activity).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                minimumHeight = px(50)
+                setPadding(px(14), px(10), px(14), px(10))
+                layoutParams = LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT,
+                ).apply {
+                    if (actionsList.childCount > 0) topMargin = px(8)
+                }
+                background = GradientDrawable().apply {
+                    shape = GradientDrawable.RECTANGLE
+                    cornerRadius = 14f * dp
+                    setColor(if (highlighted) secondaryContainer else cardBg)
+                    setStroke(px(1), if (highlighted) primary else outlineVar)
+                }
+                isClickable = true
+                isFocusable = true
+                setOnClickListener {
+                    sheet.dismiss()
+                    onClick()
                 }
             }
-            .showExpressive()
+            row.addView(
+                ImageView(activity).apply {
+                    layoutParams = LinearLayout.LayoutParams(px(20), px(20)).apply { marginEnd = px(12) }
+                    setImageResource(iconRes)
+                    imageTintList = ColorStateList.valueOf(if (highlighted) onSecondaryContainer else primary)
+                },
+            )
+            row.addView(
+                TextView(activity).apply {
+                    text = label
+                    setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
+                    setTypeface(null, if (highlighted) Typeface.BOLD else Typeface.NORMAL)
+                    setTextColor(if (highlighted) onSecondaryContainer else onSurface)
+                    layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
+                },
+            )
+            actionsList.addView(row)
+        }
+
+        if (isRunning) {
+            val runningEntity = snap.selectors.firstOrNull { it.id == live.selectorId }
+            addActionCard(
+                label = activity.getString(R.string.smart_connect_view_status),
+                iconRes = R.drawable.ic_baseline_multiline_chart_24,
+                highlighted = true,
+            ) {
+                activity.startActivity(AutoSelectorStatusActivity.intent(activity, live.selectorId))
+            }
+            if (runningEntity != null) {
+                addActionCard(
+                    label = activity.getString(R.string.smart_connect_configure),
+                    iconRes = R.drawable.ic_action_settings,
+                ) {
+                    openEditEditor(activity, runningEntity)
+                }
+            }
+            addActionCard(
+                label = activity.getString(R.string.smart_connect_create_new),
+                iconRes = R.drawable.ic_baseline_alt_route_24,
+            ) {
+                openCreateEditor(activity, snap.targetGroupId)
+            }
+        } else if (snap.selectors.isNotEmpty()) {
+            val primarySelector = snap.selectors.first()
+            if (primarySelector.id != snap.selectedProxyId) {
+                addActionCard(
+                    label = activity.getString(R.string.smart_connect_select_activate, primarySelector.displayName()),
+                    iconRes = R.drawable.ic_baseline_check_circle_24,
+                    highlighted = true,
+                ) {
+                    activateSelector(activity, primarySelector)
+                }
+            }
+            addActionCard(
+                label = activity.getString(R.string.smart_connect_configure),
+                iconRes = R.drawable.ic_action_settings,
+                highlighted = primarySelector.id == snap.selectedProxyId,
+            ) {
+                openEditEditor(activity, primarySelector)
+            }
+            addActionCard(
+                label = activity.getString(R.string.smart_connect_view_status),
+                iconRes = R.drawable.ic_baseline_multiline_chart_24,
+            ) {
+                activity.startActivity(AutoSelectorStatusActivity.intent(activity, primarySelector.id))
+            }
+            for (other in snap.selectors.drop(1)) {
+                addActionCard(
+                    label = activity.getString(R.string.smart_connect_select_activate, other.displayName()),
+                    iconRes = R.drawable.ic_baseline_alt_route_24,
+                ) {
+                    activateSelector(activity, other)
+                }
+            }
+            addActionCard(
+                label = activity.getString(R.string.smart_connect_create_new),
+                iconRes = R.drawable.ic_av_playlist_add,
+            ) {
+                openCreateEditor(activity, snap.targetGroupId)
+            }
+        } else {
+            if (snap.targetGroupId >= 0) {
+                addActionCard(
+                    label = activity.getString(R.string.smart_connect_quick_create),
+                    iconRes = R.drawable.ic_baseline_alt_route_24,
+                    highlighted = true,
+                ) {
+                    quickCreateAndSelect(activity, snap.targetGroupId, groupLabel)
+                }
+            }
+            addActionCard(
+                label = activity.getString(R.string.smart_connect_customize),
+                iconRes = R.drawable.ic_action_settings,
+            ) {
+                openCreateEditor(activity, snap.targetGroupId)
+            }
+        }
+
+        val scroll = ScrollView(activity).apply {
+            isVerticalScrollBarEnabled = false
+            addView(actionsList)
+        }
+        root.addView(scroll)
+
+        configureExpandedBottomSheet(sheet, root)
+        sheet.show()
     }
 
     private fun quickCreateAndSelect(activity: FragmentActivity, groupId: Long, groupLabel: String) {

@@ -1566,7 +1566,7 @@
 
     <!-- auto selector -->
     <!-- Add menu and editor (edit_autoselector.ui / .cpp) -->
-    <string name="action_auto_selector">Smart Connect (Auto selector)</string>
+    <string name="action_auto_selector">Auto Selector</string>
     <string name="autosel_title">Auto selector</string>
     <string name="autosel_group">Servers from</string>
     <string name="autosel_group_archived">%s (archived)</string>
@@ -3469,8 +3469,11 @@
     <string name="smart_connect_default_name">Smart Connect · %1$s</string>
     <string name="smart_connect_select_activate">Select %1$s</string>
     <string name="smart_connect_view_status">View live status</string>
-    <string name="smart_connect_configure">Configure Smart Connect</string>
-    <string name="smart_connect_create_new">Create new Smart Connect</string>
+    <string name="smart_connect_configure">Configure Auto Selector</string>
+    <string name="smart_connect_create_new">Create new Auto Selector</string>
+    <string name="autosel_bar_off">Auto selector off</string>
+    <string name="autosel_bar_configure">Configure</string>
+    <string name="autosel_bar_manage">Manage</string>
     <string name="smart_connect_created_selected">Created and selected %1$s</string>
     <string name="smart_connect_selected">Selected %1$s</string>
     <string name="smart_connect_short_title">Smart</string>

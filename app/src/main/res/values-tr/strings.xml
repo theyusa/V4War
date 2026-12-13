@@ -1309,7 +1309,7 @@
     <string name="test_engine_ip_current_unsupported">Çalışan bağlantının IP testi desteklenmiyor</string>
     <string name="test_engine_fg_busy">Arka planda çalışıyor…</string>
     <string name="test_engine_fg_subscriptions">Abonelikler güncelleniyor…</string>
-    <string name="action_auto_selector">Smart Connect (Otomatik seçici)</string>
+    <string name="action_auto_selector">Otomatik seçici</string>
     <string name="autosel_title">Otomatik seçici</string>
     <string name="autosel_group">Sunucular şuradan</string>
     <string name="autosel_group_archived">%s (arşivlenmiş)</string>
@@ -1451,7 +1451,7 @@
     <string name="autosel_ago_minutes">%ddk önce</string>
     <string name="autosel_ago_hours">%dsa önce</string>
     <string name="autosel_ago_days">%dg önce</string>
-    <string name="autosel_stats_title">Smart Connect</string>
+    <string name="autosel_stats_title">Otomatik seçici</string>
     <string name="autosel_stats_not_running">Çalışan bir otomatik seçici yok.</string>
     <string name="autosel_stats_last_build">Son çalışma %1$s, %2$d profil ile.</string>
     <string name="autosel_stats_never_built">Henüz çalışmadı.</string>
@@ -3217,7 +3217,7 @@
     <string name="live_background_particles">Parçacıklar</string>
     <string name="live_background_constellation">Takımyıldız</string>
     <string name="live_background_starfield">Yıldız Parçacıkları</string>
-    <string name="smart_connect_title">Smart Connect</string>
+    <string name="smart_connect_title">Otomatik seçici</string>
     <string name="smart_connect_card_hint">En hızlı sağlıklı sunucuyu otomatik seç</string>
     <string name="smart_connect_card_count">%1$s · %2$d profil</string>
     <string name="smart_connect_badge_active">Aktif</string>
@@ -3229,11 +3229,14 @@
     <string name="smart_connect_onboarding_msg_group">Smart Connect \"%1$s\" grubundaki sunucuları (%2$d sunucu) paralel test eder, en hızlı sağlıklı olanı seçer ve sorun çıkarsa otomatik değiştirir.</string>
     <string name="smart_connect_quick_create">Hızlı oluştur</string>
     <string name="smart_connect_customize">Özelleştir</string>
-    <string name="smart_connect_default_name">Smart Connect · %1$s</string>
+    <string name="smart_connect_default_name">Otomatik seçici · %1$s</string>
     <string name="smart_connect_select_activate">%1$s seç</string>
     <string name="smart_connect_view_status">Canlı durumu gör</string>
-    <string name="smart_connect_configure">Smart Connect ayarları</string>
-    <string name="smart_connect_create_new">Yeni Smart Connect oluştur</string>
+    <string name="smart_connect_configure">Otomatik seçici ayarları</string>
+    <string name="smart_connect_create_new">Yeni otomatik seçici oluştur</string>
+    <string name="autosel_bar_off">Otomatik seçici kapalı</string>
+    <string name="autosel_bar_configure">Yapılandır</string>
+    <string name="autosel_bar_manage">Yönet</string>
     <string name="smart_connect_created_selected">%1$s oluşturuldu ve seçildi</string>
     <string name="smart_connect_selected">%1$s seçildi</string>
     <string name="smart_connect_short_title">Smart</string>
@@ -3375,7 +3378,7 @@
     <string name="stats_mode_stream_short">Akış ▾</string>
     <string name="stats_mode_domain_short">Alan adı ▾</string>
     <string name="stats_mode_ip_short">IP ▾</string>
-    <string name="stats_vpn_disconnected_hint">VPN bağlantısı yok — trafiği izlemek için VPN'i başlatın.</string>
+    <string name="stats_vpn_disconnected_hint">VPN bağlantısı yok — trafiği izlemek için VPN\'i başlatın.</string>
     <string name="stats_no_rules_seen">Henüz yönlendirme kuralı görülmedi — trafik geldikçe bu liste dolacaktır.</string>
     <string name="stats_no_outbounds_seen">Henüz çıkış görülmedi — trafik geldikçe bu liste dolacaktır.</string>
     <string name="stats_profiler_window_title">Saklama süresi</string>

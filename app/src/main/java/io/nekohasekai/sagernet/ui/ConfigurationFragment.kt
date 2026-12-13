@@ -162,7 +162,10 @@ class ConfigurationFragment : ToolbarFragment(R.layout.layout_group_list),
     private lateinit var pagerAdapter: ProfilesPagerAdapter
     private var mediator: TabLayoutMediator? = null
     private lateinit var groupProgress: View
-    private lateinit var runtimeStatus: TextView
+    private lateinit var runtimeStatus: android.widget.LinearLayout
+    private lateinit var runtimeStatusTitle: TextView
+    private lateinit var runtimeStatusSubtitle: TextView
+    private lateinit var runtimeStatusAction: TextView
     private lateinit var panelContainer: ViewGroup
     private var searchView: SearchView? = null
     private var testPanel: TestPanelController? = null
@@ -265,7 +268,10 @@ class ConfigurationFragment : ToolbarFragment(R.layout.layout_group_list),
         pager = view.findViewById(R.id.group_pager)
         groupProgress = view.findViewById(R.id.group_progress)
         runtimeStatus = view.findViewById(R.id.runtime_status)
-        ExpressiveSettingsHelper.styleExpressiveNestedBox(runtimeStatus, cornerRadiusDp = 12f, strokeAlpha = 110)
+        runtimeStatusTitle = view.findViewById(R.id.runtime_status_title)
+        runtimeStatusSubtitle = view.findViewById(R.id.runtime_status_subtitle)
+        runtimeStatusAction = view.findViewById(R.id.runtime_status_action)
+        ExpressiveSettingsHelper.styleExpressiveNestedBox(runtimeStatus, cornerRadiusDp = 14f, strokeAlpha = 110)
         panelContainer = view.findViewById(R.id.test_panel_container)
         tabContainer.applyInsetMargin(horizontal = true)
         runtimeStatus.applyInsetMargin(horizontal = true)
@@ -929,11 +935,42 @@ class ConfigurationFragment : ToolbarFragment(R.layout.layout_group_list),
      * The status line under the tabs, hidden while [text] is null. Wave C: the running auto-selector's summary
      * ("Auto selector on X (3 of 300 working), switched 2m ago"), [onClick] opening its details.
      */
-    fun setRuntimeStatus(text: CharSequence?, onClick: (() -> Unit)? = null) {
+    fun setRuntimeStatus(
+        text: CharSequence?,
+        subtitle: CharSequence? = null,
+        actionLabel: CharSequence? = null,
+        active: Boolean = false,
+        onClick: (() -> Unit)? = null,
+    ) {
         if (!::runtimeStatus.isInitialized) return
-        runtimeStatus.text = text
+        runtimeStatusTitle.text = text
+        runtimeStatusSubtitle.text = subtitle
+        runtimeStatusSubtitle.isVisible = !subtitle.isNullOrEmpty()
+        runtimeStatusAction.text = actionLabel
+        runtimeStatusAction.isVisible = !actionLabel.isNullOrEmpty()
+        if (!actionLabel.isNullOrEmpty()) {
+            val ctx = runtimeStatus.context
+            val pillBg = com.google.android.material.color.MaterialColors.getColor(
+                ctx,
+                if (active) com.google.android.material.R.attr.colorSecondaryContainer else com.google.android.material.R.attr.colorSurfaceContainerHighest,
+                0x223B82F6,
+            )
+            val pillFg = com.google.android.material.color.MaterialColors.getColor(
+                ctx,
+                if (active) com.google.android.material.R.attr.colorOnSecondaryContainer else androidx.appcompat.R.attr.colorPrimary,
+                0xFF3B82F6.toInt(),
+            )
+            val dp = ctx.resources.displayMetrics.density
+            runtimeStatusAction.background = android.graphics.drawable.GradientDrawable().apply {
+                shape = android.graphics.drawable.GradientDrawable.RECTANGLE
+                cornerRadius = 10f * dp
+                setColor(pillBg)
+            }
+            runtimeStatusAction.setTextColor(pillFg)
+        }
         header?.statusWanted = !text.isNullOrEmpty()
         if (onClick != null) {
+            runtimeStatus.isClickable = true
             runtimeStatus.setOnClickListener { onClick() }
         } else {
             runtimeStatus.setOnClickListener(null)

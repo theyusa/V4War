@@ -83,7 +83,15 @@ class Custom : Outbound("custom") {
     /** Custom::GetAddress (custom.cpp): effectiveSecurity's private-server check reads this, so it must be the destination Xray dials. */
     override fun getAddress(): String {
         if (subtype == CUSTOM_OUTBOUND) return configObject().string("server")
+        if (subtype == CUSTOM_FULL_CONFIG) {
+            val egress = singBoxFullConfigEgress(configObject())
+            if (egress.isNotEmpty()) return egress.string("server")
+        }
         if (subtype == CUSTOM_XRAY_OUTBOUND) return xrayOutboundAddress(configObject())
+        if (subtype == CUSTOM_XRAY_FULL_CONFIG) {
+            val egress = firstXrayEgress(configObject().array("outbounds"))
+            if (egress.isNotEmpty()) return xrayOutboundAddress(egress)
+        }
         return ""
     }
 
@@ -93,10 +101,25 @@ class Custom : Outbound("custom") {
             val obj = configObject()
             return Hosts.displayAddress(obj.string("server"), obj.int("server_port"))
         }
+        if (subtype == CUSTOM_FULL_CONFIG) {
+            val egress = singBoxFullConfigEgress(configObject())
+            if (egress.isNotEmpty()) {
+                return Hosts.displayAddress(egress.string("server"), egress.int("server_port"))
+            }
+        }
         if (subtype == CUSTOM_XRAY_OUTBOUND) {
             val peer = xrayOutboundPeer(configObject())
             if (peer.isNotEmpty()) {
                 return Hosts.displayAddress(JsonValues.toStringValue(xrayAgreed(peer, "address")), JsonValues.toInt(xrayAgreed(peer, "port")))
+            }
+        }
+        if (subtype == CUSTOM_XRAY_FULL_CONFIG) {
+            val egress = firstXrayEgress(configObject().array("outbounds"))
+            if (egress.isNotEmpty()) {
+                val peer = xrayOutboundPeer(egress)
+                if (peer.isNotEmpty()) {
+                    return Hosts.displayAddress(JsonValues.toStringValue(xrayAgreed(peer, "address")), JsonValues.toInt(xrayAgreed(peer, "port")))
+                }
             }
         }
         return ""
