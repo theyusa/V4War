@@ -170,7 +170,7 @@ class IperfActivity : ThemedActivity() {
                 renderProgress(progress)
             }
             binding.progressIndicator.visibility = View.GONE
-            binding.btnStartStop.setText(R.string.ping_start)
+            binding.btnStartStop.setText(R.string.iperf3_start)
         }
     }
 
@@ -178,7 +178,7 @@ class IperfActivity : ThemedActivity() {
         testJob?.cancel()
         testJob = null
         binding.progressIndicator.visibility = View.GONE
-        binding.btnStartStop.setText(R.string.ping_start)
+        binding.btnStartStop.setText(R.string.iperf3_start)
         binding.textStatusBadge.setText(R.string.iperf3_status_stopped)
     }
 

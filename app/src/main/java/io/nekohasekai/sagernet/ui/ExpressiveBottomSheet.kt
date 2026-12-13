@@ -121,7 +121,7 @@ internal fun createExpressiveActionButton(
     val px = { v: Int -> (v * dp).toInt() }
     val primaryColor = resolveThemeColor(context, androidx.appcompat.R.attr.colorPrimary)
     val onPrimary = resolveThemeColor(context, com.google.android.material.R.attr.colorOnPrimary, com.google.android.material.R.attr.colorOnSurface)
-    val tonalBg = resolveThemeColor(context, com.google.android.material.R.attr.colorSurfaceContainerHighest, com.google.android.material.R.attr.colorSurfaceContainerHigh)
+    val tonalBg = resolveThemeColor(context, com.google.android.material.R.attr.colorSurfaceContainerLow, com.google.android.material.R.attr.colorSurfaceContainer)
     val onSurface = resolveThemeColor(context, com.google.android.material.R.attr.colorOnSurface)
     val outlineVar = resolveThemeColor(context, com.google.android.material.R.attr.colorOutlineVariant)
 
@@ -168,7 +168,7 @@ fun createExpressiveFloatingDialog(context: Context, contentView: View): Dialog 
 
     val surfaceBg = resolveThemeColor(
         context,
-        com.google.android.material.R.attr.colorSurfaceContainerHigh,
+        com.google.android.material.R.attr.colorSurfaceContainer,
         com.google.android.material.R.attr.colorSurface,
     )
     val outlineVar = resolveThemeColor(
@@ -298,8 +298,8 @@ fun showExpressiveChoiceSheet(
     val onSecondaryContainer = resolveThemeColor(context, com.google.android.material.R.attr.colorOnSecondaryContainer, com.google.android.material.R.attr.colorOnSurface)
     val cardUnselectedBg = resolveThemeColor(
         context,
-        com.google.android.material.R.attr.colorSurfaceContainerHighest,
-        com.google.android.material.R.attr.colorSurfaceContainerHigh,
+        com.google.android.material.R.attr.colorSurfaceContainerLow,
+        com.google.android.material.R.attr.colorSurfaceContainer,
     )
 
     val root = LinearLayout(context).apply {

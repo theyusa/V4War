@@ -90,90 +90,84 @@
                             android:text="1.1.1.1" />
                     </com.google.android.material.textfield.TextInputLayout>
 
-                    <HorizontalScrollView
+                    <com.google.android.material.chip.ChipGroup
+                        android:id="@+id/chip_group_hops"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="10dp"
-                        android:scrollbars="none">
+                        app:chipSpacingHorizontal="8dp"
+                        app:chipSpacingVertical="4dp"
+                        app:selectionRequired="true"
+                        app:singleLine="false"
+                        app:singleSelection="true">
 
-                        <LinearLayout
+                        <com.google.android.material.chip.Chip
+                            android:id="@+id/chip_hops_15"
+                            style="@style/Widget.Material3.Chip.Filter"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:gravity="center_vertical"
-                            android:orientation="horizontal">
+                            android:text="@string/traceroute_hops_15" />
 
-                            <com.google.android.material.chip.ChipGroup
-                                android:id="@+id/chip_group_hops"
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                app:selectionRequired="true"
-                                app:singleLine="true"
-                                app:singleSelection="true">
+                        <com.google.android.material.chip.Chip
+                            android:id="@+id/chip_hops_20"
+                            style="@style/Widget.Material3.Chip.Filter"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:checked="true"
+                            android:text="@string/traceroute_hops_20" />
 
-                                <com.google.android.material.chip.Chip
-                                    android:id="@+id/chip_hops_15"
-                                    style="@style/Widget.Material3.Chip.Filter"
-                                    android:layout_width="wrap_content"
-                                    android:layout_height="wrap_content"
-                                    android:text="15 hops" />
+                        <com.google.android.material.chip.Chip
+                            android:id="@+id/chip_hops_30"
+                            style="@style/Widget.Material3.Chip.Filter"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="@string/traceroute_hops_30" />
+                    </com.google.android.material.chip.ChipGroup>
 
-                                <com.google.android.material.chip.Chip
-                                    android:id="@+id/chip_hops_20"
-                                    style="@style/Widget.Material3.Chip.Filter"
-                                    android:layout_width="wrap_content"
-                                    android:layout_height="wrap_content"
-                                    android:checked="true"
-                                    android:text="20 hops" />
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="4dp"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
 
-                                <com.google.android.material.chip.Chip
-                                    android:id="@+id/chip_hops_30"
-                                    style="@style/Widget.Material3.Chip.Filter"
-                                    android:layout_width="wrap_content"
-                                    android:layout_height="wrap_content"
-                                    android:text="30 hops" />
-                            </com.google.android.material.chip.ChipGroup>
-
-                            <Space
-                                android:layout_width="8dp"
-                                android:layout_height="wrap_content" />
-
-                            <com.google.android.material.chip.ChipGroup
-                                android:id="@+id/chip_group_probes"
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                app:selectionRequired="true"
-                                app:singleLine="true"
-                                app:singleSelection="true">
-
-                                <com.google.android.material.chip.Chip
-                                    android:id="@+id/chip_probes_1"
-                                    style="@style/Widget.Material3.Chip.Filter"
-                                    android:layout_width="wrap_content"
-                                    android:layout_height="wrap_content"
-                                    android:checked="true"
-                                    android:text="@string/traceroute_probes_1" />
-
-                                <com.google.android.material.chip.Chip
-                                    android:id="@+id/chip_probes_3"
-                                    style="@style/Widget.Material3.Chip.Filter"
-                                    android:layout_width="wrap_content"
-                                    android:layout_height="wrap_content"
-                                    android:text="@string/traceroute_probes_3" />
-                            </com.google.android.material.chip.ChipGroup>
-
-                            <Space
-                                android:layout_width="8dp"
-                                android:layout_height="wrap_content" />
+                        <com.google.android.material.chip.ChipGroup
+                            android:id="@+id/chip_group_probes"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            app:chipSpacingHorizontal="8dp"
+                            app:selectionRequired="true"
+                            app:singleLine="false"
+                            app:singleSelection="true">
 
                             <com.google.android.material.chip.Chip
-                                android:id="@+id/chip_bypass_vpn"
+                                android:id="@+id/chip_probes_1"
                                 style="@style/Widget.Material3.Chip.Filter"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:checked="true"
-                                android:text="@string/ping_bypass_vpn" />
-                        </LinearLayout>
-                    </HorizontalScrollView>
+                                android:text="@string/traceroute_probes_1" />
+
+                            <com.google.android.material.chip.Chip
+                                android:id="@+id/chip_probes_3"
+                                style="@style/Widget.Material3.Chip.Filter"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="@string/traceroute_probes_3" />
+                        </com.google.android.material.chip.ChipGroup>
+
+                        <Space
+                            android:layout_width="8dp"
+                            android:layout_height="wrap_content" />
+
+                        <com.google.android.material.chip.Chip
+                            android:id="@+id/chip_bypass_vpn"
+                            style="@style/Widget.Material3.Chip.Filter"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:checked="true"
+                            android:text="@string/ping_bypass_vpn" />
+                    </LinearLayout>
 
                     <LinearLayout
                         android:layout_width="match_parent"
@@ -187,7 +181,7 @@
                             android:layout_height="wrap_content"
                             android:layout_weight="1"
                             android:minHeight="48dp"
-                            android:text="@string/ping_start" />
+                            android:text="@string/traceroute_start" />
 
                         <com.google.android.material.button.MaterialButton
                             android:id="@+id/btn_presets"
@@ -324,12 +318,22 @@
                         </LinearLayout>
                     </LinearLayout>
 
+                    <TextView
+                        android:id="@+id/text_hops_empty"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        android:text="@string/traceroute_hops_empty"
+                        android:textColor="?android:attr/textColorSecondary"
+                        android:textSize="12.5sp" />
+
                     <LinearLayout
                         android:id="@+id/container_hops"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="8dp"
-                        android:orientation="vertical" />
+                        android:orientation="vertical"
+                        android:visibility="gone" />
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
         </LinearLayout>

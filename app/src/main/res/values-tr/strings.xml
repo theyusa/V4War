@@ -221,6 +221,9 @@
     <string name="iperf3_status_error">Hata</string>
     <string name="iperf3_stat_peak">Zirve</string>
     <string name="iperf3_stat_transferred">Veri</string>
+    <string name="iperf3_start">Testi Başlat</string>
+    <string name="iperf3_streams_label">Akış</string>
+    <string name="iperf3_duration_label">Süre</string>
     <string name="iperf3_intervals_title">Saniyelik aralıklar</string>
     <string name="ssh_private_key_passphrase">Gizli Anahtar Parolası</string>
     <string name="ssh_private_key">Gizli Anahtar</string>
@@ -3289,7 +3292,12 @@
     <string name="tools_traceroute">Traceroute</string>
     <string name="tools_row_traceroute_summary">Hedefe giden ağ atlamalarını ve gecikmeyi izle</string>
     <string name="traceroute_host_hint">Sunucu veya IP adresi</string>
+    <string name="traceroute_start">Traceroute Başlat</string>
+    <string name="traceroute_hops_15">15 atlama</string>
+    <string name="traceroute_hops_20">20 atlama</string>
+    <string name="traceroute_hops_30">30 atlama</string>
     <string name="traceroute_hops_title">Atlamalar</string>
+    <string name="traceroute_hops_empty">Hedef adres girip testi başlattığınızda atlama noktaları burada listelenir</string>
     <string name="traceroute_hops_count">Atlamalar (%1$d)</string>
     <string name="tools_quick_presets">Hazır hedefler</string>
     <string name="traceroute_probes_1">1 yoklama</string>

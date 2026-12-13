@@ -371,6 +371,9 @@
     <string name="iperf3_status_error">Error</string>
     <string name="iperf3_stat_peak">Peak</string>
     <string name="iperf3_stat_transferred">Data</string>
+    <string name="iperf3_start">Start Test</string>
+    <string name="iperf3_streams_label">Streams</string>
+    <string name="iperf3_duration_label">Duration</string>
     <string name="iperf3_intervals_title">Per-second intervals</string>
     <string name="menu_log">Logs</string>
     <string name="clear_logcat">Clear logs</string>
@@ -3526,7 +3529,12 @@
     <string name="tools_traceroute">Traceroute</string>
     <string name="tools_row_traceroute_summary">Trace network hops &amp; latency to a host</string>
     <string name="traceroute_host_hint">Host or IP address</string>
+    <string name="traceroute_start">Start Traceroute</string>
+    <string name="traceroute_hops_15">15 hops</string>
+    <string name="traceroute_hops_20">20 hops</string>
+    <string name="traceroute_hops_30">30 hops</string>
     <string name="traceroute_hops_title">Hops</string>
+    <string name="traceroute_hops_empty">Enter a target host and start the test to list hops here</string>
     <string name="traceroute_hops_count">Hops (%1$d)</string>
     <string name="tools_quick_presets">Presets</string>
     <string name="traceroute_probes_1">1 probe</string>

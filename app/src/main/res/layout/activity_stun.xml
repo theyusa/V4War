@@ -57,31 +57,14 @@
                             android:layout_marginEnd="10dp"
                             android:importantForAccessibility="no" />
 
-                        <LinearLayout
+                        <TextView
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
                             android:layout_weight="1"
-                            android:orientation="vertical">
-
-                            <TextView
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:fontFamily="sans-serif-medium"
-                                android:text="@string/stun_server_preset"
-                                android:textColor="?android:attr/textColorPrimary"
-                                android:textSize="14.5sp" />
-
-                            <TextView
-                                android:id="@+id/textHeroSubtitle"
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:layout_marginTop="1dp"
-                                android:ellipsize="end"
-                                android:maxLines="1"
-                                android:text="@string/stun_test_summary"
-                                android:textColor="?android:attr/textColorSecondary"
-                                android:textSize="11.5sp" />
-                        </LinearLayout>
+                            android:fontFamily="sans-serif-medium"
+                            android:text="@string/stun_server_preset"
+                            android:textColor="?android:attr/textColorPrimary"
+                            android:textSize="15sp" />
 
                         <com.google.android.material.button.MaterialButton
                             android:id="@+id/btnAction"
@@ -102,6 +85,18 @@
                             app:iconPadding="5dp"
                             app:iconSize="16dp" />
                     </LinearLayout>
+
+                    <TextView
+                        android:id="@+id/textHeroSubtitle"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="6dp"
+                        android:ellipsize="end"
+                        android:lineSpacingMultiplier="1.15"
+                        android:maxLines="2"
+                        android:text="@string/stun_test_summary"
+                        android:textColor="?android:attr/textColorSecondary"
+                        android:textSize="12sp" />
 
                     <com.google.android.material.progressindicator.LinearProgressIndicator
                         android:id="@+id/progressBarStun"
@@ -430,119 +425,42 @@
                         <LinearLayout
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
+                            android:gravity="center_vertical"
                             android:orientation="horizontal">
 
-                            <LinearLayout
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="@string/stun_metric_port_preserved"
+                                android:textColor="?android:attr/textColorSecondary"
+                                android:textSize="12sp" />
+
+                            <TextView
+                                android:id="@+id/textMetricPortPreserved"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginStart="6dp"
+                                android:fontFamily="sans-serif-medium"
+                                android:textColor="?android:attr/textColorPrimary"
+                                android:textSize="12.5sp"
+                                tools:text="Yes" />
+
+                            <TextView
+                                android:id="@+id/textEndpointSummary"
                                 android:layout_width="0dp"
                                 android:layout_height="wrap_content"
+                                android:layout_marginStart="12dp"
                                 android:layout_weight="1"
-                                android:orientation="vertical">
-
-                                <TextView
-                                    android:layout_width="match_parent"
-                                    android:layout_height="wrap_content"
-                                    android:text="@string/stun_metric_rtt"
-                                    android:textColor="?android:attr/textColorSecondary"
-                                    android:textSize="11.5sp" />
-
-                                <TextView
-                                    android:id="@+id/textMetricRtt"
-                                    android:layout_width="match_parent"
-                                    android:layout_height="wrap_content"
-                                    android:layout_marginTop="2dp"
-                                    android:fontFamily="sans-serif-medium"
-                                    android:fontFeatureSettings="tnum"
-                                    android:textColor="?android:attr/textColorPrimary"
-                                    android:textSize="14sp"
-                                    tools:text="28 ms" />
-                            </LinearLayout>
-
-                            <LinearLayout
-                                android:layout_width="0dp"
-                                android:layout_height="wrap_content"
-                                android:layout_weight="1"
-                                android:orientation="vertical">
-
-                                <TextView
-                                    android:layout_width="match_parent"
-                                    android:layout_height="wrap_content"
-                                    android:text="@string/stun_metric_jitter"
-                                    android:textColor="?android:attr/textColorSecondary"
-                                    android:textSize="11.5sp" />
-
-                                <TextView
-                                    android:id="@+id/textMetricJitter"
-                                    android:layout_width="match_parent"
-                                    android:layout_height="wrap_content"
-                                    android:layout_marginTop="2dp"
-                                    android:fontFamily="sans-serif-medium"
-                                    android:fontFeatureSettings="tnum"
-                                    android:textColor="?android:attr/textColorPrimary"
-                                    android:textSize="14sp"
-                                    tools:text="3.2 ms" />
-                            </LinearLayout>
-
-                            <LinearLayout
-                                android:layout_width="0dp"
-                                android:layout_height="wrap_content"
-                                android:layout_weight="1"
-                                android:orientation="vertical">
-
-                                <TextView
-                                    android:layout_width="match_parent"
-                                    android:layout_height="wrap_content"
-                                    android:text="@string/stun_metric_loss"
-                                    android:textColor="?android:attr/textColorSecondary"
-                                    android:textSize="11.5sp" />
-
-                                <TextView
-                                    android:id="@+id/textMetricLoss"
-                                    android:layout_width="match_parent"
-                                    android:layout_height="wrap_content"
-                                    android:layout_marginTop="2dp"
-                                    android:fontFamily="sans-serif-medium"
-                                    android:fontFeatureSettings="tnum"
-                                    android:textColor="?android:attr/textColorPrimary"
-                                    android:textSize="14sp"
-                                    tools:text="0%" />
-                            </LinearLayout>
-
-                            <LinearLayout
-                                android:layout_width="0dp"
-                                android:layout_height="wrap_content"
-                                android:layout_weight="1"
-                                android:orientation="vertical">
-
-                                <TextView
-                                    android:layout_width="match_parent"
-                                    android:layout_height="wrap_content"
-                                    android:text="@string/stun_metric_port_preserved"
-                                    android:textColor="?android:attr/textColorSecondary"
-                                    android:textSize="11.5sp" />
-
-                                <TextView
-                                    android:id="@+id/textMetricPortPreserved"
-                                    android:layout_width="match_parent"
-                                    android:layout_height="wrap_content"
-                                    android:layout_marginTop="2dp"
-                                    android:fontFamily="sans-serif-medium"
-                                    android:textColor="?android:attr/textColorPrimary"
-                                    android:textSize="14sp"
-                                    tools:text="Yes" />
-                            </LinearLayout>
+                                android:ellipsize="middle"
+                                android:fontFeatureSettings="tnum"
+                                android:gravity="end"
+                                android:singleLine="true"
+                                android:textColor="?android:attr/textColorSecondary"
+                                android:textSize="12sp"
+                                android:visibility="gone"
+                                tools:text="192.168.1.25:51420 -> 185.157.217.124:51420"
+                                tools:visibility="visible" />
                         </LinearLayout>
-
-                        <TextView
-                            android:id="@+id/textEndpointSummary"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="8dp"
-                            android:fontFeatureSettings="tnum"
-                            android:textColor="?android:attr/textColorSecondary"
-                            android:textSize="12.5sp"
-                            android:visibility="gone"
-                            tools:text="192.168.1.25:51420 -> 185.157.217.124:51420"
-                            tools:visibility="visible" />
                     </LinearLayout>
 
                     <TextView

@@ -207,97 +207,114 @@
                         </LinearLayout>
                     </HorizontalScrollView>
 
-                    <!-- Parallel, Duration & Bypass VPN -->
-                    <HorizontalScrollView
+                    <!-- Parallel Streams Row -->
+                    <LinearLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="4dp"
-                        android:scrollbars="none">
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
 
-                        <LinearLayout
-                            android:layout_width="wrap_content"
+                        <TextView
+                            android:layout_width="56dp"
                             android:layout_height="wrap_content"
-                            android:gravity="center_vertical"
-                            android:orientation="horizontal">
+                            android:fontFamily="sans-serif-medium"
+                            android:text="@string/iperf3_streams_label"
+                            android:textColor="?android:attr/textColorSecondary"
+                            android:textSize="12sp" />
 
-                            <com.google.android.material.chip.ChipGroup
-                                android:id="@+id/chip_group_parallel"
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                app:selectionRequired="true"
-                                app:singleLine="true"
-                                app:singleSelection="true">
-
-                                <com.google.android.material.chip.Chip
-                                    android:id="@+id/chip_p1"
-                                    style="@style/Widget.MaterialComponents.Chip.Filter"
-                                    android:layout_width="wrap_content"
-                                    android:layout_height="wrap_content"
-                                    android:text="1x" />
-
-                                <com.google.android.material.chip.Chip
-                                    android:id="@+id/chip_p4"
-                                    style="@style/Widget.MaterialComponents.Chip.Filter"
-                                    android:layout_width="wrap_content"
-                                    android:layout_height="wrap_content"
-                                    android:checked="true"
-                                    android:text="4x" />
-
-                                <com.google.android.material.chip.Chip
-                                    android:id="@+id/chip_p8"
-                                    style="@style/Widget.MaterialComponents.Chip.Filter"
-                                    android:layout_width="wrap_content"
-                                    android:layout_height="wrap_content"
-                                    android:text="8x" />
-                            </com.google.android.material.chip.ChipGroup>
-
-                            <Space
-                                android:layout_width="8dp"
-                                android:layout_height="wrap_content" />
-
-                            <com.google.android.material.chip.ChipGroup
-                                android:id="@+id/chip_group_duration"
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                app:selectionRequired="true"
-                                app:singleLine="true"
-                                app:singleSelection="true">
-
-                                <com.google.android.material.chip.Chip
-                                    android:id="@+id/chip_dur_5"
-                                    style="@style/Widget.MaterialComponents.Chip.Filter"
-                                    android:layout_width="wrap_content"
-                                    android:layout_height="wrap_content"
-                                    android:text="5s" />
-
-                                <com.google.android.material.chip.Chip
-                                    android:id="@+id/chip_dur_10"
-                                    style="@style/Widget.MaterialComponents.Chip.Filter"
-                                    android:layout_width="wrap_content"
-                                    android:layout_height="wrap_content"
-                                    android:checked="true"
-                                    android:text="10s" />
-
-                                <com.google.android.material.chip.Chip
-                                    android:id="@+id/chip_dur_20"
-                                    style="@style/Widget.MaterialComponents.Chip.Filter"
-                                    android:layout_width="wrap_content"
-                                    android:layout_height="wrap_content"
-                                    android:text="20s" />
-                            </com.google.android.material.chip.ChipGroup>
-
-                            <Space
-                                android:layout_width="8dp"
-                                android:layout_height="wrap_content" />
+                        <com.google.android.material.chip.ChipGroup
+                            android:id="@+id/chip_group_parallel"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            app:chipSpacingHorizontal="8dp"
+                            app:selectionRequired="true"
+                            app:singleLine="false"
+                            app:singleSelection="true">
 
                             <com.google.android.material.chip.Chip
-                                android:id="@+id/chip_bypass_vpn"
+                                android:id="@+id/chip_p1"
                                 style="@style/Widget.MaterialComponents.Chip.Filter"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:text="@string/ping_bypass_vpn" />
-                        </LinearLayout>
-                    </HorizontalScrollView>
+                                android:text="1x" />
+
+                            <com.google.android.material.chip.Chip
+                                android:id="@+id/chip_p4"
+                                style="@style/Widget.MaterialComponents.Chip.Filter"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:checked="true"
+                                android:text="4x" />
+
+                            <com.google.android.material.chip.Chip
+                                android:id="@+id/chip_p8"
+                                style="@style/Widget.MaterialComponents.Chip.Filter"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="8x" />
+                        </com.google.android.material.chip.ChipGroup>
+                    </LinearLayout>
+
+                    <!-- Duration Row -->
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="4dp"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
+
+                        <TextView
+                            android:layout_width="56dp"
+                            android:layout_height="wrap_content"
+                            android:fontFamily="sans-serif-medium"
+                            android:text="@string/iperf3_duration_label"
+                            android:textColor="?android:attr/textColorSecondary"
+                            android:textSize="12sp" />
+
+                        <com.google.android.material.chip.ChipGroup
+                            android:id="@+id/chip_group_duration"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            app:chipSpacingHorizontal="8dp"
+                            app:selectionRequired="true"
+                            app:singleLine="false"
+                            app:singleSelection="true">
+
+                            <com.google.android.material.chip.Chip
+                                android:id="@+id/chip_dur_5"
+                                style="@style/Widget.MaterialComponents.Chip.Filter"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="5s" />
+
+                            <com.google.android.material.chip.Chip
+                                android:id="@+id/chip_dur_10"
+                                style="@style/Widget.MaterialComponents.Chip.Filter"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:checked="true"
+                                android:text="10s" />
+
+                            <com.google.android.material.chip.Chip
+                                android:id="@+id/chip_dur_20"
+                                style="@style/Widget.MaterialComponents.Chip.Filter"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="20s" />
+                        </com.google.android.material.chip.ChipGroup>
+                    </LinearLayout>
+
+                    <!-- Bypass VPN Chip -->
+                    <com.google.android.material.chip.Chip
+                        android:id="@+id/chip_bypass_vpn"
+                        style="@style/Widget.MaterialComponents.Chip.Filter"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="2dp"
+                        android:text="@string/ping_bypass_vpn" />
 
                     <LinearLayout
                         android:layout_width="match_parent"
@@ -314,7 +331,7 @@
                             android:insetTop="0dp"
                             android:insetBottom="0dp"
                             android:minHeight="48dp"
-                            android:text="@string/ping_start" />
+                            android:text="@string/iperf3_start" />
 
                         <com.google.android.material.button.MaterialButton
                             android:id="@+id/btn_presets"
@@ -404,11 +421,13 @@
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
                             android:layout_weight="1"
+                            android:gravity="center_horizontal"
                             android:orientation="vertical">
 
                             <TextView
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
+                                android:gravity="center"
                                 android:text="@string/ping_stat_avg"
                                 android:textColor="?android:attr/textColorSecondary"
                                 android:textSize="11.5sp" />
@@ -419,6 +438,7 @@
                                 android:layout_height="wrap_content"
                                 android:fontFamily="sans-serif-medium"
                                 android:fontFeatureSettings="tnum"
+                                android:gravity="center"
                                 android:text="-"
                                 android:textColor="?android:attr/textColorPrimary"
                                 android:textSize="14sp"
@@ -429,11 +449,13 @@
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
                             android:layout_weight="1"
+                            android:gravity="center_horizontal"
                             android:orientation="vertical">
 
                             <TextView
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
+                                android:gravity="center"
                                 android:text="@string/iperf3_stat_peak"
                                 android:textColor="?android:attr/textColorSecondary"
                                 android:textSize="11.5sp" />
@@ -444,6 +466,7 @@
                                 android:layout_height="wrap_content"
                                 android:fontFamily="sans-serif-medium"
                                 android:fontFeatureSettings="tnum"
+                                android:gravity="center"
                                 android:text="-"
                                 android:textColor="?android:attr/textColorPrimary"
                                 android:textSize="14sp"
@@ -454,11 +477,13 @@
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
                             android:layout_weight="1"
+                            android:gravity="center_horizontal"
                             android:orientation="vertical">
 
                             <TextView
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
+                                android:gravity="center"
                                 android:text="@string/iperf3_stat_transferred"
                                 android:textColor="?android:attr/textColorSecondary"
                                 android:textSize="11.5sp" />
@@ -469,6 +494,7 @@
                                 android:layout_height="wrap_content"
                                 android:fontFamily="sans-serif-medium"
                                 android:fontFeatureSettings="tnum"
+                                android:gravity="center"
                                 android:text="-"
                                 android:textColor="?android:attr/textColorPrimary"
                                 android:textSize="14sp"

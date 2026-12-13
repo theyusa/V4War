@@ -342,13 +342,12 @@ class StunActivity : ThemedActivity() {
             rep.rttMs > 0 -> "${rep.rttMs} ms"
             else -> getString(R.string.stun_unknown_short)
         }
-        binding.textMetricRtt.text = effectiveRtt
-        binding.textMetricJitter.text = if (rep.jitterMs >= 0.0) {
+        val effectiveJitter = if (rep.jitterMs >= 0.0) {
             String.format(java.util.Locale.US, "%.1f ms", rep.jitterMs)
         } else {
             getString(R.string.stun_unknown_short)
         }
-        binding.textMetricLoss.text = if (rep.packetLossPercent >= 0.0) {
+        val effectiveLoss = if (rep.packetLossPercent >= 0.0) {
             String.format(java.util.Locale.US, "%.0f%%", rep.packetLossPercent)
         } else {
             getString(R.string.stun_unknown_short)
@@ -385,7 +384,7 @@ class StunActivity : ThemedActivity() {
             else -> errorColor
         }
         binding.ringMetricJitter.setMetric(
-            binding.textMetricJitter.text.toString(),
+            effectiveJitter,
             getString(R.string.stun_metric_jitter),
             jitterFrac,
             jitterRingColor,
@@ -399,7 +398,7 @@ class StunActivity : ThemedActivity() {
             else -> errorColor
         }
         binding.ringMetricLoss.setMetric(
-            binding.textMetricLoss.text.toString(),
+            effectiveLoss,
             getString(R.string.stun_metric_loss),
             lossFrac,
             lossRingColor,

@@ -140,7 +140,7 @@ class TracerouteActivity : ThemedActivity() {
                 renderHops()
             }
             binding.progressIndicator.visibility = View.GONE
-            binding.btnStartStop.setText(R.string.ping_start)
+            binding.btnStartStop.setText(R.string.traceroute_start)
             if (hops.size == 1 && hops[0].reachedTarget && DataStore.serviceState.connected) {
                 Toast.makeText(
                     this@TracerouteActivity,
@@ -155,7 +155,7 @@ class TracerouteActivity : ThemedActivity() {
         traceJob?.cancel()
         traceJob = null
         binding.progressIndicator.visibility = View.GONE
-        binding.btnStartStop.setText(R.string.ping_start)
+        binding.btnStartStop.setText(R.string.traceroute_start)
     }
 
     private fun renderHops() {
@@ -163,8 +163,12 @@ class TracerouteActivity : ThemedActivity() {
         if (hops.isEmpty()) {
             binding.textHopsHeader.text = getString(R.string.traceroute_hops_title)
             binding.boxTraceSummary.visibility = View.GONE
+            binding.textHopsEmpty.visibility = View.VISIBLE
+            binding.containerHops.visibility = View.GONE
             return
         }
+        binding.textHopsEmpty.visibility = View.GONE
+        binding.containerHops.visibility = View.VISIBLE
         binding.textHopsHeader.text = getString(R.string.traceroute_hops_count, hops.size)
         val summary = TracerouteEngine.computeSummary(hops)
         binding.boxTraceSummary.visibility = View.VISIBLE
