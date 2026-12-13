@@ -53,7 +53,7 @@ class IpLookupActivity : ThemedActivity(), SagerConnection.Callback {
     private var lastExitCheckConnected: Boolean? = null
     private var compareJob: Job? = null
     private var lookupJob: Job? = null
-    private var refreshActionBtn: ImageButton? = null
+    private var refreshActionBtn: ExpressiveSettingsHelper.FloatingPillAction? = null
     private var proxyExitIp: String = ""
     private var directExitIp: String = ""
 
@@ -152,8 +152,8 @@ class IpLookupActivity : ThemedActivity(), SagerConnection.Callback {
 
     private fun setRefreshingUi(refreshing: Boolean) {
         binding.progressIndicator.visibility = if (refreshing) View.VISIBLE else View.GONE
-        refreshActionBtn?.isEnabled = !refreshing
-        refreshActionBtn?.alpha = if (refreshing) 0.45f else 1f
+        refreshActionBtn?.container?.isEnabled = !refreshing
+        refreshActionBtn?.container?.alpha = if (refreshing) 0.45f else 1f
     }
 
     private fun renderLocalNetwork() {
