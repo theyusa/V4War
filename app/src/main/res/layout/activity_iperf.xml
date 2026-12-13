@@ -140,76 +140,111 @@
                         </com.google.android.material.textfield.TextInputLayout>
                     </LinearLayout>
 
-                    <!-- Protocol & Direction -->
+                    <!-- Quick Target Pills (Gateway / Loopback) -->
                     <HorizontalScrollView
+                        android:id="@+id/scroll_quick_targets"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="10dp"
+                        android:layout_marginTop="8dp"
                         android:scrollbars="none">
 
-                        <LinearLayout
+                        <com.google.android.material.chip.ChipGroup
+                            android:id="@+id/chip_group_quick_targets"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:gravity="center_vertical"
-                            android:orientation="horizontal">
-
-                            <com.google.android.material.chip.ChipGroup
-                                android:id="@+id/chip_group_proto"
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                app:selectionRequired="true"
-                                app:singleLine="true"
-                                app:singleSelection="true">
-
-                                <com.google.android.material.chip.Chip
-                                    android:id="@+id/chip_proto_tcp"
-                                    style="@style/Widget.MaterialComponents.Chip.Filter"
-                                app:checkedIconVisible="false"
-                                    android:layout_width="wrap_content"
-                                    android:layout_height="wrap_content"
-                                    android:checked="true"
-                                    android:text="TCP" />
-
-                                <com.google.android.material.chip.Chip
-                                    android:id="@+id/chip_proto_udp"
-                                    style="@style/Widget.MaterialComponents.Chip.Filter"
-                                app:checkedIconVisible="false"
-                                    android:layout_width="wrap_content"
-                                    android:layout_height="wrap_content"
-                                    android:text="UDP" />
-                            </com.google.android.material.chip.ChipGroup>
-
-                            <Space
-                                android:layout_width="8dp"
-                                android:layout_height="wrap_content" />
-
-                            <com.google.android.material.chip.ChipGroup
-                                android:id="@+id/chip_group_dir"
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                app:selectionRequired="true"
-                                app:singleLine="true"
-                                app:singleSelection="true">
-
-                                <com.google.android.material.chip.Chip
-                                    android:id="@+id/chip_dir_upload"
-                                    style="@style/Widget.MaterialComponents.Chip.Filter"
-                                app:checkedIconVisible="false"
-                                    android:layout_width="wrap_content"
-                                    android:layout_height="wrap_content"
-                                    android:checked="true"
-                                    android:text="@string/stats_upload" />
-
-                                <com.google.android.material.chip.Chip
-                                    android:id="@+id/chip_dir_download"
-                                    style="@style/Widget.MaterialComponents.Chip.Filter"
-                                app:checkedIconVisible="false"
-                                    android:layout_width="wrap_content"
-                                    android:layout_height="wrap_content"
-                                    android:text="@string/stats_download" />
-                            </com.google.android.material.chip.ChipGroup>
-                        </LinearLayout>
+                            app:chipSpacingHorizontal="6dp"
+                            app:singleLine="true" />
                     </HorizontalScrollView>
+
+                    <!-- Protocol Row -->
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
+
+                        <TextView
+                            android:layout_width="64dp"
+                            android:layout_height="wrap_content"
+                            android:fontFamily="sans-serif-medium"
+                            android:text="@string/tools_param_protocol"
+                            android:textColor="?android:attr/textColorSecondary"
+                            android:textSize="12sp" />
+
+                        <com.google.android.material.chip.ChipGroup
+                            android:id="@+id/chip_group_proto"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            app:chipSpacingHorizontal="8dp"
+                            app:selectionRequired="true"
+                            app:singleLine="true"
+                            app:singleSelection="true">
+
+                            <com.google.android.material.chip.Chip
+                                android:id="@+id/chip_proto_tcp"
+                                style="@style/Widget.MaterialComponents.Chip.Filter"
+                                app:checkedIconVisible="false"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:checked="true"
+                                android:text="TCP" />
+
+                            <com.google.android.material.chip.Chip
+                                android:id="@+id/chip_proto_udp"
+                                style="@style/Widget.MaterialComponents.Chip.Filter"
+                                app:checkedIconVisible="false"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="UDP" />
+                        </com.google.android.material.chip.ChipGroup>
+                    </LinearLayout>
+
+                    <!-- Mode / Direction Row -->
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="4dp"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
+
+                        <TextView
+                            android:layout_width="64dp"
+                            android:layout_height="wrap_content"
+                            android:fontFamily="sans-serif-medium"
+                            android:text="@string/tools_param_mode"
+                            android:textColor="?android:attr/textColorSecondary"
+                            android:textSize="12sp" />
+
+                        <com.google.android.material.chip.ChipGroup
+                            android:id="@+id/chip_group_dir"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            app:chipSpacingHorizontal="8dp"
+                            app:selectionRequired="true"
+                            app:singleLine="true"
+                            app:singleSelection="true">
+
+                            <com.google.android.material.chip.Chip
+                                android:id="@+id/chip_dir_upload"
+                                style="@style/Widget.MaterialComponents.Chip.Filter"
+                                app:checkedIconVisible="false"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:checked="true"
+                                android:text="@string/stats_upload" />
+
+                            <com.google.android.material.chip.Chip
+                                android:id="@+id/chip_dir_download"
+                                style="@style/Widget.MaterialComponents.Chip.Filter"
+                                app:checkedIconVisible="false"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="@string/stats_download" />
+                        </com.google.android.material.chip.ChipGroup>
+                    </LinearLayout>
 
                     <!-- Parallel Streams Row -->
                     <LinearLayout
@@ -220,48 +255,64 @@
                         android:orientation="horizontal">
 
                         <TextView
-                            android:layout_width="56dp"
+                            android:layout_width="64dp"
                             android:layout_height="wrap_content"
                             android:fontFamily="sans-serif-medium"
                             android:text="@string/iperf3_streams_label"
                             android:textColor="?android:attr/textColorSecondary"
                             android:textSize="12sp" />
 
-                        <com.google.android.material.chip.ChipGroup
-                            android:id="@+id/chip_group_parallel"
+                        <HorizontalScrollView
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
                             android:layout_weight="1"
-                            app:chipSpacingHorizontal="8dp"
-                            app:selectionRequired="true"
-                            app:singleLine="false"
-                            app:singleSelection="true">
+                            android:scrollbars="none">
 
-                            <com.google.android.material.chip.Chip
-                                android:id="@+id/chip_p1"
-                                style="@style/Widget.MaterialComponents.Chip.Filter"
-                                app:checkedIconVisible="false"
+                            <com.google.android.material.chip.ChipGroup
+                                android:id="@+id/chip_group_parallel"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:text="1x" />
+                                app:chipSpacingHorizontal="6dp"
+                                app:selectionRequired="true"
+                                app:singleLine="true"
+                                app:singleSelection="true">
 
-                            <com.google.android.material.chip.Chip
-                                android:id="@+id/chip_p4"
-                                style="@style/Widget.MaterialComponents.Chip.Filter"
-                                app:checkedIconVisible="false"
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:checked="true"
-                                android:text="4x" />
+                                <com.google.android.material.chip.Chip
+                                    android:id="@+id/chip_p1"
+                                    style="@style/Widget.MaterialComponents.Chip.Filter"
+                                    app:checkedIconVisible="false"
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:text="1x" />
 
-                            <com.google.android.material.chip.Chip
-                                android:id="@+id/chip_p8"
-                                style="@style/Widget.MaterialComponents.Chip.Filter"
-                                app:checkedIconVisible="false"
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:text="8x" />
-                        </com.google.android.material.chip.ChipGroup>
+                                <com.google.android.material.chip.Chip
+                                    android:id="@+id/chip_p4"
+                                    style="@style/Widget.MaterialComponents.Chip.Filter"
+                                    app:checkedIconVisible="false"
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:checked="true"
+                                    android:text="4x" />
+
+                                <com.google.android.material.chip.Chip
+                                    android:id="@+id/chip_p8"
+                                    style="@style/Widget.MaterialComponents.Chip.Filter"
+                                    app:checkedIconVisible="false"
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:text="8x" />
+
+                                <com.google.android.material.chip.Chip
+                                    android:id="@+id/chip_p_custom"
+                                    style="@style/Widget.MaterialComponents.Chip.Filter"
+                                    app:checkedIconVisible="false"
+                                    app:chipIcon="@drawable/ic_image_edit"
+                                    app:chipIconSize="15dp"
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:text="@string/tools_custom_short" />
+                            </com.google.android.material.chip.ChipGroup>
+                        </HorizontalScrollView>
                     </LinearLayout>
 
                     <!-- Duration Row -->
@@ -273,48 +324,64 @@
                         android:orientation="horizontal">
 
                         <TextView
-                            android:layout_width="56dp"
+                            android:layout_width="64dp"
                             android:layout_height="wrap_content"
                             android:fontFamily="sans-serif-medium"
                             android:text="@string/iperf3_duration_label"
                             android:textColor="?android:attr/textColorSecondary"
                             android:textSize="12sp" />
 
-                        <com.google.android.material.chip.ChipGroup
-                            android:id="@+id/chip_group_duration"
+                        <HorizontalScrollView
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
                             android:layout_weight="1"
-                            app:chipSpacingHorizontal="8dp"
-                            app:selectionRequired="true"
-                            app:singleLine="false"
-                            app:singleSelection="true">
+                            android:scrollbars="none">
 
-                            <com.google.android.material.chip.Chip
-                                android:id="@+id/chip_dur_5"
-                                style="@style/Widget.MaterialComponents.Chip.Filter"
-                                app:checkedIconVisible="false"
+                            <com.google.android.material.chip.ChipGroup
+                                android:id="@+id/chip_group_duration"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:text="5s" />
+                                app:chipSpacingHorizontal="6dp"
+                                app:selectionRequired="true"
+                                app:singleLine="true"
+                                app:singleSelection="true">
 
-                            <com.google.android.material.chip.Chip
-                                android:id="@+id/chip_dur_10"
-                                style="@style/Widget.MaterialComponents.Chip.Filter"
-                                app:checkedIconVisible="false"
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:checked="true"
-                                android:text="10s" />
+                                <com.google.android.material.chip.Chip
+                                    android:id="@+id/chip_dur_5"
+                                    style="@style/Widget.MaterialComponents.Chip.Filter"
+                                    app:checkedIconVisible="false"
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:text="5s" />
 
-                            <com.google.android.material.chip.Chip
-                                android:id="@+id/chip_dur_20"
-                                style="@style/Widget.MaterialComponents.Chip.Filter"
-                                app:checkedIconVisible="false"
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:text="20s" />
-                        </com.google.android.material.chip.ChipGroup>
+                                <com.google.android.material.chip.Chip
+                                    android:id="@+id/chip_dur_10"
+                                    style="@style/Widget.MaterialComponents.Chip.Filter"
+                                    app:checkedIconVisible="false"
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:checked="true"
+                                    android:text="10s" />
+
+                                <com.google.android.material.chip.Chip
+                                    android:id="@+id/chip_dur_30"
+                                    style="@style/Widget.MaterialComponents.Chip.Filter"
+                                    app:checkedIconVisible="false"
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:text="30s" />
+
+                                <com.google.android.material.chip.Chip
+                                    android:id="@+id/chip_dur_custom"
+                                    style="@style/Widget.MaterialComponents.Chip.Filter"
+                                    app:checkedIconVisible="false"
+                                    app:chipIcon="@drawable/ic_image_edit"
+                                    app:chipIconSize="15dp"
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:text="@string/tools_custom_short" />
+                            </com.google.android.material.chip.ChipGroup>
+                        </HorizontalScrollView>
                     </LinearLayout>
 
                     <!-- Bypass VPN Switch Row -->

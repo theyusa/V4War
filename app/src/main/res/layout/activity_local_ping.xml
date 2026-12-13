@@ -142,11 +142,27 @@
                         </com.google.android.material.textfield.TextInputLayout>
                     </LinearLayout>
 
+                    <!-- Quick Target Pills (Gateway / DNS) -->
+                    <HorizontalScrollView
+                        android:id="@+id/scroll_quick_targets"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        android:scrollbars="none">
+
+                        <com.google.android.material.chip.ChipGroup
+                            android:id="@+id/chip_group_quick_targets"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            app:chipSpacingHorizontal="6dp"
+                            app:singleLine="true" />
+                    </HorizontalScrollView>
+
                     <!-- Protocol Chips -->
                     <HorizontalScrollView
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="10dp"
+                        android:layout_marginTop="6dp"
                         android:scrollbars="none">
 
                         <com.google.android.material.chip.ChipGroup
@@ -247,6 +263,16 @@
                                     android:layout_width="wrap_content"
                                     android:layout_height="wrap_content"
                                     android:text="∞" />
+
+                                <com.google.android.material.chip.Chip
+                                    android:id="@+id/chip_count_custom"
+                                    style="@style/Widget.MaterialComponents.Chip.Filter"
+                                    app:checkedIconVisible="false"
+                                    app:chipIcon="@drawable/ic_image_edit"
+                                    app:chipIconSize="15dp"
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:text="@string/tools_custom_short" />
                             </com.google.android.material.chip.ChipGroup>
                         </HorizontalScrollView>
                     </LinearLayout>
@@ -306,6 +332,16 @@
                                     android:layout_width="wrap_content"
                                     android:layout_height="wrap_content"
                                     android:text="1s" />
+
+                                <com.google.android.material.chip.Chip
+                                    android:id="@+id/chip_interval_custom"
+                                    style="@style/Widget.MaterialComponents.Chip.Filter"
+                                    app:checkedIconVisible="false"
+                                    app:chipIcon="@drawable/ic_image_edit"
+                                    app:chipIconSize="15dp"
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:text="@string/tools_custom_short" />
                             </com.google.android.material.chip.ChipGroup>
                         </HorizontalScrollView>
                     </LinearLayout>
@@ -366,6 +402,16 @@
                                     android:layout_width="wrap_content"
                                     android:layout_height="wrap_content"
                                     android:text="1472B" />
+
+                                <com.google.android.material.chip.Chip
+                                    android:id="@+id/chip_size_custom"
+                                    style="@style/Widget.MaterialComponents.Chip.Filter"
+                                    app:checkedIconVisible="false"
+                                    app:chipIcon="@drawable/ic_image_edit"
+                                    app:chipIconSize="15dp"
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:text="@string/tools_custom_short" />
                             </com.google.android.material.chip.ChipGroup>
                         </HorizontalScrollView>
                     </LinearLayout>
@@ -415,12 +461,65 @@
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
 
+            <!-- Empty State Card (before first ping) -->
+            <com.google.android.material.card.MaterialCardView
+                android:id="@+id/card_empty_state"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                app:cardBackgroundColor="?attr/cardElevatedSurfaceColor"
+                app:cardCornerRadius="20dp"
+                app:cardElevation="0dp"
+                app:strokeColor="?attr/colorOutline"
+                app:strokeWidth="?attr/cardStrokeWidth">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:padding="16dp">
+
+                    <ImageView
+                        android:id="@+id/icon_empty_ping"
+                        android:layout_width="40dp"
+                        android:layout_height="40dp"
+                        android:layout_marginEnd="12dp"
+                        android:importantForAccessibility="no" />
+
+                    <LinearLayout
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:orientation="vertical">
+
+                        <TextView
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:fontFamily="sans-serif-medium"
+                            android:text="@string/ping_empty_title"
+                            android:textColor="?android:attr/textColorPrimary"
+                            android:textSize="15sp"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="2dp"
+                            android:text="@string/ping_empty_desc"
+                            android:textColor="?android:attr/textColorSecondary"
+                            android:textSize="12.5sp" />
+                    </LinearLayout>
+                </LinearLayout>
+            </com.google.android.material.card.MaterialCardView>
+
             <!-- Live Metrics & Chart Card -->
             <com.google.android.material.card.MaterialCardView
                 android:id="@+id/card_metrics"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="12dp"
+                android:visibility="gone"
                 app:cardBackgroundColor="?attr/cardElevatedSurfaceColor"
                 app:cardCornerRadius="20dp"
                 app:cardElevation="0dp"

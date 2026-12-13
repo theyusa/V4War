@@ -7,7 +7,13 @@ import android.view.Gravity
 import android.view.View
 import android.widget.LinearLayout
 import android.widget.TextView
+import android.text.InputType
 import android.widget.Toast
+import com.google.android.material.button.MaterialButton
+import com.google.android.material.chip.Chip
+import com.google.android.material.textfield.TextInputEditText
+import com.google.android.material.textfield.TextInputLayout
+import io.nekohasekai.sagernet.utils.toolbox.IpLookupEngine
 import androidx.core.graphics.ColorUtils
 import androidx.lifecycle.lifecycleScope
 import io.nekohasekai.sagernet.R
@@ -34,6 +40,9 @@ class LocalPingActivity : ThemedActivity(), SagerConnection.Callback {
     private val samples = mutableListOf<PingSample>()
     private var lastProtocol: PingProtocol = PingProtocol.TCP
     private var lastPort: Int = 443
+    private var customCount: Int? = null
+    private var customIntervalMs: Long? = null
+    private var customPayloadSize: Int? = null
     private var copyAction: ExpressiveSettingsHelper.FloatingPillAction? = null
     private var clearAction: ExpressiveSettingsHelper.FloatingPillAction? = null
 
@@ -77,6 +86,8 @@ class LocalPingActivity : ThemedActivity(), SagerConnection.Callback {
         copyAction?.container?.visibility = View.GONE
         clearAction?.container?.visibility = View.GONE
         styleUi()
+        renderQuickTargets()
+        setupCustomChips()
 
         binding.chipGroupProtocol.setOnCheckedStateChangeListener { _, _ ->
             val proto = selectedProtocol()
@@ -144,6 +155,8 @@ class LocalPingActivity : ThemedActivity(), SagerConnection.Callback {
     private fun styleUi() {
         binding.scrollLocalPing.applyListInsets()
         ExpressiveSettingsHelper.styleExpressiveCard(binding.cardControls, cornerRadiusDp = 20f)
+        ExpressiveSettingsHelper.styleExpressiveCard(binding.cardEmptyState, cornerRadiusDp = 20f)
+        ExpressiveSettingsHelper.applySquircleIcon(binding.iconEmptyPing, R.drawable.ic_baseline_multiline_chart_24)
         ExpressiveSettingsHelper.styleExpressiveCard(binding.cardMetrics, cornerRadiusDp = 20f)
         ExpressiveSettingsHelper.styleExpressiveCard(binding.cardLog, cornerRadiusDp = 20f)
         listOf(
@@ -172,22 +185,162 @@ class LocalPingActivity : ThemedActivity(), SagerConnection.Callback {
         else -> PingProtocol.TCP
     }
 
+    private fun renderQuickTargets() {
+        val cm = getSystemService(ConnectivityManager::class.java)
+        val localInfo = IpLookupEngine.detectLocalNetworkInfo(cm)
+        val targets = linkedMapOf<String, String>()
+        if (localInfo.gateway.isNotBlank()) {
+            targets[localInfo.gateway] = "${getString(R.string.ip_lookup_local_gateway)} ${localInfo.gateway}"
+        }
+        for (dns in localInfo.dnsServers) {
+            if (!dns.contains(':') && !targets.containsKey(dns)) {
+                targets[dns] = "DNS $dns"
+            }
+        }
+        if (!targets.containsKey("1.1.1.1")) targets["1.1.1.1"] = "DNS 1.1.1.1"
+        if (!targets.containsKey("1.0.0.1")) targets["1.0.0.1"] = "DNS 1.0.0.1"
+
+        binding.chipGroupQuickTargets.removeAllViews()
+        for ((host, label) in targets) {
+            val chip = Chip(this).apply {
+                text = label
+                isCheckable = false
+                setOnClickListener {
+                    binding.editHost.setText(host)
+                    binding.editHost.setSelection(host.length)
+                }
+            }
+            ExpressiveSettingsHelper.styleExpressiveChip(chip)
+            binding.chipGroupQuickTargets.addView(chip)
+        }
+    }
+
+    private fun setupCustomChips() {
+        binding.chipCountCustom.setOnClickListener {
+            showNumericInputDialog(
+                title = getString(R.string.ping_param_count),
+                initialValue = (customCount ?: 10).toString(),
+                min = 1,
+                max = 500,
+            ) { value ->
+                customCount = value
+                binding.chipCountCustom.text = "$value"
+                binding.chipCountCustom.isChecked = true
+            }
+        }
+        binding.chipIntervalCustom.setOnClickListener {
+            showNumericInputDialog(
+                title = "${getString(R.string.ping_param_interval)} (ms)",
+                initialValue = (customIntervalMs ?: selectedIntervalMs()).toString(),
+                min = 100,
+                max = 5000,
+            ) { value ->
+                customIntervalMs = value.toLong()
+                binding.chipIntervalCustom.text = "${value}ms"
+                binding.chipIntervalCustom.isChecked = true
+            }
+        }
+        binding.chipSizeCustom.setOnClickListener {
+            showNumericInputDialog(
+                title = "${getString(R.string.ping_param_size)} (B)",
+                initialValue = (customPayloadSize ?: selectedPayloadSize()).toString(),
+                min = 8,
+                max = 1472,
+            ) { value ->
+                customPayloadSize = value
+                binding.chipSizeCustom.text = "${value}B"
+                binding.chipSizeCustom.isChecked = true
+            }
+        }
+    }
+
+    private fun showNumericInputDialog(
+        title: String,
+        initialValue: String,
+        min: Int,
+        max: Int,
+        onConfirm: (Int) -> Unit,
+    ) {
+        val primaryText = getColorAttr(android.R.attr.textColorPrimary)
+        val container = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            val p = dp2px(20)
+            setPadding(p, p, p, dp2px(16))
+        }
+        container.addView(TextView(this).apply {
+            text = title
+            textSize = 18f
+            setTextColor(primaryText)
+        })
+        val edit = TextInputEditText(this).apply {
+            inputType = InputType.TYPE_CLASS_NUMBER
+            setText(initialValue)
+            setSelection(text?.length ?: 0)
+        }
+        val til = TextInputLayout(this).apply {
+            hint = "$min – $max"
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT,
+            ).apply { topMargin = dp2px(12) }
+            addView(edit)
+        }
+        container.addView(til)
+
+        val btnRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT,
+            ).apply { topMargin = dp2px(16) }
+        }
+        val cancelBtn = MaterialButton(this).apply {
+            text = getString(android.R.string.cancel)
+            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply { marginEnd = dp2px(8) }
+        }
+        val okBtn = MaterialButton(this).apply {
+            text = getString(android.R.string.ok)
+            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+        }
+        ExpressiveSettingsHelper.styleOutlinedButton(cancelBtn)
+        ExpressiveSettingsHelper.stylePrimaryButton(okBtn)
+        btnRow.addView(cancelBtn)
+        btnRow.addView(okBtn)
+        container.addView(btnRow)
+
+        val dialog = createExpressiveFloatingDialog(this, container)
+        cancelBtn.setOnClickListener { dialog.dismiss() }
+        okBtn.setOnClickListener {
+            val parsed = edit.text?.toString()?.trim()?.toIntOrNull()
+            if (parsed == null || parsed !in min..max) {
+                til.error = "$min – $max"
+                return@setOnClickListener
+            }
+            onConfirm(parsed)
+            dialog.dismiss()
+        }
+        dialog.show()
+    }
+
     private fun selectedCount(): Int = when {
         binding.chipCount5.isChecked -> 5
         binding.chipCount25.isChecked -> 25
         binding.chipCountContinuous.isChecked -> 0
+        binding.chipCountCustom.isChecked -> customCount ?: 10
         else -> 10
     }
 
     private fun selectedIntervalMs(): Long = when {
         binding.chipInterval200.isChecked -> 200L
         binding.chipInterval1000.isChecked -> 1000L
+        binding.chipIntervalCustom.isChecked -> customIntervalMs ?: 500L
         else -> 500L
     }
 
     private fun selectedPayloadSize(): Int = when {
         binding.chipSize32.isChecked -> 32
         binding.chipSize1472.isChecked -> 1472
+        binding.chipSizeCustom.isChecked -> customPayloadSize ?: 56
         else -> 56
     }
 
@@ -209,12 +362,12 @@ class LocalPingActivity : ThemedActivity(), SagerConnection.Callback {
         val cm = getSystemService(ConnectivityManager::class.java)
 
         samples.clear()
-        refreshStatsAndLog()
-
         binding.progressIndicator.visibility = View.VISIBLE
         binding.btnStartStop.setText(R.string.ping_stop)
 
         pingJob?.cancel()
+        binding.cardEmptyState.visibility = View.GONE
+        binding.cardMetrics.visibility = View.VISIBLE
         pingJob = lifecycleScope.launch {
             LocalPingEngine.startPing(
                 host = host,
@@ -244,6 +397,9 @@ class LocalPingActivity : ThemedActivity(), SagerConnection.Callback {
 
     private fun refreshStatsAndLog() {
         val hasSamples = samples.isNotEmpty()
+        val showMetrics = hasSamples || pingJob?.isActive == true
+        binding.cardEmptyState.visibility = if (showMetrics) View.GONE else View.VISIBLE
+        binding.cardMetrics.visibility = if (showMetrics) View.VISIBLE else View.GONE
         copyAction?.container?.visibility = if (hasSamples) View.VISIBLE else View.GONE
         clearAction?.container?.visibility = if (hasSamples) View.VISIBLE else View.GONE
 

@@ -379,4 +379,9 @@
     <string name="ip_lookup_risk_key_public_proxy">Public Proxy</string>
     <string name="ip_lookup_risk_key_web_proxy">Web Proxy</string>
     <string name="ip_lookup_risk_key_bot">Search Engine Bot</string>
+    <string name="tools_param_protocol">Protocol</string>
+    <string name="tools_param_mode">Mode</string>
+    <string name="tools_custom_short">Custom</string>
+    <string name="ping_empty_title">Ping Result</string>
+    <string name="ping_empty_desc">Select a quick target or enter a host above to start probing.</string>
 </resources>

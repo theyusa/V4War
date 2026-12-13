@@ -8,14 +8,20 @@ import android.view.Gravity
 import android.view.View
 import android.widget.LinearLayout
 import android.widget.TextView
+import android.text.InputType
 import android.widget.Toast
+import com.google.android.material.button.MaterialButton
+import com.google.android.material.chip.Chip
+import com.google.android.material.textfield.TextInputEditText
+import com.google.android.material.textfield.TextInputLayout
+import io.nekohasekai.sagernet.ktx.dp2px
+import io.nekohasekai.sagernet.ktx.getColorAttr
+import io.nekohasekai.sagernet.utils.toolbox.IpLookupEngine
 import androidx.core.graphics.ColorUtils
 import androidx.lifecycle.lifecycleScope
 import io.nekohasekai.sagernet.R
 import io.nekohasekai.sagernet.SagerNet
 import io.nekohasekai.sagernet.databinding.ActivityIperfBinding
-import io.nekohasekai.sagernet.ktx.dp2px
-import io.nekohasekai.sagernet.ktx.getColorAttr
 import io.nekohasekai.sagernet.ui.settings.ExpressiveSettingsHelper
 import io.nekohasekai.sagernet.utils.toolbox.Iperf3Direction
 import io.nekohasekai.sagernet.utils.toolbox.Iperf3ErrorCode
@@ -49,6 +55,8 @@ class IperfActivity : ThemedActivity() {
 
     private var testJob: Job? = null
     private var lastProgress: Iperf3Progress? = null
+    private var customParallel: Int? = null
+    private var customDurationSec: Int? = null
     private var copyAction: ExpressiveSettingsHelper.FloatingPillAction? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -76,6 +84,8 @@ class IperfActivity : ThemedActivity() {
         }
         copyAction?.container?.visibility = View.GONE
         styleUi()
+        renderQuickTargets()
+        setupCustomChips()
 
         binding.btnStartStop.setOnClickListener {
             if (testJob?.isActive == true) {
@@ -136,15 +146,136 @@ class IperfActivity : ThemedActivity() {
     private fun selectedDirection(): Iperf3Direction =
         if (binding.chipDirDownload.isChecked) Iperf3Direction.DOWNLOAD else Iperf3Direction.UPLOAD
 
+    private fun renderQuickTargets() {
+        val cm = getSystemService(ConnectivityManager::class.java)
+        val localInfo = IpLookupEngine.detectLocalNetworkInfo(cm)
+        val targets = buildList {
+            if (localInfo.gateway.isNotBlank()) {
+                add(localInfo.gateway to "${getString(R.string.ip_lookup_local_gateway)} ${localInfo.gateway}")
+            }
+            add("127.0.0.1" to "127.0.0.1")
+        }
+        binding.chipGroupQuickTargets.removeAllViews()
+        for ((host, label) in targets) {
+            val chip = Chip(this).apply {
+                text = label
+                isCheckable = false
+                setOnClickListener {
+                    binding.editHost.setText(host)
+                    binding.editHost.setSelection(host.length)
+                }
+            }
+            ExpressiveSettingsHelper.styleExpressiveChip(chip)
+            binding.chipGroupQuickTargets.addView(chip)
+        }
+    }
+
+    private fun setupCustomChips() {
+        binding.chipPCustom.setOnClickListener {
+            showNumericInputDialog(
+                title = getString(R.string.iperf3_streams_label),
+                initialValue = (customParallel ?: selectedParallel()).toString(),
+                min = 1,
+                max = 32,
+            ) { value ->
+                customParallel = value
+                binding.chipPCustom.text = "${value}x"
+                binding.chipPCustom.isChecked = true
+            }
+        }
+        binding.chipDurCustom.setOnClickListener {
+            showNumericInputDialog(
+                title = getString(R.string.iperf3_duration_label),
+                initialValue = (customDurationSec ?: selectedDuration()).toString(),
+                min = 1,
+                max = 60,
+            ) { value ->
+                customDurationSec = value
+                binding.chipDurCustom.text = "${value}s"
+                binding.chipDurCustom.isChecked = true
+            }
+        }
+    }
+
+    private fun showNumericInputDialog(
+        title: String,
+        initialValue: String,
+        min: Int,
+        max: Int,
+        onConfirm: (Int) -> Unit,
+    ) {
+        val primaryText = getColorAttr(android.R.attr.textColorPrimary)
+        val container = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            val p = dp2px(20)
+            setPadding(p, p, p, dp2px(16))
+        }
+        container.addView(TextView(this).apply {
+            text = title
+            textSize = 18f
+            setTextColor(primaryText)
+        })
+        val edit = TextInputEditText(this).apply {
+            inputType = InputType.TYPE_CLASS_NUMBER
+            setText(initialValue)
+            setSelection(text?.length ?: 0)
+        }
+        val til = TextInputLayout(this).apply {
+            hint = "$min – $max"
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT,
+            ).apply { topMargin = dp2px(12) }
+            addView(edit)
+        }
+        container.addView(til)
+
+        val btnRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT,
+            ).apply { topMargin = dp2px(16) }
+        }
+        val cancelBtn = MaterialButton(this).apply {
+            text = getString(android.R.string.cancel)
+            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply { marginEnd = dp2px(8) }
+        }
+        val okBtn = MaterialButton(this).apply {
+            text = getString(android.R.string.ok)
+            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+        }
+        ExpressiveSettingsHelper.styleOutlinedButton(cancelBtn)
+        ExpressiveSettingsHelper.stylePrimaryButton(okBtn)
+        btnRow.addView(cancelBtn)
+        btnRow.addView(okBtn)
+        container.addView(btnRow)
+
+        val dialog = createExpressiveFloatingDialog(this, container)
+        cancelBtn.setOnClickListener { dialog.dismiss() }
+        okBtn.setOnClickListener {
+            val parsed = edit.text?.toString()?.trim()?.toIntOrNull()
+            if (parsed == null || parsed !in min..max) {
+                til.error = "$min – $max"
+                return@setOnClickListener
+            }
+            onConfirm(parsed)
+            dialog.dismiss()
+        }
+        dialog.show()
+    }
+
     private fun selectedParallel(): Int = when {
         binding.chipP1.isChecked -> 1
         binding.chipP8.isChecked -> 8
+        binding.chipPCustom.isChecked -> customParallel ?: 4
         else -> 4
     }
 
     private fun selectedDuration(): Int = when {
         binding.chipDur5.isChecked -> 5
-        binding.chipDur20.isChecked -> 20
+        binding.chipDur30.isChecked -> 30
+        binding.chipDurCustom.isChecked -> customDurationSec ?: 10
         else -> 10
     }
 

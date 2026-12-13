@@ -379,4 +379,9 @@
     <string name="ip_lookup_risk_key_public_proxy">Genel Proxy</string>
     <string name="ip_lookup_risk_key_web_proxy">Web Proxy</string>
     <string name="ip_lookup_risk_key_bot">Arama Motoru Botu</string>
+    <string name="tools_param_protocol">Protokol</string>
+    <string name="tools_param_mode">Mod</string>
+    <string name="tools_custom_short">Özel</string>
+    <string name="ping_empty_title">Ping Sonucu</string>
+    <string name="ping_empty_desc">Başlamak için yukarıdan hızlı bir hedef seçin veya adres girin.</string>
 </resources>
