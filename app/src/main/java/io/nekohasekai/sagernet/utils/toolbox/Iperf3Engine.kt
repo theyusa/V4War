@@ -301,11 +301,11 @@ object Iperf3Engine {
                                         if (direction == Iperf3Direction.UPLOAD) {
                                             val out = sock.getOutputStream()
                                             while (isActive && runningFlag.get() && System.currentTimeMillis() < endWallMs) {
-                                                runCatching {
+                                                if (runCatching {
                                                     out.write(buf)
                                                     totalBytes.addAndGet(buf.size.toLong())
                                                     intervalBytes.addAndGet(buf.size.toLong())
-                                                }.onFailure { break }
+                                                }.isFailure) break
                                             }
                                         } else {
                                             val inp = sock.getInputStream()
@@ -335,11 +335,11 @@ object Iperf3Engine {
                                                 putIntBe(buf, 4, usec)
                                                 putIntBe(buf, 8, seq.toInt())
                                                 seq++
-                                                runCatching {
+                                                if (runCatching {
                                                     ds.send(pkt)
                                                     totalBytes.addAndGet(buf.size.toLong())
                                                     intervalBytes.addAndGet(buf.size.toLong())
-                                                }.onFailure { break }
+                                                }.isFailure) break
                                                 if (batchDelayMs > 0L) delay(batchDelayMs)
                                             }
                                         } else {
