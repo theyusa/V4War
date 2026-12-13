@@ -27,6 +27,7 @@ import io.nekohasekai.sagernet.ktx.dp2px
 import io.nekohasekai.sagernet.ktx.getColorAttr
 import io.nekohasekai.sagernet.ktx.newHttpClient
 import io.nekohasekai.sagernet.ui.settings.ExpressiveSettingsHelper
+import io.nekohasekai.sagernet.utils.toolbox.IpLookupEngine
 import io.nekohasekai.sagernet.widget.applyListInsets
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -194,36 +195,35 @@ class DnsLeakActivity : ThemedActivity() {
 
         binding.progressFakeIp.visibility = View.VISIBLE
         binding.badgeFakeIp.visibility = View.GONE
-        binding.textFakeIpSummary.text = ""
+        binding.textFakeIpSummary.visibility = View.GONE
         binding.layoutFakeIpSamples.removeAllViews()
         binding.layoutFakeIpSamples.visibility = View.GONE
 
         binding.progressEgress.visibility = View.VISIBLE
         binding.badgeWarp.visibility = View.GONE
-        binding.textEgressIp.text = ""
+        binding.textEgressIp.visibility = View.GONE
         binding.btnCopyEgressIp.visibility = View.GONE
-        binding.textEgressLocation.text = ""
+        binding.textEgressLocation.visibility = View.GONE
 
         binding.progressResolver.visibility = View.VISIBLE
         binding.badgeResolverStatus.visibility = View.GONE
-        binding.textResolverIp.text = ""
+        binding.textResolverIp.visibility = View.GONE
         binding.btnCopyResolverIp.visibility = View.GONE
-        binding.textResolverGeo.text = ""
+        binding.textResolverGeo.visibility = View.GONE
         binding.textResolverNote.visibility = View.GONE
 
         binding.progressSystemDns.visibility = View.VISIBLE
-        binding.textSystemDnsSummary.text = ""
+        binding.textSystemDnsSummary.visibility = View.GONE
         binding.textPrivateDns.visibility = View.GONE
 
         testJob = lifecycleScope.launch(Dispatchers.IO) {
             val connectivity = getSystemService(ConnectivityManager::class.java)
-            val activeNet = connectivity?.activeNetwork
-            val caps = activeNet?.let { connectivity.getNetworkCapabilities(it) }
-            val link = activeNet?.let { connectivity.getLinkProperties(it) }
+            val vpnNet = IpLookupEngine.findVpnNetwork(connectivity)
+            val activeNet = vpnNet ?: connectivity?.activeNetwork
+            val link = activeNet?.let { connectivity?.getLinkProperties(it) }
 
-            val isVpnConnected = DataStore.serviceState.connected &&
-                (caps?.hasTransport(NetworkCapabilities.TRANSPORT_VPN) == true ||
-                 link?.interfaceName?.startsWith("tun") == true)
+            val isVpnConnected = IpLookupEngine.isVpnActive(connectivity) ||
+                (link?.interfaceName?.startsWith("tun") == true)
 
             val activeIface = link?.interfaceName ?: if (isVpnConnected) "tun0" else "wlan0"
             val activeDnsServers = link?.dnsServers?.map { it.hostAddress.orEmpty() }?.filter { it.isNotBlank() }.orEmpty()
@@ -243,6 +243,7 @@ class DnsLeakActivity : ThemedActivity() {
 
             withContext(Dispatchers.Main) {
                 binding.progressSystemDns.visibility = View.GONE
+                binding.textSystemDnsSummary.visibility = View.VISIBLE
                 val dnsDisplay = if (activeDnsServers.isNotEmpty()) activeDnsServers.joinToString(", ") else getString(R.string.dns_leak_none)
                 binding.textSystemDnsSummary.text = getString(R.string.dns_leak_active_dns_fmt, dnsDisplay, activeIface)
                 binding.textPrivateDns.visibility = View.VISIBLE
@@ -356,6 +357,7 @@ class DnsLeakActivity : ThemedActivity() {
     ) {
         binding.progressFakeIp.visibility = View.GONE
         binding.badgeFakeIp.visibility = View.VISIBLE
+        binding.textFakeIpSummary.visibility = View.VISIBLE
         ExpressiveSettingsHelper.styleExpressiveBadge(binding.badgeFakeIp)
         if (fakeIpDetected) {
             binding.badgeFakeIp.text = getString(R.string.dns_leak_fakeip_active, "198.18.0.0/15")
@@ -391,6 +393,8 @@ class DnsLeakActivity : ThemedActivity() {
         egressWarp: String?,
     ) {
         binding.progressEgress.visibility = View.GONE
+        binding.textEgressIp.visibility = View.VISIBLE
+        binding.textEgressLocation.visibility = View.VISIBLE
         binding.textEgressIp.text = egressIp ?: getString(R.string.network_interfaces_unavailable)
         binding.btnCopyEgressIp.visibility = if (!egressIp.isNullOrBlank()) View.VISIBLE else View.GONE
         binding.textEgressLocation.text = if (egressLoc != null) {
@@ -416,6 +420,8 @@ class DnsLeakActivity : ThemedActivity() {
         val colorError = ExpressiveSettingsHelper.resolveSemanticColor(this, ExpressiveSettingsHelper.SemanticRole.ERROR)
         val colorSuccess = ExpressiveSettingsHelper.resolveSemanticColor(this, ExpressiveSettingsHelper.SemanticRole.SUCCESS)
 
+        binding.textResolverIp.visibility = View.VISIBLE
+        binding.textResolverGeo.visibility = View.VISIBLE
         binding.textResolverIp.text = resolverIp ?: getString(R.string.network_interfaces_unavailable)
         binding.btnCopyResolverIp.visibility = if (!resolverIp.isNullOrBlank()) View.VISIBLE else View.GONE
         binding.textResolverGeo.text = if (resolverGeo != null) {

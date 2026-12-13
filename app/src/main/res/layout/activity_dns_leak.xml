@@ -387,32 +387,29 @@
                             android:layout_weight="1"
                             android:orientation="vertical">
 
-                            <LinearLayout
+                            <TextView
                                 android:layout_width="match_parent"
                                 android:layout_height="wrap_content"
-                                android:gravity="center_vertical"
-                                android:orientation="horizontal">
+                                android:ellipsize="end"
+                                android:fontFamily="sans-serif-medium"
+                                android:maxLines="1"
+                                android:text="@string/dns_leak_fakeip_card_title"
+                                android:textColor="?android:attr/textColorSecondary"
+                                android:textSize="11.5sp" />
 
-                                <TextView
-                                    android:layout_width="wrap_content"
-                                    android:layout_height="wrap_content"
-                                    android:fontFamily="sans-serif-medium"
-                                    android:text="@string/dns_leak_fakeip_card_title"
-                                    android:textColor="?android:attr/textColorSecondary"
-                                    android:textSize="11.5sp" />
-
-                                <TextView
-                                    android:id="@+id/badgeFakeIp"
-                                    android:layout_width="wrap_content"
-                                    android:layout_height="wrap_content"
-                                    android:layout_marginStart="6dp"
-                                    android:fontFamily="sans-serif-medium"
-                                    android:paddingHorizontal="6dp"
-                                    android:paddingVertical="1dp"
-                                    android:textSize="10sp"
-                                    android:visibility="gone"
-                                    tools:text="Inactive" />
-                            </LinearLayout>
+                            <TextView
+                                android:id="@+id/badgeFakeIp"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="4dp"
+                                android:ellipsize="end"
+                                android:fontFamily="sans-serif-medium"
+                                android:maxLines="1"
+                                android:paddingHorizontal="8dp"
+                                android:paddingVertical="2dp"
+                                android:textSize="10.5sp"
+                                android:visibility="gone"
+                                tools:text="Inactive" />
 
                             <TextView
                                 android:id="@+id/textFakeIpSummary"
