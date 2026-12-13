@@ -3612,4 +3612,9 @@
     <string name="stats_mode_stream_short">Stream ▾</string>
     <string name="stats_mode_domain_short">Domain ▾</string>
     <string name="stats_mode_ip_short">IP ▾</string>
+    <string name="stats_vpn_disconnected_hint">VPN is disconnected — start VPN to monitor traffic.</string>
+    <string name="stats_no_rules_seen">No routing rules seen yet — traffic will populate this list.</string>
+    <string name="stats_no_outbounds_seen">No outbounds seen yet — traffic will populate this list.</string>
+    <string name="stats_profiler_window_title">Retention window</string>
+    <string name="stats_profiler_mode_title">Display mode</string>
 </resources>

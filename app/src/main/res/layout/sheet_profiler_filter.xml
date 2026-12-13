@@ -67,6 +67,7 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="10dp"
+        android:background="@android:color/transparent"
         app:tabIndicatorFullWidth="false"
         app:tabMode="fixed">
 
@@ -91,31 +92,39 @@
             android:text="@string/stats_filter_outbound" />
     </com.google.android.material.tabs.TabLayout>
 
-    <com.google.android.material.button.MaterialButton
-        android:id="@+id/btn_add_app_full_list"
-        style="@style/Widget.Material3.Button.OutlinedButton"
+    <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="12dp"
-        android:text="@string/stats_add_app_full_list"
-        android:textAllCaps="false"
-        android:visibility="gone"
-        app:cornerRadius="24dp" />
+        android:minHeight="132dp"
+        android:orientation="vertical">
 
-    <com.google.android.material.chip.ChipGroup
-        android:id="@+id/filter_chip_group"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="12dp" />
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btn_add_app_full_list"
+            style="@style/Widget.Material3.Button.OutlinedButton"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:text="@string/stats_add_app_full_list"
+            android:textAllCaps="false"
+            android:visibility="gone"
+            app:cornerRadius="24dp" />
 
-    <TextView
-        android:id="@+id/filter_empty_hint"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="8dp"
-        android:text="@string/stats_no_apps_seen"
-        android:textAppearance="?attr/textAppearanceBodySmall"
-        android:textColor="?attr/colorOnSurfaceVariant"
-        android:visibility="gone" />
+        <com.google.android.material.chip.ChipGroup
+            android:id="@+id/filter_chip_group"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp" />
+
+        <TextView
+            android:id="@+id/filter_empty_hint"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:paddingVertical="8dp"
+            android:text="@string/stats_no_apps_seen"
+            android:textAppearance="?attr/textAppearanceBodySmall"
+            android:textColor="?attr/colorOnSurfaceVariant"
+            android:visibility="gone" />
+    </LinearLayout>
 
 </LinearLayout>

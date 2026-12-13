@@ -3375,4 +3375,9 @@
     <string name="stats_mode_stream_short">Akış ▾</string>
     <string name="stats_mode_domain_short">Alan adı ▾</string>
     <string name="stats_mode_ip_short">IP ▾</string>
+    <string name="stats_vpn_disconnected_hint">VPN bağlantısı yok — trafiği izlemek için VPN'i başlatın.</string>
+    <string name="stats_no_rules_seen">Henüz yönlendirme kuralı görülmedi — trafik geldikçe bu liste dolacaktır.</string>
+    <string name="stats_no_outbounds_seen">Henüz çıkış görülmedi — trafik geldikçe bu liste dolacaktır.</string>
+    <string name="stats_profiler_window_title">Saklama süresi</string>
+    <string name="stats_profiler_mode_title">Görünüm modu</string>
 </resources>

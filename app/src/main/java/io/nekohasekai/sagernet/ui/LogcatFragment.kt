@@ -352,27 +352,28 @@ class LogcatFragment : ToolbarFragment(R.layout.layout_logcat),
         }
         val openLogLevelPicker = View.OnClickListener {
             val ctx = context ?: return@OnClickListener
-            val levels = io.nekohasekai.sagernet.database.SettingsRegistry.LOG_LEVELS.toTypedArray()
+            val levels = io.nekohasekai.sagernet.database.SettingsRegistry.LOG_LEVELS
             val currentIdx = levels.indexOf(DataStore.logLevel).coerceAtLeast(0)
-            MaterialAlertDialogBuilder(ctx)
-                .setTitle(R.string.log_level)
-                .setSingleChoiceItems(levels, currentIdx) { dialog, which ->
-                    val chosen = levels[which]
-                    DataStore.logLevel = chosen
-                    DataStore.xrayLogLevel = when (chosen) {
-                        "trace", "debug" -> "debug"
-                        "info" -> "info"
-                        "warn" -> "warning"
-                        "error" -> "error"
-                        "fatal", "panic" -> "none"
-                        else -> "warning"
-                    }
-                    CoreLog.refreshSettings()
-                    syncSettingsPanel()
-                    dialog.dismiss()
+            val options = levels.map { ExpressiveChoiceOption(it, R.drawable.ic_baseline_filter_list_24) }
+            showExpressiveChoiceSheet(
+                context = ctx,
+                title = getString(R.string.log_level),
+                options = options,
+                selectedIndex = currentIdx,
+            ) { which ->
+                val chosen = levels[which]
+                DataStore.logLevel = chosen
+                DataStore.xrayLogLevel = when (chosen) {
+                    "trace", "debug" -> "debug"
+                    "info" -> "info"
+                    "warn" -> "warning"
+                    "error" -> "error"
+                    "fatal", "panic" -> "none"
+                    else -> "warning"
                 }
-                .setNegativeButton(android.R.string.cancel, null)
-                .showExpressive()
+                CoreLog.refreshSettings()
+                syncSettingsPanel()
+            }
         }
         panel.rowLogLevel.setOnClickListener(openLogLevelPicker)
         panel.btnChangeLogLevel.setOnClickListener(openLogLevelPicker)

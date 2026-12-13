@@ -23,7 +23,6 @@ import android.view.ViewGroup
 import android.widget.ImageButton
 import android.widget.ImageView
 import android.widget.LinearLayout
-import android.widget.PopupMenu
 import android.widget.ScrollView
 import android.widget.TextView
 import androidx.core.view.isVisible
@@ -92,6 +91,38 @@ class StatisticsFragment : ToolbarFragment(R.layout.layout_statistics) {
         private const val MAX_ICON_CACHE = 256
         private const val MAX_LABEL_CACHE = 256
         private const val MAX_MISSING_ICONS = 512
+
+        internal fun bindRowIcon(view: ImageView, icon: Drawable?) {
+            view.isVisible = true
+            if (icon != null) {
+                view.background = null
+                view.setPadding(0, 0, 0, 0)
+                view.imageTintList = null
+                view.setImageDrawable(icon)
+            } else {
+                val ctx = view.context
+                val dp = ctx.resources.displayMetrics.density
+                val pad = (6 * dp).toInt()
+                val bgColor = MaterialColors.getColor(
+                    ctx,
+                    com.google.android.material.R.attr.colorSurfaceContainerHighest,
+                    0x33888888,
+                )
+                val tintColor = MaterialColors.getColor(
+                    ctx,
+                    com.google.android.material.R.attr.colorOnSurfaceVariant,
+                    0xFF999999.toInt(),
+                )
+                view.background = GradientDrawable().apply {
+                    shape = GradientDrawable.RECTANGLE
+                    cornerRadius = 10f * dp
+                    setColor(bgColor)
+                }
+                view.setPadding(pad, pad, pad, pad)
+                view.imageTintList = ColorStateList.valueOf(tintColor)
+                view.setImageResource(R.drawable.ic_baseline_grid_view_24)
+            }
+        }
     }
 
     private enum class ProfilerMode(val label: String) {
@@ -396,34 +427,45 @@ class StatisticsFragment : ToolbarFragment(R.layout.layout_statistics) {
             )
         }
 
-        binding.btnProfilerWindow.setOnClickListener { anchor ->
-            PopupMenu(requireContext(), anchor).apply {
-                menu.add(0, 1, 0, (if (profilerKeepMinutes == 1) "● " else "○ ") + getString(R.string.stats_keep_1m))
-                menu.add(0, 10, 1, (if (profilerKeepMinutes == 10) "● " else "○ ") + getString(R.string.stats_keep_10m))
-                menu.add(0, 60, 2, (if (profilerKeepMinutes == 60) "● " else "○ ") + getString(R.string.stats_keep_1h))
-                setOnMenuItemClickListener { item ->
-                    profilerKeepMinutes = item.itemId
-                    binding.btnProfilerWindow.text = if (item.itemId == 60) "1h" else "${item.itemId}m"
-                    pruneProfilerEvents()
-                    renderActiveTab()
-                    true
-                }
-                show()
+        binding.btnProfilerWindow.setOnClickListener {
+            val ctx = context ?: return@setOnClickListener
+            val windowMinutes = listOf(1, 10, 60)
+            val options = listOf(
+                ExpressiveChoiceOption(getString(R.string.stats_keep_1m), R.drawable.ic_baseline_timelapse_24),
+                ExpressiveChoiceOption(getString(R.string.stats_keep_10m), R.drawable.ic_baseline_timelapse_24),
+                ExpressiveChoiceOption(getString(R.string.stats_keep_1h), R.drawable.ic_baseline_timelapse_24),
+            )
+            val currentIdx = windowMinutes.indexOf(profilerKeepMinutes).coerceAtLeast(0)
+            showExpressiveChoiceSheet(
+                context = ctx,
+                title = getString(R.string.stats_profiler_window_title),
+                options = options,
+                selectedIndex = currentIdx,
+            ) { idx ->
+                val minutes = windowMinutes[idx]
+                profilerKeepMinutes = minutes
+                binding.btnProfilerWindow.text = if (minutes == 60) "1h" else "${minutes}m"
+                pruneProfilerEvents()
+                renderActiveTab()
             }
         }
 
-        binding.btnProfilerMode.setOnClickListener { anchor ->
-            PopupMenu(requireContext(), anchor).apply {
-                menu.add(0, 0, 0, (if (profilerMode == ProfilerMode.STREAM) "● " else "○ ") + getString(R.string.stats_mode_stream))
-                menu.add(0, 1, 1, (if (profilerMode == ProfilerMode.DOMAIN) "● " else "○ ") + getString(R.string.stats_mode_domain))
-                menu.add(0, 2, 2, (if (profilerMode == ProfilerMode.IP) "● " else "○ ") + getString(R.string.stats_mode_ip))
-                setOnMenuItemClickListener { item ->
-                    profilerMode = ProfilerMode.entries[item.itemId]
-                    updateProfilerModeLabel()
-                    renderActiveTab()
-                    true
-                }
-                show()
+        binding.btnProfilerMode.setOnClickListener {
+            val ctx = context ?: return@setOnClickListener
+            val options = listOf(
+                ExpressiveChoiceOption(getString(R.string.stats_mode_stream), R.drawable.ic_baseline_format_align_left_24),
+                ExpressiveChoiceOption(getString(R.string.stats_mode_domain), R.drawable.baseline_public_24),
+                ExpressiveChoiceOption(getString(R.string.stats_mode_ip), R.drawable.ic_baseline_grid_3x3_24),
+            )
+            showExpressiveChoiceSheet(
+                context = ctx,
+                title = getString(R.string.stats_profiler_mode_title),
+                options = options,
+                selectedIndex = profilerMode.ordinal,
+            ) { idx ->
+                profilerMode = ProfilerMode.entries[idx]
+                updateProfilerModeLabel()
+                renderActiveTab()
             }
         }
         updateProfilerModeLabel()
@@ -623,6 +665,9 @@ class StatisticsFragment : ToolbarFragment(R.layout.layout_statistics) {
             // 1. Expandable Traffic by Rule cards (LxBox rounded cards)
             val grouped = activeConns.groupBy { it.rule.ifEmpty { "final" } }
             binding.statsRuleCardsContainer.removeAllViews()
+            binding.statsOverviewRulesEmpty.setText(
+                if (!running) R.string.stats_vpn_disconnected_hint else R.string.stats_no_active_conns,
+            )
             binding.statsOverviewRulesEmpty.isVisible = grouped.isEmpty()
             grouped.entries
                 .sortedByDescending { e -> e.value.sumOf { it.uplinkTotal + it.downlinkTotal } }
@@ -654,9 +699,7 @@ class StatisticsFragment : ToolbarFragment(R.layout.layout_statistics) {
                             rowBinding.statRowBadge.text = "↑ ${fmtShort(c.uplinkTotal)} ↓ ${fmtShort(c.downlinkTotal)}"
                             rowBinding.statRowPkg.isVisible = pkg.isNotEmpty()
                             rowBinding.statRowPkg.text = pkg
-                            val icon = loadAppIcon(pkg)
-                            rowBinding.statRowIcon.isVisible = icon != null
-                            if (icon != null) rowBinding.statRowIcon.setImageDrawable(icon)
+                            bindRowIcon(rowBinding.statRowIcon, loadAppIcon(pkg))
                             rowBinding.root.setOnClickListener { showConnDetailsSheet(c) }
                             cardBinding.ruleCardChildren.addView(rowBinding.root)
                         }
@@ -748,8 +791,13 @@ class StatisticsFragment : ToolbarFragment(R.layout.layout_statistics) {
                 )
             }
             listAdapter.submitList(rows)
-            binding.statsListEmpty.setText(R.string.stats_no_active_conns)
-            binding.statsListEmpty.isVisible = rows.isEmpty()
+            val hasRows = rows.isNotEmpty()
+            binding.statsListRecycler.isVisible = hasRows
+            binding.statsListRecycler.isVerticalScrollBarEnabled = hasRows
+            binding.statsListEmpty.setText(
+                if (!running) R.string.stats_vpn_disconnected_hint else R.string.stats_no_active_conns,
+            )
+            binding.statsListEmpty.isVisible = !hasRows
         } else if (activeTab == TAB_PROFILER) {
             updateProfilerBanner()
             val q = searchQuery
@@ -807,8 +855,17 @@ class StatisticsFragment : ToolbarFragment(R.layout.layout_statistics) {
                     }
             }
             listAdapter.submitList(rows)
-            binding.statsListEmpty.setText(R.string.stats_profiler_empty)
-            binding.statsListEmpty.isVisible = rows.isEmpty()
+            val hasRows = rows.isNotEmpty()
+            binding.statsListRecycler.isVisible = hasRows
+            binding.statsListRecycler.isVerticalScrollBarEnabled = hasRows
+            binding.statsListEmpty.setText(
+                when {
+                    !running -> R.string.stats_vpn_disconnected_hint
+                    !profilerRecording -> R.string.stats_profiler_idle_sub
+                    else -> R.string.stats_profiler_empty
+                },
+            )
+            binding.statsListEmpty.isVisible = !hasRows
         }
     }
 
@@ -934,6 +991,7 @@ class StatisticsFragment : ToolbarFragment(R.layout.layout_statistics) {
                     val seenApps = (snapshot.mapNotNull { it.pkgName.takeIf { p -> p.isNotEmpty() } } + profilerAppFilters)
                         .distinct()
                         .sorted()
+                    sb.filterEmptyHint.setText(R.string.stats_no_apps_seen)
                     sb.filterEmptyHint.isVisible = seenApps.isEmpty()
                     for (pkg in seenApps) {
                         sb.filterChipGroup.addView(Chip(ctx).apply {
@@ -950,6 +1008,8 @@ class StatisticsFragment : ToolbarFragment(R.layout.layout_statistics) {
                 }
                 2 -> {
                     val rules = snapshot.map { it.rule }.distinct().sorted()
+                    sb.filterEmptyHint.setText(R.string.stats_no_rules_seen)
+                    sb.filterEmptyHint.isVisible = rules.isEmpty()
                     for (rule in rules) {
                         sb.filterChipGroup.addView(Chip(ctx).apply {
                             text = rule
@@ -965,6 +1025,8 @@ class StatisticsFragment : ToolbarFragment(R.layout.layout_statistics) {
                 }
                 3 -> {
                     val outbounds = snapshot.map { it.outbound }.distinct().sorted()
+                    sb.filterEmptyHint.setText(R.string.stats_no_outbounds_seen)
+                    sb.filterEmptyHint.isVisible = outbounds.isEmpty()
                     for (ob in outbounds) {
                         sb.filterChipGroup.addView(Chip(ctx).apply {
                             text = ob
@@ -995,7 +1057,7 @@ class StatisticsFragment : ToolbarFragment(R.layout.layout_statistics) {
             override fun onTabReselected(tab: TabLayout.Tab) = Unit
         })
 
-        sheet.setContentView(sb.root)
+        configureExpandedBottomSheet(sheet, sb.root)
         sheet.show()
     }
 
@@ -1034,7 +1096,7 @@ class StatisticsFragment : ToolbarFragment(R.layout.layout_statistics) {
                         if (pos != RecyclerView.NO_POSITION) notifyItemChanged(pos)
                     }
                 }
-                rb.appPickerIcon.setImageDrawable(icon)
+                bindRowIcon(rb.appPickerIcon, icon)
                 rb.root.setOnClickListener {
                     if (!profilerAppFilters.add(item.pkg)) profilerAppFilters.remove(item.pkg)
                     rb.appPickerCheckbox.isChecked = item.pkg in profilerAppFilters
@@ -1086,7 +1148,7 @@ class StatisticsFragment : ToolbarFragment(R.layout.layout_statistics) {
             applyFilter()
         }
 
-        sheet.setContentView(pb.root)
+        configureExpandedBottomSheet(sheet, pb.root)
         sheet.show()
     }
 
@@ -1152,7 +1214,7 @@ class StatisticsFragment : ToolbarFragment(R.layout.layout_statistics) {
         addKeyValueRow(root, ctx, "Allocated", Formatter.formatFileSize(ctx, Debug.getNativeHeapAllocatedSize()))
         addKeyValueRow(root, ctx, "Reserved", Formatter.formatFileSize(ctx, Debug.getNativeHeapSize()))
 
-        sheet.setContentView(root)
+        configureExpandedBottomSheet(sheet, root)
         sheet.show()
     }
 
@@ -1177,14 +1239,12 @@ class StatisticsFragment : ToolbarFragment(R.layout.layout_statistics) {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
         }
-        if (appIcon != null) {
-            val iv = ImageView(ctx).apply {
-                val sz = (28 * resources.displayMetrics.density).toInt()
-                layoutParams = LinearLayout.LayoutParams(sz, sz).apply { marginEnd = 20 }
-                setImageDrawable(appIcon)
-            }
-            header.addView(iv)
+        val headerIcon = ImageView(ctx).apply {
+            val sz = (32 * resources.displayMetrics.density).toInt()
+            layoutParams = LinearLayout.LayoutParams(sz, sz).apply { marginEnd = 20 }
         }
+        bindRowIcon(headerIcon, appIcon)
+        header.addView(headerIcon)
         val titleTv = TextView(ctx).apply {
             text = conn.displayTarget
             layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
@@ -1351,7 +1411,7 @@ class StatisticsFragment : ToolbarFragment(R.layout.layout_statistics) {
         btnRow.addView(closeBtn)
         root.addView(btnRow)
 
-        sheet.setContentView(root)
+        configureExpandedBottomSheet(sheet, root)
         sheet.show()
     }
 
@@ -1461,12 +1521,7 @@ class StatisticsFragment : ToolbarFragment(R.layout.layout_statistics) {
                     binding.statRowTime.isVisible = false
                 }
 
-                if (row.icon != null) {
-                    binding.statRowIcon.isVisible = true
-                    binding.statRowIcon.setImageDrawable(row.icon)
-                } else {
-                    binding.statRowIcon.isVisible = false
-                }
+                bindRowIcon(binding.statRowIcon, row.icon)
 
                 if (row.proto.isNotEmpty()) {
                     binding.statRowProto.isVisible = true
