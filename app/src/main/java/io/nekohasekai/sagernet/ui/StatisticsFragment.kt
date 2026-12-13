@@ -1327,6 +1327,7 @@ class StatisticsFragment : ToolbarFragment(R.layout.layout_statistics) {
             orientation = LinearLayout.VERTICAL
             setPadding(px(20), px(20), px(20), px(18))
         }
+        lateinit var sheet: android.app.Dialog
 
         // Header: App icon + host:port + TCP pill
         val header = LinearLayout(ctx).apply {
@@ -1462,7 +1463,7 @@ class StatisticsFragment : ToolbarFragment(R.layout.layout_statistics) {
         scroll.addView(content)
         root.addView(scroll)
 
-        val sheet = createExpressiveFloatingDialog(ctx, root)
+        sheet = createExpressiveFloatingDialog(ctx, root)
         val gapHalf = (4 * dp).toInt()
         val btnRow = LinearLayout(ctx).apply {
             orientation = LinearLayout.HORIZONTAL
