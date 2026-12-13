@@ -54,7 +54,7 @@ object SmartConnectHelper {
         withContext(Dispatchers.IO) {
             val runningStatus = AutoSelectorClient.status.value
             val runningPing = if (runningStatus.selectedId > 0L) {
-                runCatching { ProfileManager.getProfile(runningStatus.selectedId)?.ping ?: 0 }.getOrDefault(0)
+                runCatching { ProfileManager.getProfile(runningStatus.selectedId)?.latency ?: 0 }.getOrDefault(0)
             } else {
                 0
             }

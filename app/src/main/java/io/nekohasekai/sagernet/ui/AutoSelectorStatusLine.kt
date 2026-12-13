@@ -67,7 +67,7 @@ object AutoSelectorStatusLine {
                 if (summary != null && status.phase != AutoSelectorStatus.PHASE_IDLE) {
                     val pingMs = if (status.selectedId > 0L) {
                         withContext(Dispatchers.IO) {
-                            runCatching { ProfileManager.getProfile(status.selectedId)?.ping ?: 0 }.getOrDefault(0)
+                            runCatching { ProfileManager.getProfile(status.selectedId)?.latency ?: 0 }.getOrDefault(0)
                         }
                     } else {
                         0
