@@ -60,7 +60,7 @@ class SingBoxApiClient(
     ) {
         val displayTarget: String
             get() {
-                val portPart = destination.substringAfterLast(':', "")
+                val portPart = extractPort(destination)
                 return if (domain.isNotEmpty()) {
                     if (portPart.isNotEmpty()) "$domain:$portPart" else domain
                 } else {
@@ -78,7 +78,33 @@ class SingBoxApiClient(
         .build()
 
     companion object {
-        private const val MAX_TRACKED_CONNECTIONS = 2000
+        internal const val MAX_TRACKED_CONNECTIONS = 2000
+        private const val MIN_RECONNECT_DELAY_MS = 1500L
+        private const val MAX_RECONNECT_DELAY_MS = 15_000L
+
+        internal fun extractPort(destination: String): String {
+            if (destination.isEmpty()) return ""
+            if (destination.startsWith("[")) {
+                val closeIdx = destination.indexOf(']')
+                if (closeIdx > 0 && closeIdx + 1 < destination.length && destination[closeIdx + 1] == ':') {
+                    return destination.substring(closeIdx + 2)
+                }
+                return ""
+            }
+            val firstColon = destination.indexOf(':')
+            val lastColon = destination.lastIndexOf(':')
+            return if (firstColon > 0 && firstColon == lastColon) {
+                destination.substring(lastColon + 1)
+            } else {
+                ""
+            }
+        }
+
+        internal fun addClamped(base: Long, delta: Long): Long {
+            val safeBase = base.coerceAtLeast(0L)
+            val safeDelta = delta.coerceAtLeast(0L)
+            return if (Long.MAX_VALUE - safeBase < safeDelta) Long.MAX_VALUE else safeBase + safeDelta
+        }
     }
 
     private val rows = ConcurrentHashMap<String, ConnectionInfo>()
@@ -92,16 +118,24 @@ class SingBoxApiClient(
     @Synchronized
     fun start() {
         if (workerThread?.isAlive == true && !closed) return
+        if (client.dispatcher.executorService.isShutdown) return
         closed = false
         workerThread = thread(isDaemon = true, name = "SingBoxApiStream") {
+            var backoffMs = MIN_RECONNECT_DELAY_MS
             while (!closed) {
-                runCatching {
+                val connected = runCatching {
                     streamConnections()
                 }.onFailure {
                     if (!closed) Logs.d("SingBoxApiClient stream ended: ${it.message}")
+                }.getOrDefault(false)
+                if (connected) {
+                    backoffMs = MIN_RECONNECT_DELAY_MS
                 }
                 if (!closed) {
-                    runCatching { Thread.sleep(1500) }
+                    runCatching { Thread.sleep(backoffMs) }
+                    if (!connected) {
+                        backoffMs = (backoffMs * 2L).coerceAtMost(MAX_RECONNECT_DELAY_MS)
+                    }
                 }
             }
         }
@@ -119,7 +153,7 @@ class SingBoxApiClient(
         runCatching { client.dispatcher.executorService.shutdown() }
     }
 
-    private fun streamConnections() {
+    private fun streamConnections(): Boolean {
         // SubscribeConnectionsRequest { int64 interval = 1; } -> 1_000_000_000 ns (1s)
         val proto = buildProtoBytes { out ->
             out.write(0x08)
@@ -137,10 +171,11 @@ class SingBoxApiClient(
         call.execute().use { resp ->
             if (!resp.isSuccessful) {
                 Logs.d("SingBoxApiClient HTTP ${resp.code}")
-                return
+                return false
             }
-            val body = resp.body ?: return
+            val body = resp.body ?: return false
             readGrpcWebFrames(body.byteStream())
+            return true
         }
     }
 
@@ -233,6 +268,10 @@ class SingBoxApiClient(
         }
     }
 
+    internal fun processEventsPayloadForTest(buf: ByteArray) {
+        parseConnectionEvents(buf)
+    }
+
     private fun parseConnectionEvents(buf: ByteArray) {
         var reset = false
         val events = ArrayList<ParsedEvent>()
@@ -260,29 +299,44 @@ class SingBoxApiClient(
 
         if (reset) {
             rows.clear()
+            totalSeen = 0
         }
         for (ev in events) {
             when (ev.type) {
                 EventType.NEW -> {
-                    val conn = ev.connection ?: continue
-                    rows[conn.id] = conn
-                    totalSeen++
+                    val rawConn = ev.connection ?: continue
+                    val conn = rawConn.copy(
+                        uplink = rawConn.uplink.coerceAtLeast(0L),
+                        downlink = rawConn.downlink.coerceAtLeast(0L),
+                        uplinkTotal = rawConn.uplinkTotal.coerceAtLeast(0L),
+                        downlinkTotal = rawConn.downlinkTotal.coerceAtLeast(0L),
+                    )
+                    if (rows.put(conn.id, conn) == null) {
+                        totalSeen++
+                    }
                     onConnectionEvent(EventType.NEW, conn)
                 }
                 EventType.UPDATE -> {
                     val existing = rows[ev.id] ?: continue
+                    val upDelta = ev.uplinkDelta.coerceAtLeast(0L)
+                    val downDelta = ev.downlinkDelta.coerceAtLeast(0L)
                     val updated = existing.copy(
-                        uplink = ev.uplinkDelta,
-                        downlink = ev.downlinkDelta,
-                        uplinkTotal = existing.uplinkTotal + ev.uplinkDelta,
-                        downlinkTotal = existing.downlinkTotal + ev.downlinkDelta,
+                        uplink = upDelta,
+                        downlink = downDelta,
+                        uplinkTotal = addClamped(existing.uplinkTotal, upDelta),
+                        downlinkTotal = addClamped(existing.downlinkTotal, downDelta),
                     )
                     rows[ev.id] = updated
                 }
                 EventType.CLOSED -> {
                     val existing = rows[ev.id]
                     if (existing != null) {
-                        val closedItem = existing.copy(closedAtMs = ev.closedAtMs)
+                        val closedAt = if (ev.closedAtMs > 0L) ev.closedAtMs else System.currentTimeMillis()
+                        val closedItem = existing.copy(
+                            closedAtMs = closedAt,
+                            uplink = 0L,
+                            downlink = 0L,
+                        )
                         rows[ev.id] = closedItem
                         onConnectionEvent(EventType.CLOSED, closedItem)
                     }

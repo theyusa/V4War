@@ -10,8 +10,11 @@ import android.graphics.drawable.Drawable
 import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
 import android.os.Debug
+import android.os.Handler
+import android.os.Looper
 import android.os.SystemClock
 import android.text.format.Formatter
+import android.util.LruCache
 import android.util.TypedValue
 import android.view.Gravity
 import android.view.LayoutInflater
@@ -84,7 +87,11 @@ class StatisticsFragment : ToolbarFragment(R.layout.layout_statistics) {
         private const val TAB_PROFILER = 2
         private const val POLL_MS = 1000L
         private const val STALE_MS = 3000L
+        private const val RENDER_THROTTLE_MS = 250L
         private const val MAX_PROFILER_EVENTS = 500
+        private const val MAX_ICON_CACHE = 256
+        private const val MAX_LABEL_CACHE = 256
+        private const val MAX_MISSING_ICONS = 512
     }
 
     private enum class ProfilerMode(val label: String) {
@@ -128,6 +135,18 @@ class StatisticsFragment : ToolbarFragment(R.layout.layout_statistics) {
 
     private var apiClient: SingBoxApiClient? = null
     private var apiPortBound = 0
+    private var apiSecretBound = ""
+
+    private val mainHandler = Handler(Looper.getMainLooper())
+    private var lastRenderMs = 0L
+    private var renderScheduled = false
+    private val renderRunnable = Runnable {
+        renderScheduled = false
+        lastRenderMs = SystemClock.elapsedRealtime()
+        if (!paused && isAdded && view != null) {
+            renderActiveTab()
+        }
+    }
 
     private var activeTab = TAB_OVERVIEW
     private var sortByTraffic = true
@@ -158,8 +177,10 @@ class StatisticsFragment : ToolbarFragment(R.layout.layout_statistics) {
     private val profilerTimeFmt = SimpleDateFormat("HH:mm:ss", Locale.US)
     private val hmFmt = SimpleDateFormat("HH:mm", Locale.US)
     private val fullTimeFmt = SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.US)
-    private val iconCache = ConcurrentHashMap<String, Drawable?>()
-    private val labelCache = ConcurrentHashMap<String, String>()
+    private val iconCache = LruCache<String, Drawable>(MAX_ICON_CACHE)
+    private val iconMissing = ConcurrentHashMap.newKeySet<String>()
+    private val pendingIcons = ConcurrentHashMap.newKeySet<String>()
+    private val labelCache = LruCache<String, String>(MAX_LABEL_CACHE)
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
@@ -182,59 +203,88 @@ class StatisticsFragment : ToolbarFragment(R.layout.layout_statistics) {
 
         viewLifecycleOwner.lifecycleScope.launch {
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
-                ensureApiClient()
-                while (isActive) {
+                try {
                     ensureApiClient()
-                    if (!paused) {
-                        pullLiveStatsAndDns()
-                        renderActiveTab()
+                    while (isActive) {
+                        ensureApiClient()
+                        if (!paused) {
+                            pullLiveStatsAndDns()
+                            renderActiveTab()
+                        }
+                        delay(POLL_MS)
                     }
-                    delay(POLL_MS)
+                } finally {
+                    stopApiClient()
                 }
             }
         }
     }
 
     override fun onDestroyView() {
+        stopApiClient()
+        iconCache.evictAll()
+        iconMissing.clear()
+        pendingIcons.clear()
+        super.onDestroyView()
+    }
+
+    private fun stopApiClient() {
+        mainHandler.removeCallbacks(renderRunnable)
+        renderScheduled = false
         apiClient?.stop()
         apiClient = null
         apiPortBound = 0
-        super.onDestroyView()
+        apiSecretBound = ""
+        latestConns = emptyList()
+        totalConnsSeen = 0
+    }
+
+    private fun scheduleRender() {
+        mainHandler.post {
+            if (paused || !isAdded || view == null || renderScheduled) return@post
+            val elapsed = SystemClock.elapsedRealtime() - lastRenderMs
+            val wait = (RENDER_THROTTLE_MS - elapsed).coerceAtLeast(0L)
+            renderScheduled = true
+            if (wait == 0L) {
+                mainHandler.post(renderRunnable)
+            } else {
+                mainHandler.postDelayed(renderRunnable, wait)
+            }
+        }
+    }
+
+    private fun formatProfilerTime(ms: Long): String = synchronized(profilerTimeFmt) {
+        profilerTimeFmt.format(Date(ms))
     }
 
     private fun ensureApiClient() {
         val connected = DataStore.serviceState == BaseService.State.Connected
         val port = DataStore.coreBoxApiPort
+        val secret = DataStore.coreBoxApiSecret
         if (!connected || port <= 0) {
             if (apiClient != null) {
-                apiClient?.stop()
-                apiClient = null
-                apiPortBound = 0
-                latestConns = emptyList()
+                stopApiClient()
             }
             return
         }
-        if (apiClient != null && apiPortBound == port) return
+        if (apiClient != null && apiPortBound == port && apiSecretBound == secret) return
         apiClient?.stop()
         apiPortBound = port
+        apiSecretBound = secret
         sessionStartedTimeStr = hmFmt.format(Date())
         apiClient = SingBoxApiClient(
             port = port,
-            secret = DataStore.coreBoxApiSecret,
+            secret = secret,
             onConnectionsUpdated = { list, seen ->
                 latestConns = list
                 totalConnsSeen = seen
-                if (!paused && isAdded) {
-                    activity?.runOnUiThread { if (isAdded) renderActiveTab() }
-                }
+                if (!paused) scheduleRender()
             },
             onConnectionEvent = { evType, conn ->
                 if (profilerRecording) {
                     recordProfilerEvent(evType, conn)
-                    if (!paused && isAdded) {
-                        activity?.runOnUiThread {
-                            if (isAdded && activeTab == TAB_PROFILER) renderActiveTab()
-                        }
+                    if (!paused && activeTab == TAB_PROFILER) {
+                        scheduleRender()
                     }
                 }
             },
@@ -243,7 +293,7 @@ class StatisticsFragment : ToolbarFragment(R.layout.layout_statistics) {
 
     private fun recordProfilerEvent(evType: SingBoxApiClient.EventType, conn: SingBoxApiClient.ConnectionInfo) {
         val nowMs = System.currentTimeMillis()
-        val timeStr = profilerTimeFmt.format(Date(nowMs))
+        val timeStr = formatProfilerTime(nowMs)
         val closedSuffix = if (evType == SingBoxApiClient.EventType.CLOSED) " closed" else ""
         val chain = conn.chainList.joinToString(" → ").ifEmpty { conn.outbound.ifEmpty { "direct" } }
         val pkg = conn.primaryPackage
@@ -273,12 +323,22 @@ class StatisticsFragment : ToolbarFragment(R.layout.layout_statistics) {
     private fun addProfilerEvent(ev: ProfilerEvent) {
         synchronized(profilerEvents) {
             profilerEvents.addFirst(ev)
-            val cutoff = System.currentTimeMillis() - profilerKeepMinutes * 60_000L
-            while (profilerEvents.size > MAX_PROFILER_EVENTS ||
-                (profilerEvents.isNotEmpty() && profilerEvents.last().timestampMs < cutoff)
-            ) {
-                profilerEvents.removeLast()
-            }
+            pruneProfilerEventsLocked()
+        }
+    }
+
+    private fun pruneProfilerEvents() {
+        synchronized(profilerEvents) {
+            pruneProfilerEventsLocked()
+        }
+    }
+
+    private fun pruneProfilerEventsLocked() {
+        val cutoff = System.currentTimeMillis() - profilerKeepMinutes * 60_000L
+        while (profilerEvents.size > MAX_PROFILER_EVENTS ||
+            (profilerEvents.isNotEmpty() && profilerEvents.last().timestampMs < cutoff)
+        ) {
+            profilerEvents.removeLast()
         }
     }
 
@@ -287,7 +347,6 @@ class StatisticsFragment : ToolbarFragment(R.layout.layout_statistics) {
             override fun onTabSelected(tab: TabLayout.Tab) {
                 activeTab = tab.position
                 updateTabVisibility()
-                renderActiveTab()
             }
 
             override fun onTabUnselected(tab: TabLayout.Tab) = Unit
@@ -345,6 +404,7 @@ class StatisticsFragment : ToolbarFragment(R.layout.layout_statistics) {
                 setOnMenuItemClickListener { item ->
                     profilerKeepMinutes = item.itemId
                     binding.btnProfilerWindow.text = if (item.itemId == 60) "1h" else "${item.itemId}m"
+                    pruneProfilerEvents()
                     renderActiveTab()
                     true
                 }
@@ -482,7 +542,7 @@ class StatisticsFragment : ToolbarFragment(R.layout.layout_statistics) {
                         ProfilerEvent(
                             id = "dns_${d.id}_${d.timestampMs}",
                             timestampMs = d.timestampMs,
-                            timeText = profilerTimeFmt.format(Date(d.timestampMs)),
+                            timeText = formatProfilerTime(d.timestampMs),
                             proto = "DNS",
                             title = d.domain,
                             subtitle = "dns : $verdict",
@@ -501,7 +561,7 @@ class StatisticsFragment : ToolbarFragment(R.layout.layout_statistics) {
     }
 
     private fun renderActiveTab() {
-        if (!isAdded) return
+        if (!isAdded || view == null) return
         val ctx = requireContext()
         val running = DataStore.serviceState == BaseService.State.Connected
         val series = LiveHistory.series
@@ -523,17 +583,17 @@ class StatisticsFragment : ToolbarFragment(R.layout.layout_statistics) {
                 binding.statsMemoryValue.text = "—"
                 binding.statsCpuValue.text = "RAM ›"
             } else {
-                val downRate = (series.value(LiveStatsBatch.PROXY_DOWN, last).takeIf { !it.isNaN() } ?: 0f) +
-                    (series.value(LiveStatsBatch.DIRECT_DOWN, last).takeIf { !it.isNaN() } ?: 0f)
-                val upRate = (series.value(LiveStatsBatch.PROXY_UP, last).takeIf { !it.isNaN() } ?: 0f) +
-                    (series.value(LiveStatsBatch.DIRECT_UP, last).takeIf { !it.isNaN() } ?: 0f)
+                val downRate = (series.value(LiveStatsBatch.PROXY_DOWN, last).takeIf { it.isFinite() && it >= 0f } ?: 0f) +
+                    (series.value(LiveStatsBatch.DIRECT_DOWN, last).takeIf { it.isFinite() && it >= 0f } ?: 0f)
+                val upRate = (series.value(LiveStatsBatch.PROXY_UP, last).takeIf { it.isFinite() && it >= 0f } ?: 0f) +
+                    (series.value(LiveStatsBatch.DIRECT_UP, last).takeIf { it.isFinite() && it >= 0f } ?: 0f)
                 binding.statsSpeedDown.text = if (downRate > 0f) rateAxis.format(downRate.toDouble()) else getString(R.string.stats_download)
                 binding.statsSpeedUp.text = if (upRate > 0f) rateAxis.format(upRate.toDouble()) else getString(R.string.stats_upload)
 
                 val mem = series.value(LiveStatsBatch.MEMORY, last)
-                binding.statsMemoryValue.text = if (mem.isNaN()) "—" else bytesAxis.format(mem.toDouble())
+                binding.statsMemoryValue.text = if (!mem.isFinite() || mem < 0f) "—" else bytesAxis.format(mem.toDouble())
                 val cpu = series.value(LiveStatsBatch.CPU, last)
-                binding.statsCpuValue.text = if (cpu.isNaN()) "RAM ›" else "CPU ${cpu.toInt()}% ›"
+                binding.statsCpuValue.text = if (!cpu.isFinite() || cpu < 0f) "RAM ›" else "CPU ${cpu.toInt()}% ›"
             }
 
             val connCount = if (activeConns.isNotEmpty()) {
@@ -550,10 +610,10 @@ class StatisticsFragment : ToolbarFragment(R.layout.layout_statistics) {
             var totalUp = 0.0
             for (i in 1 until series.size) {
                 val dt = ((series.time(i) - series.time(i - 1)).coerceIn(0L, 5000L)) / 1000.0
-                val d = (series.value(LiveStatsBatch.PROXY_DOWN, i).takeIf { !it.isNaN() } ?: 0f) +
-                    (series.value(LiveStatsBatch.DIRECT_DOWN, i).takeIf { !it.isNaN() } ?: 0f)
-                val u = (series.value(LiveStatsBatch.PROXY_UP, i).takeIf { !it.isNaN() } ?: 0f) +
-                    (series.value(LiveStatsBatch.DIRECT_UP, i).takeIf { !it.isNaN() } ?: 0f)
+                val d = (series.value(LiveStatsBatch.PROXY_DOWN, i).takeIf { it.isFinite() && it >= 0f } ?: 0f) +
+                    (series.value(LiveStatsBatch.DIRECT_DOWN, i).takeIf { it.isFinite() && it >= 0f } ?: 0f)
+                val u = (series.value(LiveStatsBatch.PROXY_UP, i).takeIf { it.isFinite() && it >= 0f } ?: 0f) +
+                    (series.value(LiveStatsBatch.DIRECT_UP, i).takeIf { it.isFinite() && it >= 0f } ?: 0f)
                 totalDown += d * dt
                 totalUp += u * dt
             }
@@ -968,7 +1028,12 @@ class StatisticsFragment : ToolbarFragment(R.layout.layout_statistics) {
                 rb.appPickerName.text = item.label
                 rb.appPickerPkg.text = item.pkg
                 rb.appPickerCheckbox.isChecked = item.pkg in profilerAppFilters
-                val icon = loadAppIcon(item.pkg)
+                val icon = loadAppIcon(item.pkg) {
+                    if (sheet.isShowing && isAdded && view != null) {
+                        val pos = holder.bindingAdapterPosition
+                        if (pos != RecyclerView.NO_POSITION) pickerAdapter.notifyItemChanged(pos)
+                    }
+                }
                 rb.appPickerIcon.setImageDrawable(icon)
                 rb.root.setOnClickListener {
                     if (!profilerAppFilters.add(item.pkg)) profilerAppFilters.remove(item.pkg)
@@ -1016,6 +1081,7 @@ class StatisticsFragment : ToolbarFragment(R.layout.layout_statistics) {
                     AppEntry(label, ai.packageName, isSys)
                 }.sortedBy { it.label.lowercase(Locale.getDefault()) }
             }
+            if (!sheet.isShowing || !isAdded || view == null) return@launch
             allApps = loaded
             applyFilter()
         }
@@ -1313,18 +1379,35 @@ class StatisticsFragment : ToolbarFragment(R.layout.layout_statistics) {
         }
     }
 
-    private fun loadAppIcon(pkg: String): Drawable? {
+    private fun loadAppIcon(pkg: String, onLoaded: (() -> Unit)? = null): Drawable? {
         if (pkg.isEmpty()) return null
-        iconCache[pkg]?.let { return it }
-        val pm = context?.packageManager ?: return null
-        val icon = runCatching { pm.getApplicationIcon(pkg) }.getOrNull()
-        if (icon != null) iconCache[pkg] = icon
-        return icon
+        iconCache.get(pkg)?.let { return it }
+        if (pkg in iconMissing || !pendingIcons.add(pkg)) return null
+        val pm = context?.applicationContext?.packageManager ?: run {
+            pendingIcons.remove(pkg)
+            return null
+        }
+        viewLifecycleOwner.lifecycleScope.launch(Dispatchers.IO) {
+            val icon = runCatching { pm.getApplicationIcon(pkg) }.getOrNull()
+            pendingIcons.remove(pkg)
+            if (icon != null) {
+                iconCache.put(pkg, icon)
+                if (onLoaded != null) {
+                    withContext(Dispatchers.Main) { onLoaded() }
+                } else {
+                    scheduleRender()
+                }
+            } else {
+                if (iconMissing.size > MAX_MISSING_ICONS) iconMissing.clear()
+                iconMissing.add(pkg)
+            }
+        }
+        return null
     }
 
     private fun loadAppLabel(pkg: String): String {
         if (pkg.isEmpty()) return ""
-        labelCache[pkg]?.let { return it }
+        labelCache.get(pkg)?.let { return it }
         val pm = context?.packageManager ?: return pkg
         val label = runCatching {
             val ai = pm.getApplicationInfo(pkg, PackageManager.ApplicationInfoFlags.of(0))
@@ -1335,7 +1418,7 @@ class StatisticsFragment : ToolbarFragment(R.layout.layout_statistics) {
                 pm.getApplicationLabel(pm.getApplicationInfo(pkg, 0)).toString()
             }.getOrDefault(pkg)
         }
-        labelCache[pkg] = label
+        labelCache.put(pkg, label)
         return label
     }
 
