@@ -1031,7 +1031,7 @@ class StatisticsFragment : ToolbarFragment(R.layout.layout_statistics) {
                 val icon = loadAppIcon(item.pkg) {
                     if (sheet.isShowing && isAdded && view != null) {
                         val pos = holder.bindingAdapterPosition
-                        if (pos != RecyclerView.NO_POSITION) pickerAdapter.notifyItemChanged(pos)
+                        if (pos != RecyclerView.NO_POSITION) notifyItemChanged(pos)
                     }
                 }
                 rb.appPickerIcon.setImageDrawable(icon)
