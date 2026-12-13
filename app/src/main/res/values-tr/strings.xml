@@ -3355,7 +3355,7 @@
     <string name="stats_tab_profiler">Profilleyici</string>
     <string name="stats_by_rule_title">Kural ve çıkışa göre aktif bağlantılar</string>
     <string name="stats_live_chart_title">Canlı trafik (60 sn)</string>
-    <string name="stats_chart_empty_disconnected">Canlı yükleme ve indirme hızlarını görmek için VPN'i bağlayın</string>
+    <string name="stats_chart_empty_disconnected">Canlı yükleme ve indirme hızlarını görmek için VPN\'i bağlayın</string>
     <string name="stats_chart_empty_waiting">Trafik örnekleri bekleniyor…</string>
     <string name="stats_chart_peak">Zirve ↓ %1$s · ↑ %2$s</string>
     <string name="stats_no_active_conns">Aktif bağlantı yok</string>
