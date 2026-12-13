@@ -259,6 +259,16 @@
                             app:iconGravity="textStart" />
 
                         <com.google.android.material.button.MaterialButton
+                            android:id="@+id/btn_presets"
+                            style="@style/Widget.SagerNet.Button.OutlinedButton"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:insetTop="0dp"
+                            android:insetBottom="0dp"
+                            android:minHeight="48dp"
+                            android:text="@string/tools_quick_presets" />
+
+                        <com.google.android.material.button.MaterialButton
                             android:id="@+id/btn_clear"
                             style="@style/Widget.SagerNet.Button.OutlinedButton"
                             android:layout_width="wrap_content"
@@ -433,14 +443,32 @@
                     android:orientation="vertical"
                     android:padding="16dp">
 
-                    <TextView
+                    <LinearLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:fontFamily="sans-serif-medium"
-                        android:text="@string/ping_samples_log"
-                        android:textColor="?android:attr/textColorPrimary"
-                        android:textSize="14.5sp"
-                        android:textStyle="bold" />
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
+
+                        <TextView
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:fontFamily="sans-serif-medium"
+                            android:text="@string/ping_samples_log"
+                            android:textColor="?android:attr/textColorPrimary"
+                            android:textSize="14.5sp"
+                            android:textStyle="bold" />
+
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/btn_copy_report"
+                            style="@style/Widget.SagerNet.Button.OutlinedButton"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:insetTop="0dp"
+                            android:insetBottom="0dp"
+                            android:minHeight="36dp"
+                            android:text="@string/action_copy" />
+                    </LinearLayout>
 
                     <LinearLayout
                         android:id="@+id/container_samples"

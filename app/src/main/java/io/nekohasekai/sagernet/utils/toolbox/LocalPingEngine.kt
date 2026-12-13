@@ -29,6 +29,7 @@ data class PingSample(
     val success: Boolean,
     val rttMs: Double = 0.0,
     val detail: String = "",
+    val ttl: Int = 0,
 )
 
 data class PingStats(
@@ -44,11 +45,54 @@ data class PingStats(
 object LocalPingEngine {
 
     private val systemPingTimeRegex = Regex("""time[=<]\s*([0-9]+(?:\.[0-9]+)?)\s*ms""", RegexOption.IGNORE_CASE)
+    private val systemPingTtlRegex = Regex("""\bttl\s*=\s*([0-9]+)""", RegexOption.IGNORE_CASE)
 
     fun parseSystemPingTimeMs(output: String): Double? {
         val match = systemPingTimeRegex.find(output) ?: return null
         return match.groupValues.getOrNull(1)?.toDoubleOrNull()
     }
+
+    fun parseSystemPingTtl(output: String): Int {
+        val match = systemPingTtlRegex.find(output) ?: return 0
+        return match.groupValues.getOrNull(1)?.toIntOrNull() ?: 0
+    }
+
+    fun formatReport(
+        host: String,
+        port: Int,
+        protocol: PingProtocol,
+        samples: List<PingSample>,
+        stats: PingStats = computeStats(samples),
+    ): String = buildString {
+        val target = if (protocol == PingProtocol.ICMP) host else "$host:$port"
+        appendLine("Local Ping ($protocol) -> $target")
+        appendLine(
+            String.format(
+                java.util.Locale.US,
+                "Sent: %d | Received: %d | Loss: %.1f%%",
+                stats.sent,
+                stats.received,
+                stats.lossPercent,
+            ),
+        )
+        if (stats.received > 0) {
+            appendLine(
+                String.format(
+                    java.util.Locale.US,
+                    "RTT min/avg/max/jitter: %.1f / %.1f / %.1f / %.1f ms",
+                    stats.minMs,
+                    stats.avgMs,
+                    stats.maxMs,
+                    stats.jitterMs,
+                ),
+            )
+        }
+        samples.forEach { s ->
+            val ttlPart = if (s.ttl > 0) " ttl=${s.ttl}" else ""
+            val rttPart = if (s.success) String.format(java.util.Locale.US, "%.1f ms", s.rttMs) else "TIMEOUT"
+            appendLine("#${s.seq} ${s.detail.ifBlank { target }}$ttlPart -> $rttPart")
+        }
+    }.trimEnd()
 
     fun computeStats(samples: List<PingSample>): PingStats {
         if (samples.isEmpty()) return PingStats()
@@ -137,7 +181,7 @@ object LocalPingEngine {
         }
     }.flowOn(Dispatchers.IO)
 
-    private fun probeTcp(
+    private suspend fun probeTcp(
         seq: Int,
         address: InetAddress,
         port: Int,
@@ -145,19 +189,23 @@ object LocalPingEngine {
         physicalNet: Network?,
     ): PingSample {
         val startNs = System.nanoTime()
-        return runCatching {
+        return try {
             val socket = physicalNet?.socketFactory?.createSocket() ?: Socket()
-            socket.use {
-                it.connect(InetSocketAddress(address, port), timeoutMs)
+            socket.use { sock ->
+                withImmediateCancel(onCancel = { runCatching { sock.close() } }) {
+                    sock.connect(InetSocketAddress(address, port), timeoutMs)
+                }
             }
             val rtt = (System.nanoTime() - startNs) / 1_000_000.0
             PingSample(seq, true, rtt, "${address.hostAddress}:$port")
-        }.getOrElse { e ->
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Throwable) {
             PingSample(seq, false, 0.0, e.message ?: "TCP timeout")
         }
     }
 
-    private fun probeUdpDns(
+    private suspend fun probeUdpDns(
         seq: Int,
         address: InetAddress,
         port: Int,
@@ -165,19 +213,23 @@ object LocalPingEngine {
         physicalNet: Network?,
     ): PingSample {
         val startNs = System.nanoTime()
-        return runCatching {
+        return try {
             val packet = DnsWireCodec.encodeQuery("example.com", DnsRecordType.A)
             DatagramSocket().use { socket ->
-                physicalNet?.bindSocket(socket)
-                socket.soTimeout = timeoutMs
-                socket.send(DatagramPacket(packet, packet.size, address, port))
-                val buf = ByteArray(1024)
-                val dp = DatagramPacket(buf, buf.size)
-                socket.receive(dp)
+                withImmediateCancel(onCancel = { runCatching { socket.close() } }) {
+                    physicalNet?.bindSocket(socket)
+                    socket.soTimeout = timeoutMs
+                    socket.send(DatagramPacket(packet, packet.size, address, port))
+                    val buf = ByteArray(1024)
+                    val dp = DatagramPacket(buf, buf.size)
+                    socket.receive(dp)
+                }
             }
             val rtt = (System.nanoTime() - startNs) / 1_000_000.0
             PingSample(seq, true, rtt, "${address.hostAddress}:$port")
-        }.getOrElse { e ->
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Throwable) {
             PingSample(seq, false, 0.0, e.message ?: "UDP timeout")
         }
     }
@@ -214,7 +266,7 @@ object LocalPingEngine {
                         val exit = proc.waitFor()
                         val parsed = parseSystemPingTimeMs(text)
                         if (exit == 0 && parsed != null) {
-                            PingSample(seq, true, parsed, hostIp)
+                            PingSample(seq, true, parsed, hostIp, ttl = parseSystemPingTtl(text))
                         } else {
                             null
                         }

@@ -17,6 +17,21 @@ data class TracerouteHop(
     val rttMs: Double?,
     val reachedTarget: Boolean,
     val timedOut: Boolean,
+    val sent: Int = 1,
+    val received: Int = if (timedOut) 0 else 1,
+    val bestMs: Double? = rttMs,
+    val worstMs: Double? = rttMs,
+) {
+    val lossPercent: Double
+        get() = if (sent <= 0) 0.0 else ((sent - received).coerceAtLeast(0) * 100.0) / sent.toDouble()
+}
+
+data class TracerouteSummary(
+    val totalHops: Int,
+    val respondingHops: Int,
+    val reachedTarget: Boolean,
+    val avgRttMs: Double?,
+    val peakRttMs: Double?,
 )
 
 object TracerouteEngine {
@@ -27,6 +42,37 @@ object TracerouteEngine {
 
     fun sanitizeHost(raw: String): String =
         raw.trim().removePrefix("https://").removePrefix("http://").substringBefore('/').substringBefore(':')
+
+    fun computeSummary(hops: List<TracerouteHop>): TracerouteSummary {
+        if (hops.isEmpty()) return TracerouteSummary(0, 0, false, null, null)
+        val rtts = hops.mapNotNull { it.rttMs }
+        return TracerouteSummary(
+            totalHops = hops.size,
+            respondingHops = hops.count { !it.timedOut },
+            reachedTarget = hops.any { it.reachedTarget },
+            avgRttMs = if (rtts.isNotEmpty()) rtts.average() else null,
+            peakRttMs = rtts.maxOrNull(),
+        )
+    }
+
+    fun formatReport(host: String, hops: List<TracerouteHop>): String = buildString {
+        appendLine("Traceroute -> $host (${hops.size} hops)")
+        hops.forEach { hop ->
+            val rtt = hop.rttMs?.let { String.format(java.util.Locale.US, "%.1f ms", it) } ?: "*"
+            val extra = if (hop.sent > 1 && !hop.timedOut) {
+                String.format(
+                    java.util.Locale.US,
+                    " [loss=%.0f%% best=%.1f worst=%.1f ms]",
+                    hop.lossPercent,
+                    hop.bestMs ?: hop.rttMs ?: 0.0,
+                    hop.worstMs ?: hop.rttMs ?: 0.0,
+                )
+            } else {
+                ""
+            }
+            appendLine("${hop.ttl}. ${hop.address} ($rtt)$extra")
+        }
+    }.trimEnd()
 
     internal fun parsePingOutput(ttl: Int, output: String, elapsedMs: Double, targetIp: String?): TracerouteHop {
         // Ignore the initial "PING <dest> (<ip>) from <src> <iface>: ..." banner line so `-I <iface>`
@@ -64,6 +110,7 @@ object TracerouteEngine {
         timeoutSec: Int = 2,
         connectivity: ConnectivityManager? = null,
         directPhysical: Boolean = true,
+        probesPerHop: Int = 1,
     ): Flow<TracerouteHop> = flow {
         val cleanHost = sanitizeHost(host)
         if (cleanHost.isEmpty()) return@flow
@@ -96,12 +143,49 @@ object TracerouteEngine {
             null
         }
 
+        val probes = probesPerHop.coerceIn(1, 5)
         for (ttl in 1..maxHops.coerceIn(1, 64)) {
             if (!currentCoroutineContext().isActive) break
-            val startNs = System.nanoTime()
-            val output = runPingProbe(destination, ttl, timeoutSec, physicalIface)
-            val elapsedMs = (System.nanoTime() - startNs) / 1_000_000.0
-            val hop = parsePingOutput(ttl, output, elapsedMs, targetIp)
+            var address = "*"
+            var reached = false
+            val rtts = ArrayList<Double>(probes)
+            for (pIdx in 0 until probes) {
+                if (!currentCoroutineContext().isActive) break
+                val startNs = System.nanoTime()
+                val output = runPingProbe(destination, ttl, timeoutSec, physicalIface)
+                val elapsedMs = (System.nanoTime() - startNs) / 1_000_000.0
+                val sample = parsePingOutput(ttl, output, elapsedMs, targetIp)
+                if (!sample.timedOut) {
+                    if (address == "*") address = sample.address
+                    sample.rttMs?.let { rtts.add(it) }
+                    if (sample.reachedTarget) reached = true
+                }
+            }
+            val hop = if (rtts.isEmpty()) {
+                TracerouteHop(
+                    ttl = ttl,
+                    address = "*",
+                    rttMs = null,
+                    reachedTarget = false,
+                    timedOut = true,
+                    sent = probes,
+                    received = 0,
+                    bestMs = null,
+                    worstMs = null,
+                )
+            } else {
+                TracerouteHop(
+                    ttl = ttl,
+                    address = address,
+                    rttMs = rtts.average(),
+                    reachedTarget = reached,
+                    timedOut = false,
+                    sent = probes,
+                    received = rtts.size,
+                    bestMs = rtts.min(),
+                    worstMs = rtts.max(),
+                )
+            }
             emit(hop)
             if (hop.reachedTarget) break
         }

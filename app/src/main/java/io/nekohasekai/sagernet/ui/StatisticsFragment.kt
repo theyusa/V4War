@@ -5,6 +5,7 @@ import android.content.ClipboardManager
 import android.content.Context
 import android.content.pm.PackageManager
 import android.content.res.ColorStateList
+import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.Drawable
 import android.graphics.drawable.GradientDrawable
@@ -57,6 +58,7 @@ import io.nekohasekai.sagernet.databinding.SheetProfilerFilterBinding
 import io.nekohasekai.sagernet.ktx.onMainDispatcher
 import io.nekohasekai.sagernet.ktx.runOnDefaultDispatcher
 import io.nekohasekai.sagernet.ktx.safeSnackbar
+import io.nekohasekai.sagernet.ui.widget.TrafficSpeedChartView
 import io.nekohasekai.sagernet.widget.LiveChartView
 import io.nekohasekai.sagernet.widget.applyListInsets
 import kotlinx.coroutines.Dispatchers
@@ -203,6 +205,8 @@ class StatisticsFragment : ToolbarFragment(R.layout.layout_statistics) {
     private var lastDnsTimestampSeen = 0L
 
     private val expandedRules = HashSet<String>()
+    private val chartDownBuf = FloatArray(TrafficSpeedChartView.MAX_POINTS)
+    private val chartUpBuf = FloatArray(TrafficSpeedChartView.MAX_POINTS)
     private val profilerEvents = ArrayDeque<ProfilerEvent>()
     private val profilerTimeFmt = SimpleDateFormat("HH:mm:ss", Locale.US)
     private val hmFmt = SimpleDateFormat("HH:mm", Locale.US)
@@ -481,15 +485,39 @@ class StatisticsFragment : ToolbarFragment(R.layout.layout_statistics) {
             safeSnackbar(getString(R.string.log_copied_count, snapshot.size))
         }
 
+        styleChartLegendDots()
         updateTabVisibility()
+    }
+
+    private fun styleChartLegendDots() {
+        val ctx = context ?: return
+        val downColor = resolveThemeColor(ctx, androidx.appcompat.R.attr.colorPrimary, Color.GRAY)
+        val upColor = resolveThemeColor(
+            ctx,
+            com.google.android.material.R.attr.colorTertiary,
+            resolveThemeColor(ctx, com.google.android.material.R.attr.colorSecondary, downColor),
+        )
+        binding.statsLegendDownDot.background = GradientDrawable().apply {
+            shape = GradientDrawable.OVAL
+            setColor(downColor)
+        }
+        binding.statsLegendUpDot.background = GradientDrawable().apply {
+            shape = GradientDrawable.OVAL
+            setColor(upColor)
+        }
+    }
+
+    private fun resolveThemeColor(ctx: Context, attr: Int, fallback: Int): Int {
+        val tv = TypedValue()
+        return if (ctx.theme.resolveAttribute(attr, tv, true)) tv.data else fallback
     }
 
     private fun updateHistoryButtonTint() {
         val ctx = context ?: return
         val color = if (showClosedConns) {
-            MaterialColors.getColor(ctx, androidx.appcompat.R.attr.colorPrimary, 0xFF3B82F6.toInt())
+            resolveThemeColor(ctx, androidx.appcompat.R.attr.colorPrimary, Color.GRAY)
         } else {
-            MaterialColors.getColor(ctx, com.google.android.material.R.attr.colorOnSurfaceVariant, 0xFF888888.toInt())
+            resolveThemeColor(ctx, com.google.android.material.R.attr.colorOnSurfaceVariant, Color.GRAY)
         }
         binding.btnConnsHistory.imageTintList = ColorStateList.valueOf(color)
     }
@@ -540,22 +568,23 @@ class StatisticsFragment : ToolbarFragment(R.layout.layout_statistics) {
         }
         if (profilerRecording) {
             val sec = ((System.currentTimeMillis() - profilerStartedAtMs) / 1000L).coerceAtLeast(0L)
-            binding.statsProfilerDot.backgroundTintList = ColorStateList.valueOf(0xFFEF4444.toInt())
+            val errDot = resolveThemeColor(ctx, androidx.appcompat.R.attr.colorError, Color.RED)
+            binding.statsProfilerDot.backgroundTintList = ColorStateList.valueOf(errDot)
             binding.statsProfilerStatusTitle.setText(R.string.stats_profiler_recording)
             binding.statsProfilerStatusSub.text = "${formatElapsedDuration(sec)} · $count"
             binding.btnProfilerToggle.text = "■ " + getString(R.string.stats_profiler_stop)
-            val errBg = MaterialColors.getColor(ctx, com.google.android.material.R.attr.colorErrorContainer, 0xFF93000A.toInt())
-            val errFg = MaterialColors.getColor(ctx, com.google.android.material.R.attr.colorOnErrorContainer, 0xFFFFDAD6.toInt())
+            val errBg = resolveThemeColor(ctx, com.google.android.material.R.attr.colorErrorContainer, errDot)
+            val errFg = resolveThemeColor(ctx, com.google.android.material.R.attr.colorOnErrorContainer, Color.WHITE)
             binding.btnProfilerToggle.backgroundTintList = ColorStateList.valueOf(errBg)
             binding.btnProfilerToggle.setTextColor(errFg)
         } else {
-            val muted = MaterialColors.getColor(ctx, com.google.android.material.R.attr.colorOutline, 0xFF888888.toInt())
+            val muted = resolveThemeColor(ctx, com.google.android.material.R.attr.colorOutline, Color.GRAY)
             binding.statsProfilerDot.backgroundTintList = ColorStateList.valueOf(muted)
             binding.statsProfilerStatusTitle.setText(R.string.stats_profiler_idle)
             binding.statsProfilerStatusSub.setText(R.string.stats_profiler_idle_sub)
             binding.btnProfilerToggle.text = "● " + getString(R.string.stats_profiler_start)
-            val priBg = MaterialColors.getColor(ctx, androidx.appcompat.R.attr.colorPrimary, 0xFF3B82F6.toInt())
-            val priFg = MaterialColors.getColor(ctx, com.google.android.material.R.attr.colorOnPrimary, 0xFFFFFFFF.toInt())
+            val priBg = resolveThemeColor(ctx, androidx.appcompat.R.attr.colorPrimary, Color.GRAY)
+            val priFg = resolveThemeColor(ctx, com.google.android.material.R.attr.colorOnPrimary, Color.WHITE)
             binding.btnProfilerToggle.backgroundTintList = ColorStateList.valueOf(priBg)
             binding.btnProfilerToggle.setTextColor(priFg)
         }
@@ -660,6 +689,43 @@ class StatisticsFragment : ToolbarFragment(R.layout.layout_statistics) {
             }
             binding.statsTrafficDown.text = bytesAxis.format(totalDown)
             binding.statsTrafficUp.text = bytesAxis.format(totalUp)
+
+            // 0. Real-time Download / Upload speed chart (last 60s)
+            if (!running) {
+                binding.statsSpeedChart.clear()
+                binding.statsChartEmptyHint.setText(R.string.stats_chart_empty_disconnected)
+                binding.statsChartEmptyHint.isVisible = true
+                binding.statsChartPeakLabel.isVisible = false
+            } else if (series.size <= 0) {
+                binding.statsSpeedChart.clear()
+                binding.statsChartEmptyHint.setText(R.string.stats_chart_empty_waiting)
+                binding.statsChartEmptyHint.isVisible = true
+                binding.statsChartPeakLabel.isVisible = false
+            } else {
+                val count = series.size.coerceAtMost(TrafficSpeedChartView.MAX_POINTS)
+                val startIdx = series.size - count
+                var peakDown = 0f
+                var peakUp = 0f
+                for (i in 0 until count) {
+                    val idx = startIdx + i
+                    val d = (series.value(LiveStatsBatch.PROXY_DOWN, idx).takeIf { it.isFinite() && it >= 0f } ?: 0f) +
+                        (series.value(LiveStatsBatch.DIRECT_DOWN, idx).takeIf { it.isFinite() && it >= 0f } ?: 0f)
+                    val u = (series.value(LiveStatsBatch.PROXY_UP, idx).takeIf { it.isFinite() && it >= 0f } ?: 0f) +
+                        (series.value(LiveStatsBatch.DIRECT_UP, idx).takeIf { it.isFinite() && it >= 0f } ?: 0f)
+                    chartDownBuf[i] = d
+                    chartUpBuf[i] = u
+                    if (d > peakDown) peakDown = d
+                    if (u > peakUp) peakUp = u
+                }
+                binding.statsSpeedChart.setSeries(chartDownBuf, chartUpBuf, count)
+                binding.statsChartEmptyHint.isVisible = false
+                binding.statsChartPeakLabel.text = getString(
+                    R.string.stats_chart_peak,
+                    rateAxis.format(peakDown.toDouble()),
+                    rateAxis.format(peakUp.toDouble()),
+                )
+                binding.statsChartPeakLabel.isVisible = true
+            }
 
             // 1. Expandable Traffic by Rule cards (LxBox rounded cards)
             val grouped = activeConns.groupBy { it.rule.ifEmpty { "final" } }

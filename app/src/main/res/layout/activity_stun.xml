@@ -222,7 +222,7 @@
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="4dp"
-                            android:textColor="@color/material_red_500"
+                            android:textColor="?attr/colorError"
                             android:textSize="12sp"
                             android:visibility="gone"
                             tools:text="Invalid server: test. Use host:port." />
@@ -294,7 +294,7 @@
                             android:layout_height="wrap_content"
                             android:fontFamily="sans-serif-medium"
                             android:text="@string/stun_vpn_warning_title"
-                            android:textColor="@color/material_amber_700"
+                            android:textColor="?attr/colorTertiary"
                             android:textSize="12.5sp" />
 
                         <TextView
@@ -388,7 +388,7 @@
                         android:textSize="13.5sp"
                         tools:text="Endpoint-independent behaviour is friendly to calls, WebRTC, and peer-to-peer games." />
 
-                    <!-- Bettbox-inspired UDP Quality & Socket Telemetry strip -->
+                    <!-- UDP Quality Rings & Socket Telemetry strip -->
                     <LinearLayout
                         android:id="@+id/boxQualityMetrics"
                         android:layout_width="match_parent"
@@ -398,6 +398,34 @@
                         android:padding="12dp"
                         android:visibility="gone"
                         tools:visibility="visible">
+
+                        <LinearLayout
+                            android:id="@+id/rowQualityRings"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginBottom="10dp"
+                            android:baselineAligned="false"
+                            android:gravity="center"
+                            android:orientation="horizontal">
+
+                            <io.nekohasekai.sagernet.ui.widget.NatMetricRingView
+                                android:id="@+id/ringMetricRtt"
+                                android:layout_width="0dp"
+                                android:layout_height="88dp"
+                                android:layout_weight="1" />
+
+                            <io.nekohasekai.sagernet.ui.widget.NatMetricRingView
+                                android:id="@+id/ringMetricJitter"
+                                android:layout_width="0dp"
+                                android:layout_height="88dp"
+                                android:layout_weight="1" />
+
+                            <io.nekohasekai.sagernet.ui.widget.NatMetricRingView
+                                android:id="@+id/ringMetricLoss"
+                                android:layout_width="0dp"
+                                android:layout_height="88dp"
+                                android:layout_weight="1" />
+                        </LinearLayout>
 
                         <LinearLayout
                             android:layout_width="match_parent"

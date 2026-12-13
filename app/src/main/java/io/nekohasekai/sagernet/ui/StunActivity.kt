@@ -359,6 +359,52 @@ class StunActivity : ThemedActivity() {
             null -> getString(R.string.stun_unknown_short)
         }
 
+        val primaryColor = resolveThemeColor(this, androidx.appcompat.R.attr.colorPrimary)
+        val tertiaryColor = resolveThemeColor(this, com.google.android.material.R.attr.colorTertiary, androidx.appcompat.R.attr.colorPrimary)
+        val errorColor = resolveThemeColor(this, androidx.appcompat.R.attr.colorError)
+
+        val rttNum = when {
+            rep.medianRttMs >= 0.0 -> rep.medianRttMs
+            rep.rttMs > 0 -> rep.rttMs.toDouble()
+            else -> -1.0
+        }
+        val rttFrac = if (rttNum >= 0.0) (1.0 - (rttNum / 300.0).coerceIn(0.0, 0.92)).toFloat() else 0f
+        val rttRingColor = when {
+            rttNum < 0.0 -> primaryColor
+            rttNum <= 80.0 -> primaryColor
+            rttNum <= 180.0 -> tertiaryColor
+            else -> errorColor
+        }
+        binding.ringMetricRtt.setMetric(effectiveRtt, getString(R.string.stun_metric_rtt), rttFrac, rttRingColor)
+
+        val jitterFrac = if (rep.jitterMs >= 0.0) (1.0 - (rep.jitterMs / 60.0).coerceIn(0.0, 0.92)).toFloat() else 0f
+        val jitterRingColor = when {
+            rep.jitterMs < 0.0 -> primaryColor
+            rep.jitterMs <= 15.0 -> primaryColor
+            rep.jitterMs <= 35.0 -> tertiaryColor
+            else -> errorColor
+        }
+        binding.ringMetricJitter.setMetric(
+            binding.textMetricJitter.text.toString(),
+            getString(R.string.stun_metric_jitter),
+            jitterFrac,
+            jitterRingColor,
+        )
+
+        val lossFrac = if (rep.packetLossPercent >= 0.0) (1.0 - (rep.packetLossPercent / 100.0).coerceIn(0.0, 1.0)).toFloat() else 0f
+        val lossRingColor = when {
+            rep.packetLossPercent < 0.0 -> primaryColor
+            rep.packetLossPercent <= 1.0 -> primaryColor
+            rep.packetLossPercent <= 10.0 -> tertiaryColor
+            else -> errorColor
+        }
+        binding.ringMetricLoss.setMetric(
+            binding.textMetricLoss.text.toString(),
+            getString(R.string.stun_metric_loss),
+            lossFrac,
+            lossRingColor,
+        )
+
         val extEndpoint = if (rep.externalAddress.isNotEmpty()) {
             if (rep.externalAddress.contains(':')) "[${rep.externalAddress}]:${rep.externalPort}"
             else "${rep.externalAddress}:${rep.externalPort}"

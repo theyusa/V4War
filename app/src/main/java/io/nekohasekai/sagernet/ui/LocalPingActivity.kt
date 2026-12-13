@@ -11,6 +11,7 @@ import android.widget.Toast
 import androidx.core.graphics.ColorUtils
 import androidx.lifecycle.lifecycleScope
 import io.nekohasekai.sagernet.R
+import io.nekohasekai.sagernet.SagerNet
 import io.nekohasekai.sagernet.aidl.ISagerNetService
 import io.nekohasekai.sagernet.bg.BaseService
 import io.nekohasekai.sagernet.bg.SagerConnection
@@ -62,6 +63,48 @@ class LocalPingActivity : ThemedActivity(), SagerConnection.Callback {
             }
         }
 
+        binding.btnPresets.setOnClickListener {
+            val presets = listOf(
+                "1.1.1.1" to "Cloudflare DNS",
+                "8.8.8.8" to "Google DNS",
+                "9.9.9.9" to "Quad9 DNS",
+                "google.com" to "Google",
+                "github.com" to "GitHub",
+            )
+            val current = binding.editHost.text?.toString().orEmpty().trim()
+            val selectedIdx = presets.indexOfFirst { it.first.equals(current, ignoreCase = true) }
+            showExpressiveChoiceSheet(
+                context = this,
+                title = getString(R.string.tools_quick_presets),
+                options = presets.map { (host, desc) ->
+                    ExpressiveChoiceOption(
+                        label = host,
+                        description = desc,
+                        iconRes = R.drawable.ic_test_latency_24,
+                    )
+                },
+                selectedIndex = selectedIdx,
+            ) { idx ->
+                binding.editHost.setText(presets[idx].first)
+                binding.editHost.setSelection(presets[idx].first.length)
+            }
+        }
+
+        binding.btnCopyReport.setOnClickListener {
+            if (samples.isEmpty()) return@setOnClickListener
+            val host = binding.editHost.text?.toString().orEmpty().trim().ifEmpty { "1.1.1.1" }
+            val proto = selectedProtocol()
+            val port = binding.editPort.text?.toString()?.toIntOrNull()
+                ?: if (proto == PingProtocol.UDP) 53 else 443
+            val report = LocalPingEngine.formatReport(host, port, proto, samples)
+            val ok = SagerNet.trySetPrimaryClip(report)
+            Toast.makeText(
+                this,
+                if (ok) R.string.grp_copied else R.string.action_export_err,
+                Toast.LENGTH_SHORT,
+            ).show()
+        }
+
         binding.btnClear.setOnClickListener {
             if (pingJob?.isActive == true) stopPing()
             samples.clear()
@@ -92,7 +135,9 @@ class LocalPingActivity : ThemedActivity(), SagerConnection.Callback {
         ExpressiveSettingsHelper.styleExpressiveNestedBox(binding.boxStats, cornerRadiusDp = 14f, strokeAlpha = 160)
         ExpressiveSettingsHelper.applySquircleIcon(binding.iconPing, R.drawable.ic_test_latency_24)
         ExpressiveSettingsHelper.stylePrimaryButton(binding.btnStartStop)
+        ExpressiveSettingsHelper.styleOutlinedButton(binding.btnPresets)
         ExpressiveSettingsHelper.styleOutlinedButton(binding.btnClear)
+        ExpressiveSettingsHelper.styleOutlinedButton(binding.btnCopyReport)
         ExpressiveSettingsHelper.styleExpressiveChips(binding.root)
 
         val accent = ExpressiveSettingsHelper.resolveAccentColor(this)
@@ -198,9 +243,13 @@ class LocalPingActivity : ThemedActivity(), SagerConnection.Callback {
                 setTextColor(getColorAttr(android.R.attr.textColorSecondary))
                 setPadding(0, 0, dp2px(10), 0)
             }
+            val detailText = buildString {
+                append(sample.detail.ifBlank { "-" })
+                if (sample.ttl > 0) append(" · TTL ").append(sample.ttl)
+            }
             val detailTv = TextView(this).apply {
                 layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
-                text = sample.detail.ifBlank { "-" }
+                text = detailText
                 textSize = 12.5f
                 setTextColor(getColorAttr(android.R.attr.textColorSecondary))
             }
@@ -211,7 +260,7 @@ class LocalPingActivity : ThemedActivity(), SagerConnection.Callback {
                 typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
                 setTextColor(
                     if (sample.success) getColorAttr(android.R.attr.textColorPrimary)
-                    else getColor(R.color.material_red_500),
+                    else resolveThemeColor(this@LocalPingActivity, androidx.appcompat.R.attr.colorError),
                 )
             }
             row.addView(seqTv)

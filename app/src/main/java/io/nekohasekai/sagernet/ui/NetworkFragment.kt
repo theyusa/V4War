@@ -116,6 +116,7 @@ class NetworkFragment : Fragment(R.layout.layout_network) {
             binding.dividerDiagnostics2,
             binding.dividerDiagnostics3,
             binding.dividerDiagnostics4,
+            binding.dividerDiagnostics5,
             binding.dividerLookup1,
             binding.dividerNetworkSystem1,
             binding.dividerNetworkSystem2,
@@ -185,6 +186,14 @@ class NetworkFragment : Fragment(R.layout.layout_network) {
                 R.string.tools_traceroute,
                 R.string.tools_row_traceroute_summary,
                 TracerouteActivity::class.java.name,
+            ),
+            ToolRowSpec(
+                binding.rowIperf3,
+                ToolCategory.DIAGNOSTICS,
+                R.drawable.ic_baseline_multiline_chart_24,
+                R.string.tools_iperf3,
+                R.string.tools_row_iperf3_summary,
+                IperfActivity::class.java.name,
             ),
             // Lookup
             ToolRowSpec(

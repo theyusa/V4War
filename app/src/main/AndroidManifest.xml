@@ -131,6 +131,11 @@
             android:exported="false"
             android:label="@string/tools_traceroute" />
         <activity
+            android:name="io.nekohasekai.sagernet.ui.IperfActivity"
+            android:configChanges="uiMode"
+            android:exported="false"
+            android:label="@string/tools_iperf3" />
+        <activity
             android:name="io.nekohasekai.sagernet.ui.ConnectivityTestActivity"
             android:configChanges="uiMode"
             android:exported="false"

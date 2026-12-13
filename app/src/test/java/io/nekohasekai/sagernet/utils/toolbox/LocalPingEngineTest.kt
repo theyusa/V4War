@@ -28,7 +28,21 @@ class LocalPingEngineTest {
     fun parseSystemPingOutput() {
         val line = "64 bytes from 1.1.1.1: icmp_seq=1 ttl=57 time=14.8 ms"
         assertEquals(14.8, LocalPingEngine.parseSystemPingTimeMs(line)!!, 0.01)
+        assertEquals(57, LocalPingEngine.parseSystemPingTtl(line))
         val fast = "64 bytes from 127.0.0.1: icmp_seq=1 ttl=64 time<1.0 ms"
         assertEquals(1.0, LocalPingEngine.parseSystemPingTimeMs(fast)!!, 0.01)
+        assertEquals(64, LocalPingEngine.parseSystemPingTtl(fast))
+    }
+
+    @Test
+    fun formatReportIncludesSummaryAndTtl() {
+        val samples = listOf(
+            PingSample(1, true, 12.5, "1.1.1.1", ttl = 58),
+            PingSample(2, false, 0.0, "Timeout"),
+        )
+        val report = LocalPingEngine.formatReport("1.1.1.1", 443, PingProtocol.ICMP, samples)
+        assert(report.contains("Local Ping (ICMP) -> 1.1.1.1"))
+        assert(report.contains("ttl=58"))
+        assert(report.contains("TIMEOUT"))
     }
 }

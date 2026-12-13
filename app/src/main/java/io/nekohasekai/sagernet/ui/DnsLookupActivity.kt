@@ -26,6 +26,7 @@ import io.nekohasekai.sagernet.ktx.getColorAttr
 import io.nekohasekai.sagernet.ui.settings.ExpressiveSettingsHelper
 import io.nekohasekai.sagernet.widget.applyListInsets
 import io.nekohasekai.sagernet.utils.toolbox.DnsLookupEngine
+import io.nekohasekai.sagernet.utils.toolbox.DnsLookupReport
 import io.nekohasekai.sagernet.utils.toolbox.DnsRecordType
 import io.nekohasekai.sagernet.utils.toolbox.DnsResolverMode
 import io.nekohasekai.sagernet.utils.toolbox.DnsServerResult
@@ -38,6 +39,7 @@ class DnsLookupActivity : ThemedActivity(), SagerConnection.Callback {
     private val connection = SagerConnection(SagerConnection.CONNECTION_ID_MAIN_ACTIVITY_BACKGROUND)
     private var selectedType = DnsRecordType.A
     private var queryJob: Job? = null
+    private var lastReport: DnsLookupReport? = null
 
     private val prefs by lazy {
         getSharedPreferences("toolbox_history", Context.MODE_PRIVATE)
@@ -68,6 +70,7 @@ class DnsLookupActivity : ThemedActivity(), SagerConnection.Callback {
         }
 
         binding.btnQuery.setOnClickListener { executeLookup() }
+        binding.btnCopyReport.setOnClickListener { copyFullReport() }
         binding.editDomain.setOnEditorActionListener { _, actionId, _ ->
             if (actionId == EditorInfo.IME_ACTION_SEARCH || actionId == EditorInfo.IME_ACTION_DONE) {
                 executeLookup()
@@ -98,6 +101,7 @@ class DnsLookupActivity : ThemedActivity(), SagerConnection.Callback {
         ExpressiveSettingsHelper.styleExpressiveCard(binding.cardQuery, cornerRadiusDp = 20f)
         ExpressiveSettingsHelper.applySquircleIcon(binding.iconDnsLookup, R.drawable.ic_action_dns)
         ExpressiveSettingsHelper.stylePrimaryButton(binding.btnQuery)
+        ExpressiveSettingsHelper.styleOutlinedButton(binding.btnCopyReport)
         ExpressiveSettingsHelper.styleExpressiveChips(binding.root)
 
         val accent = ExpressiveSettingsHelper.resolveAccentColor(this)
@@ -166,6 +170,8 @@ class DnsLookupActivity : ThemedActivity(), SagerConnection.Callback {
             )
             binding.progressIndicator.visibility = View.GONE
             binding.btnQuery.isEnabled = true
+            lastReport = report
+            binding.btnCopyReport.visibility = if (report.results.isNotEmpty()) View.VISIBLE else View.GONE
             renderReport(report.results)
         }
     }
@@ -245,7 +251,12 @@ class DnsLookupActivity : ThemedActivity(), SagerConnection.Callback {
                 text = res.error
                 textSize = 13f
                 setPadding(0, dp2px(8), 0, 0)
-                setTextColor(getColor(R.color.material_red_500))
+                setTextColor(
+                    ExpressiveSettingsHelper.resolveSemanticColor(
+                        this@DnsLookupActivity,
+                        ExpressiveSettingsHelper.SemanticRole.ERROR,
+                    ),
+                )
             }
             root.addView(errTv)
         } else if (res.answers.isEmpty()) {
@@ -337,6 +348,26 @@ class DnsLookupActivity : ThemedActivity(), SagerConnection.Callback {
             ExpressiveSettingsHelper.styleExpressiveChip(chip)
             binding.chipGroupHistory.addView(chip)
         }
+    }
+
+    private fun copyFullReport() {
+        val report = lastReport ?: return
+        val formatted = buildString {
+            appendLine("DNS Lookup: ${report.normalizedDomain} (${report.recordType.label})")
+            report.results.forEach { res ->
+                appendLine()
+                appendLine("${res.label} [${res.protocol} · ${res.endpoint}] — ${res.rcodeName} (${res.rttMs} ms)")
+                when {
+                    res.error.isNotBlank() -> appendLine("  Error: ${res.error}")
+                    res.answers.isEmpty() -> appendLine("  (no records)")
+                    else -> res.answers.forEach { ans ->
+                        val ttlPart = if (ans.ttl > 0) " (TTL ${ans.ttl}s)" else ""
+                        appendLine("  ${ans.value}$ttlPart")
+                    }
+                }
+            }
+        }.trim()
+        copyText("DNS Report", formatted)
     }
 
     private fun copyText(label: String, value: String) {

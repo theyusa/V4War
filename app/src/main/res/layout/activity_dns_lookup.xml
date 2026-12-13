@@ -255,18 +255,38 @@
                         </com.google.android.material.chip.ChipGroup>
                     </HorizontalScrollView>
 
-                    <com.google.android.material.button.MaterialButton
-                        android:id="@+id/btn_query"
-                        style="@style/Widget.SagerNet.Button"
+                    <LinearLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="10dp"
-                        android:insetTop="0dp"
-                        android:insetBottom="0dp"
-                        android:minHeight="48dp"
-                        android:text="@string/dns_lookup_run"
-                        app:icon="@drawable/ic_action_dns"
-                        app:iconGravity="textStart" />
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
+
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/btn_query"
+                            style="@style/Widget.SagerNet.Button"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:insetTop="0dp"
+                            android:insetBottom="0dp"
+                            android:minHeight="48dp"
+                            android:text="@string/dns_lookup_run"
+                            app:icon="@drawable/ic_action_dns"
+                            app:iconGravity="textStart" />
+
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/btn_copy_report"
+                            style="@style/Widget.Material3.Button.OutlinedButton"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="8dp"
+                            android:insetTop="0dp"
+                            android:insetBottom="0dp"
+                            android:minHeight="48dp"
+                            android:text="@string/action_copy"
+                            android:visibility="gone" />
+                    </LinearLayout>
 
                     <HorizontalScrollView
                         android:id="@+id/scroll_history"

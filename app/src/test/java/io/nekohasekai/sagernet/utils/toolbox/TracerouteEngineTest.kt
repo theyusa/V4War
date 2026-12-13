@@ -69,4 +69,23 @@ class TracerouteEngineTest {
             TracerouteEngine.buildPingCommand("2606:4700:4700::1111", ttl = 1, timeoutSec = 0, physicalIface = null),
         )
     }
+
+    @Test
+    fun computesMultiProbeSummaryAndReport() {
+        val hops = listOf(
+            TracerouteHop(1, "192.168.1.1", 2.0, reachedTarget = false, timedOut = false, sent = 3, received = 3, bestMs = 1.5, worstMs = 2.5),
+            TracerouteHop(2, "*", null, reachedTarget = false, timedOut = true, sent = 3, received = 0, bestMs = null, worstMs = null),
+            TracerouteHop(3, "1.1.1.1", 14.0, reachedTarget = true, timedOut = false, sent = 3, received = 2, bestMs = 12.0, worstMs = 16.0),
+        )
+        val summary = TracerouteEngine.computeSummary(hops)
+        assertEquals(3, summary.totalHops)
+        assertEquals(2, summary.respondingHops)
+        assertTrue(summary.reachedTarget)
+        assertEquals(8.0, summary.avgRttMs!!, 0.01)
+        assertEquals(14.0, summary.peakRttMs!!, 0.01)
+        assertEquals(33.33, hops[2].lossPercent, 0.1)
+        val report = TracerouteEngine.formatReport("1.1.1.1", hops)
+        assertTrue(report.contains("Traceroute -> 1.1.1.1 (3 hops)"))
+        assertTrue(report.contains("loss=33%"))
+    }
 }
