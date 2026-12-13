@@ -406,6 +406,14 @@
     <string name="utls_fingerprint">uTLS fingerprint</string>
     <string name="enable_clash_api">Enable Clash API</string>
     <string name="log_level">Log level</string>
+    <string name="log_level_subtitle">Choose core and app logging verbosity</string>
+    <string name="log_level_desc_trace">Most detailed tracing</string>
+    <string name="log_level_desc_debug">Developer diagnostics</string>
+    <string name="log_level_desc_info">Standard runtime flow</string>
+    <string name="log_level_desc_warn">Warnings only</string>
+    <string name="log_level_desc_error">Error records</string>
+    <string name="log_level_desc_fatal">Critical failures</string>
+    <string name="log_level_desc_panic">System crash</string>
     <string name="enable_clash_api_summary">Serve the Clash API for external controllers</string>
     <string name="xtls_flow">Flow (VLESS sub-protocol)</string>
     <string name="need_restart">Restart the app to apply changes</string>
@@ -3645,4 +3653,12 @@
     <string name="stats_no_outbounds_seen">No outbounds seen yet — traffic will populate this list.</string>
     <string name="stats_profiler_window_title">Retention window</string>
     <string name="stats_profiler_mode_title">Display mode</string>
+    <string name="stats_profiler_window_subtitle">Choose how long captured events stay in memory</string>
+    <string name="stats_profiler_mode_subtitle">Choose how live events are grouped</string>
+    <string name="stats_keep_1m_desc">Lightweight short capture</string>
+    <string name="stats_keep_10m_desc">Balanced default window</string>
+    <string name="stats_keep_1h_desc">Extended diagnostic history</string>
+    <string name="stats_mode_stream_desc">Chronological real-time feed</string>
+    <string name="stats_mode_domain_desc">Aggregate hits by destination host</string>
+    <string name="stats_mode_ip_desc">Aggregate hits by destination IP</string>
 </resources>

@@ -303,6 +303,14 @@
     <string name="utls_fingerprint">uTLS parmak izi</string>
     <string name="enable_clash_api">Clash API\'yi etkinleştir</string>
     <string name="log_level">Günlük seviyesi</string>
+    <string name="log_level_subtitle">Çekirdek ve uygulama kayıt ayrıntısını seçin</string>
+    <string name="log_level_desc_trace">En ayrıntılı izleme</string>
+    <string name="log_level_desc_debug">Geliştirici tanılama</string>
+    <string name="log_level_desc_info">Standart akış</string>
+    <string name="log_level_desc_warn">Yalnızca uyarılar</string>
+    <string name="log_level_desc_error">Hata kayıtları</string>
+    <string name="log_level_desc_fatal">Kritik kesintiler</string>
+    <string name="log_level_desc_panic">Sistem çökmesi</string>
     <string name="enable_clash_api_summary">Harici denetleyiciler ve panel için Clash API\'yi sun</string>
     <string name="xtls_flow">Akış (VLESS alt protokolü)</string>
     <string name="need_restart">Değişiklikleri uygulamak için uygulamayı yeniden başlatın</string>
@@ -3408,4 +3416,12 @@
     <string name="stats_no_outbounds_seen">Henüz çıkış görülmedi — trafik geldikçe bu liste dolacaktır.</string>
     <string name="stats_profiler_window_title">Saklama süresi</string>
     <string name="stats_profiler_mode_title">Görünüm modu</string>
+    <string name="stats_profiler_window_subtitle">Yakalanan olayların bellekte ne kadar tutulacağını seçin</string>
+    <string name="stats_profiler_mode_subtitle">Canlı olayların nasıl gruplanacağını seçin</string>
+    <string name="stats_keep_1m_desc">Hafif ve kısa süreli kayıt</string>
+    <string name="stats_keep_10m_desc">Dengeli varsayılan süre</string>
+    <string name="stats_keep_1h_desc">Uzun süreli tanılama geçmişi</string>
+    <string name="stats_mode_stream_desc">Zaman sırasına göre canlı akış</string>
+    <string name="stats_mode_domain_desc">Hedef alan adına göre özetle</string>
+    <string name="stats_mode_ip_desc">Hedef IP adresine göre özetle</string>
 </resources>

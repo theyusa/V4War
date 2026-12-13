@@ -8,15 +8,14 @@ import android.util.TypedValue
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
-import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
 import androidx.annotation.DrawableRes
+import androidx.core.graphics.ColorUtils
 import androidx.fragment.app.FragmentActivity
 import androidx.lifecycle.lifecycleScope
-import com.google.android.material.bottomsheet.BottomSheetDialog
 import io.nekohasekai.sagernet.R
 import io.nekohasekai.sagernet.SagerNet
 import io.nekohasekai.sagernet.bg.autoselector.AutoSelectorClient
@@ -109,7 +108,6 @@ object SmartConnectHelper {
     }
 
     private fun showControlBottomSheet(activity: FragmentActivity, snap: Snapshot) {
-        val sheet = BottomSheetDialog(activity)
         val dp = activity.resources.displayMetrics.density
         val px = { v: Int -> (v * dp).toInt() }
 
@@ -127,34 +125,21 @@ object SmartConnectHelper {
 
         val root = LinearLayout(activity).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(px(18), px(12), px(18), px(20))
+            setPadding(px(20), px(20), px(20), px(18))
         }
-
-        // Drag handle
-        root.addView(
-            View(activity).apply {
-                layoutParams = LinearLayout.LayoutParams(px(36), px(4)).apply {
-                    gravity = Gravity.CENTER_HORIZONTAL
-                    bottomMargin = px(14)
-                }
-                background = GradientDrawable().apply {
-                    shape = GradientDrawable.RECTANGLE
-                    cornerRadius = 2f * dp
-                    setColor(outlineVar)
-                }
-            },
-        )
 
         // Title
         root.addView(
             TextView(activity).apply {
                 text = activity.getString(R.string.smart_connect_title)
-                setTextSize(TypedValue.COMPLEX_UNIT_SP, 17f)
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, 20f)
                 setTypeface(null, Typeface.BOLD)
                 setTextColor(onSurface)
-                setPadding(px(4), 0, px(4), px(10))
+                setPadding(px(2), 0, px(2), px(8))
             },
         )
+
+        lateinit var dialog: android.app.Dialog
 
         val live = snap.runningStatus
         val isRunning = live.phase != AutoSelectorStatus.PHASE_IDLE && live.selectorId > 0L
@@ -249,16 +234,20 @@ object SmartConnectHelper {
                 isClickable = true
                 isFocusable = true
                 setOnClickListener {
-                    sheet.dismiss()
+                    dialog.dismiss()
                     onClick()
                 }
             }
             row.addView(
-                ImageView(activity).apply {
-                    layoutParams = LinearLayout.LayoutParams(px(20), px(20)).apply { marginEnd = px(12) }
-                    setImageResource(iconRes)
-                    imageTintList = ColorStateList.valueOf(if (highlighted) onSecondaryContainer else primary)
-                },
+                createTonalCircleBadge(
+                    context = activity,
+                    iconRes = iconRes,
+                    iconTint = if (highlighted) onSecondaryContainer else primary,
+                    circleFillColor = ColorUtils.setAlphaComponent(
+                        if (highlighted) primary else onSurfaceVar,
+                        if (highlighted) 40 else 24,
+                    ),
+                ),
             )
             row.addView(
                 TextView(activity).apply {
@@ -352,13 +341,39 @@ object SmartConnectHelper {
         }
 
         val scroll = ScrollView(activity).apply {
+            layoutParams = LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT,
+                1f,
+            )
             isVerticalScrollBarEnabled = false
             addView(actionsList)
         }
         root.addView(scroll)
 
-        configureExpandedBottomSheet(sheet, root)
-        sheet.show()
+        dialog = createExpressiveFloatingDialog(activity, root)
+
+        val footer = LinearLayout(activity).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.END
+            setPadding(0, px(16), 0, 0)
+        }
+        footer.addView(
+            createExpressiveActionButton(
+                context = activity,
+                label = activity.getString(android.R.string.cancel),
+                primary = false,
+            ).apply {
+                layoutParams = LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT,
+                )
+                setOnClickListener { dialog.dismiss() }
+            },
+        )
+        root.addView(footer)
+
+        dialog.show()
     }
 
     private fun quickCreateAndSelect(activity: FragmentActivity, groupId: Long, groupLabel: String) {

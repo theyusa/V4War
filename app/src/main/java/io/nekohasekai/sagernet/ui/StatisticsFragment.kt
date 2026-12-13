@@ -35,7 +35,6 @@ import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.ListAdapter
 import androidx.recyclerview.widget.RecyclerView
-import com.google.android.material.bottomsheet.BottomSheetDialog
 import com.google.android.material.chip.Chip
 import com.google.android.material.chip.ChipGroup
 import com.google.android.material.color.MaterialColors
@@ -434,14 +433,27 @@ class StatisticsFragment : ToolbarFragment(R.layout.layout_statistics) {
             val ctx = context ?: return@setOnClickListener
             val windowMinutes = listOf(1, 10, 60)
             val options = listOf(
-                ExpressiveChoiceOption(label = getString(R.string.stats_keep_1m), iconRes = R.drawable.ic_baseline_timelapse_24),
-                ExpressiveChoiceOption(label = getString(R.string.stats_keep_10m), iconRes = R.drawable.ic_baseline_alarm_24),
-                ExpressiveChoiceOption(label = getString(R.string.stats_keep_1h), iconRes = R.drawable.ic_baseline_hourglass_empty_24),
+                ExpressiveChoiceOption(
+                    label = getString(R.string.stats_keep_1m),
+                    description = getString(R.string.stats_keep_1m_desc),
+                    iconRes = R.drawable.ic_baseline_timelapse_24,
+                ),
+                ExpressiveChoiceOption(
+                    label = getString(R.string.stats_keep_10m),
+                    description = getString(R.string.stats_keep_10m_desc),
+                    iconRes = R.drawable.ic_baseline_alarm_24,
+                ),
+                ExpressiveChoiceOption(
+                    label = getString(R.string.stats_keep_1h),
+                    description = getString(R.string.stats_keep_1h_desc),
+                    iconRes = R.drawable.ic_baseline_hourglass_empty_24,
+                ),
             )
             val currentIdx = windowMinutes.indexOf(profilerKeepMinutes).coerceAtLeast(0)
             showExpressiveChoiceSheet(
                 context = ctx,
                 title = getString(R.string.stats_profiler_window_title),
+                subtitle = getString(R.string.stats_profiler_window_subtitle),
                 options = options,
                 selectedIndex = currentIdx,
             ) { idx ->
@@ -456,13 +468,26 @@ class StatisticsFragment : ToolbarFragment(R.layout.layout_statistics) {
         binding.btnProfilerMode.setOnClickListener {
             val ctx = context ?: return@setOnClickListener
             val options = listOf(
-                ExpressiveChoiceOption(label = getString(R.string.stats_mode_stream), iconRes = R.drawable.ic_baseline_format_align_left_24),
-                ExpressiveChoiceOption(label = getString(R.string.stats_mode_domain), iconRes = R.drawable.baseline_public_24),
-                ExpressiveChoiceOption(label = getString(R.string.stats_mode_ip), iconRes = R.drawable.ic_baseline_grid_3x3_24),
+                ExpressiveChoiceOption(
+                    label = getString(R.string.stats_mode_stream),
+                    description = getString(R.string.stats_mode_stream_desc),
+                    iconRes = R.drawable.ic_baseline_format_align_left_24,
+                ),
+                ExpressiveChoiceOption(
+                    label = getString(R.string.stats_mode_domain),
+                    description = getString(R.string.stats_mode_domain_desc),
+                    iconRes = R.drawable.baseline_public_24,
+                ),
+                ExpressiveChoiceOption(
+                    label = getString(R.string.stats_mode_ip),
+                    description = getString(R.string.stats_mode_ip_desc),
+                    iconRes = R.drawable.ic_baseline_grid_3x3_24,
+                ),
             )
             showExpressiveChoiceSheet(
                 context = ctx,
                 title = getString(R.string.stats_profiler_mode_title),
+                subtitle = getString(R.string.stats_profiler_mode_subtitle),
                 options = options,
                 selectedIndex = profilerMode.ordinal,
             ) { idx ->
@@ -934,17 +959,6 @@ class StatisticsFragment : ToolbarFragment(R.layout.layout_statistics) {
         }
     }
 
-    private fun makeDragHandle(ctx: Context): View = View(ctx).apply {
-        val dp = resources.displayMetrics.density
-        layoutParams = LinearLayout.LayoutParams((36 * dp).toInt(), (4 * dp).toInt()).apply {
-            gravity = Gravity.CENTER_HORIZONTAL
-            bottomMargin = (14 * dp).toInt()
-        }
-        background = GradientDrawable().apply {
-            cornerRadius = 4 * dp
-            setColor(MaterialColors.getColor(ctx, com.google.android.material.R.attr.colorOutlineVariant, 0xFF666666.toInt()))
-        }
-    }
 
     private fun addSectionHeader(container: LinearLayout, ctx: Context, title: String) {
         val tv = TextView(ctx).apply {
@@ -1005,8 +1019,9 @@ class StatisticsFragment : ToolbarFragment(R.layout.layout_statistics) {
 
     private fun showProfilerFilterSheet() {
         val ctx = context ?: return
-        val sheet = BottomSheetDialog(ctx)
         val sb = SheetProfilerFilterBinding.inflate(layoutInflater)
+        val sheet = createExpressiveFloatingDialog(ctx, sb.root)
+        sb.btnFilterDone.setOnClickListener { sheet.dismiss() }
 
         sb.filterSearchInput.setText(searchQuery)
         sb.filterSearchInput.doAfterTextChanged {
@@ -1122,14 +1137,14 @@ class StatisticsFragment : ToolbarFragment(R.layout.layout_statistics) {
             override fun onTabReselected(tab: TabLayout.Tab) = Unit
         })
 
-        configureExpandedBottomSheet(sheet, sb.root)
         sheet.show()
     }
 
     private fun showAppPickerSheet(onSelectionChanged: () -> Unit) {
         val ctx = context ?: return
-        val sheet = BottomSheetDialog(ctx)
         val pb = SheetAppPickerBinding.inflate(layoutInflater)
+        val sheet = createExpressiveFloatingDialog(ctx, pb.root)
+        pb.btnAppPickerDone.setOnClickListener { sheet.dismiss() }
         var showSystem = false
         var query = ""
 
@@ -1190,9 +1205,9 @@ class StatisticsFragment : ToolbarFragment(R.layout.layout_statistics) {
         pb.btnToggleSystemApps.setOnClickListener {
             showSystem = !showSystem
             val tint = if (showSystem) {
-                MaterialColors.getColor(ctx, androidx.appcompat.R.attr.colorPrimary, 0xFF3B82F6.toInt())
+                resolveThemeColor(ctx, androidx.appcompat.R.attr.colorPrimary, Color.GRAY)
             } else {
-                MaterialColors.getColor(ctx, com.google.android.material.R.attr.colorOnSurfaceVariant, 0xFF888888.toInt())
+                resolveThemeColor(ctx, com.google.android.material.R.attr.colorOnSurfaceVariant, Color.GRAY)
             }
             pb.btnToggleSystemApps.imageTintList = ColorStateList.valueOf(tint)
             applyFilter()
@@ -1213,13 +1228,11 @@ class StatisticsFragment : ToolbarFragment(R.layout.layout_statistics) {
             applyFilter()
         }
 
-        configureExpandedBottomSheet(sheet, pb.root)
         sheet.show()
     }
 
     private fun showMemorySheet() {
         val ctx = context ?: return
-        val sheet = BottomSheetDialog(ctx)
         val memInfo = Debug.MemoryInfo()
         Debug.getMemoryInfo(memInfo)
 
@@ -1233,11 +1246,12 @@ class StatisticsFragment : ToolbarFragment(R.layout.layout_statistics) {
         val dalvikPss = memInfo.dalvikPss.toLong() * 1024L
         val otherPss = memInfo.otherPss.toLong() * 1024L
 
+        val dp = ctx.resources.displayMetrics.density
+        val px = { v: Int -> (v * dp).toInt() }
         val root = LinearLayout(ctx).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(48, 24, 48, 48)
+            setPadding(px(20), px(20), px(20), px(18))
         }
-        root.addView(makeDragHandle(ctx))
 
         val header = LinearLayout(ctx).apply {
             orientation = LinearLayout.HORIZONTAL
@@ -1279,13 +1293,27 @@ class StatisticsFragment : ToolbarFragment(R.layout.layout_statistics) {
         addKeyValueRow(root, ctx, "Allocated", Formatter.formatFileSize(ctx, Debug.getNativeHeapAllocatedSize()))
         addKeyValueRow(root, ctx, "Reserved", Formatter.formatFileSize(ctx, Debug.getNativeHeapSize()))
 
-        configureExpandedBottomSheet(sheet, root)
+        val sheet = createExpressiveFloatingDialog(ctx, root)
+        val memFooter = LinearLayout(ctx).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.END
+            setPadding(0, px(16), 0, 0)
+        }
+        memFooter.addView(
+            createExpressiveActionButton(ctx, getString(android.R.string.ok), primary = true).apply {
+                layoutParams = LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT,
+                )
+                setOnClickListener { sheet.dismiss() }
+            },
+        )
+        root.addView(memFooter)
         sheet.show()
     }
 
     private fun showConnDetailsSheet(conn: SingBoxApiClient.ConnectionInfo) {
         val ctx = context ?: return
-        val sheet = BottomSheetDialog(ctx)
         val pkg = conn.primaryPackage
         val appLabel = if (pkg.isNotEmpty()) loadAppLabel(pkg) else ""
         val appIcon = loadAppIcon(pkg)
@@ -1293,11 +1321,12 @@ class StatisticsFragment : ToolbarFragment(R.layout.layout_statistics) {
         val addrOnly = conn.destination.substringBeforeLast(':')
         val portOnly = conn.destination.substringAfterLast(':', "")
 
+        val dp = ctx.resources.displayMetrics.density
+        val px = { v: Int -> (v * dp).toInt() }
         val root = LinearLayout(ctx).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(48, 24, 48, 36)
+            setPadding(px(20), px(20), px(20), px(18))
         }
-        root.addView(makeDragHandle(ctx))
 
         // Header: App icon + host:port + TCP pill
         val header = LinearLayout(ctx).apply {
@@ -1337,7 +1366,7 @@ class StatisticsFragment : ToolbarFragment(R.layout.layout_statistics) {
         })
 
         val scroll = ScrollView(ctx).apply {
-            layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f)
+            layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
         }
         val content = LinearLayout(ctx).apply {
             orientation = LinearLayout.VERTICAL
@@ -1433,7 +1462,7 @@ class StatisticsFragment : ToolbarFragment(R.layout.layout_statistics) {
         scroll.addView(content)
         root.addView(scroll)
 
-        val dp = ctx.resources.displayMetrics.density
+        val sheet = createExpressiveFloatingDialog(ctx, root)
         val gapHalf = (4 * dp).toInt()
         val btnRow = LinearLayout(ctx).apply {
             orientation = LinearLayout.HORIZONTAL
@@ -1474,7 +1503,6 @@ class StatisticsFragment : ToolbarFragment(R.layout.layout_statistics) {
         btnRow.addView(closeBtn)
         root.addView(btnRow)
 
-        configureExpandedBottomSheet(sheet, root)
         sheet.show()
     }
 

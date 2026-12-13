@@ -357,11 +357,26 @@ class LogcatFragment : ToolbarFragment(R.layout.layout_logcat),
                     "error", "fatal", "panic" -> androidx.appcompat.R.attr.colorError
                     else -> com.google.android.material.R.attr.colorOnSurfaceVariant
                 }
-                ExpressiveChoiceOption(label = lvl, badgeColorAttr = dotAttr)
+                val descRes = when (lvl) {
+                    "trace" -> R.string.log_level_desc_trace
+                    "debug" -> R.string.log_level_desc_debug
+                    "info" -> R.string.log_level_desc_info
+                    "warn" -> R.string.log_level_desc_warn
+                    "error" -> R.string.log_level_desc_error
+                    "fatal" -> R.string.log_level_desc_fatal
+                    "panic" -> R.string.log_level_desc_panic
+                    else -> R.string.log_level_desc_info
+                }
+                ExpressiveChoiceOption(
+                    label = lvl,
+                    description = getString(descRes),
+                    badgeColorAttr = dotAttr,
+                )
             }
             showExpressiveChoiceSheet(
                 context = ctx,
                 title = getString(R.string.log_level),
+                subtitle = getString(R.string.log_level_subtitle),
                 options = options,
                 selectedIndex = currentIdx,
             ) { which ->
