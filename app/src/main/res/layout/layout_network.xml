@@ -140,6 +140,26 @@
                     android:id="@+id/row_iperf3"
                     layout="@layout/item_tools_row" />
 
+                <View
+                    android:id="@+id/divider_diagnostics_6"
+                    android:layout_width="match_parent"
+                    android:layout_height="0.5dp"
+                    android:layout_marginStart="64dp" />
+
+                <include
+                    android:id="@+id/row_dns_benchmark"
+                    layout="@layout/item_tools_row" />
+
+                <View
+                    android:id="@+id/divider_diagnostics_7"
+                    android:layout_width="match_parent"
+                    android:layout_height="0.5dp"
+                    android:layout_marginStart="64dp" />
+
+                <include
+                    android:id="@+id/row_sni_zero_rating"
+                    layout="@layout/item_tools_row" />
+
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
 

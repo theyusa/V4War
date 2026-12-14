@@ -814,6 +814,7 @@ object ExpressiveSettingsHelper {
             else -> accent
         }
         applyUnifiedButtonTypography(button)
+        button.backgroundTintList = ColorStateList.valueOf(Color.TRANSPARENT)
         button.strokeColor = ColorStateList.valueOf(strokeColor)
         button.strokeWidth = dp2px(1)
         button.setTextColor(textColor)

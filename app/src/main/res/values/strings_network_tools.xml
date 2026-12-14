@@ -384,4 +384,33 @@
     <string name="tools_custom_short">Custom</string>
     <string name="ping_empty_title">Ping Result</string>
     <string name="ping_empty_desc">Select a quick target or enter a host above to start probing.</string>
+
+    <!-- DNS Benchmark -->
+    <string name="tools_dns_benchmark">DNS Latency Benchmark</string>
+    <string name="tools_row_dns_benchmark_summary">Compare DoH, DoT, DoQ, TCP &amp; UDP DNS and apply fastest</string>
+    <string name="dns_bench_all">All</string>
+    <string name="dns_bench_source">Presets</string>
+    <string name="dns_bench_remote">Remote</string>
+    <string name="dns_bench_direct">Direct</string>
+    <string name="dns_bench_add_custom">Add DNS</string>
+    <string name="dns_benchmark_start">Start DNS Benchmark</string>
+    <string name="dns_bench_apply_remote">Apply Remote DNS</string>
+    <string name="dns_bench_apply_direct">Apply Direct DNS</string>
+    <string name="dns_bench_apply_both">Apply Both (Remote &amp; Direct)</string>
+    <string name="dns_bench_applied">Applied DNS: %1$s</string>
+    <string name="dns_bench_results_title">DNS Results</string>
+    <string name="dns_bench_results_count">DNS Results (%1$d/%2$d OK)</string>
+    <string name="dns_bench_results_empty">Tap Start to benchmark DoH, DoT, DoQ, TCP &amp; UDP DNS servers in parallel</string>
+
+    <!-- SNI & Zero-Rating Scanner -->
+    <string name="tools_sni_scanner">SNI &amp; Zero-Rating</string>
+    <string name="tools_row_sni_scanner_summary">Scan allowed HTTP/HTTPS/TLS SNI hosts on restricted lines</string>
+    <string name="sni_domains_hint">Domains (one per line or comma-separated)</string>
+    <string name="sni_scan_start">Start Scan</string>
+    <string name="sni_stat_scanned">Scanned</string>
+    <string name="sni_stat_reachable">Reachable</string>
+    <string name="sni_stat_fastest">Fastest</string>
+    <string name="sni_results_title">Scan Results</string>
+    <string name="sni_results_count">Scan Results (%1$d/%2$d reachable)</string>
+    <string name="sni_results_empty">Enter domains or pick a preset pack, then tap Start Scan</string>
 </resources>

@@ -1596,7 +1596,7 @@ class ConfigGenerator @JvmOverloads constructor(
         val oomLimitMb = calculateSafeMemoryLimitMb()
         val oomService = jsonObjectOf(
             "type" to "oom-killer",
-            "memory_limit" to "${oomLimitMb}MiB",
+            "memory_limit" to "${oomLimitMb}MB",
         )
         services.add(oomService)
 

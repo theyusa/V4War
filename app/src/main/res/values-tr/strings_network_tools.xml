@@ -384,4 +384,33 @@
     <string name="tools_custom_short">Özel</string>
     <string name="ping_empty_title">Ping Sonucu</string>
     <string name="ping_empty_desc">Başlamak için yukarıdan hızlı bir hedef seçin veya adres girin.</string>
+
+    <!-- DNS Benchmark -->
+    <string name="tools_dns_benchmark">DNS Gecikme Kıyaslayıcı</string>
+    <string name="tools_row_dns_benchmark_summary">DoH, DoT, DoQ, TCP &amp; UDP DNS sunucularını kıyasla ve uygula</string>
+    <string name="dns_bench_all">Tümü</string>
+    <string name="dns_bench_source">Kaynak</string>
+    <string name="dns_bench_remote">Remote</string>
+    <string name="dns_bench_direct">Direct</string>
+    <string name="dns_bench_add_custom">DNS Ekle</string>
+    <string name="dns_benchmark_start">DNS Testini Başlat</string>
+    <string name="dns_bench_apply_remote">Remote DNS Yap</string>
+    <string name="dns_bench_apply_direct">Direct DNS Yap</string>
+    <string name="dns_bench_apply_both">Her İkisine Uygula</string>
+    <string name="dns_bench_applied">DNS uygulandı: %1$s</string>
+    <string name="dns_bench_results_title">DNS Sonuçları</string>
+    <string name="dns_bench_results_count">DNS Sonuçları (%1$d/%2$d Başarılı)</string>
+    <string name="dns_bench_results_empty">DoH, DoT, DoQ, TCP ve UDP DNS sunucularını paralel test etmek için Başlat\'a dokunun</string>
+
+    <!-- SNI & Zero-Rating Scanner -->
+    <string name="tools_sni_scanner">SNI &amp; Zero-Rating Keşif</string>
+    <string name="tools_row_sni_scanner_summary">Kısıtlı hatlarda izinli HTTP/HTTPS/TLS SNI hostlarını tara</string>
+    <string name="sni_domains_hint">Alan adları (her satıra bir tane veya virgülle ayrılmış)</string>
+    <string name="sni_scan_start">Taramayı Başlat</string>
+    <string name="sni_stat_scanned">Taranan</string>
+    <string name="sni_stat_reachable">Erişilebilir</string>
+    <string name="sni_stat_fastest">En Hızlı</string>
+    <string name="sni_results_title">Tarama Sonuçları</string>
+    <string name="sni_results_count">Tarama Sonuçları (%1$d/%2$d erişilebilir)</string>
+    <string name="sni_results_empty">Alan adlarını girin veya hazır paket seçip Taramayı Başlat\'a dokunun</string>
 </resources>

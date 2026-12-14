@@ -117,6 +117,8 @@ class NetworkFragment : Fragment(R.layout.layout_network) {
             binding.dividerDiagnostics3,
             binding.dividerDiagnostics4,
             binding.dividerDiagnostics5,
+            binding.dividerDiagnostics6,
+            binding.dividerDiagnostics7,
             binding.dividerLookup1,
             binding.dividerNetworkSystem1,
             binding.dividerNetworkSystem2,
@@ -194,6 +196,22 @@ class NetworkFragment : Fragment(R.layout.layout_network) {
                 R.string.tools_iperf3,
                 R.string.tools_row_iperf3_summary,
                 IperfActivity::class.java.name,
+            ),
+            ToolRowSpec(
+                binding.rowDnsBenchmark,
+                ToolCategory.DIAGNOSTICS,
+                R.drawable.ic_action_dns,
+                R.string.tools_dns_benchmark,
+                R.string.tools_row_dns_benchmark_summary,
+                DnsBenchmarkActivity::class.java.name,
+            ),
+            ToolRowSpec(
+                binding.rowSniZeroRating,
+                ToolCategory.DIAGNOSTICS,
+                R.drawable.ic_baseline_security_24,
+                R.string.tools_sni_scanner,
+                R.string.tools_row_sni_scanner_summary,
+                SniZeroRatingActivity::class.java.name,
             ),
             // Lookup
             ToolRowSpec(

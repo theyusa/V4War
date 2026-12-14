@@ -297,7 +297,7 @@ class DataStoreMigrationAndRoutingTest {
         val services = json.array("services").filterIsInstance<JsonObject>()
         val oomService = services.firstOrNull { it.string("type") == "oom-killer" }
         assertTrue("oom-killer service should exist", oomService != null)
-        assertTrue("oom-killer memory_limit should end with MiB", oomService?.string("memory_limit")?.endsWith("MiB") == true)
+        assertTrue("oom-killer memory_limit should end with MB", oomService?.string("memory_limit")?.endsWith("MB") == true)
 
         val apiService = services.firstOrNull { it.string("type") == "api" }
         assertTrue("api service should be preserved", apiService != null)

@@ -1,11 +1,13 @@
 package io.nekohasekai.sagernet.ui.settings
 
+import android.content.Intent
 import androidx.lifecycle.lifecycleScope
 import androidx.preference.EditTextPreference
 import androidx.preference.Preference
 import androidx.preference.PreferenceCategory
 import androidx.preference.SwitchPreference
 import io.nekohasekai.sagernet.R
+import io.nekohasekai.sagernet.database.DataStore
 import io.nekohasekai.sagernet.database.DnsServerHistory
 import io.nekohasekai.sagernet.database.RouteManager
 import io.nekohasekai.sagernet.database.SagerDatabase
@@ -13,6 +15,7 @@ import io.nekohasekai.sagernet.database.SettingValidators
 import io.nekohasekai.sagernet.database.SettingsRegistry
 import io.nekohasekai.sagernet.ktx.needReload
 import io.nekohasekai.sagernet.outbound.config.DnsServers
+import io.nekohasekai.sagernet.ui.DnsBenchmarkActivity
 import io.nekohasekai.sagernet.validation.Empty
 import io.nekohasekai.sagernet.validation.Rule
 import io.nekohasekai.sagernet.validation.Validation
@@ -29,6 +32,10 @@ import moe.matsuri.nb4a.ui.EditConfigPreference
 class DnsSettingsFragment : SettingsScreenFragment(R.xml.settings_dns) {
 
     override fun bind() {
+        findPreference<Preference>("dns_benchmark_shortcut")?.setOnPreferenceClickListener {
+            startActivity(Intent(requireContext(), DnsBenchmarkActivity::class.java))
+            true
+        }
         val server: Rule = { DnsServers.dnsAddressListProblem(it) }
         gateText(SettingsRegistry.REMOTE_DNS.key, server, invalid = R.string.invalid_dns_address) { it.isNotEmpty() }
         gateText(SettingsRegistry.DIRECT_DNS.key, server, invalid = R.string.invalid_dns_address) { it.isNotEmpty() }
@@ -158,6 +165,8 @@ class DnsSettingsFragment : SettingsScreenFragment(R.xml.settings_dns) {
 
     override fun onResume() {
         super.onResume()
+        findPreference<EditTextPreference>(SettingsRegistry.REMOTE_DNS.key)?.text = DataStore.remoteDns
+        findPreference<EditTextPreference>(SettingsRegistry.DIRECT_DNS.key)?.text = DataStore.directDns
         showRouteOverride()
     }
 

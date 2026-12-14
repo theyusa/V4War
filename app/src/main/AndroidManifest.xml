@@ -136,6 +136,16 @@
             android:exported="false"
             android:label="@string/tools_iperf3" />
         <activity
+            android:name="io.nekohasekai.sagernet.ui.DnsBenchmarkActivity"
+            android:configChanges="uiMode"
+            android:exported="false"
+            android:label="@string/tools_dns_benchmark" />
+        <activity
+            android:name="io.nekohasekai.sagernet.ui.SniZeroRatingActivity"
+            android:configChanges="uiMode"
+            android:exported="false"
+            android:label="@string/tools_sni_scanner" />
+        <activity
             android:name="io.nekohasekai.sagernet.ui.ConnectivityTestActivity"
             android:configChanges="uiMode"
             android:exported="false"

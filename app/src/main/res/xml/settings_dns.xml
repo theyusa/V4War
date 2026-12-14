@@ -10,6 +10,12 @@
     <PreferenceCategory
         app:key="dnsServers"
         app:title="@string/cag_dns_servers">
+        <Preference
+            app:icon="@drawable/ic_test_latency_24"
+            app:key="dns_benchmark_shortcut"
+            app:persistent="false"
+            app:summary="@string/tools_row_dns_benchmark_summary"
+            app:title="@string/tools_dns_benchmark" />
         <io.nekohasekai.sagernet.ui.settings.DnsServerPreference
             app:dialogMessage="@string/dns_address_dialog_message"
             app:icon="@drawable/ic_action_dns"
