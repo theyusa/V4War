@@ -6,7 +6,6 @@ import java.io.File
 import java.io.FileOutputStream
 import java.io.RandomAccessFile
 import java.nio.ByteBuffer
-import java.nio.channels.FileChannel
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -135,10 +134,12 @@ object AppLog {
 
         synchronized(lock) {
             runCatching {
-                val out = streamFor(source)
-                if (out.channel.size() + encodedLine.size > maxFileBytes) {
-                    rotate(fileFor(source), out.channel, maxFileBytes, encodedLine.size)
+                val file = fileFor(source)
+                if (file.exists() && file.length() + encodedLine.size > maxFileBytes) {
+                    runCatching { streams.remove(source)?.close() }
+                    rotateFile(file, maxFileBytes, encodedLine.size)
                 }
+                val out = streamFor(source)
                 out.write(encodedLine)
             }.onFailure {
                 runCatching { streams.remove(source)?.close() }
@@ -347,23 +348,34 @@ object AppLog {
         return runCatching { timestampFormat.get()!!.parse(stamp)?.time ?: 0L }.getOrDefault(0L)
     }
 
-    private fun rotate(file: File, channel: FileChannel, max: Long, incoming: Int) {
-        val fileLock = channel.lock()
-        try {
-            val size = channel.size()
-            if (size + incoming <= max) return
-            val keep = minOf(size, max / 2).toInt()
-            val tail = ByteArray(keep)
-            RandomAccessFile(file, "r").use {
-                it.seek(size - keep)
-                it.readFully(tail)
-            }
-            val start = if (keep.toLong() == size) 0 else (tail.indexOf('\n'.code.toByte()) + 1).coerceAtLeast(0)
-            channel.truncate(0)
-            channel.write(ByteBuffer.wrap(tail, start, keep - start))
-        } finally {
-            fileLock.release()
+    private fun rotateFile(file: File, max: Long, incoming: Int) {
+        val size = file.length()
+        if (size + incoming <= max) return
+        val keep = minOf(size, max / 2).toInt().coerceAtLeast(0)
+        if (keep == 0) {
+            runCatching { file.writeBytes(ByteArray(0)) }
+            return
         }
+        val tail = ByteArray(keep)
+        val ok = runCatching {
+            RandomAccessFile(file, "r").use { raf ->
+                raf.seek(size - keep)
+                raf.readFully(tail)
+            }
+            true
+        }.getOrDefault(false)
+        if (!ok) return
+        var start = 0
+        if (keep.toLong() < size) {
+            while (start < tail.size && tail[start] != '\n'.code.toByte()) {
+                start++
+            }
+            if (start < tail.size && tail[start] == '\n'.code.toByte()) {
+                start++
+            }
+        }
+        val trimmed = if (start < tail.size) tail.copyOfRange(start, tail.size) else ByteArray(0)
+        runCatching { file.writeBytes(trimmed) }
     }
 
     fun formatEntriesAsText(entries: List<Entry>): String = buildString {
