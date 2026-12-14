@@ -8,6 +8,7 @@ import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.Shader
 import android.util.AttributeSet
+import android.util.TypedValue
 import android.view.View
 import androidx.core.graphics.ColorUtils
 import io.nekohasekai.sagernet.R
@@ -53,7 +54,7 @@ class PingRttChartView @JvmOverloads constructor(
     }
 
     private val labelPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        textSize = resources.displayMetrics.scaledDensity * 10.5f
+        textSize = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, 10.5f, resources.displayMetrics)
     }
 
     fun setSamples(newSamples: List<PingSample>) {

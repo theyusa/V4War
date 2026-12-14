@@ -35,7 +35,7 @@ class TrafficSpeedChartView @JvmOverloads constructor(
     }
 
     private val dp = resources.displayMetrics.density
-    private val sp = resources.displayMetrics.scaledDensity
+    private fun sp(value: Float): Float = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, value, resources.displayMetrics)
 
     private var downloadColor = resolveThemeColor(
         androidx.appcompat.R.attr.colorPrimary,
@@ -66,7 +66,7 @@ class TrafficSpeedChartView @JvmOverloads constructor(
 
     private val labelPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         color = labelColor
-        textSize = 10f * sp
+        textSize = sp(10f)
         textAlign = Paint.Align.RIGHT
     }
 

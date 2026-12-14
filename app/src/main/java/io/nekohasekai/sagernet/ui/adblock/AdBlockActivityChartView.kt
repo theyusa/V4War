@@ -9,6 +9,7 @@ import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.Shader
 import android.util.AttributeSet
+import android.util.TypedValue
 import android.view.View
 import io.nekohasekai.sagernet.adblock.TimeBucketStat
 import java.text.SimpleDateFormat
@@ -34,7 +35,7 @@ class AdBlockActivityChartView @JvmOverloads constructor(
     private var emptyMessage: String = "No DNS activity data yet"
 
     private val density = resources.displayMetrics.density
-    private val spDensity = resources.displayMetrics.scaledDensity
+    private fun sp(value: Float): Float = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, value, resources.displayMetrics)
 
     private val totalStrokePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.STROKE
@@ -60,11 +61,11 @@ class AdBlockActivityChartView @JvmOverloads constructor(
         pathEffect = DashPathEffect(floatArrayOf(4f * density, 4f * density), 0f)
     }
     private val labelPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        textSize = 10f * spDensity
+        textSize = sp(10f)
         textAlign = Paint.Align.CENTER
     }
     private val emptyPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        textSize = 12.5f * spDensity
+        textSize = sp(12.5f)
         textAlign = Paint.Align.CENTER
     }
 
@@ -72,7 +73,7 @@ class AdBlockActivityChartView @JvmOverloads constructor(
         style = Paint.Style.FILL
     }
     private val yLabelPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        textSize = 9.5f * spDensity
+        textSize = sp(9.5f)
         textAlign = Paint.Align.RIGHT
     }
 

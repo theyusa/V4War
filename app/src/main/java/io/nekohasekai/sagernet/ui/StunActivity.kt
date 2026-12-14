@@ -234,6 +234,7 @@ class StunActivity : ThemedActivity() {
 
     private fun findPhysicalNetwork(): Network? {
         val cm = getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager ?: return null
+        @Suppress("DEPRECATION")
         return cm.allNetworks.firstOrNull { net ->
             val caps = cm.getNetworkCapabilities(net)
             caps != null &&

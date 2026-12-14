@@ -13,6 +13,7 @@ import io.nekohasekai.sagernet.SagerNet
 import io.nekohasekai.sagernet.ktx.Logs
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.DelicateCoroutinesApi
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.GlobalScope
 import kotlinx.coroutines.ObsoleteCoroutinesApi
@@ -27,7 +28,7 @@ internal interface DefaultNetworkMonitor {
     suspend fun stop(key: Any)
 }
 
-@OptIn(ObsoleteCoroutinesApi::class)
+@OptIn(DelicateCoroutinesApi::class, ObsoleteCoroutinesApi::class)
 internal class NetworkListenerEngine(
     private val registerCallback: () -> Boolean,
     private val unregisterCallback: () -> Unit,

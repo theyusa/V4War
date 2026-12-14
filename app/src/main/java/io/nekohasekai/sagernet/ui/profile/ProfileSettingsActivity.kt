@@ -398,6 +398,7 @@ abstract class ProfileSettingsActivity<T : Outbound>(
             applyExpressiveSettingsStyle()
         }
 
+        @Suppress("OVERRIDE_DEPRECATION")
         @SuppressLint("CheckResult")
         override fun onOptionsItemSelected(item: MenuItem) = when (item.itemId) {
             R.id.action_delete -> {

@@ -71,6 +71,7 @@ class ShareUserService : IShareUserService.Stub {
 
     private val context: Context by lazy {
         if (Looper.getMainLooper() == null) {
+            @Suppress("DEPRECATION")
             Looper.prepareMainLooper()
         }
         exemptHiddenApis()
@@ -524,6 +525,7 @@ class ShareUserService : IShareUserService.Stub {
             ?: (ctx.getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager)
             ?: return false
         val foundNetwork = runCatching {
+            @Suppress("DEPRECATION")
             cm.allNetworks.firstOrNull { candidate ->
                 cm.getLinkProperties(candidate)?.interfaceName == target
             }
@@ -576,6 +578,7 @@ class ShareUserService : IShareUserService.Stub {
     ) {
         val persistedOwned = readOwnedTestTunInterface(ownerPkg)
         val candidateIfaces = runCatching {
+            @Suppress("DEPRECATION")
             cm.allNetworks.mapNotNull { net ->
                 runCatching { cm.getLinkProperties(net)?.interfaceName }.getOrNull()
             }
@@ -593,6 +596,7 @@ class ShareUserService : IShareUserService.Stub {
             tnm.javaClass.getMethod("teardownTestNetwork", Network::class.java)
         }.getOrNull() ?: return
         runCatching {
+            @Suppress("DEPRECATION")
             cm.allNetworks.forEach { network ->
                 val ifName = runCatching { cm.getLinkProperties(network)?.interfaceName }.getOrNull()
                 if (ifName != null && ifName in ownedIfaces) {
@@ -700,6 +704,7 @@ class ShareUserService : IShareUserService.Stub {
         val deadline = System.currentTimeMillis() + timeoutMs
         while (System.currentTimeMillis() < deadline) {
             val found = runCatching {
+                @Suppress("DEPRECATION")
                 cm.allNetworks.firstOrNull { candidate ->
                     cm.getLinkProperties(candidate)?.interfaceName == ifaceName
                 }
@@ -1235,6 +1240,7 @@ class ShareUserService : IShareUserService.Stub {
 
         val cm = connectivityManager ?: (ctx.getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager)
         val knownIfaces = runCatching {
+            @Suppress("DEPRECATION")
             cm?.allNetworks?.toList().orEmpty()
                 .mapNotNull { network -> cm?.getLinkProperties(network)?.interfaceName }
                 .map { it.lowercase() }
@@ -1639,6 +1645,7 @@ class ShareUserService : IShareUserService.Stub {
         }
         val targetNetwork = acquiredNetwork ?: if (oldIface != null && cm != null) {
             runCatching {
+                @Suppress("DEPRECATION")
                 cm.allNetworks.firstOrNull { net ->
                     cm.getLinkProperties(net)?.interfaceName == oldIface
                 }

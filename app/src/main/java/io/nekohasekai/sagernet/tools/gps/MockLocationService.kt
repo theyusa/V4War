@@ -1,3 +1,5 @@
+@file:Suppress("DEPRECATION")
+
 package io.nekohasekai.sagernet.tools.gps
 
 import android.annotation.SuppressLint
@@ -480,6 +482,7 @@ class MockLocationService : Service() {
         }
     }
 
+    @Suppress("DEPRECATION")
     private fun registerSingleProvider(lm: LocationManager, provider: String, fine: Boolean) {
         runCatching { lm.removeTestProvider(provider) }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {

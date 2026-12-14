@@ -353,6 +353,7 @@ object LanSharingNetwork {
     }
 
     private fun collectKnownNetworkIfaces(cm: ConnectivityManager?): Set<String> = runCatching {
+        @Suppress("DEPRECATION")
         cm?.allNetworks?.toList().orEmpty()
             .mapNotNull { network -> cm?.getLinkProperties(network)?.interfaceName }
             .map { it.lowercase() }
@@ -439,6 +440,7 @@ object LanSharingNetwork {
     fun findWifiIp(context: Context): String? {
         val appCtx = context.applicationContext
         val cm = appCtx.getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager ?: return null
+        @Suppress("DEPRECATION")
         val networks = runCatching { cm.allNetworks.toList() }.getOrDefault(emptyList())
         for (network in networks) {
             val caps = runCatching { cm.getNetworkCapabilities(network) }.getOrNull() ?: continue

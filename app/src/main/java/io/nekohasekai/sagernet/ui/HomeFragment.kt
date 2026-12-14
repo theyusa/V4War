@@ -2600,6 +2600,7 @@ class HomeFragment : ToolbarFragment(R.layout.layout_home) {
                     val activeIface = link?.interfaceName ?: if (isVpnConnected) "tun0" else "wlan0"
 
                     val physicalDns = mutableListOf<String>()
+                    @Suppress("DEPRECATION")
                     cm?.allNetworks?.forEach { net ->
                         val c = cm.getNetworkCapabilities(net)
                         if (c != null && !c.hasTransport(NetworkCapabilities.TRANSPORT_VPN)) {

@@ -231,6 +231,7 @@ class DnsLeakActivity : ThemedActivity() {
             val privateDnsServer = if (Build.VERSION.SDK_INT >= 29) link?.privateDnsServerName else null
 
             val physicalDnsServers = mutableListOf<String>()
+            @Suppress("DEPRECATION")
             connectivity?.allNetworks?.forEach { net ->
                 val c = connectivity.getNetworkCapabilities(net)
                 if (c != null && !c.hasTransport(NetworkCapabilities.TRANSPORT_VPN)) {

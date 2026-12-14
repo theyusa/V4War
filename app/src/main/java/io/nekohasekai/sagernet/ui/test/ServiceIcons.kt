@@ -186,6 +186,7 @@ internal object ServiceIcons {
         val text = Path()
         paint.getTextPath(initials, 0, initials.length, 0f, 0f, text)
         val bounds = RectF()
+        @Suppress("DEPRECATION")
         text.computeBounds(bounds, true)
         if (bounds.isEmpty) return
         val scale = min(side * 0.72f / bounds.width(), side * 0.42f / bounds.height())

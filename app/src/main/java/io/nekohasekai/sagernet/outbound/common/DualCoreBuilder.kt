@@ -145,7 +145,7 @@ object DualCoreBuilder {
             else -> return BuildResult(JsonObject(), "Xray does not support \"$rawType\" transport.")
         }
 
-        if (tlsOn && tls != null) {
+        if (tls != null && tls.enabled) {
             if (tls.reality.enabled || tls.reality.public_key.isNotEmpty()) {
                 val realityError = tls.reality.buildError()
                 if (realityError.isNotEmpty()) return BuildResult(JsonObject(), realityError)
