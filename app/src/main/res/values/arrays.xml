@@ -833,6 +833,16 @@
     </string-array>
 
     <!-- auto selector -->
+    <string-array name="autosel_urltest_mode_entries">
+        <item>Fastest (Lowest Latency)</item>
+        <item>Balancer (Round-Robin Pool)</item>
+        <item>Failover (First Live)</item>
+    </string-array>
+    <string-array name="autosel_urltest_mode_values" translatable="false">
+        <item>fastest</item>
+        <item>balancer</item>
+        <item>failover</item>
+    </string-array>
     <string-array name="autosel_balance_modes">
         <item>Rotate on a timer (keeps sessions stable)</item>
         <item>Per connection (widest spread)</item>
@@ -848,6 +858,18 @@
     <string-array name="autosel_strategy_values" translatable="false">
         <item>latency</item>
         <item>priority</item>
+    </string-array>
+
+    <!-- DNS Group -->
+    <string-array name="dns_group_mode_entries">
+        <item>Fastest Answer</item>
+        <item>Stable (Sticky Target)</item>
+        <item>Parallel Fan-out</item>
+    </string-array>
+    <string-array name="dns_group_mode_values" translatable="false">
+        <item>fastest</item>
+        <item>stable</item>
+        <item>parallel</item>
     </string-array>
 
     <!-- WARP -->

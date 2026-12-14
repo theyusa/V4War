@@ -49,7 +49,8 @@ private fun vlessImportPacketEncoding(raw: String): String {
 private fun dropUnusableVlessFlow(v: Vless, ctx: BuildContext = BuildContext.DEFAULT) {
     if (v.flow == "xtls-rprx-vision-udp443") return
     val allowUdp443 = v.effectiveCore(ctx) == CoreType.XRAY
-    if (!acceptOptional("flow", VlessChecks.vlessFlow(v.flow, v.tls.enabled, v.transport.type, allowUdp443), v.flow)) {
+    val encrypted = Vless.isVlessEncrypted(v.encryption)
+    if (!acceptOptional("flow", VlessChecks.vlessFlow(v.flow, v.tls.enabled, v.transport.type, allowUdp443, encrypted), v.flow)) {
         v.flow = ""
     }
 }
@@ -57,22 +58,29 @@ private fun dropUnusableVlessFlow(v: Vless, ctx: BuildContext = BuildContext.DEF
 /** The Checks of vless.h. */
 object VlessChecks {
     /**
-     * Validates VLESS [flow]. `xtls-rprx-vision-udp443` is Xray-only; `xtls-rprx-vision` requires TLS/REALITY directly
+     * Validates VLESS [flow]. `xtls-rprx-vision-udp443` is Xray-only; `xtls-rprx-vision` requires TLS/REALITY or VLESS Encryption
      * over raw/TCP.
      */
     @JvmStatic
     @JvmOverloads
-    fun vlessFlow(flow: String, tlsEnabled: Boolean, transportType: String, allowUdp443: Boolean = false): String {
+    fun vlessFlow(
+        flow: String,
+        tlsEnabled: Boolean,
+        transportType: String,
+        allowUdp443: Boolean = false,
+        encrypted: Boolean = false,
+    ): String {
         if (flow.isEmpty()) return ""
+        val validTransport = transportType.isEmpty() || transportType == "tcp" || transportType == "raw"
         if (flow == "xtls-rprx-vision-udp443") {
             if (!allowUdp443) return vtr(R.string.validation_vless_flow_udp443)
-            if (!tlsEnabled || !(transportType.isEmpty() || transportType == "tcp" || transportType == "raw")) {
+            if (!(tlsEnabled || encrypted) || !validTransport) {
                 return vtr(R.string.validation_vless_flow_vision)
             }
             return ""
         }
         if (flow != "xtls-rprx-vision") return Validation.oneOf(flow, listOf("xtls-rprx-vision"))
-        if (!tlsEnabled || !(transportType.isEmpty() || transportType == "tcp" || transportType == "raw")) {
+        if (!(tlsEnabled || encrypted) || !validTransport) {
             return vtr(R.string.validation_vless_flow_vision)
         }
         return ""
@@ -251,14 +259,12 @@ class Vless : Outbound("vless") {
     }
 
     override fun build(ctx: BuildContext): BuildResult {
-        if (isVlessEncrypted(encryption)) {
-            return BuildResult(JsonObject(), "VLESS encryption is only supported on Xray-core; switch Core to Auto or Xray.")
-        }
         val obj = JsonObject()
         obj["type"] = "vless"
         obj.merge(baseBuild(ctx))
         if (uuid.isNotEmpty()) obj["uuid"] = uuid
         if (flow.isNotEmpty()) obj["flow"] = flow
+        if (encryption.isNotEmpty() && encryption != "none") obj["encryption"] = encryption
         obj["packet_encoding"] = packet_encoding
         val tlsObj = tls.build(ctx)
         if (tlsObj.isNotEmpty()) obj["tls"] = tlsForTransport(tlsObj, transport.type)
@@ -285,8 +291,10 @@ class Vless : Outbound("vless") {
     override fun validate(issues: MutableList<Issue>, ctx: BuildContext) {
         super.validate(issues, ctx)
         issues.addIssue(Severity.Error, "uuid", Validation.required(uuid))
+        issues.addIssue(Severity.Error, "encryption", validateVlessEncryption(encryption))
         val allowUdp443 = effectiveCore(ctx) == CoreType.XRAY
-        issues.addIssue(Severity.Error, "flow", VlessChecks.vlessFlow(flow, tls.enabled, transport.type, allowUdp443), flow)
+        val encrypted = isVlessEncrypted(encryption)
+        issues.addIssue(Severity.Error, "flow", VlessChecks.vlessFlow(flow, tls.enabled, transport.type, allowUdp443, encrypted), flow)
         issues.addIssue(Severity.Error, "packet_encoding", Validation.oneOf(packet_encoding, vPacketEncoding), packet_encoding)
     }
 
@@ -303,6 +311,22 @@ class Vless : Outbound("vless") {
         fun isVlessEncrypted(encryption: String): Boolean {
             val trimmed = encryption.trim()
             return trimmed.isNotEmpty() && !trimmed.equals("none", ignoreCase = true)
+        }
+
+        @JvmStatic
+        fun validateVlessEncryption(encryption: String): String {
+            val trimmed = encryption.trim()
+            if (trimmed.isEmpty() || trimmed.equals("none", ignoreCase = true)) return ""
+            val parts = trimmed.split('.')
+            if (parts.size < 4 || parts[0] != "mlkem768x25519plus") return vtr(R.string.validation_xray_vless_encryption_format)
+            if (parts[1] != "native" && parts[1] != "xorpub" && parts[1] != "random") return vtr(R.string.validation_xray_vless_encryption_mode)
+            if (parts[2] != "1rtt" && parts[2] != "0rtt") return vtr(R.string.validation_xray_vless_encryption_rtt)
+            for (i in 3 until parts.size) {
+                if (parts[i].length < 20) continue
+                if (Validation.base64Key(parts[i], 32, true, false).isEmpty() || Validation.base64Key(parts[i], 1184, true, false).isEmpty()) continue
+                return vtr(R.string.validation_xray_vless_encryption_key)
+            }
+            return ""
         }
 
         /** Normalizes an Xray `protocol == "vless"` outbound JSON object into [Vless.parseFromJson] shape. */

@@ -3669,4 +3669,27 @@
     <string name="stats_mode_stream_desc">Chronological real-time feed</string>
     <string name="stats_mode_domain_desc">Aggregate hits by destination host</string>
     <string name="stats_mode_ip_desc">Aggregate hits by destination IP</string>
+
+    <!-- Phase 1: UrlTest Balancer & DNS Extensions -->
+    <string name="autosel_urltest_mode">UrlTest Selection Mode</string>
+    <string name="autosel_urltest_mode_sum">Select node routing policy for urltest group</string>
+    <string name="autosel_tolerance_hold">Hold Until Failure (Tolerance False)</string>
+    <string name="autosel_tolerance_hold_sum">Hold current node until connection fails instead of switching by speed</string>
+    <string name="autosel_balancer_pool">Balancer Pool Size</string>
+    <string name="autosel_balancer_pool_tip">Number of active slot positions in rotation pool (default 3)</string>
+    <string name="autosel_balancer_pool_tolerance">Balancer Pool Tolerance (ms)</string>
+    <string name="autosel_balancer_pool_tolerance_tip">Threshold in ms to replace slot member with a faster node (0 = first live fill)</string>
+
+    <string name="dns_group_enable">Enable Redundant DNS Group</string>
+    <string name="dns_group_enable_sum">Combine multiple DNS servers into a resilient selection group</string>
+    <string name="dns_group_mode">DNS Group Selection Mode</string>
+    <string name="dns_group_mode_sum">Strategy for selecting upstream DNS server in group</string>
+    <string name="dns_group_win_ttl">Win TTL</string>
+    <string name="dns_group_win_ttl_sum">TTL duration for winning DNS response in fastest mode (e.g. 5m)</string>
+    <string name="dns_group_error_ttl">Error TTL</string>
+    <string name="dns_group_error_ttl_sum">TTL duration to mark failing DNS server (e.g. 2m)</string>
+    <string name="dns_mdns_enable">Enable Local mDNS</string>
+    <string name="dns_mdns_enable_sum">Resolve local network names (.local) using Multicast DNS</string>
+    <string name="dns_mdns_interface">mDNS Network Interface</string>
+    <string name="dns_mdns_interface_sum">Network interface name for mDNS queries (e.g. wlan0, empty = all)</string>
 </resources>

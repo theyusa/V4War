@@ -52,7 +52,7 @@ class TestSettingsContractTest {
         assertEquals(SpeedTestSettings.MODE_DOWNLOAD_UPLOAD, SpeedTestSettings.modeName(42))
     }
 
-    private fun <T : Any> proxy(
+    private inline fun <reified T : Any> proxy(
         values: MutableMap<String, Any>,
         key: String,
         default: T,

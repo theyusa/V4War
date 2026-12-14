@@ -11,9 +11,9 @@ import io.nekohasekai.sagernet.ui.ValidationForm
 import io.nekohasekai.sagernet.validation.Validation
 
 /**
- * One screen for the three sing-box V2Ray-family types (vmess, vless, trojan): the same transport, TLS and
- * multiplex blocks, and a type-specific credential / option subset. The VLESS `encryption` field is Xray-only and
- * lives on [XrayVlessSettingsActivity].
+ * One screen for the three V2Ray-family types (vmess, vless, trojan): the same transport, TLS and
+ * multiplex blocks, and a type-specific credential / option subset. The VLESS `encryption` field is supported
+ * on both sing-box and Xray-core.
  */
 abstract class StandardV2RaySettingsActivity<T : Outbound> : BindingSettingsActivity<T>() {
 
@@ -62,6 +62,7 @@ abstract class StandardV2RaySettingsActivity<T : Outbound> : BindingSettingsActi
     // edit_vmess.cpp: the core treats a negative alter id as 0, but text beyond an Int would silently become 0.
     override fun ValidationForm.bindValidation() {
         if (isVmess) bind("alter_id", Validation.Rules.int(Int.MIN_VALUE.toLong(), Int.MAX_VALUE.toLong()))
+        if (isVless) bind("encryption", Vless::validateVlessEncryption)
     }
 
 }

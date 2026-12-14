@@ -105,6 +105,8 @@ class AutoSelectorSettingsActivity : BindingSettingsActivity<AutoSelector>() {
         IntField("watchIntervalSec", 5, 3600, R.plurals.autosel_seconds),
         IntField("sampling", 2, 60),
         IntField("toleranceMs", 0, 10000, R.plurals.autosel_milliseconds),
+        IntField("balancerPool", 1, 100, R.plurals.autosel_profiles),
+        IntField("balancerPoolToleranceMs", 0, 15000, R.plurals.autosel_milliseconds),
         IntField("maxRTTms", 0, 60000, R.plurals.autosel_milliseconds, R.string.autosel_no_limit),
         IntField("dialRetries", 0, 5),
         IntField("failbackChecks", 1, 60, R.plurals.autosel_checks),
@@ -127,6 +129,8 @@ class AutoSelectorSettingsActivity : BindingSettingsActivity<AutoSelector>() {
         pbm.bool("excludeUnavailable")
         pbm.bool("interruptOnSwitch")
         pbm.text(KEY_STRATEGY)
+        pbm.text("urltestMode")
+        pbm.bool("toleranceHold")
         pbm.bool("failbackInterrupt")
         pbm.bool("passive")
         pbm.text("balanceMode")

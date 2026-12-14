@@ -49,6 +49,13 @@ class AutoSelector : Outbound("autoselector") {
     @JvmField var activeSize: Int = 8
     @JvmField var sampling: Int = 10
     @JvmField var toleranceMs: Int = 300
+    @JvmField var toleranceHold: Boolean = false
+
+    /** "fastest", "balancer" or "failover". */
+    @JvmField var urltestMode: String = "fastest"
+    @JvmField var balancerPool: Int = 3
+    @JvmField var balancerPoolToleranceMs: Int = 0
+    @JvmField var balancerStickyHash: MutableList<String> = mutableListOf("process", "domain")
 
     /** 0 = no ceiling. */
     @JvmField var maxRTTms: Int = 0
@@ -193,6 +200,13 @@ class AutoSelector : Outbound("autoselector") {
         if (obj.contains("failback_interrupt")) failbackInterrupt = boolOr(obj["failback_interrupt"], false)
         if (obj.contains("passive")) passive = boolOr(obj["passive"], false)
         if (obj.contains("site_memory_mins")) siteMemoryMins = intOr(obj["site_memory_mins"], 60)
+        if (obj.contains("urltest_mode")) urltestMode = obj["urltest_mode"] as? String ?: "fastest"
+        if (obj.contains("tolerance_hold")) toleranceHold = boolOr(obj["tolerance_hold"], false)
+        if (obj.contains("balancer_pool")) balancerPool = intOr(obj["balancer_pool"], 3)
+        if (obj.contains("balancer_pool_tolerance_ms")) balancerPoolToleranceMs = intOr(obj["balancer_pool_tolerance_ms"], 0)
+        if (obj.contains("balancer_sticky_hash")) {
+            balancerStickyHash = obj.array("balancer_sticky_hash").mapTo(ArrayList()) { it.toString() }
+        }
         if (obj.contains("pool")) pool = obj.array("pool").mapTo(ArrayList()) { JsonValues.toInteger(it) }
         if (obj.contains("pool_ranked_at")) poolRankedAt = obj.double("pool_ranked_at").toLong()
         if (obj.contains("pinned_id")) pinnedID = longOr(obj["pinned_id"], -1)
@@ -224,6 +238,11 @@ class AutoSelector : Outbound("autoselector") {
         obj["active_size"] = activeSize
         obj["sampling"] = sampling
         obj["tolerance_ms"] = toleranceMs
+        obj["tolerance_hold"] = toleranceHold
+        obj["urltest_mode"] = urltestMode
+        obj["balancer_pool"] = balancerPool
+        obj["balancer_pool_tolerance_ms"] = balancerPoolToleranceMs
+        obj["balancer_sticky_hash"] = JsonArray().also { array -> balancerStickyHash.forEach { array.add(it) } }
         obj["max_rtt_ms"] = maxRTTms
         obj["expected"] = expected
         obj["dial_retries"] = dialRetries
@@ -257,6 +276,9 @@ class AutoSelector : Outbound("autoselector") {
     fun normalize() {
         val seen = HashSet<Long>()
         gids = gids.filterTo(ArrayList()) { it >= 0 && seen.add(it) }
+        if (urltestMode !in listOf("fastest", "balancer", "failover")) urltestMode = "fastest"
+        if (balancerPool < 1) balancerPool = 1
+        if (balancerPoolToleranceMs < 0) balancerPoolToleranceMs = 0
         if (poolCap < 1) poolCap = 1
         if (poolCap > MAX_POOL_CAP) poolCap = MAX_POOL_CAP
         if (buildLimit < 1) buildLimit = 1

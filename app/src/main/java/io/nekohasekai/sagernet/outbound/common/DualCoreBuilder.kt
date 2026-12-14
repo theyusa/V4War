@@ -33,14 +33,18 @@ object DualCoreBuilder {
         if (explicit != CoreType.AUTO) return explicit
 
         if (outbound is Vless) {
-            if (Vless.isVlessEncrypted(outbound.encryption) || outbound.flow == "xtls-rprx-vision-udp443") {
+            if (outbound.flow == "xtls-rprx-vision-udp443") {
                 return CoreType.XRAY
             }
         }
         val tlsOn = outbound.hasTls() && outbound.getTls().enabled
         if (outbound.hasTransport()) {
             val t = outbound.getTransport()
+            if (t.type == "xhttp" && t.xhttp.downloadSettings.isNotEmpty()) return CoreType.XRAY
             if (t.type == "http" && tlsOn && !t.rawHttpHeader) return CoreType.SING_BOX
+        }
+        if (outbound.hasXrayStream() && outbound.getXrayStream().finalmask.isNotEmpty()) {
+            return CoreType.XRAY
         }
         if (outbound is Socks && outbound.version == 4) return CoreType.SING_BOX
         if (outbound is Shadowsocks && outbound.plugin.isNotEmpty()) return CoreType.SING_BOX

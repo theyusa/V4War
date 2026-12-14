@@ -323,6 +323,12 @@ object DataStore : OnPreferenceDataStoreChangeListener {
     var dnsReverseMapping by SettingsRegistry.DNS_REVERSE_MAPPING
     var useDnsObject by SettingsRegistry.USE_DNS_OBJECT
     var dnsObject by SettingsRegistry.DNS_OBJECT
+    var dnsGroupEnable by SettingsRegistry.DNS_GROUP_ENABLE
+    var dnsGroupMode by SettingsRegistry.DNS_GROUP_MODE
+    var dnsGroupWinTtl by SettingsRegistry.DNS_GROUP_WIN_TTL
+    var dnsGroupErrorTtl by SettingsRegistry.DNS_GROUP_ERROR_TTL
+    var dnsMdnsEnable by SettingsRegistry.DNS_MDNS_ENABLE
+    var dnsMdnsInterface by SettingsRegistry.DNS_MDNS_INTERFACE
 
     // presets
     var muxProtocol by SettingsRegistry.MUX_PROTOCOL

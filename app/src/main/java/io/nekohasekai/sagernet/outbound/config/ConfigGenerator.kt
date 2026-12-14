@@ -17,7 +17,6 @@ import io.nekohasekai.sagernet.route.RouteProfile
 import io.nekohasekai.sagernet.route.RuleSets
 import io.nekohasekai.sagernet.route.RuleType
 import io.nekohasekai.sagernet.validation.Empty
-import io.nekohasekai.sagernet.validation.Family
 import io.nekohasekai.sagernet.validation.Validation
 import io.nekohasekai.sagernet.validation.vtr
 
@@ -1022,9 +1021,25 @@ class ConfigGenerator @JvmOverloads constructor(
             "outbounds" to memberTags,
             "url" to selector.testURL.ifEmpty { settings.testUrl },
             "interval" to "${selector.intervalSec}s",
-            "tolerance" to selector.toleranceMs,
             "interrupt_exist_connections" to selector.interruptOnSwitch,
         )
+        val mode = selector.urltestMode.ifEmpty { "fastest" }
+        urlTestGroup["mode"] = mode
+        if (mode == "fastest") {
+            if (selector.toleranceHold) {
+                urlTestGroup["tolerance"] = false
+            } else if (selector.toleranceMs > 0) {
+                urlTestGroup["tolerance"] = selector.toleranceMs
+            }
+        }
+        if (mode == "balancer") {
+            val balancerObj = jsonObjectOf(
+                "pool" to selector.balancerPool.coerceAtLeast(1),
+                "pool_tolerance" to selector.balancerPoolToleranceMs.coerceAtLeast(0),
+                "sticky_hash" to JsonArray().also { arr -> selector.balancerStickyHash.forEach { arr.add(it) } }
+            )
+            urlTestGroup["balancer"] = balancerObj
+        }
         val selectorOutbounds = JsonArray().apply {
             add(autoTag)
             for (tag in memberTags) add(tag)
@@ -1113,7 +1128,12 @@ class ConfigGenerator @JvmOverloads constructor(
 
         if (!state.forTest) {
             val remoteAddresses = roleAddresses(settings.remoteDns)
-            val remoteTags = dnsRoleTags(Tags.DNS_REMOTE, remoteAddresses.size)
+            val useGroup = settings.dnsGroupEnable && remoteAddresses.size >= 2
+            val remoteTags = if (useGroup) {
+                List(remoteAddresses.size) { hopTag(Tags.DNS_REMOTE, it) }
+            } else {
+                dnsRoleTags(Tags.DNS_REMOTE, remoteAddresses.size)
+            }
             race.members[Tags.DNS_REMOTE] = remoteTags
             for ((i, address) in remoteAddresses.withIndex()) {
                 var remoteDnsObj = DnsServers.buildDnsObj(address)
@@ -1125,6 +1145,23 @@ class ConfigGenerator @JvmOverloads constructor(
                 remoteDnsObj["domain_resolver"] = Tags.DNS_LOCAL
                 remoteDnsObj["detour"] = Tags.PROXY
                 servers.add(remoteDnsObj)
+            }
+            if (useGroup) {
+                val groupMode = settings.dnsGroupMode.ifEmpty { "fastest" }
+                val groupServer = jsonObjectOf(
+                    "tag" to Tags.DNS_REMOTE,
+                    "type" to "group",
+                    "servers" to JsonArray.of(*remoteTags.toTypedArray()),
+                    "mode" to groupMode,
+                )
+                if (groupMode == "fastest") {
+                    val winTtl = validDuration(settings.dnsGroupWinTtl)
+                    if (winTtl.isNotEmpty()) groupServer["win_ttl"] = winTtl
+                }
+                val errorTtl = validDuration(settings.dnsGroupErrorTtl)
+                if (errorTtl.isNotEmpty()) groupServer["error_ttl"] = errorTtl
+                servers.add(groupServer)
+                race.members[Tags.DNS_REMOTE] = listOf(Tags.DNS_REMOTE)
             }
         }
 
@@ -1167,6 +1204,22 @@ class ConfigGenerator @JvmOverloads constructor(
                     "action" to "route",
                     "server" to Tags.DNS_HOSTS,
                     "disable_cache" to true,
+                ),
+            )
+        }
+
+        if (!state.forTest && settings.dnsMdnsEnable) {
+            val mdnsObj = jsonObjectOf(
+                "tag" to "dns-mdns",
+                "type" to "mdns",
+            )
+            if (settings.dnsMdnsInterface.isNotEmpty()) mdnsObj["interface"] = settings.dnsMdnsInterface
+            servers.add(mdnsObj)
+            headRules.add(
+                jsonObjectOf(
+                    "domain_suffix" to JsonArray.of(".local"),
+                    "action" to "route",
+                    "server" to "dns-mdns",
                 ),
             )
         }
@@ -1512,6 +1565,24 @@ class ConfigGenerator @JvmOverloads constructor(
         state.coreConfig["experimental"] = experimental
     }
 
+    private fun calculateSafeMemoryLimitMb(): Long {
+        return try {
+            val am = io.nekohasekai.sagernet.SagerNet.application.getSystemService(android.content.Context.ACTIVITY_SERVICE) as? android.app.ActivityManager
+            val memInfo = android.app.ActivityManager.MemoryInfo()
+            if (am != null) {
+                am.getMemoryInfo(memInfo)
+                val totalMemMb = if (memInfo.totalMem > 0) memInfo.totalMem / (1024 * 1024) else 0L
+                val memoryClassMb = am.memoryClass.toLong()
+                val calculated = if (totalMemMb > 0) (totalMemMb / 4) else (memoryClassMb * 3 / 2)
+                calculated.coerceIn(256L, 1024L)
+            } else {
+                384L
+            }
+        } catch (_: Throwable) {
+            384L
+        }
+    }
+
     /**
      * buildServicesSection (:2186-2212): the core builds the traffic tracker from the mere presence of an api service;
      * with a port it also serves the sing-box dashboard, the copy the app bundles and unpacks into [DASHBOARD_PATH]
@@ -1519,22 +1590,34 @@ class ConfigGenerator @JvmOverloads constructor(
      */
     private fun buildServicesSection(state: BuildState) {
         if (state.forTest) return
+        val services = JsonArray()
+
+        // sing-box oom_killer service (runtime limit dynamically calculated from device RAM)
+        val oomLimitMb = calculateSafeMemoryLimitMb()
+        val oomService = jsonObjectOf(
+            "type" to "oom-killer",
+            "memory_limit" to "${oomLimitMb}MiB",
+        )
+        services.add(oomService)
+
         val dashboard = settings.apiPort > 0
         val effectivePort = if (dashboard) settings.apiPort else if (settings.clashApiEnabled) settings.clashApiPort else 0
         val effectiveSecret = if (dashboard) settings.apiSecret else settings.clashApiSecret
-        if (effectivePort <= 0 && !settings.trafficStats) return
-        val api = jsonObjectOf(
-            "type" to "api",
-            "listen" to "127.0.0.1",
-            "listen_port" to effectivePort,
-            "secret" to effectiveSecret,
-        )
-        if (dashboard) {
-            // Defaults to "*", i.e. any page the user visits could reach loopback.
-            api["access_control_allow_origin"] = JsonArray.of("http://127.0.0.1:${settings.apiPort}")
-            api["dashboard"] = jsonObjectOf("enabled" to true, "path" to DASHBOARD_PATH)
+        if (effectivePort > 0 || settings.trafficStats) {
+            val api = jsonObjectOf(
+                "type" to "api",
+                "listen" to "127.0.0.1",
+                "listen_port" to effectivePort,
+                "secret" to effectiveSecret,
+            )
+            if (dashboard) {
+                // Defaults to "*", i.e. any page the user visits could reach loopback.
+                api["access_control_allow_origin"] = JsonArray.of("http://127.0.0.1:${settings.apiPort}")
+                api["dashboard"] = jsonObjectOf("enabled" to true, "path" to DASHBOARD_PATH)
+            }
+            services.add(api)
         }
-        state.coreConfig["services"] = JsonArray.of(api)
+        state.coreConfig["services"] = services
     }
 
     /** buildXrayConfig (:2189-2221): one socks inbound and routing rule per Xray ingress, no dns object. */

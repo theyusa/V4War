@@ -45,6 +45,42 @@
             app:key="dns_final_out"
             app:title="@string/dns_final_out"
             app:useSimpleSummaryProvider="true" />
+        <SwitchPreference
+            app:icon="@drawable/ic_baseline_layers_24"
+            app:key="dns_group_enable"
+            app:summary="@string/dns_group_enable_sum"
+            app:title="@string/dns_group_enable" />
+        <moe.matsuri.nb4a.ui.SimpleMenuPreference
+            app:defaultValue="fastest"
+            app:entries="@array/dns_group_mode_entries"
+            app:entryValues="@array/dns_group_mode_values"
+            app:icon="@drawable/ic_baseline_tune_24"
+            app:key="dns_group_mode"
+            app:title="@string/dns_group_mode"
+            app:useSimpleSummaryProvider="true" />
+        <EditTextPreference
+            app:dialogMessage="@string/dns_group_win_ttl_sum"
+            app:icon="@drawable/ic_baseline_timelapse_24"
+            app:key="dns_group_win_ttl"
+            app:title="@string/dns_group_win_ttl"
+            app:useSimpleSummaryProvider="true" />
+        <EditTextPreference
+            app:dialogMessage="@string/dns_group_error_ttl_sum"
+            app:icon="@drawable/ic_baseline_timelapse_24"
+            app:key="dns_group_error_ttl"
+            app:title="@string/dns_group_error_ttl"
+            app:useSimpleSummaryProvider="true" />
+        <SwitchPreference
+            app:icon="@drawable/ic_baseline_alt_route_24"
+            app:key="dns_mdns_enable"
+            app:summary="@string/dns_mdns_enable_sum"
+            app:title="@string/dns_mdns_enable" />
+        <EditTextPreference
+            app:dialogMessage="@string/dns_mdns_interface_sum"
+            app:icon="@drawable/ic_baseline_compare_arrows_24"
+            app:key="dns_mdns_interface"
+            app:title="@string/dns_mdns_interface"
+            app:useSimpleSummaryProvider="true" />
     </PreferenceCategory>
 
     <PreferenceCategory

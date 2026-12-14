@@ -307,4 +307,28 @@
         <item>@string/xray_vless_all</item>
     </string-array>
 
+    <!-- auto selector -->
+    <string-array name="autosel_urltest_mode_entries">
+        <item>En Hızlı (En Düşük Gecikme)</item>
+        <item>Dengeleyici (Dönüşümlü Havuz)</item>
+        <item>Yedekli (Failover)</item>
+    </string-array>
+    <string-array name="autosel_urltest_mode_values" translatable="false">
+        <item>fastest</item>
+        <item>balancer</item>
+        <item>failover</item>
+    </string-array>
+
+    <!-- DNS Group -->
+    <string-array name="dns_group_mode_entries">
+        <item>En Hızlı Yanıt</item>
+        <item>Kararlı (Yapışkan Yanıtlayıcı)</item>
+        <item>Paralel Dağıtım</item>
+    </string-array>
+    <string-array name="dns_group_mode_values" translatable="false">
+        <item>fastest</item>
+        <item>stable</item>
+        <item>parallel</item>
+    </string-array>
+
 </resources>

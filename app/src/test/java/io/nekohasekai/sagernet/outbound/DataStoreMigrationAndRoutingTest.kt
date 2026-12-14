@@ -20,6 +20,7 @@ import io.nekohasekai.sagernet.outbound.json.JsonObject
 import io.nekohasekai.sagernet.outbound.types.Vless
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -269,5 +270,244 @@ class DataStoreMigrationAndRoutingTest {
             listOf(Tags.MIXED_IN, Tags.TUN_IN, Tags.SHARE_SOCKS_IN),
             resolveOn?.array("inbound")?.strings(),
         )
+    }
+
+    @Test
+    fun phase1OomKillerAndClashApiCleanupTest() {
+        val profile = Vless().apply {
+            server = "1.2.3.4"
+            serverPort = 443
+            uuid = "a7c60bce-79c0-4442-9369-7a652b36c625"
+        }
+        val result = ConfigGenerator(
+            profiles = ProfileProvider { if (it == 1L) profile else null },
+            settings = GeneratorSettings(
+                trafficStats = true,
+                clashApiEnabled = true,
+            ),
+            buildContext = BuildContext.DEFAULT,
+        ).build(1L)
+        assertTrue(result.error, result.ok)
+
+        val json = JsonInput.parseObject(result.coreConfig)
+        val experimental = json.obj("experimental")
+        assertFalse("experimental.clash_api should be removed", experimental.contains("clash_api"))
+        assertTrue("experimental.cache_file should exist", experimental.contains("cache_file"))
+
+        val services = json.array("services").filterIsInstance<JsonObject>()
+        val oomService = services.firstOrNull { it.string("type") == "oom-killer" }
+        assertTrue("oom-killer service should exist", oomService != null)
+        assertTrue("oom-killer memory_limit should end with MiB", oomService?.string("memory_limit")?.endsWith("MiB") == true)
+
+        val apiService = services.firstOrNull { it.string("type") == "api" }
+        assertTrue("api service should be preserved", apiService != null)
+    }
+
+    @Test
+    fun phase1UrltestModesTest() {
+        val memberProfile = Vless().apply {
+            server = "1.2.3.4"
+            serverPort = 443
+            uuid = "a7c60bce-79c0-4442-9369-7a652b36c625"
+        }
+        val testGroup = io.nekohasekai.sagernet.outbound.config.SelectorGroup(
+            id = 1L,
+            name = "Default",
+            landingProxyId = -1L,
+            frontProxyId = -1L,
+            landingProxy = null,
+            frontProxy = null,
+            members = listOf(io.nekohasekai.sagernet.outbound.config.SelectorMember(100L, memberProfile, 50, System.currentTimeMillis() / 1000, "US")),
+        )
+        val testStore = io.nekohasekai.sagernet.outbound.config.SelectorStore { id -> if (id == 1L) testGroup else null }
+        val routingInput = io.nekohasekai.sagernet.outbound.config.RoutingInput(
+            profile = io.nekohasekai.sagernet.route.RouteProfile.defaultProfile(),
+            catalog = io.nekohasekai.sagernet.route.RuleSetCatalog(emptyList()),
+            selectors = testStore,
+        )
+
+        // 1. fastest mode with toleranceHold = true
+        val selectorFastest = io.nekohasekai.sagernet.outbound.types.AutoSelector().apply {
+            name = "Auto 1"
+            gids = arrayListOf(1L)
+            urltestMode = "fastest"
+            toleranceHold = true
+            toleranceMs = 300
+        }
+        val providerFastest = ProfileProvider { id -> if (id == 1L) selectorFastest else if (id == 100L) memberProfile else null }
+
+        val resFastest = ConfigGenerator(
+            profiles = providerFastest,
+            settings = GeneratorSettings(),
+            buildContext = BuildContext.DEFAULT,
+            routing = routingInput,
+        ).build(1L)
+        assertTrue(resFastest.error, resFastest.ok)
+
+        val outboundsFastest = JsonInput.parseObject(resFastest.coreConfig).array("outbounds").filterIsInstance<JsonObject>()
+        val urltestFastest = outboundsFastest.firstOrNull { it.string("type") == "urltest" }
+        assertNotNull(urltestFastest)
+        assertEquals("fastest", urltestFastest?.string("mode"))
+        assertEquals(false, urltestFastest?.bool("tolerance"))
+        assertFalse("balancer object should not exist in fastest mode", urltestFastest?.contains("balancer") == true)
+
+        // 2. balancer mode
+        val selectorBalancer = io.nekohasekai.sagernet.outbound.types.AutoSelector().apply {
+            name = "Auto 2"
+            gids = arrayListOf(1L)
+            urltestMode = "balancer"
+            balancerPool = 3
+            balancerPoolToleranceMs = 50
+            balancerStickyHash = mutableListOf("process", "domain")
+        }
+        val providerBalancer = ProfileProvider { id -> if (id == 1L) selectorBalancer else if (id == 100L) memberProfile else null }
+        val resBalancer = ConfigGenerator(
+            profiles = providerBalancer,
+            settings = GeneratorSettings(),
+            buildContext = BuildContext.DEFAULT,
+            routing = routingInput,
+        ).build(1L)
+        assertTrue(resBalancer.error, resBalancer.ok)
+
+        val outboundsBalancer = JsonInput.parseObject(resBalancer.coreConfig).array("outbounds").filterIsInstance<JsonObject>()
+        val urltestBalancer = outboundsBalancer.firstOrNull { it.string("type") == "urltest" }
+        assertNotNull(urltestBalancer)
+        assertEquals("balancer", urltestBalancer?.string("mode"))
+        assertFalse("tolerance should not exist in balancer mode", urltestBalancer?.contains("tolerance") == true)
+        val balancerObj = urltestBalancer?.obj("balancer")
+        assertNotNull(balancerObj)
+        assertEquals(3, balancerObj?.int("pool"))
+        assertEquals(50, balancerObj?.int("pool_tolerance"))
+
+        // 3. failover mode
+        val selectorFailover = io.nekohasekai.sagernet.outbound.types.AutoSelector().apply {
+            name = "Auto 3"
+            gids = arrayListOf(1L)
+            urltestMode = "failover"
+        }
+        val providerFailover = ProfileProvider { id -> if (id == 1L) selectorFailover else if (id == 100L) memberProfile else null }
+        val resFailover = ConfigGenerator(
+            profiles = providerFailover,
+            settings = GeneratorSettings(),
+            buildContext = BuildContext.DEFAULT,
+            routing = routingInput,
+        ).build(1L)
+        assertTrue(resFailover.error, resFailover.ok)
+
+        val outboundsFailover = JsonInput.parseObject(resFailover.coreConfig).array("outbounds").filterIsInstance<JsonObject>()
+        val urltestFailover = outboundsFailover.firstOrNull { it.string("type") == "urltest" }
+        assertNotNull(urltestFailover)
+        assertEquals("failover", urltestFailover?.string("mode"))
+        assertFalse("balancer object should not exist in failover mode", urltestFailover?.contains("balancer") == true)
+        assertFalse("tolerance should not exist in failover mode", urltestFailover?.contains("tolerance") == true)
+    }
+
+    @Test
+    fun phase1DnsGroupAndMdnsTest() {
+        val profile = Vless().apply {
+            server = "1.2.3.4"
+            serverPort = 443
+            uuid = "a7c60bce-79c0-4442-9369-7a652b36c625"
+        }
+        val provider = ProfileProvider { if (it == 1L) profile else null }
+
+        // 1. dnsGroupEnable = false -> group should not be generated even with 2 addresses
+        val resultOff = ConfigGenerator(
+            profiles = provider,
+            settings = GeneratorSettings(
+                remoteDns = "1.1.1.1, 8.8.8.8",
+                dnsGroupEnable = false,
+            ),
+            buildContext = BuildContext.DEFAULT,
+        ).build(1L)
+        assertTrue(resultOff.error, resultOff.ok)
+        val dnsServersOff = JsonInput.parseObject(resultOff.coreConfig).obj("dns").array("servers").filterIsInstance<JsonObject>()
+        assertNull("Group should NOT be generated when dnsGroupEnable = false", dnsServersOff.firstOrNull { it.string("type") == "group" })
+
+        // 2. dnsGroupEnable = true + 2 addresses -> group SHOULD be generated
+        val resultOn = ConfigGenerator(
+            profiles = provider,
+            settings = GeneratorSettings(
+                remoteDns = "1.1.1.1, 8.8.8.8",
+                dnsGroupEnable = true,
+                dnsGroupMode = "fastest",
+                dnsGroupWinTtl = "5m",
+                dnsMdnsEnable = true,
+                dnsMdnsInterface = "wlan0",
+                fakeDns = true,
+                dnsUseHosts = true,
+            ),
+            buildContext = BuildContext.DEFAULT,
+        ).build(1L)
+        assertTrue(resultOn.error, resultOn.ok)
+
+        val jsonOn = JsonInput.parseObject(resultOn.coreConfig)
+        val dnsServersOn = jsonOn.obj("dns").array("servers").filterIsInstance<JsonObject>()
+        val groupServer = dnsServersOn.firstOrNull { it.string("type") == "group" }
+        assertTrue("DNS group server should exist", groupServer != null)
+        assertEquals(Tags.DNS_REMOTE, groupServer?.string("tag"))
+        assertEquals("fastest", groupServer?.string("mode"))
+        assertEquals("5m", groupServer?.string("win_ttl"))
+
+        val memberTags = groupServer?.array("servers")?.strings().orEmpty()
+        assertEquals(listOf("dns-remote-0", "dns-remote-1"), memberTags)
+        assertFalse("Member tags must not contain group tag", memberTags.contains(Tags.DNS_REMOTE))
+
+        val mdnsServer = dnsServersOn.firstOrNull { it.string("type") == "mdns" }
+        assertTrue("mDNS server should exist", mdnsServer != null)
+        assertEquals("wlan0", mdnsServer?.string("interface"))
+
+        // Rule ordering check: mdns rule should be in headRules before fakeip
+        val rules = jsonOn.obj("dns").array("rules").filterIsInstance<JsonObject>()
+        val mdnsRuleIdx = rules.indexOfFirst { it.string("server") == "dns-mdns" }
+        val fakeipRuleIdx = rules.indexOfFirst { it.string("server") == Tags.DNS_FAKE }
+        val hostsRuleIdx = rules.indexOfFirst { it.string("server") == Tags.DNS_HOSTS }
+
+        assertTrue("mdns rule must exist", mdnsRuleIdx >= 0)
+        assertTrue("hosts rule must exist", hostsRuleIdx >= 0)
+        assertTrue("fakeip rule must exist", fakeipRuleIdx >= 0)
+        assertTrue("mdns rule must be after hosts rule", mdnsRuleIdx > hostsRuleIdx)
+        assertTrue("mdns rule must be before fakeip rule", mdnsRuleIdx < fakeipRuleIdx)
+
+        // Verify final route rule points to group tag "dns-remote" and no race rules exist
+        val finalRouteRule = rules.lastOrNull { it.string("action") == "route" }
+        assertEquals(Tags.DNS_REMOTE, finalRouteRule?.string("server"))
+        val raceRulesExist = rules.any { rule ->
+            rule.string("server").startsWith("race") || rule.keys().any { it.startsWith("race") }
+        }
+        assertFalse("No race rules should be generated when DNS group is active", raceRulesExist)
+    }
+
+    @Test
+    fun phase1VlessEncryptionDualCoreTest() {
+        val vlessEnc = Vless().apply {
+            server = "1.2.3.4"
+            serverPort = 443
+            uuid = "a7c60bce-79c0-4442-9369-7a652b36c625"
+            encryption = "mlkem768x25519plus.native.0rtt.dGVzdGtleQ"
+            coreType = "auto"
+        }
+        // VLESS Encryption in AUTO mode resolves to SING_BOX by default
+        assertEquals(CoreType.SING_BOX, vlessEnc.effectiveCore(BuildContext.DEFAULT))
+
+        // VLESS Encryption explicitly on SING_BOX builds sing-box JSON with encryption
+        vlessEnc.coreType = "sing-box"
+        val sbBuild = vlessEnc.build(BuildContext.DEFAULT)
+        assertTrue(sbBuild.error, sbBuild.ok)
+        assertEquals("mlkem768x25519plus.native.0rtt.dGVzdGtleQ", sbBuild.json.string("encryption"))
+
+        // VLESS Encryption explicitly on XRAY builds Xray JSON
+        vlessEnc.coreType = "xray"
+        val xrayBuild = vlessEnc.buildXray(BuildContext.DEFAULT)
+        assertTrue(xrayBuild.error, xrayBuild.ok)
+        assertEquals("vless", xrayBuild.json.string("protocol"))
+
+        // xtls-rprx-vision-udp443 forces XRAY core
+        val vlessUdp443 = Vless().apply {
+            server = "1.2.3.4"; serverPort = 443; uuid = "a7c60bce-79c0-4442-9369-7a652b36c625"
+            flow = "xtls-rprx-vision-udp443"
+            coreType = "auto"
+        }
+        assertEquals(CoreType.XRAY, vlessUdp443.effectiveCore(BuildContext.DEFAULT))
     }
 }

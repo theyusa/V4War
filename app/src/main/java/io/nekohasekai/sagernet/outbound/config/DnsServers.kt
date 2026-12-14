@@ -84,6 +84,10 @@ object DnsServers {
         val address = text.trim()
         if (address.isEmpty()) return fail(vtr(R.string.validation_dns_empty))
         if (address.startsWith("local", ignoreCase = true)) return DnsAddressParse(DnsAddress("local"), "")
+        if (address.startsWith("mdns", ignoreCase = true)) {
+            val iface = if (address.startsWith("mdns://", ignoreCase = true)) address.substring(7) else ""
+            return DnsAddressParse(DnsAddress("mdns", iface = iface), "")
+        }
 
         val schemeEnd = address.indexOf("://")
         val scheme = if (schemeEnd < 0) "udp" else address.substring(0, schemeEnd).lowercase()
@@ -188,6 +192,7 @@ object DnsServers {
             return legacyDnsObj(address)
         }
         if (dns.type == "local") return jsonObjectOf("type" to "local")
+        if (dns.type == "mdns") return jsonObjectOf("type" to "mdns").also { if (dns.iface.isNotEmpty()) it["interface"] = dns.iface }
         val res = jsonObjectOf("type" to dns.type, "server" to dns.server)
         if (dns.port > 0) res["server_port"] = dns.port
         if (dns.path.isNotEmpty()) res["path"] = dns.path

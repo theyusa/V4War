@@ -3432,4 +3432,27 @@
     <string name="stats_mode_stream_desc">Zaman sırasına göre canlı akış</string>
     <string name="stats_mode_domain_desc">Hedef alan adına göre özetle</string>
     <string name="stats_mode_ip_desc">Hedef IP adresine göre özetle</string>
+
+    <!-- Phase 1: UrlTest Balancer & DNS Extensions -->
+    <string name="autosel_urltest_mode">UrlTest Seçim Modu</string>
+    <string name="autosel_urltest_mode_sum">Urltest grubu için düğüm yönlendirme politikasını seçin</string>
+    <string name="autosel_tolerance_hold">Kopana Kadar Tut (Tolerans Yanlış)</string>
+    <string name="autosel_tolerance_hold_sum">Hıza göre geçiş yapmak yerine bağlantı kopana kadar mevcut düğümü tutar</string>
+    <string name="autosel_balancer_pool">Dengeleyici Havuz Boyutu</string>
+    <string name="autosel_balancer_pool_tip">Dönüşümlü havuzdaki aktif pozisyon sayısı (varsayılan 3)</string>
+    <string name="autosel_balancer_pool_tolerance">Dengeleyici Havuz Toleransı (ms)</string>
+    <string name="autosel_balancer_pool_tolerance_tip">Yuva üyesini daha hızlı bir düğümle değiştirmek için ms eşiği (0 = ilk çalışan dolumu)</string>
+
+    <string name="dns_group_enable">Yedekli DNS Grubunu Etkinleştir</string>
+    <string name="dns_group_enable_sum">Birden fazla DNS sunucusunu esnek bir seçim grubunda birleştirir</string>
+    <string name="dns_group_mode">DNS Grubu Seçim Modu</string>
+    <string name="dns_group_mode_sum">Gruptaki üst DNS sunucusunu seçme stratejisi</string>
+    <string name="dns_group_win_ttl">Kazanma TTL Süresi</string>
+    <string name="dns_group_win_ttl_sum">En hızlı modda kazanan DNS yanıtı için TTL süresi (ör. 5m)</string>
+    <string name="dns_group_error_ttl">Hata TTL Süresi</string>
+    <string name="dns_group_error_ttl_sum">Hatalı DNS sunucusunu işaretleme TTL süresi (ör. 2m)</string>
+    <string name="dns_mdns_enable">Yerel mDNS Çözümlemeyi Etkinleştir</string>
+    <string name="dns_mdns_enable_sum">Multicast DNS kullanarak yerel ağ adlarını (.local) çözer</string>
+    <string name="dns_mdns_interface">mDNS Ağ Arayüzü</string>
+    <string name="dns_mdns_interface_sum">mDNS sorguları için ağ arayüzü adı (ör. wlan0, boş = tümü)</string>
 </resources>

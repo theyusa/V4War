@@ -135,6 +135,29 @@
         app:key="autoselSwitching"
         app:title="@string/autosel_cat_switching">
 
+        <moe.matsuri.nb4a.ui.SimpleMenuPreference
+            app:entries="@array/autosel_urltest_mode_entries"
+            app:entryValues="@array/autosel_urltest_mode_values"
+            app:defaultValue="fastest"
+            app:key="urltestMode"
+            app:title="@string/autosel_urltest_mode"
+            app:useSimpleSummaryProvider="true" />
+
+        <SwitchPreference
+            app:key="toleranceHold"
+            app:summary="@string/autosel_tolerance_hold_sum"
+            app:title="@string/autosel_tolerance_hold" />
+
+        <EditTextPreference
+            app:dialogMessage="@string/autosel_balancer_pool_tip"
+            app:key="balancerPool"
+            app:title="@string/autosel_balancer_pool" />
+
+        <EditTextPreference
+            app:dialogMessage="@string/autosel_balancer_pool_tolerance_tip"
+            app:key="balancerPoolToleranceMs"
+            app:title="@string/autosel_balancer_pool_tolerance" />
+
         <EditTextPreference
             app:dialogMessage="@string/autosel_tolerance_tip"
             app:key="toleranceMs"

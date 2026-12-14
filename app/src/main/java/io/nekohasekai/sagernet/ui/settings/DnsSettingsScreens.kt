@@ -44,6 +44,9 @@ class DnsSettingsFragment : SettingsScreenFragment(R.xml.settings_dns) {
         acceptServers(SettingsRegistry.DIRECT_DNS.key, DnsServerHistory::rememberDirect)
 
         gateText(SettingsRegistry.CORE_BOX_UNDERLYING_DNS.key, ::localDnsProblem, invalid = R.string.invalid_dns_address)
+        gateText(SettingsRegistry.DNS_GROUP_WIN_TTL.key, Validation.Rules.duration(), invalid = R.string.invalid_duration, valid = SettingValidators::isDurationOrEmpty)
+        gateText(SettingsRegistry.DNS_GROUP_ERROR_TTL.key, Validation.Rules.duration(), invalid = R.string.invalid_duration, valid = SettingValidators::isDurationOrEmpty)
+
         pref<DnsServerPreference>(SettingsRegistry.CORE_BOX_UNDERLYING_DNS.key).apply {
             allowEmpty = true
             presets = { DnsServerHistory.UNDERLYING_OPTION_PRESETS }
@@ -57,7 +60,38 @@ class DnsSettingsFragment : SettingsScreenFragment(R.xml.settings_dns) {
             SettingsRegistry.ENABLE_DNS_ROUTING.key,
             SettingsRegistry.FAKEIP_DISABLE_IPV6.key,
             SettingsRegistry.DNS_USE_HOSTS.key,
+            SettingsRegistry.DNS_GROUP_ENABLE.key,
+            SettingsRegistry.DNS_GROUP_MODE.key,
+            SettingsRegistry.DNS_GROUP_WIN_TTL.key,
+            SettingsRegistry.DNS_GROUP_ERROR_TTL.key,
+            SettingsRegistry.DNS_MDNS_ENABLE.key,
+            SettingsRegistry.DNS_MDNS_INTERFACE.key,
         )
+
+        val groupEnable = pref<SwitchPreference>(SettingsRegistry.DNS_GROUP_ENABLE.key)
+        val groupMode = pref<Preference>(SettingsRegistry.DNS_GROUP_MODE.key)
+        val groupWinTtl = pref<Preference>(SettingsRegistry.DNS_GROUP_WIN_TTL.key)
+        val groupErrorTtl = pref<Preference>(SettingsRegistry.DNS_GROUP_ERROR_TTL.key)
+        fun syncGroup(enabled: Boolean) {
+            groupMode.isEnabled = enabled
+            groupWinTtl.isEnabled = enabled
+            groupErrorTtl.isEnabled = enabled
+        }
+        syncGroup(groupEnable.isChecked)
+        groupEnable.setOnPreferenceChangeListener { _, newValue ->
+            syncGroup(newValue as Boolean)
+            needReload()
+            true
+        }
+
+        val mdnsEnable = pref<SwitchPreference>(SettingsRegistry.DNS_MDNS_ENABLE.key)
+        val mdnsInterface = pref<Preference>(SettingsRegistry.DNS_MDNS_INTERFACE.key)
+        mdnsInterface.isEnabled = mdnsEnable.isChecked
+        mdnsEnable.setOnPreferenceChangeListener { _, newValue ->
+            mdnsInterface.isEnabled = newValue as Boolean
+            needReload()
+            true
+        }
 
         val fakeIpv6 = pref<SwitchPreference>(SettingsRegistry.FAKEIP_DISABLE_IPV6.key)
         val fakedns = pref<SwitchPreference>(SettingsRegistry.FAKEDNS.key)

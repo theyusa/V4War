@@ -89,6 +89,12 @@ data class GeneratorSettings(
     /** dns_persist_cache: experimental.cache_file.store_fakeip / store_dns. */
     val dnsPersistCache: Boolean = false,
     val dnsReverseMapping: Boolean = false,
+    val dnsGroupEnable: Boolean = false,
+    val dnsGroupMode: String = "fastest",
+    val dnsGroupWinTtl: String = "",
+    val dnsGroupErrorTtl: String = "",
+    val dnsMdnsEnable: Boolean = false,
+    val dnsMdnsInterface: String = "",
     /** dns_object: the raw dns section used when BuildContext.useDnsObject is set without routeOwnsDns (not in tests). */
     val dnsObject: String = "",
     /** dns_final_out: "remote" or "direct". */
