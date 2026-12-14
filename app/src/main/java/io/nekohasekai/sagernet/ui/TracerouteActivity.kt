@@ -30,6 +30,9 @@ class TracerouteActivity : ThemedActivity() {
     private val hops = mutableListOf<TracerouteHop>()
     private var currentTargetHost: String = "1.1.1.1"
     private var copyAction: ExpressiveSettingsHelper.FloatingPillAction? = null
+    private var selectedMaxHopsValue: Int = 20
+    private var selectedProbesCount: Int = 1
+    private var directPhysicalEnabled: Boolean = true
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -58,6 +61,8 @@ class TracerouteActivity : ThemedActivity() {
         }
         copyAction?.container?.visibility = View.GONE
         styleUi()
+        setupParamPills()
+        setupDirectPhysicalButton()
 
         binding.btnStartStop.setOnClickListener {
             if (traceJob?.isActive == true) {
@@ -114,18 +119,108 @@ class TracerouteActivity : ThemedActivity() {
         ExpressiveSettingsHelper.applySquircleIcon(binding.iconTraceroute, R.drawable.ic_baseline_alt_route_24)
         ExpressiveSettingsHelper.stylePrimaryButton(binding.btnStartStop)
         ExpressiveSettingsHelper.styleOutlinedButton(binding.btnPresets)
-        ExpressiveSettingsHelper.styleExpressiveChips(binding.root)
+
+        ExpressiveSettingsHelper.styleExpressiveNestedBox(binding.editHost, cornerRadiusDp = 16f)
+        binding.editHost.setPadding(dp2px(14), 0, dp2px(14), 0)
+        ExpressiveSettingsHelper.styleExpressiveNestedBox(
+            binding.boxParamsContainer,
+            cornerRadiusDp = 20f,
+            strokeAlpha = 140,
+        )
+
+        val trackBgColor = ColorUtils.setAlphaComponent(getColorAttr(android.R.attr.textColorPrimary), 16)
+        val trackTint = android.content.res.ColorStateList.valueOf(trackBgColor)
+        listOf(binding.trackHops, binding.trackProbes).forEach { track ->
+            track.backgroundTintList = trackTint
+        }
 
         val accent = ExpressiveSettingsHelper.resolveAccentColor(this)
+        updateDirectPhysicalButton()
         binding.progressIndicator.setIndicatorColor(accent)
         binding.progressIndicator.trackColor = ColorUtils.setAlphaComponent(accent, 45)
     }
 
-    private fun selectedMaxHops(): Int = when {
-        binding.chipHops15.isChecked -> 15
-        binding.chipHops30.isChecked -> 30
-        else -> 20
+    private fun setupParamPills() {
+        binding.optHops15.setOnClickListener { selectedMaxHopsValue = 15; updateHopsPills() }
+        binding.optHops20.setOnClickListener { selectedMaxHopsValue = 20; updateHopsPills() }
+        binding.optHops30.setOnClickListener { selectedMaxHopsValue = 30; updateHopsPills() }
+
+        binding.optProbes1.setOnClickListener { selectedProbesCount = 1; updateProbesPills() }
+        binding.optProbes3.setOnClickListener { selectedProbesCount = 3; updateProbesPills() }
+
+        updateHopsPills()
+        updateProbesPills()
     }
+
+    private fun updateHopsPills() {
+        val views = listOf(binding.optHops15, binding.optHops20, binding.optHops30)
+        val selected = when (selectedMaxHopsValue) {
+            15 -> binding.optHops15
+            30 -> binding.optHops30
+            else -> binding.optHops20
+        }
+        updatePillTrackSelection(views, selected)
+    }
+
+    private fun updateProbesPills() {
+        val views = listOf(binding.optProbes1, binding.optProbes3)
+        val selected = if (selectedProbesCount == 3) binding.optProbes3 else binding.optProbes1
+        updatePillTrackSelection(views, selected)
+    }
+
+    private fun updatePillTrackSelection(views: List<View>, selectedView: View) {
+        val accent = ExpressiveSettingsHelper.resolveAccentColor(this)
+        val selectedBgColor = ColorUtils.setAlphaComponent(accent, 45)
+        val secondaryInk = getColorAttr(android.R.attr.textColorSecondary)
+
+        views.forEach { v ->
+            val isSelected = (v == selectedView)
+            if (isSelected) {
+                v.setBackgroundResource(R.drawable.bg_ping_pill_selected)
+                v.backgroundTintList = android.content.res.ColorStateList.valueOf(selectedBgColor)
+                if (v is TextView) {
+                    v.setTextColor(accent)
+                    v.setTypeface(null, Typeface.BOLD)
+                }
+            } else {
+                v.background = null
+                v.backgroundTintList = null
+                if (v is TextView) {
+                    v.setTextColor(secondaryInk)
+                    v.setTypeface(null, Typeface.NORMAL)
+                }
+            }
+        }
+    }
+
+    private fun setupDirectPhysicalButton() {
+        binding.btnDirectPhysical.setOnClickListener {
+            directPhysicalEnabled = !directPhysicalEnabled
+            updateDirectPhysicalButton()
+        }
+    }
+
+    private fun updateDirectPhysicalButton() {
+        val accent = ExpressiveSettingsHelper.resolveAccentColor(this)
+        val secondaryInk = getColorAttr(android.R.attr.textColorSecondary)
+        if (directPhysicalEnabled) {
+            binding.btnDirectPhysical.setBackgroundResource(R.drawable.bg_ping_pill_selected)
+            binding.btnDirectPhysical.backgroundTintList =
+                android.content.res.ColorStateList.valueOf(ColorUtils.setAlphaComponent(accent, 45))
+            binding.iconDirectPhysical.imageTintList = android.content.res.ColorStateList.valueOf(accent)
+            binding.textDirectPhysical.setTextColor(accent)
+            binding.textDirectPhysical.setTypeface(null, Typeface.BOLD)
+        } else {
+            val trackBgColor = ColorUtils.setAlphaComponent(getColorAttr(android.R.attr.textColorPrimary), 16)
+            binding.btnDirectPhysical.setBackgroundResource(R.drawable.bg_ping_pill_track)
+            binding.btnDirectPhysical.backgroundTintList = android.content.res.ColorStateList.valueOf(trackBgColor)
+            binding.iconDirectPhysical.imageTintList = android.content.res.ColorStateList.valueOf(secondaryInk)
+            binding.textDirectPhysical.setTextColor(secondaryInk)
+            binding.textDirectPhysical.setTypeface(null, Typeface.NORMAL)
+        }
+    }
+
+    private fun selectedMaxHops(): Int = selectedMaxHopsValue
 
     private fun startTrace() {
         val host = TracerouteEngine.sanitizeHost(binding.editHost.text?.toString().orEmpty())
@@ -142,12 +237,12 @@ class TracerouteActivity : ThemedActivity() {
         traceJob?.cancel()
         val connectivity = getSystemService(ConnectivityManager::class.java)
         traceJob = lifecycleScope.launch {
-            val probesPerHop = if (binding.chipProbes3.isChecked) 3 else 1
+            val probesPerHop = selectedProbesCount
             TracerouteEngine.trace(
                 host = host,
                 maxHops = selectedMaxHops(),
                 connectivity = connectivity,
-                directPhysical = binding.chipBypassVpn.isChecked,
+                directPhysical = directPhysicalEnabled,
                 probesPerHop = probesPerHop,
             ).collect { hop ->
                 hops.add(hop)
@@ -220,7 +315,7 @@ class TracerouteActivity : ThemedActivity() {
             else -> getString(R.string.traceroute_status_incomplete)
         }
         val targetDisplay = hops.lastOrNull { it.reachedTarget }?.address ?: currentTargetHost
-        binding.textSummarySubtitle.text = "$targetDisplay · ${if (binding.chipProbes3.isChecked) "3x" else "1x"}"
+        binding.textSummarySubtitle.text = "$targetDisplay · ${selectedProbesCount}x"
 
         binding.textSummaryHops.text = hops.size.toString()
         binding.textSummaryAvg.text = summary.avgRttMs?.let { String.format("%.1f ms", it) } ?: "-"

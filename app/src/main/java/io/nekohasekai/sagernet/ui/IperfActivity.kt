@@ -59,6 +59,15 @@ class IperfActivity : ThemedActivity() {
     private var customDurationSec: Int? = null
     private var copyAction: ExpressiveSettingsHelper.FloatingPillAction? = null
 
+    private var selectedProto: Iperf3Protocol = Iperf3Protocol.TCP
+    private var selectedDir: Iperf3Direction = Iperf3Direction.UPLOAD
+    private var directPhysicalEnabled: Boolean = false
+    private var selectedParallelOption: ParallelOption = ParallelOption.P4
+    private var selectedDurationOption: DurationOption = DurationOption.D10
+
+    private enum class ParallelOption { P1, P4, P8, CUSTOM }
+    private enum class DurationOption { D5, D10, D30, CUSTOM }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         binding = ActivityIperfBinding.inflate(layoutInflater)
@@ -85,7 +94,8 @@ class IperfActivity : ThemedActivity() {
         copyAction?.container?.visibility = View.GONE
         styleUi()
         renderQuickTargets()
-        setupCustomChips()
+        setupProtocolAndParamPills()
+        setupDirectPhysicalButton()
 
         binding.btnStartStop.setOnClickListener {
             if (testJob?.isActive == true) {
@@ -134,17 +144,38 @@ class IperfActivity : ThemedActivity() {
         ExpressiveSettingsHelper.styleOutlinedButton(binding.btnPresets)
         ExpressiveSettingsHelper.styleExpressiveChips(binding.root)
 
+        val hPad = dp2px(14)
+        listOf(binding.editHost, binding.editPort).forEach { edit ->
+            ExpressiveSettingsHelper.styleExpressiveNestedBox(edit, cornerRadiusDp = 16f)
+            edit.setPadding(hPad, 0, hPad, 0)
+        }
+        ExpressiveSettingsHelper.styleExpressiveNestedBox(
+            binding.boxParamsContainer,
+            cornerRadiusDp = 20f,
+            strokeAlpha = 140,
+        )
+
+        val trackBgColor = ColorUtils.setAlphaComponent(getColorAttr(android.R.attr.textColorPrimary), 16)
+        val trackTint = android.content.res.ColorStateList.valueOf(trackBgColor)
+        listOf(
+            binding.groupProtocol,
+            binding.trackDir,
+            binding.trackParallel,
+            binding.trackDuration,
+        ).forEach { track ->
+            track.backgroundTintList = trackTint
+        }
+
         val accent = ExpressiveSettingsHelper.resolveAccentColor(this)
+        updateDirectPhysicalButton()
         binding.progressIndicator.setIndicatorColor(accent)
         binding.progressIndicator.trackColor = ColorUtils.setAlphaComponent(accent, 45)
         ExpressiveSettingsHelper.styleExpressiveBadge(binding.textStatusBadge, accent)
     }
 
-    private fun selectedProtocol(): Iperf3Protocol =
-        if (binding.chipProtoUdp.isChecked) Iperf3Protocol.UDP else Iperf3Protocol.TCP
+    private fun selectedProtocol(): Iperf3Protocol = selectedProto
 
-    private fun selectedDirection(): Iperf3Direction =
-        if (binding.chipDirDownload.isChecked) Iperf3Direction.DOWNLOAD else Iperf3Direction.UPLOAD
+    private fun selectedDirection(): Iperf3Direction = selectedDir
 
     private fun renderQuickTargets() {
         val cm = getSystemService(ConnectivityManager::class.java)
@@ -170,8 +201,17 @@ class IperfActivity : ThemedActivity() {
         }
     }
 
-    private fun setupCustomChips() {
-        binding.chipPCustom.setOnClickListener {
+    private fun setupProtocolAndParamPills() {
+        binding.btnProtoTcp.setOnClickListener { selectedProto = Iperf3Protocol.TCP; updateProtocolPills() }
+        binding.btnProtoUdp.setOnClickListener { selectedProto = Iperf3Protocol.UDP; updateProtocolPills() }
+
+        binding.optDirUpload.setOnClickListener { selectedDir = Iperf3Direction.UPLOAD; updateDirectionPills() }
+        binding.optDirDownload.setOnClickListener { selectedDir = Iperf3Direction.DOWNLOAD; updateDirectionPills() }
+
+        binding.optP1.setOnClickListener { selectedParallelOption = ParallelOption.P1; updateParallelPills() }
+        binding.optP4.setOnClickListener { selectedParallelOption = ParallelOption.P4; updateParallelPills() }
+        binding.optP8.setOnClickListener { selectedParallelOption = ParallelOption.P8; updateParallelPills() }
+        binding.optPCustom.setOnClickListener {
             showNumericInputDialog(
                 title = getString(R.string.iperf3_streams_label),
                 initialValue = (customParallel ?: selectedParallel()).toString(),
@@ -179,11 +219,15 @@ class IperfActivity : ThemedActivity() {
                 max = 32,
             ) { value ->
                 customParallel = value
-                binding.chipPCustom.text = "${value}x"
-                binding.chipPCustom.isChecked = true
+                selectedParallelOption = ParallelOption.CUSTOM
+                updateParallelPills()
             }
         }
-        binding.chipDurCustom.setOnClickListener {
+
+        binding.optDur5.setOnClickListener { selectedDurationOption = DurationOption.D5; updateDurationPills() }
+        binding.optDur10.setOnClickListener { selectedDurationOption = DurationOption.D10; updateDurationPills() }
+        binding.optDur30.setOnClickListener { selectedDurationOption = DurationOption.D30; updateDurationPills() }
+        binding.optDurCustom.setOnClickListener {
             showNumericInputDialog(
                 title = getString(R.string.iperf3_duration_label),
                 initialValue = (customDurationSec ?: selectedDuration()).toString(),
@@ -191,8 +235,84 @@ class IperfActivity : ThemedActivity() {
                 max = 60,
             ) { value ->
                 customDurationSec = value
-                binding.chipDurCustom.text = "${value}s"
-                binding.chipDurCustom.isChecked = true
+                selectedDurationOption = DurationOption.CUSTOM
+                updateDurationPills()
+            }
+        }
+
+        updateProtocolPills()
+        updateDirectionPills()
+        updateParallelPills()
+        updateDurationPills()
+    }
+
+    private fun updateProtocolPills() {
+        val views = listOf(binding.btnProtoTcp, binding.btnProtoUdp)
+        val selected = if (selectedProto == Iperf3Protocol.UDP) binding.btnProtoUdp else binding.btnProtoTcp
+        updatePillTrackSelection(views, selected, boldOnlySelected = false)
+    }
+
+    private fun updateDirectionPills() {
+        val views = listOf(binding.optDirUpload, binding.optDirDownload)
+        val selected = if (selectedDir == Iperf3Direction.DOWNLOAD) binding.optDirDownload else binding.optDirUpload
+        updatePillTrackSelection(views, selected)
+    }
+
+    private fun updateParallelPills() {
+        val views = listOf(binding.optP1, binding.optP4, binding.optP8, binding.optPCustom)
+        val selected = when (selectedParallelOption) {
+            ParallelOption.P1 -> binding.optP1
+            ParallelOption.P4 -> binding.optP4
+            ParallelOption.P8 -> binding.optP8
+            ParallelOption.CUSTOM -> binding.optPCustom
+        }
+        updatePillTrackSelection(views, selected)
+    }
+
+    private fun updateDurationPills() {
+        val views = listOf(binding.optDur5, binding.optDur10, binding.optDur30, binding.optDurCustom)
+        val selected = when (selectedDurationOption) {
+            DurationOption.D5 -> binding.optDur5
+            DurationOption.D10 -> binding.optDur10
+            DurationOption.D30 -> binding.optDur30
+            DurationOption.CUSTOM -> binding.optDurCustom
+        }
+        updatePillTrackSelection(views, selected)
+    }
+
+    private fun updatePillTrackSelection(
+        views: List<View>,
+        selectedView: View,
+        boldOnlySelected: Boolean = true,
+    ) {
+        val accent = ExpressiveSettingsHelper.resolveAccentColor(this)
+        val selectedBgColor = ColorUtils.setAlphaComponent(accent, 45)
+        val secondaryInk = getColorAttr(android.R.attr.textColorSecondary)
+
+        views.forEach { v ->
+            val isSelected = (v == selectedView)
+            if (isSelected) {
+                v.setBackgroundResource(R.drawable.bg_ping_pill_selected)
+                v.backgroundTintList = android.content.res.ColorStateList.valueOf(selectedBgColor)
+                if (v is TextView) {
+                    v.setTextColor(accent)
+                    if (boldOnlySelected) {
+                        v.setTypeface(null, Typeface.BOLD)
+                    }
+                } else if (v is android.widget.ImageView) {
+                    v.imageTintList = android.content.res.ColorStateList.valueOf(accent)
+                }
+            } else {
+                v.background = null
+                v.backgroundTintList = null
+                if (v is TextView) {
+                    v.setTextColor(secondaryInk)
+                    if (boldOnlySelected) {
+                        v.setTypeface(null, Typeface.NORMAL)
+                    }
+                } else if (v is android.widget.ImageView) {
+                    v.imageTintList = android.content.res.ColorStateList.valueOf(secondaryInk)
+                }
             }
         }
     }
@@ -265,18 +385,45 @@ class IperfActivity : ThemedActivity() {
         dialog.show()
     }
 
-    private fun selectedParallel(): Int = when {
-        binding.chipP1.isChecked -> 1
-        binding.chipP8.isChecked -> 8
-        binding.chipPCustom.isChecked -> customParallel ?: 4
-        else -> 4
+    private fun selectedParallel(): Int = when (selectedParallelOption) {
+        ParallelOption.P1 -> 1
+        ParallelOption.P4 -> 4
+        ParallelOption.P8 -> 8
+        ParallelOption.CUSTOM -> customParallel ?: 4
     }
 
-    private fun selectedDuration(): Int = when {
-        binding.chipDur5.isChecked -> 5
-        binding.chipDur30.isChecked -> 30
-        binding.chipDurCustom.isChecked -> customDurationSec ?: 10
-        else -> 10
+    private fun selectedDuration(): Int = when (selectedDurationOption) {
+        DurationOption.D5 -> 5
+        DurationOption.D10 -> 10
+        DurationOption.D30 -> 30
+        DurationOption.CUSTOM -> customDurationSec ?: 10
+    }
+
+    private fun setupDirectPhysicalButton() {
+        binding.btnDirectPhysical.setOnClickListener {
+            directPhysicalEnabled = !directPhysicalEnabled
+            updateDirectPhysicalButton()
+        }
+    }
+
+    private fun updateDirectPhysicalButton() {
+        val accent = ExpressiveSettingsHelper.resolveAccentColor(this)
+        val secondaryInk = getColorAttr(android.R.attr.textColorSecondary)
+        if (directPhysicalEnabled) {
+            binding.btnDirectPhysical.setBackgroundResource(R.drawable.bg_ping_pill_selected)
+            binding.btnDirectPhysical.backgroundTintList =
+                android.content.res.ColorStateList.valueOf(ColorUtils.setAlphaComponent(accent, 45))
+            binding.iconDirectPhysical.imageTintList = android.content.res.ColorStateList.valueOf(accent)
+            binding.textDirectPhysical.setTextColor(accent)
+            binding.textDirectPhysical.setTypeface(null, Typeface.BOLD)
+        } else {
+            val trackBgColor = ColorUtils.setAlphaComponent(getColorAttr(android.R.attr.textColorPrimary), 16)
+            binding.btnDirectPhysical.setBackgroundResource(R.drawable.bg_ping_pill_track)
+            binding.btnDirectPhysical.backgroundTintList = android.content.res.ColorStateList.valueOf(trackBgColor)
+            binding.iconDirectPhysical.imageTintList = android.content.res.ColorStateList.valueOf(secondaryInk)
+            binding.textDirectPhysical.setTextColor(secondaryInk)
+            binding.textDirectPhysical.setTypeface(null, Typeface.NORMAL)
+        }
     }
 
     private fun startTest() {
@@ -291,7 +438,7 @@ class IperfActivity : ThemedActivity() {
         val direction = selectedDirection()
         val parallel = selectedParallel()
         val duration = selectedDuration()
-        val direct = binding.switchBypassVpn.isChecked
+        val direct = directPhysicalEnabled
         val cm = getSystemService(ConnectivityManager::class.java)
         val matchedPreset = presetServers.firstOrNull { it.host.equals(host, ignoreCase = true) }
         val fallbackRange = matchedPreset?.portRange ?: if (port in 5200..5209) 5200..5209 else null
