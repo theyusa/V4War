@@ -403,14 +403,12 @@
     <string name="dns_bench_results_empty">DoH, DoT, DoQ, TCP ve UDP DNS sunucularını paralel test etmek için Başlat\'a dokunun</string>
 
     <!-- SNI & Zero-Rating Scanner -->
-    <string name="tools_sni_scanner">SNI &amp; Zero-Rating Keşif</string>
-    <string name="tools_row_sni_scanner_summary">Kısıtlı hatlarda izinli HTTP/HTTPS/TLS SNI hostlarını tara</string>
-    <string name="sni_domains_hint">Alan adları (her satıra bir tane veya virgülle ayrılmış)</string>
-    <string name="sni_scan_start">Taramayı Başlat</string>
-    <string name="sni_stat_scanned">Taranan</string>
-    <string name="sni_stat_reachable">Erişilebilir</string>
-    <string name="sni_stat_fastest">En Hızlı</string>
-    <string name="sni_results_title">Tarama Sonuçları</string>
-    <string name="sni_results_count">Tarama Sonuçları (%1$d/%2$d erişilebilir)</string>
-    <string name="sni_results_empty">Alan adlarını girin veya hazır paket seçip Taramayı Başlat\'a dokunun</string>
+    <string name="tools_sni_scanner">SNI &amp; Yanıt Denetleyici</string>
+    <string name="tools_row_sni_scanner_summary">TLS/SNI sertifikası, HTTP başlıkları, IP, CDN ve CT kayıtlarını incele</string>
+    <string name="sni_host_hint">Host veya alan adı (örn. chatgpt.com)</string>
+    <string name="sni_scan_start">Kontrol Et</string>
+    <string name="sni_results_title">Denetim Raporu</string>
+    <string name="sni_results_empty">TLS/SNI, başlıklar, IP, CDN ve CT analizi için yukarıya bir host girip Kontrol Et\'e dokunun</string>
+    <string name="sni_sec_http">Yanıt Başlıkları</string>
+    <string name="sni_sec_ips">IP Adresleri</string>
 </resources>

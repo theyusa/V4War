@@ -90,24 +90,27 @@
                         </LinearLayout>
                     </LinearLayout>
 
-                    <!-- Multi-line Domain List Box -->
+                    <!-- Single Host / URL Input Box -->
                     <EditText
-                        android:id="@+id/edit_domains"
+                        android:id="@+id/edit_host"
                         android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
+                        android:layout_height="52dp"
                         android:layout_marginTop="12dp"
                         android:background="@drawable/bg_ping_box"
-                        android:gravity="top|start"
-                        android:hint="@string/sni_domains_hint"
-                        android:inputType="textMultiLine|textUri"
-                        android:maxLines="6"
-                        android:minHeight="104dp"
-                        android:padding="14dp"
+                        android:drawablePadding="10dp"
+                        android:hint="@string/sni_host_hint"
+                        android:imeOptions="actionGo"
+                        android:inputType="textUri"
+                        android:maxLines="1"
+                        android:paddingHorizontal="14dp"
+                        android:text="chatgpt.com"
                         android:textColor="?android:attr/textColorPrimary"
                         android:textColorHint="?android:attr/textColorSecondary"
-                        android:textSize="13.5sp" />
+                        android:textSize="14.5sp"
+                        app:drawableStartCompat="@drawable/ic_baseline_security_24"
+                        app:drawableTint="?android:attr/textColorSecondary" />
 
-                    <!-- Parameters Outer Box (Probe Mode & Port) -->
+                    <!-- Parameters Outer Box (HTTP Method & Port) -->
                     <LinearLayout
                         android:id="@+id/box_params_container"
                         android:layout_width="match_parent"
@@ -117,7 +120,7 @@
                         android:orientation="vertical"
                         android:padding="12dp">
 
-                        <!-- Mode Row -->
+                        <!-- Method Row -->
                         <LinearLayout
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
@@ -132,7 +135,7 @@
                                 android:textSize="13sp" />
 
                             <LinearLayout
-                                android:id="@+id/track_mode"
+                                android:id="@+id/track_method"
                                 android:layout_width="0dp"
                                 android:layout_height="38dp"
                                 android:layout_weight="1"
@@ -141,7 +144,7 @@
                                 android:padding="3dp">
 
                                 <TextView
-                                    android:id="@+id/opt_mode_tls"
+                                    android:id="@+id/opt_method_get"
                                     android:layout_width="0dp"
                                     android:layout_height="match_parent"
                                     android:layout_weight="1"
@@ -149,34 +152,22 @@
                                     android:clickable="true"
                                     android:focusable="true"
                                     android:gravity="center"
-                                    android:text="TLS SNI"
+                                    android:text="GET"
                                     android:textColor="?android:attr/textColorPrimary"
-                                    android:textSize="12.5sp"
+                                    android:textSize="13sp"
                                     android:textStyle="bold" />
 
                                 <TextView
-                                    android:id="@+id/opt_mode_https"
+                                    android:id="@+id/opt_method_head"
                                     android:layout_width="0dp"
                                     android:layout_height="match_parent"
                                     android:layout_weight="1"
                                     android:clickable="true"
                                     android:focusable="true"
                                     android:gravity="center"
-                                    android:text="HTTPS"
+                                    android:text="HEAD"
                                     android:textColor="?android:attr/textColorSecondary"
-                                    android:textSize="12.5sp" />
-
-                                <TextView
-                                    android:id="@+id/opt_mode_http"
-                                    android:layout_width="0dp"
-                                    android:layout_height="match_parent"
-                                    android:layout_weight="1"
-                                    android:clickable="true"
-                                    android:focusable="true"
-                                    android:gravity="center"
-                                    android:text="HTTP"
-                                    android:textColor="?android:attr/textColorSecondary"
-                                    android:textSize="12.5sp" />
+                                    android:textSize="13sp" />
                             </LinearLayout>
                         </LinearLayout>
 
@@ -257,7 +248,7 @@
                         </LinearLayout>
                     </LinearLayout>
 
-                    <!-- Direct Physical & Presets Row -->
+                    <!-- Direct Physical Toggle + Inspect Button -->
                     <LinearLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
@@ -268,7 +259,7 @@
                         <LinearLayout
                             android:id="@+id/btn_direct_physical"
                             android:layout_width="0dp"
-                            android:layout_height="40dp"
+                            android:layout_height="44dp"
                             android:layout_weight="1"
                             android:background="@drawable/bg_ping_pill_track"
                             android:clickable="true"
@@ -303,39 +294,27 @@
                             android:layout_height="wrap_content" />
 
                         <com.google.android.material.button.MaterialButton
-                            android:id="@+id/btn_presets"
-                            style="@style/Widget.SagerNet.Button.OutlinedButton"
+                            android:id="@+id/btn_start_stop"
+                            style="@style/Widget.SagerNet.Button"
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
-                            android:layout_weight="1"
+                            android:layout_weight="1.15"
                             android:insetTop="0dp"
                             android:insetBottom="0dp"
-                            android:minHeight="40dp"
-                            android:text="@string/tools_quick_presets" />
+                            android:minHeight="44dp"
+                            android:text="@string/sni_scan_start"
+                            app:icon="@drawable/ic_baseline_security_24"
+                            app:iconGravity="textStart" />
                     </LinearLayout>
-
-                    <com.google.android.material.button.MaterialButton
-                        android:id="@+id/btn_start_stop"
-                        style="@style/Widget.SagerNet.Button"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="10dp"
-                        android:insetTop="0dp"
-                        android:insetBottom="0dp"
-                        android:minHeight="48dp"
-                        android:text="@string/sni_scan_start"
-                        app:icon="@drawable/ic_baseline_security_24"
-                        app:iconGravity="textStart" />
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
 
-            <!-- Summary Card -->
+            <!-- Empty State Card -->
             <com.google.android.material.card.MaterialCardView
-                android:id="@+id/card_summary"
+                android:id="@+id/card_empty_state"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="12dp"
-                android:visibility="gone"
                 app:cardBackgroundColor="?attr/cardElevatedSurfaceColor"
                 app:cardCornerRadius="20dp"
                 app:cardElevation="0dp"
@@ -345,150 +324,50 @@
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:baselineAligned="false"
+                    android:gravity="center_vertical"
                     android:orientation="horizontal"
                     android:padding="16dp">
 
+                    <ImageView
+                        android:id="@+id/icon_empty_sni"
+                        android:layout_width="40dp"
+                        android:layout_height="40dp"
+                        android:layout_marginEnd="12dp"
+                        android:importantForAccessibility="no" />
+
                     <LinearLayout
-                        android:id="@+id/tile_sni_scanned"
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
-                        android:orientation="vertical"
-                        android:padding="10dp">
+                        android:orientation="vertical">
 
                         <TextView
-                            android:layout_width="wrap_content"
+                            android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:text="@string/sni_stat_scanned"
-                            android:textColor="?android:attr/textColorSecondary"
-                            android:textSize="11.5sp" />
-
-                        <TextView
-                            android:id="@+id/text_stat_scanned"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="2dp"
                             android:fontFamily="sans-serif-medium"
-                            android:fontFeatureSettings="tnum"
-                            android:text="-"
+                            android:text="@string/sni_results_title"
                             android:textColor="?android:attr/textColorPrimary"
                             android:textSize="15sp"
                             android:textStyle="bold" />
-                    </LinearLayout>
-
-                    <Space
-                        android:layout_width="8dp"
-                        android:layout_height="wrap_content" />
-
-                    <LinearLayout
-                        android:id="@+id/tile_sni_reachable"
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_weight="1"
-                        android:orientation="vertical"
-                        android:padding="10dp">
 
                         <TextView
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="@string/sni_stat_reachable"
-                            android:textColor="?android:attr/textColorSecondary"
-                            android:textSize="11.5sp" />
-
-                        <TextView
-                            android:id="@+id/text_stat_reachable"
-                            android:layout_width="wrap_content"
+                            android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="2dp"
-                            android:fontFamily="sans-serif-medium"
-                            android:fontFeatureSettings="tnum"
-                            android:text="-"
-                            android:textColor="?android:attr/textColorPrimary"
-                            android:textSize="15sp"
-                            android:textStyle="bold" />
-                    </LinearLayout>
-
-                    <Space
-                        android:layout_width="8dp"
-                        android:layout_height="wrap_content" />
-
-                    <LinearLayout
-                        android:id="@+id/tile_sni_fastest"
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_weight="1"
-                        android:orientation="vertical"
-                        android:padding="10dp">
-
-                        <TextView
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="@string/sni_stat_fastest"
+                            android:text="@string/sni_results_empty"
                             android:textColor="?android:attr/textColorSecondary"
-                            android:textSize="11.5sp" />
-
-                        <TextView
-                            android:id="@+id/text_stat_fastest"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="2dp"
-                            android:fontFamily="sans-serif-medium"
-                            android:fontFeatureSettings="tnum"
-                            android:text="-"
-                            android:textColor="?android:attr/textColorPrimary"
-                            android:textSize="15sp"
-                            android:textStyle="bold" />
+                            android:textSize="12.5sp" />
                     </LinearLayout>
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
 
-            <!-- Results Card -->
-            <com.google.android.material.card.MaterialCardView
-                android:id="@+id/card_results"
+            <!-- Collapsible Detailed Inspector Cards Container -->
+            <LinearLayout
+                android:id="@+id/container_sections"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="12dp"
-                app:cardBackgroundColor="?attr/cardElevatedSurfaceColor"
-                app:cardCornerRadius="20dp"
-                app:cardElevation="0dp"
-                app:strokeColor="?attr/colorOutline"
-                app:strokeWidth="?attr/cardStrokeWidth">
-
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:orientation="vertical"
-                    android:padding="16dp">
-
-                    <TextView
-                        android:id="@+id/text_results_header"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:fontFamily="sans-serif-medium"
-                        android:text="@string/sni_results_title"
-                        android:textColor="?android:attr/textColorPrimary"
-                        android:textSize="14.5sp"
-                        android:textStyle="bold" />
-
-                    <TextView
-                        android:id="@+id/text_results_empty"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="8dp"
-                        android:text="@string/sni_results_empty"
-                        android:textColor="?android:attr/textColorSecondary"
-                        android:textSize="12.5sp" />
-
-                    <LinearLayout
-                        android:id="@+id/container_results"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="8dp"
-                        android:orientation="vertical"
-                        android:visibility="gone" />
-                </LinearLayout>
-            </com.google.android.material.card.MaterialCardView>
+                android:orientation="vertical"
+                android:visibility="gone" />
         </LinearLayout>
     </androidx.core.widget.NestedScrollView>
 </LinearLayout>

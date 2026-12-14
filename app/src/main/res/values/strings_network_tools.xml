@@ -403,14 +403,12 @@
     <string name="dns_bench_results_empty">Tap Start to benchmark DoH, DoT, DoQ, TCP &amp; UDP DNS servers in parallel</string>
 
     <!-- SNI & Zero-Rating Scanner -->
-    <string name="tools_sni_scanner">SNI &amp; Zero-Rating</string>
-    <string name="tools_row_sni_scanner_summary">Scan allowed HTTP/HTTPS/TLS SNI hosts on restricted lines</string>
-    <string name="sni_domains_hint">Domains (one per line or comma-separated)</string>
-    <string name="sni_scan_start">Start Scan</string>
-    <string name="sni_stat_scanned">Scanned</string>
-    <string name="sni_stat_reachable">Reachable</string>
-    <string name="sni_stat_fastest">Fastest</string>
-    <string name="sni_results_title">Scan Results</string>
-    <string name="sni_results_count">Scan Results (%1$d/%2$d reachable)</string>
-    <string name="sni_results_empty">Enter domains or pick a preset pack, then tap Start Scan</string>
+    <string name="tools_sni_scanner">SNI &amp; Response Inspector</string>
+    <string name="tools_row_sni_scanner_summary">Inspect TLS/SNI certificate, HTTP headers, IPs, CDN &amp; CT logs</string>
+    <string name="sni_host_hint">Host or domain (e.g. chatgpt.com)</string>
+    <string name="sni_scan_start">Inspect</string>
+    <string name="sni_results_title">Inspection Report</string>
+    <string name="sni_results_empty">Enter a host above and tap Inspect to analyze TLS/SNI, headers, IPs, CDN &amp; CT</string>
+    <string name="sni_sec_http">Response Headers</string>
+    <string name="sni_sec_ips">IP Addresses</string>
 </resources>

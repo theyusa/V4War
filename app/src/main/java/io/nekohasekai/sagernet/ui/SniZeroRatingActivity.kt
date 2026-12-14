@@ -15,6 +15,7 @@ import android.widget.Toast
 import androidx.core.graphics.ColorUtils
 import androidx.lifecycle.lifecycleScope
 import com.google.android.material.button.MaterialButton
+import com.google.android.material.card.MaterialCardView
 import com.google.android.material.textfield.TextInputEditText
 import com.google.android.material.textfield.TextInputLayout
 import io.nekohasekai.sagernet.R
@@ -24,8 +25,8 @@ import io.nekohasekai.sagernet.ktx.dp2px
 import io.nekohasekai.sagernet.ktx.getColorAttr
 import io.nekohasekai.sagernet.ui.settings.ExpressiveSettingsHelper
 import io.nekohasekai.sagernet.utils.Theme
-import io.nekohasekai.sagernet.utils.toolbox.SniProbeMode
-import io.nekohasekai.sagernet.utils.toolbox.SniProbeResult
+import io.nekohasekai.sagernet.utils.toolbox.SniHttpMethod
+import io.nekohasekai.sagernet.utils.toolbox.SniInspectionReport
 import io.nekohasekai.sagernet.utils.toolbox.SniZeroRatingEngine
 import io.nekohasekai.sagernet.widget.applyListInsets
 import kotlinx.coroutines.Job
@@ -34,13 +35,13 @@ import kotlinx.coroutines.launch
 class SniZeroRatingActivity : ThemedActivity() {
 
     private lateinit var binding: ActivitySniZeroRatingBinding
-    private var scanJob: Job? = null
-    private val results = mutableListOf<SniProbeResult>()
-    private var selectedMode = SniProbeMode.TLS_SNI
+    private var inspectJob: Job? = null
+    private var currentReport: SniInspectionReport? = null
+    private var selectedMethod = SniHttpMethod.GET
     private var selectedPortOption = PortOption.PORT_443
     private var customPort: Int? = null
     private var directPhysicalEnabled = true
-    private var copyAction: ExpressiveSettingsHelper.FloatingPillAction? = null
+    private val expandedSections = mutableSetOf<String>()
 
     private enum class PortOption { PORT_443, PORT_80, PORT_8443, PORT_CUSTOM }
 
@@ -49,78 +50,37 @@ class SniZeroRatingActivity : ThemedActivity() {
         binding = ActivitySniZeroRatingBinding.inflate(layoutInflater)
         setContentView(binding.root)
 
-        val header = ExpressiveSettingsHelper.attachActivityFloatingHeader(
+        ExpressiveSettingsHelper.attachActivityFloatingHeader(
             this,
             binding.root,
             getString(R.string.tools_sni_scanner),
         )
-        copyAction = header?.addActionButton(
-            this,
-            R.drawable.ic_content_copy,
-            getString(R.string.action_copy),
-        ) {
-            if (results.isEmpty()) return@addActionButton
-            val report = SniZeroRatingEngine.formatReachableReport(selectedMode, selectedPort(), results)
-            val ok = SagerNet.trySetPrimaryClip(report)
-            Toast.makeText(
-                this,
-                if (ok) R.string.grp_copied else R.string.action_export_err,
-                Toast.LENGTH_SHORT,
-            ).show()
-        }
-        copyAction?.container?.visibility = View.GONE
 
-        binding.editDomains.setText(SniZeroRatingEngine.defaultDomainText())
         styleUi()
         setupTracks()
         setupDirectPhysicalButton()
 
-        binding.btnPresets.setOnClickListener {
-            showExpressiveChoiceSheet(
-                context = this,
-                title = getString(R.string.tools_quick_presets),
-                options = SniZeroRatingEngine.PRESET_PACKS.map { pack ->
-                    ExpressiveChoiceOption(
-                        label = pack.title,
-                        description = pack.description,
-                        iconRes = R.drawable.ic_baseline_security_24,
-                    )
-                },
-                selectedIndex = -1,
-            ) { idx ->
-                val text = SniZeroRatingEngine.PRESET_PACKS[idx].domains.joinToString("\n")
-                binding.editDomains.setText(text)
-                binding.editDomains.setSelection(text.length)
-            }
-        }
-
         binding.btnStartStop.setOnClickListener {
-            if (scanJob?.isActive == true) stopScan() else startScan()
+            if (inspectJob?.isActive == true) stopInspection() else startInspection()
         }
     }
 
     override fun onDestroy() {
         super.onDestroy()
-        scanJob?.cancel()
+        inspectJob?.cancel()
     }
 
     private fun styleUi() {
         binding.scrollSniScanner.applyListInsets()
         ExpressiveSettingsHelper.styleExpressiveCard(binding.cardControls, cornerRadiusDp = 20f)
-        ExpressiveSettingsHelper.styleExpressiveCard(binding.cardSummary, cornerRadiusDp = 20f)
-        ExpressiveSettingsHelper.styleExpressiveCard(binding.cardResults, cornerRadiusDp = 20f)
-        listOf(
-            binding.tileSniScanned,
-            binding.tileSniReachable,
-            binding.tileSniFastest,
-        ).forEach { ExpressiveSettingsHelper.styleExpressiveNestedBox(it, cornerRadiusDp = 14f, strokeAlpha = 160) }
+        ExpressiveSettingsHelper.styleExpressiveCard(binding.cardEmptyState, cornerRadiusDp = 20f)
         ExpressiveSettingsHelper.applySquircleIcon(binding.iconSniScanner, R.drawable.ic_baseline_security_24)
+        ExpressiveSettingsHelper.applySquircleIcon(binding.iconEmptySni, R.drawable.ic_action_lock)
         ExpressiveSettingsHelper.stylePrimaryButton(binding.btnStartStop)
-        ExpressiveSettingsHelper.styleOutlinedButton(binding.btnPresets)
 
         val pad = dp2px(14)
-        ExpressiveSettingsHelper.styleExpressiveNestedBox(binding.editDomains, cornerRadiusDp = 16f)
-        binding.editDomains.setPadding(pad, pad, pad, pad)
+        ExpressiveSettingsHelper.styleExpressiveNestedBox(binding.editHost, cornerRadiusDp = 16f)
+        binding.editHost.setPadding(pad, 0, pad, 0)
         ExpressiveSettingsHelper.styleExpressiveNestedBox(
             binding.boxParamsContainer,
             cornerRadiusDp = 20f,
@@ -129,7 +89,7 @@ class SniZeroRatingActivity : ThemedActivity() {
 
         val trackBgColor = ColorUtils.setAlphaComponent(getColorAttr(android.R.attr.textColorPrimary), 16)
         val trackTint = ColorStateList.valueOf(trackBgColor)
-        listOf(binding.trackMode, binding.trackPort).forEach { it.backgroundTintList = trackTint }
+        listOf(binding.trackMethod, binding.trackPort).forEach { it.backgroundTintList = trackTint }
 
         val accent = ExpressiveSettingsHelper.resolveAccentColor(this)
         updateDirectPhysicalButton()
@@ -138,30 +98,8 @@ class SniZeroRatingActivity : ThemedActivity() {
     }
 
     private fun setupTracks() {
-        binding.optModeTls.setOnClickListener {
-            selectedMode = SniProbeMode.TLS_SNI
-            if (selectedPortOption == PortOption.PORT_80) {
-                selectedPortOption = PortOption.PORT_443
-                updatePortTrack()
-            }
-            updateModeTrack()
-        }
-        binding.optModeHttps.setOnClickListener {
-            selectedMode = SniProbeMode.HTTPS
-            if (selectedPortOption == PortOption.PORT_80) {
-                selectedPortOption = PortOption.PORT_443
-                updatePortTrack()
-            }
-            updateModeTrack()
-        }
-        binding.optModeHttp.setOnClickListener {
-            selectedMode = SniProbeMode.HTTP
-            if (selectedPortOption == PortOption.PORT_443) {
-                selectedPortOption = PortOption.PORT_80
-                updatePortTrack()
-            }
-            updateModeTrack()
-        }
+        binding.optMethodGet.setOnClickListener { selectedMethod = SniHttpMethod.GET; updateMethodTrack() }
+        binding.optMethodHead.setOnClickListener { selectedMethod = SniHttpMethod.HEAD; updateMethodTrack() }
 
         binding.optPort443.setOnClickListener { selectedPortOption = PortOption.PORT_443; updatePortTrack() }
         binding.optPort80.setOnClickListener { selectedPortOption = PortOption.PORT_80; updatePortTrack() }
@@ -179,17 +117,13 @@ class SniZeroRatingActivity : ThemedActivity() {
             }
         }
 
-        updateModeTrack()
+        updateMethodTrack()
         updatePortTrack()
     }
 
-    private fun updateModeTrack() {
-        val views = listOf(binding.optModeTls, binding.optModeHttps, binding.optModeHttp)
-        val selected = when (selectedMode) {
-            SniProbeMode.TLS_SNI -> binding.optModeTls
-            SniProbeMode.HTTPS -> binding.optModeHttps
-            SniProbeMode.HTTP -> binding.optModeHttp
-        }
+    private fun updateMethodTrack() {
+        val views = listOf(binding.optMethodGet, binding.optMethodHead)
+        val selected = if (selectedMethod == SniHttpMethod.HEAD) binding.optMethodHead else binding.optMethodGet
         updatePillTrackSelection(views, selected)
     }
 
@@ -335,157 +269,415 @@ class SniZeroRatingActivity : ThemedActivity() {
         dialog.show()
     }
 
-    private fun startScan() {
-        val domains = SniZeroRatingEngine.parseDomains(binding.editDomains.text?.toString().orEmpty())
-        if (domains.isEmpty()) {
+    private fun startInspection() {
+        val host = SniZeroRatingEngine.sanitizeHost(binding.editHost.text?.toString().orEmpty())
+        if (host.isEmpty()) {
             Toast.makeText(this, R.string.ping_empty_host_error, Toast.LENGTH_SHORT).show()
             return
         }
 
-        results.clear()
-        renderResults()
+        currentReport = null
+        binding.cardEmptyState.visibility = View.GONE
+        binding.containerSections.visibility = View.VISIBLE
         binding.progressIndicator.visibility = View.VISIBLE
         binding.btnStartStop.setText(R.string.ping_stop)
 
-        scanJob?.cancel()
+        inspectJob?.cancel()
         val cm = getSystemService(ConnectivityManager::class.java)
-        scanJob = lifecycleScope.launch {
-            SniZeroRatingEngine.scan(
-                domains = domains,
-                mode = selectedMode,
+        inspectJob = lifecycleScope.launch {
+            SniZeroRatingEngine.inspect(
+                rawHost = host,
                 port = selectedPort(),
+                method = selectedMethod,
                 directPhysical = directPhysicalEnabled,
                 connectivity = cm,
-            ).collect { res ->
-                results.add(res)
-                renderResults()
+            ).collect { report ->
+                currentReport = report
+                renderReport(report)
             }
             binding.progressIndicator.visibility = View.GONE
             binding.btnStartStop.setText(R.string.sni_scan_start)
         }
     }
 
-    private fun stopScan() {
-        scanJob?.cancel()
-        scanJob = null
+    private fun stopInspection() {
+        inspectJob?.cancel()
+        inspectJob = null
         binding.progressIndicator.visibility = View.GONE
         binding.btnStartStop.setText(R.string.sni_scan_start)
     }
 
-    private fun renderResults() {
-        binding.containerResults.removeAllViews()
-        if (results.isEmpty()) {
-            copyAction?.container?.visibility = View.GONE
-            binding.cardSummary.visibility = View.GONE
-            binding.textResultsEmpty.visibility = View.VISIBLE
-            binding.containerResults.visibility = View.GONE
-            binding.textResultsHeader.text = getString(R.string.sni_results_title)
-            return
-        }
-
-        copyAction?.container?.visibility = View.VISIBLE
-        binding.cardSummary.visibility = View.VISIBLE
-        binding.textResultsEmpty.visibility = View.GONE
-        binding.containerResults.visibility = View.VISIBLE
-
-        val sorted = results.sortedWith(
-            compareBy<SniProbeResult> { !it.reachable }.thenBy { it.rttMs ?: Long.MAX_VALUE },
-        )
-        val reachableList = sorted.filter { it.reachable }
-        val fastest = reachableList.firstOrNull()
-
-        binding.textResultsHeader.text = getString(R.string.sni_results_count, reachableList.size, sorted.size)
-        binding.textStatScanned.text = sorted.size.toString()
-        binding.textStatReachable.text = reachableList.size.toString()
-        binding.textStatFastest.text = fastest?.rttMs?.let { "$it ms" } ?: "-"
+    private fun renderReport(report: SniInspectionReport) {
+        binding.containerSections.removeAllViews()
 
         val colorSuccess = ExpressiveSettingsHelper.resolveSemanticColor(this, ExpressiveSettingsHelper.SemanticRole.SUCCESS)
         val colorWarning = ExpressiveSettingsHelper.resolveSemanticColor(this, ExpressiveSettingsHelper.SemanticRole.WARNING)
         val colorError = ExpressiveSettingsHelper.resolveSemanticColor(this, ExpressiveSettingsHelper.SemanticRole.ERROR)
+        val colorInfo = ExpressiveSettingsHelper.resolveSemanticColor(this, ExpressiveSettingsHelper.SemanticRole.INFO)
+        val accent = ExpressiveSettingsHelper.resolveAccentColor(this)
+
+        // 1. Response Headers
+        report.httpInfo?.let { http ->
+            val ok = http.error.isBlank() && http.statusCode in 100..499
+            val tags = buildList {
+                if (http.statusCode > 0) add(http.statusCode.toString())
+                if (http.serverHeader.isNotBlank()) add(http.serverHeader.take(24))
+                if (http.contentType.isNotBlank()) add(http.contentType.take(24))
+            }
+            val rows = buildList {
+                add(Triple("Route", http.routeLabel, false))
+                add(Triple("Request", http.requestUrl, false))
+                add(Triple("Status", if (http.error.isBlank()) http.statusLine else http.error, ok))
+                http.headers.forEach { (k, v) -> add(Triple(k, v, false)) }
+            }
+            addSectionCard(
+                key = "http",
+                iconRes = R.drawable.baseline_public_24,
+                iconTint = colorInfo,
+                title = getString(R.string.sni_sec_http),
+                ok = ok,
+                subtitle = if (http.error.isBlank()) http.statusLine else http.error,
+                tags = tags,
+                tagColor = colorInfo,
+                rttText = "${http.rttMs} ms",
+                rows = rows,
+                copyText = buildString {
+                    appendLine("Response Headers (${report.host})")
+                    rows.forEach { appendLine("${it.first}: ${it.second}") }
+                }.trimEnd(),
+            )
+        }
+
+        // 2. TLS / SNI
+        report.tlsInfo?.let { tls ->
+            val ok = tls.error.isBlank()
+            val tags = buildList {
+                if (tls.protocol != "-") add(tls.protocol)
+                if (tls.issuer != "-") add(tls.issuer.take(28))
+            }
+            val rows = if (ok) {
+                listOf(
+                    Triple("SNI host", tls.sniHost, false),
+                    Triple("Port", tls.port.toString(), false),
+                    Triple("Protocol", tls.protocol, true),
+                    Triple("Cipher", tls.cipher, false),
+                    Triple("Peer", tls.peer, false),
+                    Triple("Subject", tls.subject, false),
+                    Triple("Issuer", tls.issuer, false),
+                    Triple("Valid from", tls.validFrom, false),
+                    Triple("Expires", tls.expires, (tls.daysLeft ?: 0L) > 14L),
+                    Triple("Signature", tls.signatureAlg, false),
+                    Triple("Public key", tls.publicKeyInfo, false),
+                    Triple("Serial", tls.serialHex, false),
+                    Triple("Chain", "${tls.chainCount} certificate(s)", false),
+                    Triple("SAN (${tls.sanList.size})", tls.sanList.take(8).joinToString(",\n").ifEmpty { "-" }, false),
+                )
+            } else {
+                listOf(
+                    Triple("SNI host", tls.sniHost, false),
+                    Triple("Port", tls.port.toString(), false),
+                    Triple("Error", tls.error, false),
+                )
+            }
+            addSectionCard(
+                key = "tls",
+                iconRes = R.drawable.ic_action_lock,
+                iconTint = accent,
+                title = "TLS / SNI",
+                ok = ok,
+                subtitle = if (ok) "${tls.protocol} · ${tls.cipher}" else tls.error,
+                tags = tags,
+                tagColor = accent,
+                rttText = "${tls.rttMs} ms",
+                rows = rows,
+                copyText = buildString {
+                    appendLine("TLS / SNI (${tls.sniHost}:${tls.port})")
+                    rows.forEach { appendLine("${it.first}: ${it.second}") }
+                }.trimEnd(),
+            )
+        }
+
+        // 3. IP Addresses
+        report.ipInfo?.let { ip ->
+            val ok = ip.error.isBlank() && (ip.ipv4.isNotEmpty() || ip.ipv6.isNotEmpty())
+            val tags = buildList {
+                if (ip.ipv4.isNotEmpty()) add("IPv4 ×${ip.ipv4.size}")
+                if (ip.ipv6.isNotEmpty()) add("IPv6 ×${ip.ipv6.size}")
+            }
+            val allIps = (ip.ipv4.map { "IPv4" to it } + ip.ipv6.map { "IPv6" to it })
+            val rows = buildList {
+                add(Triple("Hostname", ip.hostname, false))
+                if (ip.error.isNotBlank()) add(Triple("Error", ip.error, false))
+                allIps.forEach { (label, addr) -> add(Triple(label, addr, true)) }
+            }
+            addSectionCard(
+                key = "ips",
+                iconRes = R.drawable.ic_test_ip_24,
+                iconTint = colorWarning,
+                title = getString(R.string.sni_sec_ips),
+                ok = ok,
+                subtitle = if (ok) "${allIps.size} address(es) · ${(ip.ipv4 + ip.ipv6).firstOrNull().orEmpty()}" else ip.error,
+                tags = tags,
+                tagColor = colorWarning,
+                rttText = "${ip.rttMs} ms",
+                rows = rows,
+                copyText = (ip.ipv4 + ip.ipv6).joinToString("\n").ifEmpty { ip.error },
+            )
+        }
+
+        // 4. CDN
+        report.cdnInfo?.let { cdn ->
+            val rows = buildList {
+                add(Triple("Scanned", "${cdn.entries.size} hostname(s)", false))
+                cdn.entries.forEach { entry ->
+                    val ipStr = if (entry.ips.isNotEmpty()) "\n↳ ${entry.ips.joinToString("; ")}" else ""
+                    add(Triple(entry.provider, "${entry.hostname} [${entry.source}]$ipStr", true))
+                }
+            }
+            addSectionCard(
+                key = "cdn",
+                iconRes = R.drawable.ic_file_cloud_queue,
+                iconTint = colorError,
+                title = "CDN",
+                ok = true,
+                subtitle = "${cdn.primaryProvider} [Server]",
+                tags = cdn.providers.take(4),
+                tagColor = colorError,
+                rttText = "${cdn.rttMs} ms",
+                rows = rows,
+                copyText = buildString {
+                    cdn.entries.forEach { appendLine("${it.provider}: ${it.hostname} (${it.ips.joinToString(", ")})") }
+                }.trimEnd(),
+            )
+        }
+
+        // 5. Certificate Transparency
+        report.ctInfo?.let { ct ->
+            val ok = ct.error.isBlank() && ct.hostnames.isNotEmpty()
+            val rows = if (ok) {
+                buildList {
+                    add(Triple("Domain", ct.domain, false))
+                    add(Triple("Certificates", "${ct.certCount} certificate(s)", false))
+                    ct.hostnames.forEach { sub -> add(Triple("Host", sub, false)) }
+                }
+            } else {
+                listOf(Triple("Domain", ct.domain, false), Triple("Status", ct.error.ifBlank { "No entries" }, false))
+            }
+            addSectionCard(
+                key = "ct",
+                iconRes = R.drawable.ic_baseline_manage_search_24,
+                iconTint = colorSuccess,
+                title = "Certificate Transparency",
+                ok = ok,
+                subtitle = if (ok) "${ct.hostnames.size} candidate hostname(s)" else ct.error,
+                tags = if (ok) listOf("${ct.hostnames.size} hosts") else emptyList(),
+                tagColor = colorSuccess,
+                rttText = if (ct.rttMs >= 1000) String.format(java.util.Locale.US, "%.1f s", ct.rttMs / 1000.0) else "${ct.rttMs} ms",
+                rows = rows,
+                copyText = ct.hostnames.joinToString("\n").ifEmpty { ct.error },
+            )
+        }
+    }
+
+    private fun addSectionCard(
+        key: String,
+        iconRes: Int,
+        iconTint: Int,
+        title: String,
+        ok: Boolean,
+        subtitle: String,
+        tags: List<String>,
+        tagColor: Int,
+        rttText: String,
+        rows: List<Triple<String, String, Boolean>>,
+        copyText: String,
+    ) {
+        val isNight = Theme.usingNightMode(this)
         val primaryInk = getColorAttr(android.R.attr.textColorPrimary)
         val secondaryInk = getColorAttr(android.R.attr.textColorSecondary)
+        val colorSuccess = ExpressiveSettingsHelper.resolveSemanticColor(this, ExpressiveSettingsHelper.SemanticRole.SUCCESS)
+        val colorError = ExpressiveSettingsHelper.resolveSemanticColor(this, ExpressiveSettingsHelper.SemanticRole.ERROR)
         val accent = ExpressiveSettingsHelper.resolveAccentColor(this)
-        val rowBg = Theme.resolveNestedBoxBackground(this)
-        val outlineVar = resolveThemeColor(this, com.google.android.material.R.attr.colorOutlineVariant)
+        val isExpanded = expandedSections.contains(key)
 
-        binding.textStatReachable.setTextColor(if (reachableList.isNotEmpty()) colorSuccess else colorError)
-        binding.textStatFastest.setTextColor(if (fastest != null) colorSuccess else primaryInk)
+        val card = MaterialCardView(this).apply {
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT,
+            ).apply { topMargin = dp2px(12) }
+        }
+        ExpressiveSettingsHelper.styleExpressiveCard(card, cornerRadiusDp = 20f)
 
-        sorted.forEachIndexed { idx, res ->
-            val row = LinearLayout(this).apply {
+        val rootCol = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp2px(16), dp2px(14), dp2px(16), dp2px(14))
+        }
+
+        // Header Row
+        val headerRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            isClickable = true
+            isFocusable = true
+        }
+        val iconView = ImageView(this).apply {
+            layoutParams = LinearLayout.LayoutParams(dp2px(36), dp2px(36)).apply { marginEnd = dp2px(12) }
+        }
+        ExpressiveSettingsHelper.applySquircleIcon(
+            iconView,
+            iconRes,
+            sizeDp = 36,
+            iconSizeDp = 18,
+            customContainerColor = ColorUtils.setAlphaComponent(iconTint, if (isNight) 54 else 32),
+            customIconColor = iconTint,
+        )
+
+        val titleCol = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+        }
+        val titleLine = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
+        titleLine.addView(TextView(this).apply {
+            text = title
+            textSize = 14.5f
+            typeface = Typeface.create("sans-serif-medium", Typeface.BOLD)
+            setTextColor(primaryInk)
+        })
+        titleLine.addView(ImageView(this).apply {
+            layoutParams = LinearLayout.LayoutParams(dp2px(15), dp2px(15)).apply { marginStart = dp2px(6) }
+            setImageResource(if (ok) R.drawable.ic_baseline_check_circle_24 else R.drawable.ic_baseline_running_with_errors_24)
+            imageTintList = ColorStateList.valueOf(if (ok) colorSuccess else colorError)
+        })
+        titleCol.addView(titleLine)
+        titleCol.addView(TextView(this).apply {
+            text = subtitle
+            textSize = 12f
+            setTextColor(if (ok) colorSuccess else colorError)
+            maxLines = 1
+            ellipsize = TextUtils.TruncateAt.END
+        })
+
+        val rttTv = TextView(this).apply {
+            text = rttText
+            textSize = 12f
+            fontFeatureSettings = "tnum"
+            setTextColor(secondaryInk)
+            setPadding(dp2px(8), 0, dp2px(6), 0)
+        }
+        val chevron = ImageView(this).apply {
+            layoutParams = LinearLayout.LayoutParams(dp2px(20), dp2px(20))
+            setImageResource(if (isExpanded) R.drawable.ic_baseline_expand_less_24 else R.drawable.ic_baseline_expand_more_24)
+            imageTintList = ColorStateList.valueOf(secondaryInk)
+        }
+
+        headerRow.addView(iconView)
+        headerRow.addView(titleCol)
+        headerRow.addView(rttTv)
+        headerRow.addView(chevron)
+        rootCol.addView(headerRow)
+
+        // Tags Row
+        if (tags.isNotEmpty()) {
+            val tagsRow = LinearLayout(this).apply {
                 orientation = LinearLayout.HORIZONTAL
-                gravity = Gravity.CENTER_VERTICAL
-                setPadding(dp2px(12), dp2px(10), dp2px(12), dp2px(10))
                 layoutParams = LinearLayout.LayoutParams(
                     LinearLayout.LayoutParams.MATCH_PARENT,
                     LinearLayout.LayoutParams.WRAP_CONTENT,
-                ).apply { if (idx > 0) topMargin = dp2px(6) }
-                background = android.graphics.drawable.GradientDrawable().apply {
-                    shape = android.graphics.drawable.GradientDrawable.RECTANGLE
-                    cornerRadius = dp2px(14).toFloat()
-                    setColor(rowBg)
-                    setStroke(dp2px(1).coerceAtLeast(1), if (res.reachable) accent else outlineVar)
-                }
+                ).apply { topMargin = dp2px(8) }
+            }
+            tags.forEachIndexed { i, tag ->
+                tagsRow.addView(TextView(this).apply {
+                    text = tag
+                    textSize = 11f
+                    typeface = Typeface.create("sans-serif-medium", Typeface.BOLD)
+                    setPadding(dp2px(8), dp2px(3), dp2px(8), dp2px(3))
+                    layoutParams = LinearLayout.LayoutParams(
+                        LinearLayout.LayoutParams.WRAP_CONTENT,
+                        LinearLayout.LayoutParams.WRAP_CONTENT,
+                    ).apply { if (i > 0) marginStart = dp2px(6) }
+                    ExpressiveSettingsHelper.styleExpressiveBadge(this, tagColor)
+                })
+            }
+            rootCol.addView(tagsRow)
+        }
+
+        // Collapsible Body
+        val bodyCol = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            visibility = if (isExpanded) View.VISIBLE else View.GONE
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT,
+            ).apply { topMargin = dp2px(12) }
+        }
+        rows.forEachIndexed { idx, (label, value, highlight) ->
+            val kvRow = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                setPadding(0, dp2px(5), 0, dp2px(5))
                 isClickable = true
-                isFocusable = true
                 setOnClickListener {
-                    SagerNet.trySetPrimaryClip(res.domain)
+                    SagerNet.trySetPrimaryClip(value)
                     Toast.makeText(this@SniZeroRatingActivity, R.string.grp_copied, Toast.LENGTH_SHORT).show()
                 }
             }
-
-            val badge = TextView(this).apply {
-                text = res.statusLabel
-                textSize = 11f
-                typeface = Typeface.create("sans-serif-medium", Typeface.BOLD)
-                setPadding(dp2px(8), dp2px(3), dp2px(8), dp2px(3))
-                layoutParams = LinearLayout.LayoutParams(
-                    LinearLayout.LayoutParams.WRAP_CONTENT,
-                    LinearLayout.LayoutParams.WRAP_CONTENT,
-                ).apply { marginEnd = dp2px(10) }
-                val badgeColor = when {
-                    res.reachable -> colorSuccess
-                    res.statusLabel == "TIMEOUT" -> colorWarning
-                    else -> colorError
-                }
-                ExpressiveSettingsHelper.styleExpressiveBadge(this, badgeColor)
-            }
-
-            val infoCol = LinearLayout(this).apply {
-                orientation = LinearLayout.VERTICAL
-                layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
-            }
-            infoCol.addView(TextView(this).apply {
-                text = res.domain
-                textSize = 13.5f
-                typeface = Typeface.create("sans-serif-medium", if (res.reachable) Typeface.BOLD else Typeface.NORMAL)
-                setTextColor(if (res.reachable) primaryInk else secondaryInk)
+            kvRow.addView(TextView(this).apply {
+                text = label
+                textSize = 12f
                 maxLines = 1
                 ellipsize = TextUtils.TruncateAt.END
+                setPadding(0, 0, dp2px(10), 0)
+                setTextColor(secondaryInk)
+                layoutParams = LinearLayout.LayoutParams(dp2px(132), LinearLayout.LayoutParams.WRAP_CONTENT)
             })
-            if (res.detail.isNotBlank()) {
-                infoCol.addView(TextView(this).apply {
-                    text = res.detail
-                    textSize = 11f
-                    setTextColor(secondaryInk)
-                    maxLines = 1
-                    ellipsize = TextUtils.TruncateAt.END
+            val displayVal = if (value.length > 180) value.take(180) + "…" else value
+            kvRow.addView(TextView(this).apply {
+                text = displayVal
+                textSize = 12f
+                typeface = Typeface.MONOSPACE
+                setTextColor(if (highlight) colorSuccess else primaryInk)
+                layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+            })
+            bodyCol.addView(kvRow)
+            if (idx < rows.lastIndex) {
+                bodyCol.addView(View(this).apply {
+                    layoutParams = LinearLayout.LayoutParams(
+                        LinearLayout.LayoutParams.MATCH_PARENT,
+                        1,
+                    )
+                    setBackgroundColor(ColorUtils.setAlphaComponent(secondaryInk, 24))
                 })
             }
-
-            val rttTv = TextView(this).apply {
-                text = res.rttMs?.let { "$it ms" } ?: "-"
-                textSize = 13f
-                fontFeatureSettings = "tnum"
-                typeface = Typeface.create("sans-serif-medium", Typeface.BOLD)
-                setPadding(dp2px(8), 0, 0, 0)
-                setTextColor(if (res.reachable) colorSuccess else secondaryInk)
-            }
-
-            row.addView(badge)
-            row.addView(infoCol)
-            row.addView(rttTv)
-            binding.containerResults.addView(row)
         }
+
+        // Copy Button Row
+        val copyBtn = TextView(this).apply {
+            text = getString(R.string.action_copy)
+            textSize = 12.5f
+            typeface = Typeface.create("sans-serif-medium", Typeface.BOLD)
+            setTextColor(accent)
+            gravity = Gravity.END
+            setPadding(dp2px(8), dp2px(10), dp2px(4), dp2px(2))
+            isClickable = true
+            isFocusable = true
+            setOnClickListener {
+                SagerNet.trySetPrimaryClip(copyText)
+                Toast.makeText(this@SniZeroRatingActivity, R.string.grp_copied, Toast.LENGTH_SHORT).show()
+            }
+        }
+        bodyCol.addView(copyBtn)
+        rootCol.addView(bodyCol)
+
+        headerRow.setOnClickListener {
+            val nowExpanded = bodyCol.visibility != View.VISIBLE
+            if (nowExpanded) expandedSections.add(key) else expandedSections.remove(key)
+            bodyCol.visibility = if (nowExpanded) View.VISIBLE else View.GONE
+            chevron.setImageResource(if (nowExpanded) R.drawable.ic_baseline_expand_less_24 else R.drawable.ic_baseline_expand_more_24)
+        }
+
+        card.addView(rootCol)
+        binding.containerSections.addView(card)
     }
 }
