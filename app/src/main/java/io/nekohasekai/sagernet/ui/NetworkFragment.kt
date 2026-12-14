@@ -119,6 +119,7 @@ class NetworkFragment : Fragment(R.layout.layout_network) {
             binding.dividerDiagnostics5,
             binding.dividerDiagnostics6,
             binding.dividerDiagnostics7,
+            binding.dividerDiagnostics8,
             binding.dividerLookup1,
             binding.dividerNetworkSystem1,
             binding.dividerNetworkSystem2,
@@ -212,6 +213,14 @@ class NetworkFragment : Fragment(R.layout.layout_network) {
                 R.string.tools_sni_scanner,
                 R.string.tools_row_sni_scanner_summary,
                 SniZeroRatingActivity::class.java.name,
+            ),
+            ToolRowSpec(
+                binding.rowPortScanner,
+                ToolCategory.DIAGNOSTICS,
+                R.drawable.ic_baseline_speed_24,
+                R.string.tools_port_scanner,
+                R.string.tools_row_port_scanner_summary,
+                PortScannerActivity::class.java.name,
             ),
             // Lookup
             ToolRowSpec(

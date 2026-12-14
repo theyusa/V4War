@@ -24,6 +24,7 @@ import androidx.lifecycle.repeatOnLifecycle
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import io.nekohasekai.sagernet.R
+import io.nekohasekai.sagernet.ktx.dp2px
 import io.nekohasekai.sagernet.bg.BaseService
 import io.nekohasekai.sagernet.database.DataStore
 import io.nekohasekai.sagernet.databinding.ActivityStunBinding
@@ -144,6 +145,9 @@ class StunActivity : ThemedActivity() {
             binding.cardPreset,
             binding.cardResult,
         ).forEach { ExpressiveSettingsHelper.styleExpressiveCard(it, cornerRadiusDp = 20f) }
+        ExpressiveSettingsHelper.styleExpressiveNestedBox(binding.editCustomServers, cornerRadiusDp = 16f)
+        val pad = dp2px(14)
+        binding.editCustomServers.setPadding(pad, pad, pad, pad)
 
         ExpressiveSettingsHelper.applySquircleIcon(binding.iconPresetBadge, R.drawable.ic_baseline_nat_24, sizeDp = 36, iconSizeDp = 19)
         ExpressiveSettingsHelper.applySquircleIcon(binding.iconNetworkOptionBadge, R.drawable.ic_hardware_router, sizeDp = 32, iconSizeDp = 17)

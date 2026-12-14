@@ -160,6 +160,16 @@
                     android:id="@+id/row_sni_zero_rating"
                     layout="@layout/item_tools_row" />
 
+                <View
+                    android:id="@+id/divider_diagnostics_8"
+                    android:layout_width="match_parent"
+                    android:layout_height="0.5dp"
+                    android:layout_marginStart="64dp" />
+
+                <include
+                    android:id="@+id/row_port_scanner"
+                    layout="@layout/item_tools_row" />
+
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
 

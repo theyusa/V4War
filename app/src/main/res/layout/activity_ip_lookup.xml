@@ -65,26 +65,23 @@
                         android:textSize="15.5sp"
                         android:textStyle="bold" />
 
-                    <com.google.android.material.textfield.TextInputLayout
-                        android:id="@+id/input_layout_target"
-                        style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
+                    <EditText
+                        android:id="@+id/edit_target"
                         android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
+                        android:layout_height="52dp"
                         android:layout_marginTop="10dp"
+                        android:background="@drawable/bg_ping_box"
+                        android:drawablePadding="10dp"
                         android:hint="@string/ip_lookup_input_hint"
-                        app:boxCornerRadiusBottomEnd="14dp"
-                        app:boxCornerRadiusBottomStart="14dp"
-                        app:boxCornerRadiusTopEnd="14dp"
-                        app:boxCornerRadiusTopStart="14dp">
-
-                        <com.google.android.material.textfield.TextInputEditText
-                            android:id="@+id/edit_target"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:imeOptions="actionSearch"
-                            android:inputType="textUri"
-                            android:maxLines="1" />
-                    </com.google.android.material.textfield.TextInputLayout>
+                        android:imeOptions="actionSearch"
+                        android:inputType="textUri"
+                        android:maxLines="1"
+                        android:paddingHorizontal="14dp"
+                        android:textColor="?android:attr/textColorPrimary"
+                        android:textColorHint="?android:attr/textColorSecondary"
+                        android:textSize="14.5sp"
+                        app:drawableStartCompat="@drawable/ic_test_ip_24"
+                        app:drawableTint="?android:attr/textColorSecondary" />
 
                     <LinearLayout
                         android:layout_width="match_parent"
@@ -93,14 +90,19 @@
                         android:gravity="center_vertical"
                         android:orientation="horizontal">
 
-                        <com.google.android.material.chip.Chip
-                            android:id="@+id/chip_via_proxy"
-                            style="@style/Widget.MaterialComponents.Chip.Filter"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:checked="true"
+                        <TextView
+                            android:id="@+id/btn_via_proxy"
+                            android:layout_width="0dp"
+                            android:layout_height="44dp"
+                            android:layout_weight="0.85"
+                            android:background="@drawable/bg_ping_pill_selected"
+                            android:clickable="true"
+                            android:focusable="true"
+                            android:gravity="center"
                             android:text="@string/toolbox_via_proxy"
-                            app:checkedIconVisible="false" />
+                            android:textColor="?android:attr/textColorPrimary"
+                            android:textSize="13sp"
+                            android:textStyle="bold" />
 
                         <Space
                             android:layout_width="8dp"
@@ -111,11 +113,11 @@
                             style="@style/Widget.SagerNet.Button"
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
-                            android:layout_weight="1"
+                            android:layout_weight="1.15"
                             android:insetTop="0dp"
                             android:insetBottom="0dp"
                             android:minWidth="0dp"
-                            android:minHeight="46dp"
+                            android:minHeight="44dp"
                             android:text="@string/ip_lookup_action"
                             app:icon="@drawable/ic_baseline_manage_search_24"
                             app:iconGravity="textStart" />

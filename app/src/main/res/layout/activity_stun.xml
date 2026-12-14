@@ -187,22 +187,20 @@
                         android:orientation="vertical"
                         android:visibility="gone">
 
-                        <com.google.android.material.textfield.TextInputLayout
-                            style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox"
+                        <EditText
+                            android:id="@+id/editCustomServers"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:hint="@string/stun_custom_servers">
-
-                            <com.google.android.material.textfield.TextInputEditText
-                                android:id="@+id/editCustomServers"
-                                android:layout_width="match_parent"
-                                android:layout_height="wrap_content"
-                                android:gravity="top|start"
-                                android:inputType="textMultiLine"
-                                android:minLines="3"
-                                android:scrollbars="vertical"
-                                android:textSize="13.5sp" />
-                        </com.google.android.material.textfield.TextInputLayout>
+                            android:background="@drawable/bg_ping_box"
+                            android:gravity="top|start"
+                            android:hint="@string/stun_custom_servers"
+                            android:inputType="textMultiLine"
+                            android:minLines="3"
+                            android:padding="14dp"
+                            android:scrollbars="vertical"
+                            android:textColor="?android:attr/textColorPrimary"
+                            android:textColorHint="?android:attr/textColorSecondary"
+                            android:textSize="13.5sp" />
 
                         <TextView
                             android:layout_width="match_parent"

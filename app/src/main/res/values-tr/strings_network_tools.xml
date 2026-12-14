@@ -12,7 +12,7 @@
     <string name="tools_row_nat_discovery_summary">UDP eşleme ve NAT tipini (STUN) analiz et</string>
     <string name="tools_row_local_ping_summary">Canlı RTT grafiği, titreşim ve paket kaybı testi</string>
     <string name="tools_row_connectivity_test_summary">Yapay zeka, yayın ve web erişimini kontrol et</string>
-    <string name="tools_row_ip_lookup_summary">Proxy ve doğrudan çıkış IP adreslerini kıyasla</string>
+    <string name="tools_row_ip_lookup_summary">Çıkış IP\'leri, ASN, BGP öneki, WHOIS/RDAP ve risk analizi</string>
     <string name="tools_row_dns_lookup_summary">UDP, DoH ve DoT üzerinden DNS kayıtlarını sorgula</string>
     <string name="tools_row_cellular_network_summary">Android hücresel tanılama ve ağ türü ayarları</string>
     <string name="tools_row_network_interfaces_summary">Ağ arayüzü, IP ve alt ağ öneklerini görüntüle</string>
@@ -411,4 +411,26 @@
     <string name="sni_results_empty">TLS/SNI, başlıklar, IP, CDN ve CT analizi için yukarıya bir host girip Kontrol Et\'e dokunun</string>
     <string name="sni_sec_http">Yanıt Başlıkları</string>
     <string name="sni_sec_ips">IP Adresleri</string>
+
+    <!-- WHOIS & ASN / BGP -->
+    <string name="tools_whois_asn">WHOIS &amp; ASN / BGP</string>
+    <string name="tools_row_whois_asn_summary">ASN, BGP öneki, veri merkezi/konut türü ve RDAP bilgisini gör</string>
+    <string name="whois_target_hint">IP veya alan adı (boş = çıkış IP\'niz)</string>
+    <string name="whois_action_query">Sorgula</string>
+    <string name="whois_empty_title">WHOIS &amp; ASN Raporu</string>
+    <string name="whois_empty_desc">IP/alan adı girin veya mevcut çıkış IP\'nizi görmek için boş bırakıp Sorgula\'ya dokunun</string>
+
+    <!-- Port & Socket Scanner -->
+    <string name="tools_port_scanner">Port &amp; Soket Tarayıcı</string>
+    <string name="tools_row_port_scanner_summary">Açık TCP/UDP portları ve QUIC/operatör kısıtlarını tara</string>
+    <string name="port_scanner_ports_hint">Portlar veya aralıklar (örn. 80, 443, 8000-8010)</string>
+    <string name="port_prof_common">Yaygın</string>
+    <string name="port_scan_start">Taramayı Başlat</string>
+    <string name="port_empty_error">En az bir geçerli port girin (1–65535)</string>
+    <string name="port_stat_probed">Taranan</string>
+    <string name="port_stat_open">Açık</string>
+    <string name="port_stat_filtered">Filtreli / Kapalı</string>
+    <string name="port_results_title">Port Tarama Sonuçları</string>
+    <string name="port_results_count">Port Tarama Sonuçları (%1$d/%2$d açık)</string>
+    <string name="port_results_empty">TCP/UDP seçin, port veya profil belirleyip Başlat\'a dokunun</string>
 </resources>

@@ -12,7 +12,7 @@
     <string name="tools_row_nat_discovery_summary">Analyze UDP mapping and NAT type via STUN</string>
     <string name="tools_row_local_ping_summary">Live RTT chart, jitter, and packet loss test</string>
     <string name="tools_row_connectivity_test_summary">Check reachability of AI, media, and web services</string>
-    <string name="tools_row_ip_lookup_summary">Compare proxy and direct egress IP addresses</string>
+    <string name="tools_row_ip_lookup_summary">Inspect exit IPs, ASN, BGP prefix, WHOIS/RDAP &amp; datacenter risk</string>
     <string name="tools_row_dns_lookup_summary">Query DNS records via UDP, DoH, and DoT</string>
     <string name="tools_row_cellular_network_summary">Android cellular diagnostics and network type</string>
     <string name="tools_row_network_interfaces_summary">View interface details, IPs, and subnet prefixes</string>
@@ -411,4 +411,26 @@
     <string name="sni_results_empty">Enter a host above and tap Inspect to analyze TLS/SNI, headers, IPs, CDN &amp; CT</string>
     <string name="sni_sec_http">Response Headers</string>
     <string name="sni_sec_ips">IP Addresses</string>
+
+    <!-- WHOIS & ASN / BGP -->
+    <string name="tools_whois_asn">WHOIS &amp; ASN / BGP</string>
+    <string name="tools_row_whois_asn_summary">Inspect ASN, BGP prefix, datacenter/residential type &amp; RDAP</string>
+    <string name="whois_target_hint">IP or domain (blank = your exit IP)</string>
+    <string name="whois_action_query">Inspect</string>
+    <string name="whois_empty_title">WHOIS &amp; ASN Report</string>
+    <string name="whois_empty_desc">Enter an IP/domain or leave blank to inspect your current exit IP</string>
+
+    <!-- Port & Socket Scanner -->
+    <string name="tools_port_scanner">Port &amp; Socket Scanner</string>
+    <string name="tools_row_port_scanner_summary">Probe open TCP/UDP ports &amp; check QUIC/operator restrictions</string>
+    <string name="port_scanner_ports_hint">Ports or ranges (e.g. 80, 443, 8000-8010)</string>
+    <string name="port_prof_common">Common</string>
+    <string name="port_scan_start">Start Port Scan</string>
+    <string name="port_empty_error">Enter at least one valid port (1–65535)</string>
+    <string name="port_stat_probed">Probed</string>
+    <string name="port_stat_open">Open</string>
+    <string name="port_stat_filtered">Filtered / Closed</string>
+    <string name="port_results_title">Port Scan Results</string>
+    <string name="port_results_count">Port Scan Results (%1$d/%2$d open)</string>
+    <string name="port_results_empty">Select TCP/UDP, enter ports or choose a profile, then tap Start</string>
 </resources>

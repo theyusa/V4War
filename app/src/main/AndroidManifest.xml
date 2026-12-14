@@ -146,6 +146,11 @@
             android:exported="false"
             android:label="@string/tools_sni_scanner" />
         <activity
+            android:name="io.nekohasekai.sagernet.ui.PortScannerActivity"
+            android:configChanges="uiMode"
+            android:exported="false"
+            android:label="@string/tools_port_scanner" />
+        <activity
             android:name="io.nekohasekai.sagernet.ui.ConnectivityTestActivity"
             android:configChanges="uiMode"
             android:exported="false"

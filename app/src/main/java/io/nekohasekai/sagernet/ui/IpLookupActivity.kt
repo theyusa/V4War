@@ -9,6 +9,7 @@ import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.net.ConnectivityManager
 import android.os.Bundle
+import android.text.TextUtils
 import android.view.Gravity
 import android.view.View
 import android.view.inputmethod.EditorInfo
@@ -27,6 +28,7 @@ import com.google.android.material.chip.ChipGroup
 import com.google.android.material.progressindicator.CircularProgressIndicator
 import com.google.android.material.progressindicator.LinearProgressIndicator
 import io.nekohasekai.sagernet.R
+import io.nekohasekai.sagernet.SagerNet
 import io.nekohasekai.sagernet.aidl.ISagerNetService
 import io.nekohasekai.sagernet.bg.BaseService
 import io.nekohasekai.sagernet.bg.SagerConnection
@@ -35,6 +37,7 @@ import io.nekohasekai.sagernet.databinding.ActivityIpLookupBinding
 import io.nekohasekai.sagernet.ktx.dp2px
 import io.nekohasekai.sagernet.ktx.getColorAttr
 import io.nekohasekai.sagernet.ui.settings.ExpressiveSettingsHelper
+import io.nekohasekai.sagernet.utils.Theme
 import io.nekohasekai.sagernet.utils.toolbox.IpCategory
 import io.nekohasekai.sagernet.utils.toolbox.IpGeoInfo
 import io.nekohasekai.sagernet.utils.toolbox.IpLookupEngine
@@ -42,8 +45,11 @@ import io.nekohasekai.sagernet.utils.toolbox.IpRiskCheckItem
 import io.nekohasekai.sagernet.utils.toolbox.IpRiskGroup
 import io.nekohasekai.sagernet.utils.toolbox.IpRiskReport
 import io.nekohasekai.sagernet.utils.toolbox.IpRiskSeverity
+import io.nekohasekai.sagernet.utils.toolbox.WhoisAsnEngine
+import io.nekohasekai.sagernet.utils.toolbox.WhoisAsnReport
 import io.nekohasekai.sagernet.widget.applyListInsets
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.async
 import kotlinx.coroutines.launch
 
 class IpLookupActivity : ThemedActivity(), SagerConnection.Callback {
@@ -56,6 +62,7 @@ class IpLookupActivity : ThemedActivity(), SagerConnection.Callback {
     private var refreshActionBtn: ExpressiveSettingsHelper.FloatingPillAction? = null
     private var proxyExitIp: String = ""
     private var directExitIp: String = ""
+    private var viaProxyEnabled: Boolean = true
 
     private val prefs by lazy {
         getSharedPreferences("toolbox_history", Context.MODE_PRIVATE)
@@ -80,6 +87,7 @@ class IpLookupActivity : ThemedActivity(), SagerConnection.Callback {
         }
 
         styleUi()
+        setupViaProxyButton()
         renderHistory()
         renderLocalNetwork()
 
@@ -137,6 +145,10 @@ class IpLookupActivity : ThemedActivity(), SagerConnection.Callback {
         ExpressiveSettingsHelper.styleExpressiveCard(binding.cardLocalNetwork, cornerRadiusDp = 20f)
         ExpressiveSettingsHelper.styleExpressiveNestedBox(binding.boxProxyExit, cornerRadiusDp = 14f, strokeAlpha = 160)
         ExpressiveSettingsHelper.styleExpressiveNestedBox(binding.boxDirectExit, cornerRadiusDp = 14f, strokeAlpha = 160)
+        val pad = dp2px(14)
+        ExpressiveSettingsHelper.styleExpressiveNestedBox(binding.editTarget, cornerRadiusDp = 16f)
+        binding.editTarget.setPadding(pad, 0, pad, 0)
+        updateViaProxyButton()
         ExpressiveSettingsHelper.applySquircleIcon(binding.iconExitBadge, R.drawable.ic_test_ip_24)
         val infoColor = ExpressiveSettingsHelper.resolveSemanticColor(this, ExpressiveSettingsHelper.SemanticRole.INFO)
         ExpressiveSettingsHelper.styleExpressiveBadge(binding.badgeProxyExit, accentColor = infoColor)
@@ -324,26 +336,72 @@ class IpLookupActivity : ThemedActivity(), SagerConnection.Callback {
         metaView.text = formatMeta(info)
     }
 
+    private fun setupViaProxyButton() {
+        binding.btnViaProxy.setOnClickListener {
+            viaProxyEnabled = !viaProxyEnabled
+            updateViaProxyButton()
+        }
+    }
+
+    private fun updateViaProxyButton() {
+        val accent = ExpressiveSettingsHelper.resolveAccentColor(this)
+        val secondaryInk = getColorAttr(android.R.attr.textColorSecondary)
+        if (viaProxyEnabled) {
+            binding.btnViaProxy.setBackgroundResource(R.drawable.bg_ping_pill_selected)
+            binding.btnViaProxy.backgroundTintList =
+                ColorStateList.valueOf(ColorUtils.setAlphaComponent(accent, 45))
+            binding.btnViaProxy.setTextColor(accent)
+            binding.btnViaProxy.setTypeface(null, Typeface.BOLD)
+        } else {
+            val trackBgColor = ColorUtils.setAlphaComponent(getColorAttr(android.R.attr.textColorPrimary), 16)
+            binding.btnViaProxy.setBackgroundResource(R.drawable.bg_ping_pill_track)
+            binding.btnViaProxy.backgroundTintList = ColorStateList.valueOf(trackBgColor)
+            binding.btnViaProxy.setTextColor(secondaryInk)
+            binding.btnViaProxy.setTypeface(null, Typeface.NORMAL)
+        }
+    }
+
     private fun runLookup() {
         val raw = binding.editTarget.text?.toString().orEmpty().trim()
-        if (raw.isEmpty()) {
-            Toast.makeText(this, R.string.ip_lookup_empty_error, Toast.LENGTH_SHORT).show()
-            return
+        val fallbackExit = if (viaProxyEnabled) proxyExitIp else directExitIp
+        val effectiveTarget = raw.ifEmpty { fallbackExit }
+        if (effectiveTarget.isNotEmpty()) {
+            saveHistory(effectiveTarget)
+            renderHistory()
         }
-        saveHistory(raw)
-        renderHistory()
 
         lookupJob?.cancel()
         binding.progressIndicator.visibility = View.VISIBLE
         binding.btnLookup.isEnabled = false
-        val viaProxy = binding.chipViaProxy.isChecked
+        val viaProxy = viaProxyEnabled
         val cm = getSystemService(ConnectivityManager::class.java)
 
         lookupJob = lifecycleScope.launch {
-            val res = IpLookupEngine.lookupTarget(raw, viaProxy, cm)
+            val whoisDeferred = async { WhoisAsnEngine.lookup(effectiveTarget, viaProxy, cm) }
+            val geoDeferred = async {
+                if (effectiveTarget.isNotEmpty()) {
+                    IpLookupEngine.lookupTarget(effectiveTarget, viaProxy, cm)
+                } else {
+                    null
+                }
+            }
+            val whois = whoisDeferred.await()
+            val geo = geoDeferred.await() ?: if (whois.resolvedIp.isNotBlank()) {
+                IpLookupEngine.lookupTarget(whois.resolvedIp, viaProxy, cm)
+            } else {
+                null
+            }
+
             binding.progressIndicator.visibility = View.GONE
             binding.btnLookup.isEnabled = true
-            renderResults(res.normalizedTarget, res.resolvedVia, res.results, res.error, viaProxy)
+            renderResults(
+                target = geo?.normalizedTarget ?: whois.resolvedIp.ifBlank { effectiveTarget },
+                via = geo?.resolvedVia.orEmpty(),
+                items = geo?.results.orEmpty(),
+                error = geo?.error ?: whois.error,
+                viaProxy = viaProxy,
+                whois = whois,
+            )
         }
     }
 
@@ -353,12 +411,13 @@ class IpLookupActivity : ThemedActivity(), SagerConnection.Callback {
         items: List<IpGeoInfo>,
         error: String,
         viaProxy: Boolean,
+        whois: WhoisAsnReport? = null,
     ) {
         binding.containerResults.removeAllViews()
         binding.textResultsHeader.visibility = View.VISIBLE
         binding.textResultsHeader.text = if (via.isNotBlank()) "$target · $via" else target
 
-        if (items.isEmpty()) {
+        if (items.isEmpty() && (whois == null || whois.error.isNotBlank())) {
             val emptyCard = createResultCard(
                 IpGeoInfo(
                     ip = target,
@@ -384,6 +443,209 @@ class IpLookupActivity : ThemedActivity(), SagerConnection.Callback {
             }
             binding.containerResults.addView(card)
         }
+
+        if (whois != null && whois.error.isBlank()) {
+            renderWhoisCards(whois)
+        }
+    }
+
+    private fun renderWhoisCards(r: WhoisAsnReport) {
+        val colorSuccess = ExpressiveSettingsHelper.resolveSemanticColor(this, ExpressiveSettingsHelper.SemanticRole.SUCCESS)
+        val colorWarning = ExpressiveSettingsHelper.resolveSemanticColor(this, ExpressiveSettingsHelper.SemanticRole.WARNING)
+        val colorInfo = ExpressiveSettingsHelper.resolveSemanticColor(this, ExpressiveSettingsHelper.SemanticRole.INFO)
+        val accent = ExpressiveSettingsHelper.resolveAccentColor(this)
+        val typeColor = when (r.isDatacenter) {
+            true -> colorWarning
+            false -> colorSuccess
+            null -> colorInfo
+        }
+
+        addWhoisInfoCard(
+            iconRes = R.drawable.ic_baseline_domain_24,
+            iconTint = accent,
+            title = "ASN & BGP",
+            subtitle = "${r.asn.ifBlank { "-" }} · ${r.asOrg.ifBlank { r.isp.ifBlank { "-" } }}",
+            tags = listOfNotNull(
+                r.asn.takeIf { it.isNotBlank() },
+                r.netType.takeIf { it.isNotBlank() },
+                r.bgpAnnounced?.let { if (it) "BGP Announced" else "Not Announced" },
+            ),
+            tagColor = typeColor,
+            rttText = "${r.rttMs} ms",
+            rows = listOf(
+                Triple("ASN", r.asn.ifBlank { "-" }, true),
+                Triple("Organization", r.asOrg.ifBlank { "-" }, false),
+                Triple("ISP", r.isp.ifBlank { "-" }, false),
+                Triple("BGP Prefix", r.bgpPrefix.ifBlank { "-" }, true),
+                Triple("Network Type", r.netType, r.isDatacenter == false),
+            ),
+        )
+
+        addWhoisInfoCard(
+            iconRes = R.drawable.ic_test_ip_24,
+            iconTint = colorInfo,
+            title = "WHOIS / RDAP",
+            subtitle = "${r.registry.ifBlank { "RDAP" }} · ${r.netName.ifBlank { r.resolvedIp }}",
+            tags = listOfNotNull(
+                r.registry.takeIf { it.isNotBlank() },
+                r.country.takeIf { it.isNotBlank() },
+            ),
+            tagColor = colorInfo,
+            rttText = r.ipRange.takeIf { it.isNotBlank() }?.let { "CIDR" } ?: "",
+            rows = listOf(
+                Triple("Registry", r.registry.ifBlank { "-" }, false),
+                Triple("NetName", r.netName.ifBlank { "-" }, false),
+                Triple("IP Range", r.ipRange.ifBlank { "-" }, false),
+                Triple("rDNS", r.hostname.ifBlank { "-" }, false),
+                Triple("Registered", r.registeredDate.ifBlank { "-" }, false),
+                Triple("Updated", r.updatedDate.ifBlank { "-" }, false),
+                Triple("Abuse", r.abuseContact.ifBlank { "-" }, false),
+            ),
+        )
+    }
+
+    private fun addWhoisInfoCard(
+        iconRes: Int,
+        iconTint: Int,
+        title: String,
+        subtitle: String,
+        tags: List<String>,
+        tagColor: Int,
+        rttText: String,
+        rows: List<Triple<String, String, Boolean>>,
+    ) {
+        val isNight = Theme.usingNightMode(this)
+        val primaryInk = getColorAttr(android.R.attr.textColorPrimary)
+        val secondaryInk = getColorAttr(android.R.attr.textColorSecondary)
+        val colorSuccess = ExpressiveSettingsHelper.resolveSemanticColor(this, ExpressiveSettingsHelper.SemanticRole.SUCCESS)
+
+        val card = MaterialCardView(this).apply {
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT,
+            ).apply { topMargin = dp2px(10) }
+        }
+        ExpressiveSettingsHelper.styleExpressiveCard(card, cornerRadiusDp = 20f)
+
+        val rootCol = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp2px(16), dp2px(14), dp2px(16), dp2px(14))
+        }
+
+        val headerRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
+        val iconView = ImageView(this).apply {
+            layoutParams = LinearLayout.LayoutParams(dp2px(36), dp2px(36)).apply { marginEnd = dp2px(12) }
+        }
+        ExpressiveSettingsHelper.applySquircleIcon(
+            iconView,
+            iconRes,
+            sizeDp = 36,
+            iconSizeDp = 18,
+            customContainerColor = ColorUtils.setAlphaComponent(iconTint, if (isNight) 54 else 32),
+            customIconColor = iconTint,
+        )
+
+        val titleCol = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+        }
+        titleCol.addView(TextView(this).apply {
+            text = title
+            textSize = 14.5f
+            typeface = Typeface.create("sans-serif-medium", Typeface.BOLD)
+            setTextColor(primaryInk)
+        })
+        titleCol.addView(TextView(this).apply {
+            text = subtitle
+            textSize = 12f
+            setTextColor(secondaryInk)
+            maxLines = 1
+            ellipsize = TextUtils.TruncateAt.END
+        })
+
+        headerRow.addView(iconView)
+        headerRow.addView(titleCol)
+        if (rttText.isNotBlank()) {
+            headerRow.addView(TextView(this).apply {
+                text = rttText
+                textSize = 12f
+                fontFeatureSettings = "tnum"
+                setTextColor(secondaryInk)
+            })
+        }
+        rootCol.addView(headerRow)
+
+        if (tags.isNotEmpty()) {
+            val tagsRow = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                layoutParams = LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT,
+                ).apply { topMargin = dp2px(8) }
+            }
+            tags.forEachIndexed { i, tag ->
+                tagsRow.addView(TextView(this).apply {
+                    text = tag
+                    textSize = 11f
+                    typeface = Typeface.create("sans-serif-medium", Typeface.BOLD)
+                    setPadding(dp2px(8), dp2px(3), dp2px(8), dp2px(3))
+                    layoutParams = LinearLayout.LayoutParams(
+                        LinearLayout.LayoutParams.WRAP_CONTENT,
+                        LinearLayout.LayoutParams.WRAP_CONTENT,
+                    ).apply { if (i > 0) marginStart = dp2px(6) }
+                    ExpressiveSettingsHelper.styleExpressiveBadge(this, tagColor)
+                })
+            }
+            rootCol.addView(tagsRow)
+        }
+
+        val bodyCol = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT,
+            ).apply { topMargin = dp2px(12) }
+        }
+        rows.forEachIndexed { idx, (label, value, highlight) ->
+            val kvRow = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                setPadding(0, dp2px(5), 0, dp2px(5))
+                isClickable = true
+                setOnClickListener {
+                    SagerNet.trySetPrimaryClip(value)
+                    Toast.makeText(this@IpLookupActivity, R.string.grp_copied, Toast.LENGTH_SHORT).show()
+                }
+            }
+            kvRow.addView(TextView(this).apply {
+                text = label
+                textSize = 12f
+                maxLines = 1
+                ellipsize = TextUtils.TruncateAt.END
+                setPadding(0, 0, dp2px(10), 0)
+                setTextColor(secondaryInk)
+                layoutParams = LinearLayout.LayoutParams(dp2px(110), LinearLayout.LayoutParams.WRAP_CONTENT)
+            })
+            kvRow.addView(TextView(this).apply {
+                text = value
+                textSize = 12.5f
+                typeface = Typeface.MONOSPACE
+                setTextColor(if (highlight) colorSuccess else primaryInk)
+                layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+            })
+            bodyCol.addView(kvRow)
+            if (idx < rows.lastIndex) {
+                bodyCol.addView(View(this).apply {
+                    layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 1)
+                    setBackgroundColor(ColorUtils.setAlphaComponent(secondaryInk, 24))
+                })
+            }
+        }
+        rootCol.addView(bodyCol)
+        card.addView(rootCol)
+        binding.containerResults.addView(card)
     }
 
     private fun createResultCard(info: IpGeoInfo, isError: Boolean, viaProxy: Boolean): MaterialCardView {

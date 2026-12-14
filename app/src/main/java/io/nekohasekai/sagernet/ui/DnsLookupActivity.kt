@@ -38,6 +38,9 @@ class DnsLookupActivity : ThemedActivity(), SagerConnection.Callback {
     private lateinit var binding: ActivityDnsLookupBinding
     private val connection = SagerConnection(SagerConnection.CONNECTION_ID_MAIN_ACTIVITY_BACKGROUND)
     private var selectedType = DnsRecordType.A
+    private var selectedMode = DnsResolverMode.CUSTOM
+    private var compareEnabled = false
+    private var viaProxyEnabled = true
     private var queryJob: Job? = null
     private var lastReport: DnsLookupReport? = null
 
@@ -57,17 +60,9 @@ class DnsLookupActivity : ThemedActivity(), SagerConnection.Callback {
         )
         styleUi()
         setupRecordChips()
+        setupModeAndOptions()
         setupPresetChips()
         renderHistory()
-
-        binding.chipGroupMode.setOnCheckedStateChangeListener { _, _ ->
-            val showCustom = binding.chipModeCustom.isChecked && !binding.chipCompare.isChecked
-            binding.containerCustomResolver.visibility = if (showCustom) View.VISIBLE else View.GONE
-        }
-        binding.chipCompare.setOnCheckedChangeListener { _, checked ->
-            binding.containerCustomResolver.visibility =
-                if (!checked && binding.chipModeCustom.isChecked) View.VISIBLE else View.GONE
-        }
 
         binding.btnQuery.setOnClickListener { executeLookup() }
         binding.btnCopyReport.setOnClickListener { copyFullReport() }
@@ -104,6 +99,14 @@ class DnsLookupActivity : ThemedActivity(), SagerConnection.Callback {
         ExpressiveSettingsHelper.styleOutlinedButton(binding.btnCopyReport)
         ExpressiveSettingsHelper.styleExpressiveChips(binding.root)
 
+        val pad = dp2px(14)
+        listOf(binding.editDomain, binding.editResolver).forEach { edit ->
+            ExpressiveSettingsHelper.styleExpressiveNestedBox(edit, cornerRadiusDp = 16f)
+            edit.setPadding(pad, 0, pad, 0)
+        }
+        val trackBgColor = ColorUtils.setAlphaComponent(getColorAttr(android.R.attr.textColorPrimary), 16)
+        binding.groupMode.backgroundTintList = android.content.res.ColorStateList.valueOf(trackBgColor)
+
         val accent = ExpressiveSettingsHelper.resolveAccentColor(this)
         binding.progressIndicator.setIndicatorColor(accent)
         binding.progressIndicator.trackColor = ColorUtils.setAlphaComponent(accent, 45)
@@ -114,6 +117,7 @@ class DnsLookupActivity : ThemedActivity(), SagerConnection.Callback {
             val chip = Chip(this).apply {
                 text = type.label
                 isCheckable = true
+                isCheckedIconVisible = false
                 isChecked = type == selectedType
                 setOnClickListener { selectedType = type }
             }
@@ -134,10 +138,59 @@ class DnsLookupActivity : ThemedActivity(), SagerConnection.Callback {
         }
     }
 
-    private fun currentMode(): DnsResolverMode = when {
-        binding.chipModeCore.isChecked -> DnsResolverMode.FOLLOW_CORE
-        binding.chipModeSystem.isChecked -> DnsResolverMode.SYSTEM_DNS
-        else -> DnsResolverMode.CUSTOM
+    private fun currentMode(): DnsResolverMode = selectedMode
+
+    private fun setupModeAndOptions() {
+        binding.optModeCore.setOnClickListener { selectedMode = DnsResolverMode.FOLLOW_CORE; syncModeAndOptions() }
+        binding.optModeSystem.setOnClickListener { selectedMode = DnsResolverMode.SYSTEM_DNS; syncModeAndOptions() }
+        binding.optModeCustom.setOnClickListener { selectedMode = DnsResolverMode.CUSTOM; syncModeAndOptions() }
+        binding.btnCompare.setOnClickListener { compareEnabled = !compareEnabled; syncModeAndOptions() }
+        binding.btnViaProxy.setOnClickListener { viaProxyEnabled = !viaProxyEnabled; syncModeAndOptions() }
+        syncModeAndOptions()
+    }
+
+    private fun syncModeAndOptions() {
+        val accent = ExpressiveSettingsHelper.resolveAccentColor(this)
+        val selectedBgColor = ColorUtils.setAlphaComponent(accent, 45)
+        val secondaryInk = getColorAttr(android.R.attr.textColorSecondary)
+        val trackBgColor = ColorUtils.setAlphaComponent(getColorAttr(android.R.attr.textColorPrimary), 16)
+
+        val modeViews = listOf(binding.optModeCore, binding.optModeSystem, binding.optModeCustom)
+        val selectedView = when (selectedMode) {
+            DnsResolverMode.FOLLOW_CORE -> binding.optModeCore
+            DnsResolverMode.SYSTEM_DNS -> binding.optModeSystem
+            DnsResolverMode.CUSTOM -> binding.optModeCustom
+        }
+        modeViews.forEach { v ->
+            if (v == selectedView) {
+                v.setBackgroundResource(R.drawable.bg_ping_pill_selected)
+                v.backgroundTintList = android.content.res.ColorStateList.valueOf(selectedBgColor)
+                v.setTextColor(accent)
+                v.setTypeface(null, Typeface.BOLD)
+            } else {
+                v.background = null
+                v.backgroundTintList = null
+                v.setTextColor(secondaryInk)
+                v.setTypeface(null, Typeface.NORMAL)
+            }
+        }
+
+        listOf(binding.btnCompare to compareEnabled, binding.btnViaProxy to viaProxyEnabled).forEach { (btn, on) ->
+            if (on) {
+                btn.setBackgroundResource(R.drawable.bg_ping_pill_selected)
+                btn.backgroundTintList = android.content.res.ColorStateList.valueOf(selectedBgColor)
+                btn.setTextColor(accent)
+                btn.setTypeface(null, Typeface.BOLD)
+            } else {
+                btn.setBackgroundResource(R.drawable.bg_ping_pill_track)
+                btn.backgroundTintList = android.content.res.ColorStateList.valueOf(trackBgColor)
+                btn.setTextColor(secondaryInk)
+                btn.setTypeface(null, Typeface.NORMAL)
+            }
+        }
+
+        val showCustom = selectedMode == DnsResolverMode.CUSTOM && !compareEnabled
+        binding.containerCustomResolver.visibility = if (showCustom) View.VISIBLE else View.GONE
     }
 
     private fun executeLookup() {
@@ -153,8 +206,8 @@ class DnsLookupActivity : ThemedActivity(), SagerConnection.Callback {
         binding.progressIndicator.visibility = View.VISIBLE
         binding.btnQuery.isEnabled = false
         val resolverEndpoint = binding.editResolver.text?.toString().orEmpty()
-        val compare = binding.chipCompare.isChecked
-        val viaProxy = binding.chipViaProxy.isChecked
+        val compare = compareEnabled
+        val viaProxy = viaProxyEnabled
         val mode = currentMode()
         val cm = getSystemService(ConnectivityManager::class.java)
 
@@ -329,25 +382,7 @@ class DnsLookupActivity : ThemedActivity(), SagerConnection.Callback {
     }
 
     private fun renderHistory() {
-        val history = loadHistory()
-        binding.chipGroupHistory.removeAllViews()
-        if (history.isEmpty()) {
-            binding.scrollHistory.visibility = View.GONE
-            return
-        }
-        binding.scrollHistory.visibility = View.VISIBLE
-        history.forEach { item ->
-            val chip = Chip(this).apply {
-                text = item
-                isCheckable = false
-                setOnClickListener {
-                    binding.editDomain.setText(item)
-                    executeLookup()
-                }
-            }
-            ExpressiveSettingsHelper.styleExpressiveChip(chip)
-            binding.chipGroupHistory.addView(chip)
-        }
+        binding.scrollHistory.visibility = View.GONE
     }
 
     private fun copyFullReport() {
