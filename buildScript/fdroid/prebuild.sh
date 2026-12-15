@@ -47,4 +47,4 @@ test -s "$DASHBOARD/index.html"
 python3 buildScript/dashboard_css.py "$DASHBOARD"
 
 # F-Droid builds stable tags: the same versionCode as the GitHub release (VERSION_CODE * 1000 + 999).
-grep -q '^throne.build=' gradle.properties || printf '\nthrone.build=999\n' >> gradle.properties
+grep -q '^v4war.build=' gradle.properties || printf '\nv4war.build=999\n' >> gradle.properties
