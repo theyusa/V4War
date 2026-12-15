@@ -50,4 +50,7 @@ interface ICoreService {
   // Service check: the categories and checks of the definitions a check would run with, downloading a newer copy when
   // due; returns the ParseServiceChecks description JSON, "" when the core cannot describe them (see ServiceDefinitions).
   String describeServiceChecks();
+
+  // Returns the formatted sing-box, Xray and Go version summary from the :bg core process.
+  String coreVersions();
 }

@@ -17,6 +17,7 @@ import kotlinx.coroutines.withContext
 import io.nekohasekai.sagernet.BuildConfig
 import io.nekohasekai.sagernet.R
 import io.nekohasekai.sagernet.SagerNet
+import io.nekohasekai.sagernet.bg.CoreServiceClient
 import io.nekohasekai.sagernet.database.DataStore
 import io.nekohasekai.sagernet.databinding.LayoutAboutBinding
 import io.nekohasekai.sagernet.ktx.getColorAttr
@@ -148,10 +149,8 @@ class AboutFragment : ToolbarFragment(R.layout.layout_about) {
                 val cached = runCatching { if (cache.isFile) cache.readText().trim() else "" }.getOrDefault("")
                 cached.ifEmpty {
                     runCatching {
-                        val line = "sing-box ${io.v4war.mobile.Mobile.version()} · xray ${io.v4war.mobile.Mobile.xrayVersion()} · ${io.v4war.mobile.Mobile.goVersion()}"
-                        cache.writeText(line)
-                        line
-                    }.getOrDefault("Sing-box & Xray")
+                        CoreServiceClient.call { it.coreVersions() }.trim()
+                    }.getOrDefault("").ifEmpty { "Sing-box & Xray" }
                 }
             }
             resolvedCoreVersions = coreVersions

@@ -120,6 +120,8 @@ class CoreService : Service() {
         }
 
         override fun describeServiceChecks(): String = ServiceDefinitions.prepare().list
+
+        override fun coreVersions(): String = CoreRuntime.coreVersionsSummary()
     }
 
     override fun onCreate() {

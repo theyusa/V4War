@@ -55,6 +55,9 @@ object CoreRuntime {
     @Volatile
     private var logLevel = Mobile.LogLevelTrace
 
+    fun coreVersionsSummary(): String =
+        "sing-box ${Mobile.version()} · xray ${Mobile.xrayVersion()} · ${Mobile.goVersion()}"
+
     fun setup(app: Application) {
         Seq.setContext(app)
         CoreLog.newSession()
@@ -67,7 +70,7 @@ object CoreRuntime {
             logMaxLines = LOG_QUEUE_LINES
             debug = BuildConfig.DEBUG
         })
-        val coreSummary = "sing-box ${Mobile.version()} · xray ${Mobile.xrayVersion()} · ${Mobile.goVersion()}"
+        val coreSummary = coreVersionsSummary()
         CoreLog.write("[Info] core: $coreSummary")
         AppLog.write(AppLog.Source.APP, AppLog.Level.INFO, "core: $coreSummary")
         runCatching { File(app.filesDir, "core_versions.txt").writeText(coreSummary) }
