@@ -125,4 +125,43 @@ class Phase2B4XrayTransportsTest {
         assertEquals("104.18.0.1", fromXray.transport.xdrive.frontAddress)
         assertEquals(8443, fromXray.transport.xdrive.frontPort)
     }
+
+    @Test
+    fun configGeneratorEndToEndProducesXrayMkcpAndFinalMask() {
+        val vless = Vless().apply {
+            assertTrue(
+                parseFromLink(
+                    "vless://11111111-1111-1111-1111-111111111111@203.0.113.5:8443?type=kcp&mtu=1280&tti=20&fm=%7B%22udp%22%3A%5B%7B%22type%22%3A%22xdns%22%7D%5D%7D#e2e-mkcp"
+                )
+            )
+        }
+
+        val result = io.nekohasekai.sagernet.outbound.config.ConfigGenerator(
+            profiles = io.nekohasekai.sagernet.outbound.config.ProfileProvider { id -> if (id == 1L) vless else null },
+            settings = io.nekohasekai.sagernet.outbound.config.GeneratorSettings(),
+            buildContext = BuildContext.DEFAULT,
+        ).build(1L)
+
+        assertTrue("Expected ConfigGenerator success, got: ${result.error}", result.ok)
+        assertTrue("Expected needXray == true for mKCP profile", result.needXray)
+        assertNotNull("Expected xrayConfig to be non-null", result.xrayConfig)
+
+        val xray = org.json.JSONObject(result.xrayConfig!!)
+        val outbounds = xray.getJSONArray("outbounds")
+        val vlessOutbound = (0 until outbounds.length())
+            .map { outbounds.getJSONObject(it) }
+            .firstOrNull { it.optString("protocol") == "vless" }
+        assertNotNull("Expected vless outbound in generated xrayConfig", vlessOutbound)
+
+        val streamSettings = vlessOutbound!!.getJSONObject("streamSettings")
+        assertEquals("kcp", streamSettings.getString("network"))
+        assertTrue(streamSettings.has("kcpSettings"))
+        assertTrue(streamSettings.has("finalmask"))
+        assertEquals(1280, streamSettings.getJSONObject("kcpSettings").getInt("mtu"))
+        assertEquals(20, streamSettings.getJSONObject("kcpSettings").getInt("tti"))
+        assertEquals(
+            "xdns",
+            streamSettings.getJSONObject("finalmask").getJSONArray("udp").getJSONObject(0).getString("type"),
+        )
+    }
 }

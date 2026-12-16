@@ -29,6 +29,7 @@ import io.nekohasekai.sagernet.ui.profile.XrayMuxBlock
 import io.nekohasekai.sagernet.ui.profile.keepUnlistedValue
 import io.nekohasekai.sagernet.validation.Empty
 import io.nekohasekai.sagernet.validation.Validation
+import moe.matsuri.nb4a.ui.EditConfigPreference
 import moe.matsuri.nb4a.ui.LongClickListPreference
 import moe.matsuri.nb4a.ui.SimpleMenuPreference
 import kotlin.math.abs
@@ -266,6 +267,7 @@ class CoreSettingsFragment : SettingsScreenFragment(R.xml.settings_core) {
         bindApiDashboard()
         bindDiagnostics()
         bindNtp()
+        bindLxEngine()
     }
 
     private fun bindDiagnostics() {
@@ -462,6 +464,29 @@ class CoreSettingsFragment : SettingsScreenFragment(R.xml.settings_core) {
             DefaultSummaryProvider("time.apple.com")
         pref<EditTextPreference>(SettingsRegistry.NTP_INTERVAL.key).summaryProvider =
             DefaultSummaryProvider("30m")
+    }
+
+    private fun bindLxEngine() {
+        for (key in listOf(
+            SettingsRegistry.LX_WG_IDLE_SUSPEND.key,
+            SettingsRegistry.LX_WG_IDLE_TEARDOWN.key,
+            SettingsRegistry.LX_MASQUE_IDLE_TIMEOUT.key,
+            SettingsRegistry.LX_TRUSTTUNNEL_IDLE_TIMEOUT.key,
+        )) {
+            gateText(
+                key,
+                Validation.Rules.duration(),
+                invalid = R.string.invalid_duration,
+                valid = SettingValidators::isDurationOrEmpty,
+            )
+        }
+        pref<EditConfigPreference>(SettingsRegistry.LX_CUSTOM_JSON.key).useConfigStore(SettingsRegistry.LX_CUSTOM_JSON.key)
+        reloadOn(
+            SettingsRegistry.LX_WG_LAZY_BUILD.key,
+            SettingsRegistry.LX_WG_CONNECTED_SOCKET.key,
+            SettingsRegistry.LX_SNIFF_GUARD_TLS_METHOD.key,
+            SettingsRegistry.LX_CUSTOM_JSON.key,
+        )
     }
 
     private companion object {

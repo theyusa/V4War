@@ -90,6 +90,8 @@ object SettingChecks {
         DNS(R.string.dns_in_port),
         CLASH_API(R.string.cag_clash_api),
         BOX_API(R.string.cag_api_dashboard),
+        TPROXY(R.string.tproxy_inbound),
+        REDIRECT(R.string.redirect_inbound),
     }
 
     /** The stored port of [listener] while it listens, else null. */
@@ -98,6 +100,8 @@ object SettingChecks {
         Listener.DNS -> DataStore.coreDnsInPort
         Listener.CLASH_API -> DataStore.coreBoxClashApi.takeIf { it > 0 }
         Listener.BOX_API -> DataStore.coreBoxApiPort.takeIf { it > 0 }
+        Listener.TPROXY -> DataStore.tproxyInboundPort.takeIf { DataStore.tproxyInboundEnable }
+        Listener.REDIRECT -> DataStore.redirectInboundPort.takeIf { DataStore.redirectInboundEnable }
     }
 
     /** Why [text] as the port of [own] collides with another listener; only while [own] itself listens. */

@@ -442,6 +442,23 @@ object SettingsRegistry {
     @JvmField val NTP_INTERVAL = string("ntp_interval", "", SettingValidators::isDurationOrEmpty)
     @JvmField val NTP_OUTBOUND = oneOf("ntp_outbound", "direct", NTP_OUTBOUNDS)
 
+    // ---- Faz 2B-5: Root Transparent Inbounds (tproxy / redirect) & lx engine tuning
+    @JvmField val TPROXY_NETWORKS = listOf("", "tcp", "udp")
+    @JvmField val LX_SNIFF_GUARD_TLS_METHODS = listOf("", "off", "record_fragment", "fragment", "delay")
+    @JvmField val TPROXY_INBOUND_ENABLE = bool("tproxy_inbound_enable", false)
+    @JvmField val TPROXY_INBOUND_PORT = int("tproxy_inbound_port", 12345, SettingValidators::isPort)
+    @JvmField val TPROXY_INBOUND_NETWORK = oneOf("tproxy_inbound_network", "", TPROXY_NETWORKS)
+    @JvmField val REDIRECT_INBOUND_ENABLE = bool("redirect_inbound_enable", false)
+    @JvmField val REDIRECT_INBOUND_PORT = int("redirect_inbound_port", 12346, SettingValidators::isPort)
+    @JvmField val LX_WG_IDLE_SUSPEND = string("lx_wg_idle_suspend", "", SettingValidators::isDurationOrEmpty)
+    @JvmField val LX_WG_IDLE_TEARDOWN = string("lx_wg_idle_teardown", "", SettingValidators::isDurationOrEmpty)
+    @JvmField val LX_WG_LAZY_BUILD = bool("lx_wg_lazy_build", false)
+    @JvmField val LX_WG_CONNECTED_SOCKET = bool("lx_wg_connected_socket", false)
+    @JvmField val LX_MASQUE_IDLE_TIMEOUT = string("lx_masque_idle_timeout", "", SettingValidators::isDurationOrEmpty)
+    @JvmField val LX_TRUSTTUNNEL_IDLE_TIMEOUT = string("lx_trusttunnel_idle_timeout", "", SettingValidators::isDurationOrEmpty)
+    @JvmField val LX_SNIFF_GUARD_TLS_METHOD = oneOf("lx_sniff_guard_tls_method", "", LX_SNIFF_GUARD_TLS_METHODS)
+    @JvmField val LX_CUSTOM_JSON = string("lx_custom_json", "")
+
     /** The Android-only keys of the same table (camelCase, never read by the desktop). */
     @JvmField
     val ANDROID_KEYS: Set<String> = setOf(

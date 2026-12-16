@@ -137,6 +137,39 @@
             app:title="@string/custom_inbound" />
     </PreferenceCategory>
 
+    <PreferenceCategory app:title="@string/cag_transparent_inbound">
+        <SwitchPreference
+            app:icon="@drawable/ic_baseline_alt_route_24"
+            app:key="tproxy_inbound_enable"
+            app:summary="@string/tproxy_inbound_sum"
+            app:title="@string/tproxy_inbound" />
+        <EditTextPreference
+            app:defaultValue="12345"
+            app:icon="@drawable/ic_hardware_router"
+            app:key="tproxy_inbound_port"
+            app:title="@string/tproxy_inbound_port"
+            app:useSimpleSummaryProvider="true" />
+        <moe.matsuri.nb4a.ui.SimpleMenuPreference
+            app:defaultValue=""
+            app:entries="@array/tproxy_network_entries"
+            app:entryValues="@array/tproxy_network_values"
+            app:icon="@drawable/ic_baseline_compare_arrows_24"
+            app:key="tproxy_inbound_network"
+            app:title="@string/tproxy_inbound_network"
+            app:useSimpleSummaryProvider="true" />
+        <SwitchPreference
+            app:icon="@drawable/ic_baseline_alt_route_24"
+            app:key="redirect_inbound_enable"
+            app:summary="@string/redirect_inbound_sum"
+            app:title="@string/redirect_inbound" />
+        <EditTextPreference
+            app:defaultValue="12346"
+            app:icon="@drawable/ic_hardware_router"
+            app:key="redirect_inbound_port"
+            app:title="@string/redirect_inbound_port"
+            app:useSimpleSummaryProvider="true" />
+    </PreferenceCategory>
+
     <PreferenceCategory app:title="@string/cag_behaviour">
         <SwitchPreference
             app:defaultValue="true"

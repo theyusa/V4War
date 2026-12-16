@@ -450,6 +450,21 @@ object DataStore : OnPreferenceDataStoreChangeListener {
     var ntpInterval by SettingsRegistry.NTP_INTERVAL
     var ntpOutbound by SettingsRegistry.NTP_OUTBOUND
 
+    // Root Transparent Inbounds & lx engine
+    var tproxyInboundEnable by SettingsRegistry.TPROXY_INBOUND_ENABLE
+    var tproxyInboundPort by SettingsRegistry.TPROXY_INBOUND_PORT
+    var tproxyInboundNetwork by SettingsRegistry.TPROXY_INBOUND_NETWORK
+    var redirectInboundEnable by SettingsRegistry.REDIRECT_INBOUND_ENABLE
+    var redirectInboundPort by SettingsRegistry.REDIRECT_INBOUND_PORT
+    var lxWgIdleSuspend by SettingsRegistry.LX_WG_IDLE_SUSPEND
+    var lxWgIdleTeardown by SettingsRegistry.LX_WG_IDLE_TEARDOWN
+    var lxWgLazyBuild by SettingsRegistry.LX_WG_LAZY_BUILD
+    var lxWgConnectedSocket by SettingsRegistry.LX_WG_CONNECTED_SOCKET
+    var lxMasqueIdleTimeout by SettingsRegistry.LX_MASQUE_IDLE_TIMEOUT
+    var lxTrustTunnelIdleTimeout by SettingsRegistry.LX_TRUSTTUNNEL_IDLE_TIMEOUT
+    var lxSniffGuardTlsMethod by SettingsRegistry.LX_SNIFF_GUARD_TLS_METHOD
+    var lxCustomJson by SettingsRegistry.LX_CUSTOM_JSON
+
     /** core_box_clash_api is on: a positive port. */
     val clashApiEnabled: Boolean get() = coreBoxClashApi > 0
 

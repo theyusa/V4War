@@ -934,4 +934,28 @@
         <item>3</item>
         <item>4</item>
     </string-array>
+    <string-array name="tproxy_network_entries">
+        <item>@string/tproxy_network_both</item>
+        <item>TCP</item>
+        <item>UDP</item>
+    </string-array>
+    <string-array name="tproxy_network_values" translatable="false">
+        <item></item>
+        <item>tcp</item>
+        <item>udp</item>
+    </string-array>
+    <string-array name="lx_sniff_guard_tls_method_entries">
+        <item>@string/setting_default</item>
+        <item>@string/lx_sniff_guard_off</item>
+        <item>@string/lx_sniff_guard_record_fragment</item>
+        <item>@string/lx_sniff_guard_fragment</item>
+        <item>@string/lx_sniff_guard_delay</item>
+    </string-array>
+    <string-array name="lx_sniff_guard_tls_method_values" translatable="false">
+        <item></item>
+        <item>off</item>
+        <item>record_fragment</item>
+        <item>fragment</item>
+        <item>delay</item>
+    </string-array>
 </resources>

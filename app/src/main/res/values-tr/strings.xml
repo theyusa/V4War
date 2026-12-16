@@ -3463,4 +3463,33 @@
     <string name="dns_mdns_enable_sum">Multicast DNS kullanarak yerel ağ adlarını (.local) çözer</string>
     <string name="dns_mdns_interface">mDNS Ağ Arayüzü</string>
     <string name="dns_mdns_interface_sum">mDNS sorguları için ağ arayüzü adı (ör. wlan0, boş = tümü)</string>
+
+    <!-- Faz 2B-5: Root Transparent Inbounds & lx engine -->
+    <string name="cag_transparent_inbound">Şeffaf Gelen Bağlantı (Root)</string>
+    <string name="tproxy_inbound">TProxy gelen bağlantısını etkinleştir</string>
+    <string name="tproxy_inbound_sum">iptables TPROXY yönlendirilmiş TCP/UDP trafiğini dinler (root şeffaf proxy kurulumları için)</string>
+    <string name="tproxy_inbound_port">TProxy dinleme portu</string>
+    <string name="tproxy_inbound_network">TProxy ağı</string>
+    <string name="tproxy_network_both">Her ikisi (TCP + UDP)</string>
+    <string name="redirect_inbound">Redirect gelen bağlantısını etkinleştir</string>
+    <string name="redirect_inbound_sum">iptables REDIRECT TCP trafiğini dinler (root şeffaf proxy kurulumları için)</string>
+    <string name="redirect_inbound_port">Redirect dinleme portu</string>
+
+    <string name="cag_lx_engine">Çekirdek motor ayarları (lx)</string>
+    <string name="lx_wg_idle_suspend">WireGuard boşta askıya alma</string>
+    <string name="lx_wg_idle_suspend_sum">Boştaki WireGuard oturumu askıya alınmadan önceki trafik kesintisi süresi (boş = kapalı)</string>
+    <string name="lx_wg_idle_teardown">WireGuard boşta kapatma</string>
+    <string name="lx_wg_idle_teardown_sum">Boştaki WireGuard arayüzü kapatılmadan önceki süre (boş = kapalı)</string>
+    <string name="lx_wg_lazy_build">Tembel WireGuard başlatma</string>
+    <string name="lx_wg_lazy_build_sum">WireGuard uç noktalarını başlangıç yerine ilk kullanımda kur</string>
+    <string name="lx_wg_connected_socket">WireGuard bağlı UDP soketleri</string>
+    <string name="lx_wg_connected_socket_sum">Tek eşli WireGuard uç noktalarında bağlı UDP soketleri kullan</string>
+    <string name="lx_masque_idle_timeout">MASQUE boşta zaman aşımı</string>
+    <string name="lx_trusttunnel_idle_timeout">TrustTunnel boşta zaman aşımı</string>
+    <string name="lx_sniff_guard_tls_method">Sniff Guard TLS koruması</string>
+    <string name="lx_sniff_guard_off">Kapalı</string>
+    <string name="lx_sniff_guard_record_fragment">Record fragment</string>
+    <string name="lx_sniff_guard_fragment">Fragment</string>
+    <string name="lx_sniff_guard_delay">Gecikme (Delay)</string>
+    <string name="lx_custom_json">Gelişmiş lx JSON</string>
 </resources>

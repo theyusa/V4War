@@ -174,4 +174,54 @@
             app:title="@string/ntp_outbound"
             app:useSimpleSummaryProvider="true" />
     </PreferenceCategory>
+
+    <PreferenceCategory app:title="@string/cag_lx_engine">
+        <EditTextPreference
+            app:dialogMessage="@string/duration_dialog_message"
+            app:icon="@drawable/ic_baseline_timelapse_24"
+            app:key="lx_wg_idle_suspend"
+            app:summary="@string/lx_wg_idle_suspend_sum"
+            app:title="@string/lx_wg_idle_suspend" />
+        <EditTextPreference
+            app:dialogMessage="@string/duration_dialog_message"
+            app:icon="@drawable/ic_baseline_timelapse_24"
+            app:key="lx_wg_idle_teardown"
+            app:summary="@string/lx_wg_idle_teardown_sum"
+            app:title="@string/lx_wg_idle_teardown" />
+        <SwitchPreference
+            app:icon="@drawable/ic_baseline_speed_24"
+            app:key="lx_wg_lazy_build"
+            app:summary="@string/lx_wg_lazy_build_sum"
+            app:title="@string/lx_wg_lazy_build" />
+        <SwitchPreference
+            app:icon="@drawable/ic_baseline_compare_arrows_24"
+            app:key="lx_wg_connected_socket"
+            app:summary="@string/lx_wg_connected_socket_sum"
+            app:title="@string/lx_wg_connected_socket" />
+        <EditTextPreference
+            app:dialogMessage="@string/duration_dialog_message"
+            app:icon="@drawable/ic_baseline_timelapse_24"
+            app:key="lx_masque_idle_timeout"
+            app:title="@string/lx_masque_idle_timeout"
+            app:useSimpleSummaryProvider="true" />
+        <EditTextPreference
+            app:dialogMessage="@string/duration_dialog_message"
+            app:icon="@drawable/ic_baseline_timelapse_24"
+            app:key="lx_trusttunnel_idle_timeout"
+            app:title="@string/lx_trusttunnel_idle_timeout"
+            app:useSimpleSummaryProvider="true" />
+        <moe.matsuri.nb4a.ui.SimpleMenuPreference
+            app:entries="@array/lx_sniff_guard_tls_method_entries"
+            app:entryValues="@array/lx_sniff_guard_tls_method_values"
+            app:icon="@drawable/ic_baseline_security_24"
+            app:key="lx_sniff_guard_tls_method"
+            app:title="@string/lx_sniff_guard_tls_method"
+            app:useSimpleSummaryProvider="true" />
+        <moe.matsuri.nb4a.ui.EditConfigPreference
+            app:icon="@drawable/ic_baseline_texture_24"
+            app:jsonAllowEmpty="true"
+            app:jsonSchema="#/$defs/LXOptions"
+            app:key="lx_custom_json"
+            app:title="@string/lx_custom_json" />
+    </PreferenceCategory>
 </PreferenceScreen>

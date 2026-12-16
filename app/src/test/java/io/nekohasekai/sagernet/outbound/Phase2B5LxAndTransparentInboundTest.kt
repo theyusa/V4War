@@ -1,0 +1,187 @@
+package io.nekohasekai.sagernet.outbound
+
+import io.nekohasekai.sagernet.outbound.config.ConfigGenerator
+import io.nekohasekai.sagernet.outbound.config.GeneratorSettings
+import io.nekohasekai.sagernet.outbound.config.ProfileProvider
+import io.nekohasekai.sagernet.outbound.types.Socks
+import org.json.JSONArray
+import org.json.JSONObject
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import java.io.File
+
+class Phase2B5LxAndTransparentInboundTest {
+
+    private fun testProfiles(): ProfileProvider {
+        val socks = Socks().apply {
+            name = "test-socks"
+            server = "198.51.100.10"
+            serverPort = 1080
+        }
+        return ProfileProvider { id -> if (id == 1L) socks else null }
+    }
+
+    private fun locateSingBoxSchema(): File {
+        val candidates = listOf(
+            File("app/src/main/assets/schema/sing-box.json"),
+            File("src/main/assets/schema/sing-box.json"),
+        )
+        return candidates.firstOrNull { it.isFile }
+            ?: error("sing-box.json schema not found from cwd=${File(".").absolutePath}")
+    }
+
+    private fun JSONArray.toStringList(): List<String> =
+        (0 until length()).map { getString(it) }
+
+    private fun resolveSchemaDef(defs: JSONObject, schemaNode: JSONObject): JSONObject {
+        val ref = schemaNode.optString("\$ref")
+        if (ref.startsWith("#/\$defs/")) {
+            return defs.getJSONObject(ref.removePrefix("#/\$defs/"))
+        }
+        return schemaNode
+    }
+
+    private fun assertObjectMatchesSchema(
+        defs: JSONObject,
+        schemaNode: JSONObject,
+        actual: JSONObject,
+        path: String,
+    ) {
+        val resolved = resolveSchemaDef(defs, schemaNode)
+        val properties = resolved.optJSONObject("properties")
+            ?: error("Schema node at $path has no properties")
+        val keys = actual.keys()
+        while (keys.hasNext()) {
+            val key = keys.next()
+            assertTrue("Unexpected key '$key' at $path not in sing-box.json schema", properties.has(key))
+            val childValue = actual.get(key)
+            if (childValue is JSONObject) {
+                val childSchema = resolveSchemaDef(defs, properties.getJSONObject(key))
+                if (childSchema.has("properties")) {
+                    assertObjectMatchesSchema(defs, childSchema, childValue, "$path.$key")
+                }
+            }
+        }
+    }
+
+    @Test
+    fun defaultsOmitLxAndTransparentInbounds() {
+        val result = ConfigGenerator(
+            profiles = testProfiles(),
+            settings = GeneratorSettings(),
+            buildContext = BuildContext.DEFAULT,
+        ).build(1L)
+
+        assertTrue("Expected config build success, got: ${result.error}", result.ok)
+        val core = JSONObject(result.coreConfig)
+        assertFalse("Default config must not emit top-level lx", core.has("lx"))
+
+        val inbounds = core.getJSONArray("inbounds")
+        val tags = (0 until inbounds.length()).map { inbounds.getJSONObject(it).optString("tag") }
+        assertFalse(tags.contains("tproxy-in"))
+        assertFalse(tags.contains("redirect-in"))
+    }
+
+    @Test
+    fun transparentInboundsEmitAndWireIntoRouteRules() {
+        val result = ConfigGenerator(
+            profiles = testProfiles(),
+            settings = GeneratorSettings(
+                tproxyInboundEnabled = true,
+                tproxyInboundPort = 12345,
+                tproxyInboundNetwork = "udp",
+                redirectInboundEnabled = true,
+                redirectInboundPort = 12346,
+                resolveDomainStrategy = "ipv4_only",
+                ipv6Enabled = false,
+            ),
+            buildContext = BuildContext.DEFAULT,
+        ).build(1L)
+
+        assertTrue("Expected config build success, got: ${result.error}", result.ok)
+        val core = JSONObject(result.coreConfig)
+        val inbounds = core.getJSONArray("inbounds")
+        val byTag = (0 until inbounds.length())
+            .map { inbounds.getJSONObject(it) }
+            .associateBy { it.optString("tag") }
+
+        val tproxy = byTag["tproxy-in"]
+        assertNotNull("Expected tproxy-in inbound", tproxy)
+        assertEquals("tproxy", tproxy!!.getString("type"))
+        assertEquals("127.0.0.1", tproxy.getString("listen"))
+        assertEquals(12345, tproxy.getInt("listen_port"))
+        assertEquals("udp", tproxy.getString("network"))
+
+        val redirect = byTag["redirect-in"]
+        assertNotNull("Expected redirect-in inbound", redirect)
+        assertEquals("redirect", redirect!!.getString("type"))
+        assertEquals("127.0.0.1", redirect.getString("listen"))
+        assertEquals(12346, redirect.getInt("listen_port"))
+
+        val rules = core.getJSONObject("route").getJSONArray("rules")
+        val ruleList = (0 until rules.length()).map { rules.getJSONObject(it) }
+
+        val resolveRule = ruleList.firstOrNull { it.optString("action") == "resolve" }
+        assertNotNull("Expected route resolve rule", resolveRule)
+        val resolveInbounds = resolveRule!!.getJSONArray("inbound").toStringList()
+        assertTrue(resolveInbounds.contains("tproxy-in"))
+        assertTrue(resolveInbounds.contains("redirect-in"))
+
+        val dnsRules = core.getJSONObject("dns").getJSONArray("rules")
+        val dnsRuleList = (0 until dnsRules.length()).map { dnsRules.getJSONObject(it) }
+        val familyGuardRules = dnsRuleList.filter {
+            it.optString("action") == "predefined" &&
+                it.optJSONArray("inbound")?.toStringList()?.containsAll(listOf("tproxy-in", "redirect-in")) == true
+        }
+        assertTrue(
+            "Expected appFamilyGuard DNS rule targeting tproxy-in and redirect-in",
+            familyGuardRules.isNotEmpty(),
+        )
+    }
+
+    @Test
+    fun lxOptionsMatchSingBoxSchemaAndPreserveCustomMerge() {
+        val result = ConfigGenerator(
+            profiles = testProfiles(),
+            settings = GeneratorSettings(
+                lxWgIdleSuspend = "30s",
+                lxWgIdleTeardown = "2m",
+                lxWgLazyBuild = true,
+                lxWgConnectedSocket = true,
+                lxMasqueIdleTimeout = "45s",
+                lxTrustTunnelIdleTimeout = "1m",
+                lxSniffGuardTlsMethod = "record_fragment",
+                lxCustomJson = """{"detour":{"ttl":"5m"}}""",
+            ),
+            buildContext = BuildContext.DEFAULT,
+        ).build(1L)
+
+        assertTrue("Expected config build success, got: ${result.error}", result.ok)
+        val core = JSONObject(result.coreConfig)
+        assertTrue("Expected top-level lx object", core.has("lx"))
+        val lx = core.getJSONObject("lx")
+
+        val wg = lx.getJSONObject("wg")
+        assertTrue(wg.getBoolean("connected_socket"))
+        val idle = wg.getJSONObject("idle")
+        assertEquals("30s", idle.getString("suspend"))
+        assertEquals("2m", idle.getString("teardown"))
+        assertTrue(idle.getBoolean("lazy_build"))
+
+        assertEquals("45s", lx.getJSONObject("masque").getString("idle_timeout"))
+        assertEquals("1m", lx.getJSONObject("trusttunnel").getString("idle_timeout"))
+        assertEquals(
+            "record_fragment",
+            lx.getJSONObject("sniff_guard").getJSONObject("tls").getString("method"),
+        )
+        assertEquals("5m", lx.getJSONObject("detour").getString("ttl"))
+
+        val schemaRoot = JSONObject(locateSingBoxSchema().readText())
+        val defs = schemaRoot.getJSONObject("\$defs")
+        val lxSchema = defs.getJSONObject("LXOptions")
+        assertObjectMatchesSchema(defs, lxSchema, lx, "lx")
+    }
+}

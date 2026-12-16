@@ -23,6 +23,8 @@ internal object Tags {
     const val MIXED_IN = "mixed-in"
     const val TUN_IN = "tun-in"
     const val SHARE_SOCKS_IN = "share-socks-in"
+    const val TPROXY_IN = "tproxy-in"
+    const val REDIRECT_IN = "redirect-in"
     const val XRAY_FULL_CONFIG_IN = "v4war-bridge"
 
     const val MAIN_CHAIN_PREFIX = "config"

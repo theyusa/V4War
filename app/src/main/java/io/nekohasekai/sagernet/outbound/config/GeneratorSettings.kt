@@ -175,6 +175,23 @@ data class GeneratorSettings(
     /** warp_masque_http_mode: 0 HTTP/3 falling back to HTTP/2, 1 HTTP/3 only, 2 HTTP/2. */
     val warpMasqueHttpMode: Int = 0,
 
+    // ---- root transparent inbounds (tproxy / redirect)
+    val tproxyInboundEnabled: Boolean = false,
+    val tproxyInboundPort: Int = 12345,
+    val tproxyInboundNetwork: String = "",
+    val redirectInboundEnabled: Boolean = false,
+    val redirectInboundPort: Int = 12346,
+
+    // ---- lx engine options (sing-box.json #/$defs/LXOptions)
+    val lxWgIdleSuspend: String = "",
+    val lxWgIdleTeardown: String = "",
+    val lxWgLazyBuild: Boolean = false,
+    val lxWgConnectedSocket: Boolean = false,
+    val lxMasqueIdleTimeout: String = "",
+    val lxTrustTunnelIdleTimeout: String = "",
+    val lxSniffGuardTlsMethod: String = "",
+    val lxCustomJson: String = "",
+
     // ---- start parameters (Android-only, not settings)
     /**
      * #65: the start does not wait for remote rule-sets. Each starts from its cached copy or else empty

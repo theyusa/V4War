@@ -266,6 +266,43 @@ class GeneralSettingsFragment : SettingsScreenFragment(R.xml.settings_general) {
             true
         }
 
+        val tproxyEnable = pref<SwitchPreference>(SettingsRegistry.TPROXY_INBOUND_ENABLE.key)
+        val tproxyPort = pref<EditTextPreference>(SettingsRegistry.TPROXY_INBOUND_PORT.key)
+        val tproxyNet = pref<Preference>(SettingsRegistry.TPROXY_INBOUND_NETWORK.key)
+        tproxyPort.setOnBindEditTextListener(EditTextPreferenceModifiers.Port)
+        gateText(
+            tproxyPort.key,
+            SettingChecks.listenPort(SettingChecks.Listener.TPROXY),
+            invalid = R.string.invalid_port,
+            valid = SettingValidators::isPort,
+        )
+        fun syncTproxy(on: Boolean) {
+            tproxyPort.isEnabled = on
+            tproxyNet.isEnabled = on
+        }
+        syncTproxy(tproxyEnable.isChecked)
+        tproxyEnable.setOnPreferenceChangeListener { _, newValue ->
+            syncTproxy(newValue as Boolean)
+            needReload()
+            true
+        }
+
+        val redirectEnable = pref<SwitchPreference>(SettingsRegistry.REDIRECT_INBOUND_ENABLE.key)
+        val redirectPort = pref<EditTextPreference>(SettingsRegistry.REDIRECT_INBOUND_PORT.key)
+        redirectPort.setOnBindEditTextListener(EditTextPreferenceModifiers.Port)
+        gateText(
+            redirectPort.key,
+            SettingChecks.listenPort(SettingChecks.Listener.REDIRECT),
+            invalid = R.string.invalid_port,
+            valid = SettingValidators::isPort,
+        )
+        redirectPort.isEnabled = redirectEnable.isChecked
+        redirectEnable.setOnPreferenceChangeListener { _, newValue ->
+            redirectPort.isEnabled = newValue as Boolean
+            needReload()
+            true
+        }
+
         reloadOn(
             SettingsRegistry.VPN_MTU.key,
             SettingsRegistry.VPN_IPV6.key,
@@ -274,6 +311,7 @@ class GeneralSettingsFragment : SettingsScreenFragment(R.xml.settings_general) {
             SettingsRegistry.INBOUND_USER.key,
             SettingsRegistry.INBOUND_PASS.key,
             Key.HTTP_PROXY_BYPASS,
+            SettingsRegistry.TPROXY_INBOUND_NETWORK.key,
         )
     }
 

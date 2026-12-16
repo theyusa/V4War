@@ -148,6 +148,19 @@ object SettingsMapper {
             warpMasqueIfcAddrs = DataStore.warpMasqueIfcAddrs,
             warpMasqueSni = DataStore.warpMasqueSni,
             warpMasqueHttpMode = DataStore.warpMasqueHttpMode,
+            tproxyInboundEnabled = DataStore.tproxyInboundEnable,
+            tproxyInboundPort = DataStore.tproxyInboundPort,
+            tproxyInboundNetwork = DataStore.tproxyInboundNetwork,
+            redirectInboundEnabled = DataStore.redirectInboundEnable,
+            redirectInboundPort = DataStore.redirectInboundPort,
+            lxWgIdleSuspend = DataStore.lxWgIdleSuspend,
+            lxWgIdleTeardown = DataStore.lxWgIdleTeardown,
+            lxWgLazyBuild = DataStore.lxWgLazyBuild,
+            lxWgConnectedSocket = DataStore.lxWgConnectedSocket,
+            lxMasqueIdleTimeout = DataStore.lxMasqueIdleTimeout,
+            lxTrustTunnelIdleTimeout = DataStore.lxTrustTunnelIdleTimeout,
+            lxSniffGuardTlsMethod = DataStore.lxSniffGuardTlsMethod,
+            lxCustomJson = DataStore.lxCustomJson,
         )
     }
 

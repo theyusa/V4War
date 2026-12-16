@@ -102,6 +102,7 @@ class ConfigGenerator @JvmOverloads constructor(
         if (state.failed) return GeneratedConfig.failure(state.error)
 
         buildLogSection(state)
+        buildLxSection(state)
         buildNtpSection(state)
         buildCertificateSection(state)
         buildInboundSection(state)
@@ -652,6 +653,52 @@ class ConfigGenerator @JvmOverloads constructor(
         state.coreConfig["log"] = jsonObjectOf("level" to settings.logLevel)
     }
 
+    /** buildLxSection: root `lx` tuning block (LXOptions in sing-box.json), emitted only when non-empty. */
+    private fun buildLxSection(state: BuildState) {
+        if (state.forTest) return
+        val lx = if (settings.lxCustomJson.isNotBlank()) {
+            JsonInput.parseObject(settings.lxCustomJson).copy()
+        } else {
+            JsonObject()
+        }
+
+        val wgIdle = (lx["wg"] as? JsonObject)?.get("idle") as? JsonObject ?: JsonObject()
+        val suspend = validDuration(settings.lxWgIdleSuspend)
+        val teardown = validDuration(settings.lxWgIdleTeardown)
+        if (suspend.isNotEmpty()) wgIdle["suspend"] = suspend
+        if (teardown.isNotEmpty()) wgIdle["teardown"] = teardown
+        if (settings.lxWgLazyBuild) wgIdle["lazy_build"] = true
+
+        val wg = (lx["wg"] as? JsonObject)?.copy() ?: JsonObject()
+        if (wgIdle.isNotEmpty()) wg["idle"] = wgIdle
+        if (settings.lxWgConnectedSocket) wg["connected_socket"] = true
+        if (wg.isNotEmpty()) lx["wg"] = wg
+
+        val masqueIdle = validDuration(settings.lxMasqueIdleTimeout)
+        if (masqueIdle.isNotEmpty()) {
+            val masque = (lx["masque"] as? JsonObject)?.copy() ?: JsonObject()
+            masque["idle_timeout"] = masqueIdle
+            lx["masque"] = masque
+        }
+
+        val ttIdle = validDuration(settings.lxTrustTunnelIdleTimeout)
+        if (ttIdle.isNotEmpty()) {
+            val tt = (lx["trusttunnel"] as? JsonObject)?.copy() ?: JsonObject()
+            tt["idle_timeout"] = ttIdle
+            lx["trusttunnel"] = tt
+        }
+
+        if (settings.lxSniffGuardTlsMethod.isNotEmpty()) {
+            val sg = (lx["sniff_guard"] as? JsonObject)?.copy() ?: JsonObject()
+            val tls = (sg["tls"] as? JsonObject)?.copy() ?: JsonObject()
+            tls["method"] = settings.lxSniffGuardTlsMethod
+            sg["tls"] = tls
+            lx["sniff_guard"] = sg
+        }
+
+        if (lx.isNotEmpty()) state.coreConfig["lx"] = lx
+    }
+
     /** buildNTPSection (:761-771). */
     private fun buildNtpSection(state: BuildState) {
         if (!settings.ntpEnabled) return
@@ -693,6 +740,28 @@ class ConfigGenerator @JvmOverloads constructor(
                     "type" to "socks",
                     "listen" to "127.0.0.1",
                     "listen_port" to settings.shareSocksPort,
+                )
+            )
+        }
+        if (settings.tproxyInboundEnabled && settings.tproxyInboundPort in 1..65535) {
+            val tproxy = jsonObjectOf(
+                "tag" to Tags.TPROXY_IN,
+                "type" to "tproxy",
+                "listen" to settings.mixedListen,
+                "listen_port" to settings.tproxyInboundPort,
+            )
+            if (settings.tproxyInboundNetwork.isNotEmpty()) {
+                tproxy["network"] = settings.tproxyInboundNetwork
+            }
+            inbounds.add(tproxy)
+        }
+        if (settings.redirectInboundEnabled && settings.redirectInboundPort in 1..65535) {
+            inbounds.add(
+                jsonObjectOf(
+                    "tag" to Tags.REDIRECT_IN,
+                    "type" to "redirect",
+                    "listen" to settings.mixedListen,
+                    "listen_port" to settings.redirectInboundPort,
                 )
             )
         }
@@ -1320,14 +1389,21 @@ class ConfigGenerator @JvmOverloads constructor(
             else -> return null
         }
         return jsonObjectOf(
-            "inbound" to if (settings.shareSocksInboundEnabled) {
-                JsonArray.of(Tags.DNS_IN, Tags.MIXED_IN, Tags.TUN_IN, Tags.SHARE_SOCKS_IN)
-            } else {
-                JsonArray.of(Tags.DNS_IN, Tags.MIXED_IN, Tags.TUN_IN)
-            },
+            "inbound" to appFacingInbounds(includeDnsIn = true),
             "query_type" to JsonArray.of(dropped),
             "action" to "predefined",
         )
+    }
+
+    private fun appFacingInbounds(includeDnsIn: Boolean = false): JsonArray {
+        val list = JsonArray()
+        if (includeDnsIn) list.add(Tags.DNS_IN)
+        list.add(Tags.MIXED_IN)
+        list.add(Tags.TUN_IN)
+        if (settings.shareSocksInboundEnabled) list.add(Tags.SHARE_SOCKS_IN)
+        if (settings.tproxyInboundEnabled && settings.tproxyInboundPort in 1..65535) list.add(Tags.TPROXY_IN)
+        if (settings.redirectInboundEnabled && settings.redirectInboundPort in 1..65535) list.add(Tags.REDIRECT_IN)
+        return list
     }
 
     // The desktop never stores a malformed duration (dialog_manage_routes.cpp:230-237) and the core rejects one.
@@ -1445,13 +1521,8 @@ class ConfigGenerator @JvmOverloads constructor(
         }
         append(jsonObjectOf("action" to "sniff"), RouteRuleOriginKind.SNIFF)
         if (settings.resolveDomainStrategy.isNotEmpty()) {
-            val resolveInbounds = if (settings.shareSocksInboundEnabled) {
-                JsonArray.of(Tags.MIXED_IN, Tags.TUN_IN, Tags.SHARE_SOCKS_IN)
-            } else {
-                JsonArray.of(Tags.MIXED_IN, Tags.TUN_IN)
-            }
             append(
-                jsonObjectOf("inbound" to resolveInbounds, "action" to "resolve", "strategy" to settings.resolveDomainStrategy),
+                jsonObjectOf("inbound" to appFacingInbounds(), "action" to "resolve", "strategy" to settings.resolveDomainStrategy),
                 RouteRuleOriginKind.RESOLVE,
             )
         }

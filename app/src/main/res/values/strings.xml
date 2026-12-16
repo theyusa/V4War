@@ -3700,4 +3700,33 @@
     <string name="dns_mdns_enable_sum">Resolve local network names (.local) using Multicast DNS</string>
     <string name="dns_mdns_interface">mDNS Network Interface</string>
     <string name="dns_mdns_interface_sum">Network interface name for mDNS queries (e.g. wlan0, empty = all)</string>
+
+    <!-- Faz 2B-5: Root Transparent Inbounds & lx engine -->
+    <string name="cag_transparent_inbound">Transparent inbound (Root)</string>
+    <string name="tproxy_inbound">Enable TProxy inbound</string>
+    <string name="tproxy_inbound_sum">Listen for iptables TPROXY redirected TCP/UDP traffic (for rooted transparent proxy setups)</string>
+    <string name="tproxy_inbound_port">TProxy listen port</string>
+    <string name="tproxy_inbound_network">TProxy network</string>
+    <string name="tproxy_network_both">Both (TCP + UDP)</string>
+    <string name="redirect_inbound">Enable Redirect inbound</string>
+    <string name="redirect_inbound_sum">Listen for iptables REDIRECT TCP traffic (for rooted transparent proxy setups)</string>
+    <string name="redirect_inbound_port">Redirect listen port</string>
+
+    <string name="cag_lx_engine">Core engine tuning (lx)</string>
+    <string name="lx_wg_idle_suspend">WireGuard idle suspend</string>
+    <string name="lx_wg_idle_suspend_sum">Duration without traffic before an idle WireGuard session suspends (empty = off)</string>
+    <string name="lx_wg_idle_teardown">WireGuard idle teardown</string>
+    <string name="lx_wg_idle_teardown_sum">Duration before an idle WireGuard interface tears down (empty = off)</string>
+    <string name="lx_wg_lazy_build">Lazy WireGuard initialization</string>
+    <string name="lx_wg_lazy_build_sum">Build WireGuard endpoints on first use instead of startup</string>
+    <string name="lx_wg_connected_socket">WireGuard connected UDP sockets</string>
+    <string name="lx_wg_connected_socket_sum">Use connected UDP sockets for single-peer WireGuard endpoints</string>
+    <string name="lx_masque_idle_timeout">MASQUE idle timeout</string>
+    <string name="lx_trusttunnel_idle_timeout">TrustTunnel idle timeout</string>
+    <string name="lx_sniff_guard_tls_method">Sniff Guard TLS mitigation</string>
+    <string name="lx_sniff_guard_off">Off</string>
+    <string name="lx_sniff_guard_record_fragment">Record fragment</string>
+    <string name="lx_sniff_guard_fragment">Fragment</string>
+    <string name="lx_sniff_guard_delay">Delay</string>
+    <string name="lx_custom_json">Advanced lx JSON</string>
 </resources>
