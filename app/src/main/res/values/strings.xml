@@ -3729,4 +3729,15 @@
     <string name="lx_sniff_guard_fragment">Fragment</string>
     <string name="lx_sniff_guard_delay">Delay</string>
     <string name="lx_custom_json">Advanced lx JSON</string>
+
+    <!-- Faz 3A: External Protocol Plugins -->
+    <string name="action_plugin">External Plugin</string>
+    <string name="plugin_protocol_type">Protocol type</string>
+    <string name="plugin_package_name">Plugin package (optional)</string>
+    <string name="plugin_link_uri">Plugin URI / parameters</string>
+    <string name="plugin_local_port">Local SOCKS5 port (0 = auto)</string>
+    <string name="plugin_extra_config">Extra plugin JSON</string>
+    <string name="plugin_status_installed">Installed</string>
+    <string name="plugin_status_not_installed">Not installed</string>
+    <string name="plugins_catalog_missing_format">%1$s (%2$s)\nStatus: %3$s</string>
 </resources>

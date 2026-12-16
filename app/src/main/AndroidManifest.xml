@@ -62,7 +62,13 @@
 
     <queries>
         <intent>
+            <action android:name="tr.theyusa.v4war.plugin.ACTION_PROTOCOL_PLUGIN" />
+        </intent>
+        <intent>
             <action android:name="io.v4war.lite.plugin.ACTION_PROTOCOL_PLUGIN" />
+        </intent>
+        <intent>
+            <action android:name="io.nekohasekai.sagernet.plugin.ACTION_NATIVE_PLUGIN" />
         </intent>
     </queries>
 
@@ -365,6 +371,9 @@
             android:configChanges="uiMode" />
         <activity
             android:name="io.nekohasekai.sagernet.ui.profile.OpenConnectSettingsActivity"
+            android:configChanges="uiMode" />
+        <activity
+            android:name="io.nekohasekai.sagernet.ui.profile.PluginSettingsActivity"
             android:configChanges="uiMode" />
         <activity
             android:name="io.nekohasekai.sagernet.ui.profile.DirectSettingsActivity"

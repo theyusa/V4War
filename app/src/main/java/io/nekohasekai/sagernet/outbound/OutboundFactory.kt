@@ -63,11 +63,13 @@ object OutboundFactory {
     /** Schemes for external-plugin protocols that require an installable protocol plugin APK unless one is installed. */
     @JvmField
     val PLUGIN_REQUIRED_SCHEMES: Map<String, String> = mapOf(
-        "naive+https" to "NaiveProxy", "naive+quic" to "NaiveProxy",
+        "naive" to "NaiveProxy", "naive+https" to "NaiveProxy", "naive+quic" to "NaiveProxy",
         "juicity" to "Juicity",
         "mieru" to "Mieru", "mierus" to "Mieru",
-        "dnst" to "DNSTT", "masterdns" to "MasterDNS", "stormdns" to "MasterDNS",
+        "dnst" to "DNSTT", "dnstt" to "DNSTT",
+        "masterdns" to "MasterDNS", "stormdns" to "MasterDNS",
         "slipnet" to "SlipNet", "slipnet-enc" to "SlipNet", "slipnet-bundle-enc" to "SlipNet",
+        "tor" to "Tor",
     )
 
     private const val TYPES_PACKAGE = "io.nekohasekai.sagernet.outbound.types."

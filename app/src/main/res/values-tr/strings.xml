@@ -3492,4 +3492,15 @@
     <string name="lx_sniff_guard_fragment">Fragment</string>
     <string name="lx_sniff_guard_delay">Gecikme (Delay)</string>
     <string name="lx_custom_json">Gelişmiş lx JSON</string>
+
+    <!-- Faz 3A: External Protocol Plugins -->
+    <string name="action_plugin">Harici Eklenti (Plugin)</string>
+    <string name="plugin_protocol_type">Protokol türü</string>
+    <string name="plugin_package_name">Eklenti paketi (isteğe bağlı)</string>
+    <string name="plugin_link_uri">Eklenti URI / parametreleri</string>
+    <string name="plugin_local_port">Yerel SOCKS5 portu (0 = otomatik)</string>
+    <string name="plugin_extra_config">Ek eklenti JSON</string>
+    <string name="plugin_status_installed">Kurulu</string>
+    <string name="plugin_status_not_installed">Kurulu değil</string>
+    <string name="plugins_catalog_missing_format">%1$s (%2$s)\nDurum: %3$s</string>
 </resources>

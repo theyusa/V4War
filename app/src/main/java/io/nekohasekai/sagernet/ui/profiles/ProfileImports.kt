@@ -102,6 +102,7 @@ class ProfileImports(private val host: ConfigurationFragment) {
         R.id.action_new_trusttunnel -> TrustTunnelSettingsActivity::class.java
         R.id.action_new_openvpn -> OpenVpnSettingsActivity::class.java
         R.id.action_new_openconnect -> OpenConnectSettingsActivity::class.java
+        R.id.action_new_plugin -> io.nekohasekai.sagernet.ui.profile.PluginSettingsActivity::class.java
         R.id.action_new_wireguard -> WireGuardSettingsActivity::class.java
         R.id.action_new_direct -> DirectSettingsActivity::class.java
         R.id.action_new_config -> CustomSettingsActivity::class.java

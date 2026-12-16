@@ -26,6 +26,7 @@ fun settingsActivityFor(type: String): Class<out ProfileSettingsActivity<*>> =
         "trusttunnel" -> TrustTunnelSettingsActivity::class.java
         "openvpn" -> OpenVpnSettingsActivity::class.java
         "openconnect" -> OpenConnectSettingsActivity::class.java
+        "plugin" -> PluginSettingsActivity::class.java
         "direct" -> DirectSettingsActivity::class.java
         "chain" -> ChainSettingsActivity::class.java
         "autoselector" -> AutoSelectorSettingsActivity::class.java

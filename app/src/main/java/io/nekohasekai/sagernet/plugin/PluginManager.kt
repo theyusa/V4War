@@ -9,8 +9,19 @@ import android.os.Bundle
 import io.nekohasekai.sagernet.SagerNet
 
 /**
+ * Catalog entry for an external protocol plugin supported by V4War's plugin bridge.
+ */
+data class PluginCatalogEntry(
+    val protocolType: String,
+    val displayName: String,
+    val schemes: List<String>,
+    val summary: String,
+)
+
+/**
  * Metadata descriptor for an installed external protocol plugin APK discovered via
- * [PluginManager.ACTION_PROTOCOL_PLUGIN].
+ * [PluginManager.ACTION_V4WAR_PLUGIN], [PluginManager.ACTION_PROTOCOL_PLUGIN], or
+ * [PluginManager.ACTION_SAGERNET_PLUGIN].
  */
 data class ProtocolPlugin(
     val packageName: String,
@@ -23,21 +34,46 @@ data class ProtocolPlugin(
 )
 
 /**
- * Discovers installed external protocol plugin APKs using the
- * `io.v4war.lite.plugin.ACTION_PROTOCOL_PLUGIN` intent and manifest meta-data
- * (`protocol_type`, `schemes`, `binary_name`).
+ * Discovers installed external protocol plugin APKs using V4War, legacy V4War Lite,
+ * and SagerNet/Matsuri native plugin intent actions & metadata.
  */
 object PluginManager {
 
+    const val ACTION_V4WAR_PLUGIN = "tr.theyusa.v4war.plugin.ACTION_PROTOCOL_PLUGIN"
     const val ACTION_PROTOCOL_PLUGIN = "io.v4war.lite.plugin.ACTION_PROTOCOL_PLUGIN"
+    const val ACTION_SAGERNET_PLUGIN = "io.nekohasekai.sagernet.plugin.ACTION_NATIVE_PLUGIN"
+
+    const val META_V4WAR_PROTOCOL_TYPE = "tr.theyusa.v4war.plugin.protocol_type"
+    const val META_V4WAR_SCHEMES = "tr.theyusa.v4war.plugin.schemes"
+    const val META_V4WAR_BINARY_NAME = "tr.theyusa.v4war.plugin.binary_name"
 
     const val META_PROTOCOL_TYPE = "io.v4war.lite.plugin.protocol_type"
     const val META_SCHEMES = "io.v4war.lite.plugin.schemes"
     const val META_BINARY_NAME = "io.v4war.lite.plugin.binary_name"
 
+    const val META_SAGERNET_ID = "io.nekohasekai.sagernet.plugin.id"
+    const val META_SAGERNET_EXECUTABLE = "io.nekohasekai.sagernet.plugin.executable_path"
+
     private const val ALT_META_PROTOCOL_TYPE = "protocol_type"
     private const val ALT_META_SCHEMES = "schemes"
     private const val ALT_META_BINARY_NAME = "binary_name"
+
+    @JvmField
+    val SUPPORTED_CATALOG: List<PluginCatalogEntry> = listOf(
+        PluginCatalogEntry("juicity", "Juicity", listOf("juicity"), "QUIC-based proxy protocol"),
+        PluginCatalogEntry("mieru", "Mieru", listOf("mieru", "mierus"), "TCP/UDP multiplexed encrypted proxy"),
+        PluginCatalogEntry("naive", "NaiveProxy", listOf("naive", "naive+https", "naive+quic"), "Chromium network stack HTTP/2 & HTTP/3 proxy"),
+        PluginCatalogEntry("dnstt", "DNSTT", listOf("dnst", "dnstt"), "DNS tunnel over DoH/DoT/UDP"),
+        PluginCatalogEntry("masterdns", "MasterDNS", listOf("masterdns", "stormdns"), "Multi-resolver encrypted DNS tunnel"),
+        PluginCatalogEntry("slipnet", "SlipNet", listOf("slipnet", "slipnet-enc", "slipnet-bundle-enc"), "Slipstream/SlipNet DNS tunnel"),
+        PluginCatalogEntry("tor", "Tor", listOf("tor"), "Onion routing daemon via pluggable transports"),
+    )
+
+    private val QUERY_ACTIONS = listOf(
+        ACTION_V4WAR_PLUGIN,
+        ACTION_PROTOCOL_PLUGIN,
+        ACTION_SAGERNET_PLUGIN,
+    )
 
     @Volatile
     private var overridePlugins: List<ProtocolPlugin>? = null
@@ -55,26 +91,26 @@ object PluginManager {
     fun listInstalledPlugins(context: Context): List<ProtocolPlugin> {
         overridePlugins?.let { return it }
         val pm = context.packageManager ?: return emptyList()
-        val intent = Intent(ACTION_PROTOCOL_PLUGIN)
-        val services = queryServices(pm, intent)
-        val activities = queryActivities(pm, intent)
 
         val seen = HashSet<Pair<String, String>>()
         val result = ArrayList<ProtocolPlugin>()
-        for (info in services + activities) {
-            val compInfo = info.serviceInfo ?: info.activityInfo ?: continue
-            val appInfo = compInfo.applicationInfo ?: continue
-            val pkg = compInfo.packageName ?: continue
-            val meta = compInfo.metaData
-            val plugin = parsePlugin(
-                packageName = pkg,
-                label = info.loadLabel(pm).toString().ifBlank { pkg },
-                meta = meta,
-                versionName = resolveVersionName(pm, pkg),
-                nativeLibraryDir = appInfo.nativeLibraryDir.orEmpty(),
-            ) ?: continue
-            if (seen.add(plugin.packageName to plugin.protocolType)) {
-                result.add(plugin)
+        for (action in QUERY_ACTIONS) {
+            val intent = Intent(action)
+            val candidates = queryServices(pm, intent) + queryActivities(pm, intent) + queryProviders(pm, intent)
+            for (info in candidates) {
+                val compInfo = info.serviceInfo ?: info.activityInfo ?: info.providerInfo ?: continue
+                val appInfo = compInfo.applicationInfo ?: continue
+                val pkg = compInfo.packageName ?: continue
+                val plugin = parsePlugin(
+                    packageName = pkg,
+                    label = info.loadLabel(pm).toString().ifBlank { pkg },
+                    meta = compInfo.metaData,
+                    versionName = resolveVersionName(pm, pkg),
+                    nativeLibraryDir = appInfo.nativeLibraryDir.orEmpty(),
+                ) ?: continue
+                if (seen.add(plugin.packageName to plugin.protocolType)) {
+                    result.add(plugin)
+                }
             }
         }
         return result
@@ -131,27 +167,73 @@ object PluginManager {
         nativeLibraryDir: String,
     ): ProtocolPlugin? {
         if (meta == null) return null
-        val protocolType = (meta.getString(META_PROTOCOL_TYPE) ?: meta.getString(ALT_META_PROTOCOL_TYPE))
-            ?.trim()?.lowercase().orEmpty()
-        val binaryName = (meta.getString(META_BINARY_NAME) ?: meta.getString(ALT_META_BINARY_NAME))
-            ?.trim().orEmpty()
-        if (protocolType.isEmpty() || binaryName.isEmpty()) return null
+        val values = HashMap<String, String?>(12)
+        for (key in METADATA_KEYS) {
+            meta.getString(key)?.let { values[key] = it }
+        }
+        return parsePluginMetadata(packageName, label, values, versionName, nativeLibraryDir)
+    }
 
-        val rawSchemes = (meta.getString(META_SCHEMES) ?: meta.getString(ALT_META_SCHEMES)).orEmpty()
-        val schemes = rawSchemes.split(',', ';', ' ')
+    @JvmStatic
+    fun parsePluginMetadata(
+        packageName: String,
+        label: String,
+        values: Map<String, String?>,
+        versionName: String = "",
+        nativeLibraryDir: String = "",
+    ): ProtocolPlugin? {
+        val rawProtocol = (
+            values[META_V4WAR_PROTOCOL_TYPE]
+                ?: values[META_PROTOCOL_TYPE]
+                ?: values[ALT_META_PROTOCOL_TYPE]
+                ?: values[META_SAGERNET_ID]?.removeSuffix("-plugin")
+            )?.trim()?.lowercase().orEmpty()
+        if (rawProtocol.isEmpty()) return null
+
+        val binaryName = (
+            values[META_V4WAR_BINARY_NAME]
+                ?: values[META_BINARY_NAME]
+                ?: values[ALT_META_BINARY_NAME]
+                ?: values[META_SAGERNET_EXECUTABLE]
+            )?.trim().orEmpty().ifEmpty {
+            if (values[META_SAGERNET_ID] != null) "lib$rawProtocol.so" else ""
+        }
+        if (binaryName.isEmpty()) return null
+
+        val rawSchemes = (
+            values[META_V4WAR_SCHEMES]
+                ?: values[META_SCHEMES]
+                ?: values[ALT_META_SCHEMES]
+            ).orEmpty()
+        val parsedSchemes = rawSchemes.split(',', ';', ' ')
             .map { it.trim().lowercase().removeSuffix("://") }
             .filter { it.isNotEmpty() }
             .distinct()
+        val catalogSchemes = SUPPORTED_CATALOG.firstOrNull { it.protocolType == rawProtocol }?.schemes
         return ProtocolPlugin(
             packageName = packageName,
             label = label,
-            protocolType = protocolType,
-            schemes = schemes.ifEmpty { listOf(protocolType) },
+            protocolType = rawProtocol,
+            schemes = parsedSchemes.ifEmpty { catalogSchemes ?: listOf(rawProtocol) },
             binaryName = binaryName,
             versionName = versionName,
             nativeLibraryDir = nativeLibraryDir,
         )
     }
+
+    private val METADATA_KEYS = listOf(
+        META_V4WAR_PROTOCOL_TYPE,
+        META_V4WAR_SCHEMES,
+        META_V4WAR_BINARY_NAME,
+        META_PROTOCOL_TYPE,
+        META_SCHEMES,
+        META_BINARY_NAME,
+        ALT_META_PROTOCOL_TYPE,
+        ALT_META_SCHEMES,
+        ALT_META_BINARY_NAME,
+        META_SAGERNET_ID,
+        META_SAGERNET_EXECUTABLE,
+    )
 
     internal fun extractScheme(linkOrScheme: String): String? {
         val idx = linkOrScheme.indexOf("://")
@@ -174,6 +256,14 @@ object PluginManager {
             pm.queryIntentActivities(intent, PackageManager.ResolveInfoFlags.of(PackageManager.GET_META_DATA.toLong()))
         } else {
             pm.queryIntentActivities(intent, PackageManager.GET_META_DATA)
+        }
+
+    @Suppress("DEPRECATION")
+    private fun queryProviders(pm: PackageManager, intent: Intent): List<ResolveInfo> =
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            pm.queryIntentContentProviders(intent, PackageManager.ResolveInfoFlags.of(PackageManager.GET_META_DATA.toLong()))
+        } else {
+            pm.queryIntentContentProviders(intent, PackageManager.GET_META_DATA)
         }
 
     @Suppress("DEPRECATION")

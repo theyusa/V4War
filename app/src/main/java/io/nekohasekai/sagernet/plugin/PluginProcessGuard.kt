@@ -3,11 +3,14 @@ package io.nekohasekai.sagernet.plugin
 import android.content.Context
 import io.nekohasekai.sagernet.ktx.Logs
 import io.nekohasekai.sagernet.outbound.Outbound
+import io.nekohasekai.sagernet.outbound.json.JsonObject
+import io.nekohasekai.sagernet.outbound.json.jsonObjectOf
 import java.io.File
 import java.io.IOException
 import java.net.InetSocketAddress
 import java.net.ServerSocket
 import java.net.Socket
+import java.util.Collections
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.TimeUnit
 
@@ -29,6 +32,7 @@ object PluginProcessGuard {
 
     private val portAssignments = ConcurrentHashMap<String, Int>()
     private val processes = ConcurrentHashMap<String, RunningPlugin>()
+    private val tempConfigFiles = Collections.synchronizedList(ArrayList<File>())
 
     /** Stable lookup key for [outbound] within a session so config build and launch share the same port. */
     private fun keyFor(outbound: PluginOutbound): String =
@@ -49,6 +53,7 @@ object PluginProcessGuard {
         val pluginOutbounds = outbounds.filterIsInstance<PluginOutbound>()
         if (pluginOutbounds.isEmpty()) return
 
+        val cacheDir = File(context.cacheDir, "plugins").apply { mkdirs() }
         for (outbound in pluginOutbounds) {
             val key = keyFor(outbound)
             val existing = processes[key]
@@ -58,6 +63,7 @@ object PluginProcessGuard {
                 ?: throw IllegalStateException("${outbound.protocolType.ifEmpty { "Plugin" }} requires an installed protocol plugin.")
             val binary = resolveBinary(plugin)
             val port = outbound.resolvedListenPort()
+            val configFile = writePluginConfigFile(cacheDir, outbound, port)
 
             val cmd = ArrayList<String>().apply {
                 add(binary.absolutePath)
@@ -67,11 +73,18 @@ object PluginProcessGuard {
                     add("--uri")
                     add(outbound.linkUri)
                 }
+                add("--config")
+                add(configFile.absolutePath)
             }
             val pb = ProcessBuilder(cmd).redirectErrorStream(true)
             pb.environment()["V4WAR_PLUGIN_PORT"] = port.toString()
             pb.environment()["V4WAR_PLUGIN_PROTOCOL"] = outbound.protocolType
+            if (outbound.server.isNotEmpty()) pb.environment()["V4WAR_PLUGIN_SERVER"] = outbound.server
+            if (outbound.serverPort > 0) pb.environment()["V4WAR_PLUGIN_SERVER_PORT"] = outbound.serverPort.toString()
             if (outbound.linkUri.isNotEmpty()) pb.environment()["V4WAR_PLUGIN_URI"] = outbound.linkUri
+            if (outbound.extraConfig.isNotEmpty()) {
+                pb.environment()["V4WAR_PLUGIN_EXTRA_CONFIG"] = outbound.extraConfig.toCompact()
+            }
 
             val proc = try {
                 pb.start()
@@ -100,6 +113,27 @@ object PluginProcessGuard {
                 }
             }
         }
+        val files = synchronized(tempConfigFiles) {
+            tempConfigFiles.toList().also { tempConfigFiles.clear() }
+        }
+        for (file in files) {
+            runCatching { file.delete() }
+        }
+    }
+
+    private fun writePluginConfigFile(cacheDir: File, outbound: PluginOutbound, port: Int): File {
+        val cfg: JsonObject = jsonObjectOf(
+            "listen" to "$LOOPBACK:$port",
+            "protocol" to outbound.protocolType,
+        )
+        if (outbound.server.isNotEmpty()) cfg["server"] = outbound.server
+        if (outbound.serverPort > 0) cfg["server_port"] = outbound.serverPort
+        if (outbound.linkUri.isNotEmpty()) cfg["link_uri"] = outbound.linkUri
+        if (outbound.extraConfig.isNotEmpty()) cfg["extra_config"] = outbound.extraConfig.copy()
+        val file = File.createTempFile("plugin-", ".json", cacheDir)
+        file.writeText(cfg.toCompact(), Charsets.UTF_8)
+        tempConfigFiles.add(file)
+        return file
     }
 
     @JvmStatic

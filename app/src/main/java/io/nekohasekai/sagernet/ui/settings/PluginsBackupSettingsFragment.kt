@@ -68,16 +68,16 @@ class PluginsBackupSettingsFragment : SettingsScreenFragment(R.xml.settings_plug
     private fun showInstalledPluginsDialog() {
         val context = requireContext()
         val plugins = runCatching { PluginManager.listInstalledPlugins(context) }.getOrDefault(emptyList())
+        val byProto = plugins.associateBy { it.protocolType.lowercase() }
         val builder = MaterialAlertDialogBuilder(context)
             .setTitle(R.string.plugins_installed_title)
             .setPositiveButton(android.R.string.ok, null)
 
-        if (plugins.isEmpty()) {
-            builder.setMessage(R.string.plugins_dialog_empty)
-        } else {
-            val items = plugins.map { plugin ->
-                val schemes = plugin.schemes.joinToString(", ").ifEmpty { "-" }
-                val version = plugin.versionName.ifEmpty { "-" }
+        val items = ArrayList<String>()
+        for (plugin in plugins) {
+            val schemes = plugin.schemes.joinToString(", ").ifEmpty { "-" }
+            val version = plugin.versionName.ifEmpty { "-" }
+            items.add(
                 getString(
                     R.string.plugins_item_format,
                     plugin.label.ifEmpty { plugin.packageName },
@@ -85,10 +85,21 @@ class PluginsBackupSettingsFragment : SettingsScreenFragment(R.xml.settings_plug
                     schemes,
                     plugin.packageName,
                     version,
-                )
-            }.toTypedArray()
-            builder.setItems(items, null)
+                ),
+            )
         }
+        for (catalog in PluginManager.SUPPORTED_CATALOG) {
+            if (byProto.containsKey(catalog.protocolType.lowercase())) continue
+            items.add(
+                getString(
+                    R.string.plugins_catalog_missing_format,
+                    catalog.displayName,
+                    catalog.schemes.joinToString(", "),
+                    getString(R.string.plugin_status_not_installed),
+                ),
+            )
+        }
+        builder.setItems(items.toTypedArray(), null)
 
         val dialog = builder.create()
         dialog.setOnShowListener {

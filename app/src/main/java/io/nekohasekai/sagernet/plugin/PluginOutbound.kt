@@ -36,13 +36,21 @@ class PluginOutbound : Outbound("plugin") {
 
     override fun parseFromLink(link: String): Boolean {
         val url = LinkParser.parse(link)
-        if (!url.isValid) return false
-        super.parseFromLink(url)
+        val rawScheme = extractScheme(link)
         linkUri = link.trim()
         if (protocolType.isEmpty()) {
-            protocolType = PluginManager.extractScheme(link) ?: ""
+            protocolType = rawScheme
         }
-        return server.isNotEmpty() && linkUri.isNotEmpty()
+        if (url.isValid) {
+            super.parseFromLink(url)
+            if (server.isNotEmpty()) return linkUri.isNotEmpty()
+        }
+        val lowerProto = protocolType.trim().lowercase()
+        if (lowerProto in LOCAL_DAEMON_PROTOCOLS && linkUri.isNotEmpty()) {
+            if (name.isEmpty()) name = SUPPORTED_LABELS[lowerProto] ?: lowerProto.uppercase()
+            return true
+        }
+        return false
     }
 
     override fun parseFromJson(obj: JsonObject): Boolean {
@@ -51,6 +59,7 @@ class PluginOutbound : Outbound("plugin") {
         if (obj.contains("protocol_type")) protocolType = obj.string("protocol_type")
         if (obj.contains("link_uri")) linkUri = obj.string("link_uri")
         if (obj.contains("plugin_package")) pluginPackage = obj.string("plugin_package")
+        if (obj.contains("local_port")) localPort = obj.int("local_port")
         if (obj.contains("extra_config") && obj.isObject("extra_config")) extraConfig = obj.obj("extra_config")
         return true
     }
@@ -64,6 +73,7 @@ class PluginOutbound : Outbound("plugin") {
         if (protocolType.isNotEmpty()) obj["protocol_type"] = protocolType
         if (linkUri.isNotEmpty()) obj["link_uri"] = linkUri
         if (pluginPackage.isNotEmpty()) obj["plugin_package"] = pluginPackage
+        if (localPort in 1..65535) obj["local_port"] = localPort
         if (extraConfig.isNotEmpty()) obj["extra_config"] = extraConfig
         return obj
     }
@@ -94,6 +104,12 @@ class PluginOutbound : Outbound("plugin") {
 
     override fun displayType(): String = protocolType.ifEmpty { "Plugin" }.uppercase()
 
+    override fun serverAddressOptional(): Boolean =
+        linkUri.isNotEmpty() || protocolType.trim().lowercase() in LOCAL_DAEMON_PROTOCOLS
+
+    override fun serverPortOptional(): Boolean =
+        linkUri.isNotEmpty() || protocolType.trim().lowercase() in LOCAL_DAEMON_PROTOCOLS
+
     override fun validate(issues: MutableList<Issue>, ctx: BuildContext) {
         super.validate(issues, ctx)
         val err = missingPluginError()
@@ -108,5 +124,26 @@ class PluginOutbound : Outbound("plugin") {
 
     companion object {
         const val LOOPBACK_HOST = "127.0.0.1"
+
+        @JvmField
+        val LOCAL_DAEMON_PROTOCOLS: Set<String> = setOf(
+            "tor", "dnstt", "dnst", "slipnet", "slipnet-enc", "slipnet-bundle-enc", "masterdns", "stormdns",
+        )
+
+        private val SUPPORTED_LABELS = mapOf(
+            "tor" to "Tor",
+            "dnstt" to "DNSTT",
+            "dnst" to "DNSTT",
+            "slipnet" to "SlipNet",
+            "slipnet-enc" to "SlipNet",
+            "slipnet-bundle-enc" to "SlipNet",
+            "masterdns" to "MasterDNS",
+            "stormdns" to "MasterDNS",
+        )
+
+        private fun extractScheme(link: String): String {
+            val idx = link.indexOf("://")
+            return if (idx > 0) link.substring(0, idx).trim().lowercase() else ""
+        }
     }
 }
