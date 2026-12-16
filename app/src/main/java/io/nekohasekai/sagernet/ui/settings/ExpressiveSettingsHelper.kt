@@ -76,10 +76,35 @@ enum class ExpressiveShape {
  * Vector-crisp M3 Expressive geometric badge background supporting [ExpressiveShape] variants.
  */
 class ExpressiveShapeDrawable(
-    var shapeType: ExpressiveShape = ExpressiveShape.CIRCLE,
+    shapeType: ExpressiveShape = ExpressiveShape.CIRCLE,
     color: Int = Color.TRANSPARENT,
     private val fixedSizePx: Int = 0,
 ) : Drawable() {
+
+    private class ShapeState(
+        var shapeType: ExpressiveShape,
+        var color: Int,
+        var fixedSizePx: Int,
+        var alpha: Int = 255,
+    ) : ConstantState() {
+        override fun newDrawable(): Drawable =
+            ExpressiveShapeDrawable(shapeType, color, fixedSizePx).apply { alpha = this@ShapeState.alpha }
+
+        override fun getChangingConfigurations(): Int = 0
+    }
+
+    private var state = ShapeState(shapeType, color, fixedSizePx)
+    private var mutated = false
+
+    var shapeType: ExpressiveShape
+        get() = state.shapeType
+        set(value) {
+            if (state.shapeType != value) {
+                state.shapeType = value
+                lastShape = null
+                invalidateSelf()
+            }
+        }
 
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.FILL
@@ -92,10 +117,21 @@ class ExpressiveShapeDrawable(
     private var lastShape: ExpressiveShape? = null
 
     fun setFillColor(color: Int) {
+        state.color = color
         if (paint.color != color) {
             paint.color = color
             invalidateSelf()
         }
+    }
+
+    override fun getConstantState(): ConstantState = state
+
+    override fun mutate(): Drawable {
+        if (!mutated && super.mutate() === this) {
+            state = ShapeState(state.shapeType, state.color, state.fixedSizePx, state.alpha)
+            mutated = true
+        }
+        return this
     }
 
     override fun getIntrinsicWidth(): Int = if (fixedSizePx > 0) fixedSizePx else super.getIntrinsicWidth()
@@ -164,6 +200,7 @@ class ExpressiveShapeDrawable(
     }
 
     override fun setAlpha(alpha: Int) {
+        state.alpha = alpha
         paint.alpha = alpha
         invalidateSelf()
     }
@@ -680,6 +717,7 @@ object ExpressiveSettingsHelper {
         val isAmoled = Theme.isBlackTheme(ctx)
         val (defaultContainer, defaultIcon) = resolveBadgeColors(ctx, isNight, isAmoled)
         val raw = ResourcesCompat.getDrawable(ctx.resources, iconRes, null) ?: return
+        imageView.imageTintList = null
         imageView.setImageDrawable(
             createMaskedIcon(
                 ctx,

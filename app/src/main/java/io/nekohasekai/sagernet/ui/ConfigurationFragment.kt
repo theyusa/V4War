@@ -773,6 +773,10 @@ class ConfigurationFragment : ToolbarFragment(R.layout.layout_group_list),
      */
     private fun updateInfoCard() {
         val card = infoCard ?: return
+        if (card.view.isInLayout) {
+            card.view.post { updateInfoCard() }
+            return
+        }
         card.bind(if (select) null else currentGroup())
         header?.cardWanted = card.wanted
     }
