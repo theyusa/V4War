@@ -24,6 +24,7 @@
     <item name="action_new_ssh" type="id" />
     <item name="action_new_shadowtls" type="id" />
     <item name="action_new_wireguard" type="id" />
+    <item name="action_new_tailscale" type="id" />
     <item name="action_new_snell" type="id" />
     <item name="action_new_masque" type="id" />
     <item name="action_new_trusttunnel" type="id" />

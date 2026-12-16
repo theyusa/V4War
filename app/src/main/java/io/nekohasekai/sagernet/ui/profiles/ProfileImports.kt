@@ -104,6 +104,7 @@ class ProfileImports(private val host: ConfigurationFragment) {
         R.id.action_new_openconnect -> OpenConnectSettingsActivity::class.java
         R.id.action_new_plugin -> io.nekohasekai.sagernet.ui.profile.PluginSettingsActivity::class.java
         R.id.action_new_wireguard -> WireGuardSettingsActivity::class.java
+        R.id.action_new_tailscale -> io.nekohasekai.sagernet.ui.profile.TailscaleSettingsActivity::class.java
         R.id.action_new_direct -> DirectSettingsActivity::class.java
         R.id.action_new_config -> CustomSettingsActivity::class.java
         R.id.action_new_chain -> ChainSettingsActivity::class.java

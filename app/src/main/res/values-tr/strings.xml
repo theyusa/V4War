@@ -3503,4 +3503,26 @@
     <string name="plugin_status_installed">Kurulu</string>
     <string name="plugin_status_not_installed">Kurulu değil</string>
     <string name="plugins_catalog_missing_format">%1$s (%2$s)\nDurum: %3$s</string>
+
+    <!-- Native Tailscale Endpoint -->
+    <string name="action_tailscale">Tailscale</string>
+    <string name="tailscale_auth_key">Yetkilendirme anahtarı (Auth key)</string>
+    <string name="tailscale_hostname">Ana bilgisayar adı (Hostname)</string>
+    <string name="tailscale_control_url">Kontrol URL (Headscale / özel)</string>
+    <string name="tailscale_state_directory">Durum dizini (State directory)</string>
+    <string name="tailscale_ephemeral">Geçici düğüm (Ephemeral)</string>
+    <string name="tailscale_ephemeral_sum">Bağlantı kesildiğinde düğümü tailnet ağından kaldır</string>
+    <string name="tailscale_accept_routes">Alt ağ rotalarını kabul et</string>
+    <string name="tailscale_accept_routes_sum">Diğer tailnet düğümlerinin duyurduğu rotaları kabul et</string>
+    <string name="tailscale_exit_node">Çıkış düğümü (Exit node)</string>
+    <string name="tailscale_exit_node_allow_lan_access">Exit node ile LAN erişimine izin ver</string>
+    <string name="tailscale_advertise_routes">Rota duyur (satır başına CIDR)</string>
+    <string name="tailscale_advertise_exit_node">Exit node olarak duyur</string>
+    <string name="tailscale_advertise_tags">ACL etiketleri duyur (satır başına bir adet)</string>
+    <string name="tailscale_listen_port">Dinleme portu (0 = otomatik)</string>
+    <string name="tailscale_udp_timeout">UDP NAT zaman aşımı (ör. 5m)</string>
+    <string name="tailscale_disable_taildrop">Taildrop\'u devre dışı bırak</string>
+    <string name="validation_tailscale_exit_both">Aynı anda hem exit node duyurulamaz hem de exit node kullanılamaz</string>
+    <string name="validation_tailscale_advertise_default_route">Duyurulan rotalar varsayılan rota (%s) içeremez; bunun yerine Exit node olarak duyur seçeneğini kullanın</string>
+    <string name="validation_tailscale_control_url">Kontrol URL http:// veya https:// ile başlamalıdır</string>
 </resources>

@@ -38,23 +38,23 @@ object OutboundFactory {
     val ALL_TYPES: List<String> = listOf(
         "socks", "http", "shadowsocks", "chain", "autoselector", "vmess", "trojan", "vless",
         "hysteria", "hysteria2", "tuic", "anytls", "trusttunnel", "masque",
-        "shadowtls", "ssh", "snell", "wireguard", "openvpn", "openconnect",
+        "shadowtls", "ssh", "snell", "wireguard", "tailscale", "openvpn", "openconnect",
         "custom", "direct", "plugin",
     )
 
     /** Maps legacy `xrayvless` rows to `vless` and `openvpn-client` JSON endpoints to `openvpn`. */
     private val TYPE_ALIASES = mapOf("xrayvless" to "vless", "openvpn-client" to "openvpn")
 
-    /** Not ported (tailscale) or desktop-only (extracore); always an [InvalidOutbound]. */
+    /** Desktop-only (extracore); always an [InvalidOutbound]. */
     @JvmField
-    val UNSUPPORTED_TYPES: Set<String> = setOf("tailscale", "extracore")
+    val UNSUPPORTED_TYPES: Set<String> = setOf("extracore")
 
     /** Factory string to the class expected in io.nekohasekai.sagernet.outbound.types. */
     @JvmField
     val CONVENTION_CLASSES: Map<String, String> = mapOf(
         "http" to "Http", "vmess" to "Vmess", "trojan" to "Trojan", "vless" to "Vless",
         "hysteria" to "Hysteria", "hysteria2" to "Hysteria2", "tuic" to "Tuic", "anytls" to "AnyTls", "trusttunnel" to "TrustTunnel", "masque" to "Masque",
-        "shadowtls" to "ShadowTls", "ssh" to "Ssh", "snell" to "Snell", "wireguard" to "WireGuard",
+        "shadowtls" to "ShadowTls", "ssh" to "Ssh", "snell" to "Snell", "wireguard" to "WireGuard", "tailscale" to "Tailscale",
         "openvpn" to "OpenVpn", "openconnect" to "OpenConnect",
         "custom" to "Custom", "direct" to "Direct", "chain" to "Chain",
         "autoselector" to "AutoSelector",
@@ -143,6 +143,7 @@ object OutboundFactory {
         Protocol("masque", listOf("masque://"), listOf("masque"), listOf("masque")),
         Protocol("trusttunnel", listOf("tt://", "trusttunnel://"), listOf("trusttunnel"), emptyList()),
         Protocol("wireguard", listOf("wireguard://", "wg://", "awg://"), listOf("wireguard"), listOf("wireguard")),
+        Protocol("tailscale", listOf("tailscale://"), listOf("tailscale"), emptyList()),
         Protocol("openvpn", emptyList(), listOf("openvpn", "openvpn-client"), emptyList()),
         Protocol("openconnect", emptyList(), listOf("openconnect"), emptyList()),
     )

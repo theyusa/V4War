@@ -1,0 +1,85 @@
+<PreferenceScreen xmlns:app="http://schemas.android.com/apk/res-auto">
+
+    <EditTextPreference
+        app:icon="@drawable/ic_social_emoji_symbols"
+        app:key="name"
+        app:title="@string/profile_name"
+        app:useSimpleSummaryProvider="true" />
+
+    <PreferenceCategory app:title="@string/proxy_cat">
+        <EditTextPreference
+            app:dialogLayout="@layout/layout_password_dialog"
+            app:icon="@drawable/ic_settings_password"
+            app:key="auth_key"
+            app:title="@string/tailscale_auth_key" />
+        <EditTextPreference
+            app:icon="@drawable/ic_hardware_router"
+            app:key="hostname"
+            app:title="@string/tailscale_hostname"
+            app:useSimpleSummaryProvider="true" />
+        <EditTextPreference
+            app:icon="@drawable/ic_baseline_link_24"
+            app:key="control_url"
+            app:title="@string/tailscale_control_url"
+            app:useSimpleSummaryProvider="true" />
+        <EditTextPreference
+            app:icon="@drawable/ic_baseline_folder_open_24"
+            app:key="state_directory"
+            app:title="@string/tailscale_state_directory"
+            app:useSimpleSummaryProvider="true" />
+        <SwitchPreference
+            app:icon="@drawable/ic_baseline_timelapse_24"
+            app:key="ephemeral"
+            app:summary="@string/tailscale_ephemeral_sum"
+            app:title="@string/tailscale_ephemeral" />
+        <SwitchPreference
+            app:icon="@drawable/ic_baseline_alt_route_24"
+            app:key="accept_routes"
+            app:summary="@string/tailscale_accept_routes_sum"
+            app:title="@string/tailscale_accept_routes" />
+        <EditTextPreference
+            app:icon="@drawable/baseline_public_24"
+            app:key="exit_node"
+            app:title="@string/tailscale_exit_node"
+            app:useSimpleSummaryProvider="true" />
+        <SwitchPreference
+            app:icon="@drawable/ic_baseline_nat_24"
+            app:key="exit_node_allow_lan_access"
+            app:title="@string/tailscale_exit_node_allow_lan_access" />
+        <EditTextPreference
+            app:icon="@drawable/ic_baseline_alt_route_24"
+            app:key="advertise_routes"
+            app:title="@string/tailscale_advertise_routes"
+            app:useSimpleSummaryProvider="true" />
+        <SwitchPreference
+            app:icon="@drawable/baseline_public_24"
+            app:key="advertise_exit_node"
+            app:title="@string/tailscale_advertise_exit_node" />
+        <EditTextPreference
+            app:icon="@drawable/ic_baseline_layers_24"
+            app:key="advertise_tags"
+            app:title="@string/tailscale_advertise_tags"
+            app:useSimpleSummaryProvider="true" />
+        <EditTextPreference
+            app:icon="@drawable/ic_maps_directions_boat"
+            app:key="listen_port"
+            app:title="@string/tailscale_listen_port"
+            app:useSimpleSummaryProvider="true" />
+        <EditTextPreference
+            app:icon="@drawable/ic_baseline_timelapse_24"
+            app:key="udp_timeout"
+            app:title="@string/tailscale_udp_timeout"
+            app:useSimpleSummaryProvider="true" />
+        <SwitchPreference
+            app:icon="@drawable/ic_baseline_security_24"
+            app:key="disable_taildrop"
+            app:title="@string/tailscale_disable_taildrop" />
+    </PreferenceCategory>
+
+    <moe.matsuri.nb4a.ui.EditConfigPreference
+        app:icon="@drawable/ic_baseline_layers_24"
+        app:key="serverRawJson"
+        app:summary="@string/raw_json_summary"
+        app:title="@string/raw_json" />
+
+</PreferenceScreen>

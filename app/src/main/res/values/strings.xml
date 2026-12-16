@@ -3740,4 +3740,26 @@
     <string name="plugin_status_installed">Installed</string>
     <string name="plugin_status_not_installed">Not installed</string>
     <string name="plugins_catalog_missing_format">%1$s (%2$s)\nStatus: %3$s</string>
+
+    <!-- Native Tailscale Endpoint -->
+    <string name="action_tailscale">Tailscale</string>
+    <string name="tailscale_auth_key">Auth key</string>
+    <string name="tailscale_hostname">Hostname</string>
+    <string name="tailscale_control_url">Control URL (Headscale / custom)</string>
+    <string name="tailscale_state_directory">State directory</string>
+    <string name="tailscale_ephemeral">Ephemeral node</string>
+    <string name="tailscale_ephemeral_sum">Remove this node from the tailnet when it disconnects</string>
+    <string name="tailscale_accept_routes">Accept subnet routes</string>
+    <string name="tailscale_accept_routes_sum">Accept routes advertised by other tailnet nodes</string>
+    <string name="tailscale_exit_node">Exit node</string>
+    <string name="tailscale_exit_node_allow_lan_access">Allow LAN access with exit node</string>
+    <string name="tailscale_advertise_routes">Advertise routes (CIDR per line)</string>
+    <string name="tailscale_advertise_exit_node">Advertise as exit node</string>
+    <string name="tailscale_advertise_tags">Advertise ACL tags (one per line)</string>
+    <string name="tailscale_listen_port">Listen port (0 = auto)</string>
+    <string name="tailscale_udp_timeout">UDP NAT timeout (e.g. 5m)</string>
+    <string name="tailscale_disable_taildrop">Disable Taildrop</string>
+    <string name="validation_tailscale_exit_both">Cannot advertise an exit node and use an exit node at the same time</string>
+    <string name="validation_tailscale_advertise_default_route">Advertise routes cannot contain default route (%s); use Advertise as exit node instead</string>
+    <string name="validation_tailscale_control_url">Control URL must start with http:// or https://</string>
 </resources>
