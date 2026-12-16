@@ -1,11 +1,11 @@
 #!/bin/bash
 set -e
 
-# Build app/libs/V4WarCore.aar and the sing-box schema asset from the third_party/v4war-core submodule
+# Build app/libs/V4WarCore.aar and the sing-box schema asset from the core submodule
 # pinned to V4WAR_CORE_REF in nb4a.properties (gomobile + gobind on PATH, JDK 17, ANDROID_HOME/ANDROID_NDK_HOME set).
 V4WAR_CORE_REF=$(sed -n 's/^V4WAR_CORE_REF=//p' nb4a.properties | tr -d '\r[:space:]')
 test -n "$V4WAR_CORE_REF"
-CORE_DIR="$PWD/third_party/v4war-core"
+CORE_DIR="$PWD/core"
 if [ ! -d "$CORE_DIR" ]; then
   echo "ERROR: missing submodule directory $CORE_DIR" >&2
   exit 1

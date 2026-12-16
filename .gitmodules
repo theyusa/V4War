@@ -2,5 +2,5 @@
 	path = third_party/hev-socks5-tunnel
 	url = https://github.com/heiher/hev-socks5-tunnel.git
 [submodule "third_party/v4war-core"]
-	path = third_party/v4war-core
+	path = core
 	url = https://github.com/theyusa/v4war-core.git
