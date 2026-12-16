@@ -8,12 +8,12 @@ on:
         type: boolean
         default: false
       prerelease_name:
-        description: Optional Prerelease title (defaults to the computed tag, e.g. lite-vX.Y.Z-pre.N)
+        description: Optional Prerelease title (defaults to the computed tag, e.g. vX.Y.Z-pre.N)
         type: string
         required: false
         default: ''
       tag:
-        description: Optional custom tag name (leave empty for lite-v<VERSION_NAME>-pre.<BUILD>)
+        description: Optional custom tag name (leave empty for v<VERSION_NAME>-pre.<BUILD>)
         type: string
         required: false
         default: ''
@@ -50,7 +50,7 @@ jobs:
           fetch-depth: 0
           fetch-tags: true
 
-      # BUILD = commits since the last stable tag (lite-vX.Y.Z), capped at 998 so
+      # BUILD = commits since the last stable tag (vX.Y.Z), capped at 998 so
       # previews of X.Y.Z always sort below its stable release (999).
       - name: Compute version and validate inputs
         id: version
@@ -64,7 +64,7 @@ jobs:
           VERSION_NAME=$(sed -n 's/^VERSION_NAME=//p' nb4a.properties | tr -d '\r[:space:]')
           test -n "$VERSION_NAME"
 
-          LAST=$(git describe --tags --abbrev=0 --match 'lite-v[0-9]*' --exclude '*-*' 2>/dev/null || true)
+          LAST=$(git describe --tags --abbrev=0 --match 'v[0-9]*' --exclude '*-*' 2>/dev/null || true)
           if [ -n "$LAST" ]; then
             COUNT=$(git rev-list --count "$LAST..HEAD")
           else
@@ -81,7 +81,7 @@ jobs:
           if [ -n "$TRIMMED_TAG" ]; then
             TAG="$TRIMMED_TAG"
           else
-            TAG="lite-v${PREVIEW_VERSION}"
+            TAG="v${PREVIEW_VERSION}"
           fi
 
           TRIMMED_TITLE=$(printf '%s' "$INPUT_PRERELEASE_NAME" | xargs)
@@ -129,7 +129,7 @@ jobs:
       - name: Upload bundle artifact (ZIP)
         uses: actions/upload-artifact@v7
         with:
-          name: V4War-Lite-${{ steps.version.outputs.tag }}
+          name: V4War-${{ steps.version.outputs.tag }}
           path: dist/
           if-no-files-found: error
           retention-days: 14
@@ -137,7 +137,7 @@ jobs:
       - name: Upload per-ABI APK artifacts
         uses: actions/upload-artifact@v7
         with:
-          name: V4War-Lite-${{ steps.version.outputs.tag }}-apks
+          name: V4War-${{ steps.version.outputs.tag }}-apks
           path: |
             dist/*-universal.apk
             dist/*-arm64-v8a.apk
@@ -151,7 +151,7 @@ jobs:
       - name: Upload individual arm64-v8a APK
         uses: actions/upload-artifact@v7
         with:
-          name: V4War-Lite-${{ steps.version.outputs.tag }}-arm64-v8a
+          name: V4War-${{ steps.version.outputs.tag }}-arm64-v8a
           path: dist/*-arm64-v8a.apk
           compression-level: 0
           if-no-files-found: error
@@ -160,7 +160,7 @@ jobs:
       - name: Upload individual universal APK
         uses: actions/upload-artifact@v7
         with:
-          name: V4War-Lite-${{ steps.version.outputs.tag }}-universal
+          name: V4War-${{ steps.version.outputs.tag }}-universal
           path: dist/*-universal.apk
           compression-level: 0
           if-no-files-found: error
@@ -210,7 +210,7 @@ jobs:
         run: |
           set -euo pipefail
           {
-            echo "## V4War Lite Preview Build"
+            echo "## V4War Preview Build"
             echo ""
             echo "| Field | Value |"
             echo "|---|---|"

@@ -1802,7 +1802,7 @@
     <string name="auto_connect_superseded">Her zaman açık VPN tarafından geçersiz kılındı</string>
     <!-- Kill switch -->
     <string name="kill_switch">Kill switch</string>
-    <string name="kill_switch_summary">VPN modunda profil açık değilken bile V4War Lite dışındaki tüm trafiği engelle</string>
+    <string name="kill_switch_summary">VPN modunda profil açık değilken bile V4War dışındaki tüm trafiği engelle</string>
     <string name="kill_switch_blocking">Kill switch trafiği engelliyor</string>
     <string name="kill_switch_disable">Kill switch\'i devre dışı bırak</string>
     <string name="kill_switch_blocks_request">Hiçbir profil çalışmıyorken kill switch bu isteği engelliyor.</string>
@@ -2217,7 +2217,7 @@
         <item quantity="other">%1$d profil veritabanına kaydedilemedi.</item>
     </plurals>
     <string name="validation_dns_empty">DNS adresi boş.</string>
-    <string name="validation_dns_dhcp_unsupported">dhcp:// DNS, V4War Lite çekirdeğinde desteklenmez; local, udp://, tcp://, tls://, quic://, https:// veya h3:// kullanın.</string>
+    <string name="validation_dns_dhcp_unsupported">dhcp:// DNS, V4War çekirdeğinde desteklenmez; local, udp://, tcp://, tls://, quic://, https:// veya h3:// kullanın.</string>
     <string name="validation_dns_scheme">\"%1$s\" desteklenen bir DNS şeması değil; udp, tcp, tls, quic, https, h3 veya local kullanın.</string>
     <string name="validation_dns_path">Yalnızca https:// ve h3:// DNS adresleri yol alabilir.</string>
     <string name="validation_dns_bracket">IPv6 adresinde kapanış köşeli parantezi eksik.</string>

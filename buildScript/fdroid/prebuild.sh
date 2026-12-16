@@ -1,15 +1,15 @@
 #!/bin/bash
 set -e
 
-# Build app/libs/V4WarLiteCore.aar and the sing-box schema asset from theyusa/v4war-lite-core at the ref pinned in
+# Build app/libs/V4WarCore.aar and the sing-box schema asset from theyusa/v4war-core at the ref pinned in
 # nb4a.properties (gomobile + gobind on PATH, JDK 17, ANDROID_HOME/ANDROID_NDK_HOME set), the same as
 # .github/actions/v4war-core.
 V4WAR_CORE_REF=$(sed -n 's/^V4WAR_CORE_REF=//p' nb4a.properties | tr -d '\r[:space:]')
 test -n "$V4WAR_CORE_REF"
-CORE_DIR="$(cd .. && pwd)/v4war-lite-core"
+CORE_DIR="$(cd .. && pwd)/v4war-core"
 rm -rf "$CORE_DIR"
 git init -q "$CORE_DIR"
-git -C "$CORE_DIR" remote add origin https://github.com/theyusa/v4war-lite-core
+git -C "$CORE_DIR" remote add origin https://github.com/theyusa/v4war-core
 git -C "$CORE_DIR" fetch -q --depth 1 origin "$V4WAR_CORE_REF"
 git -C "$CORE_DIR" checkout -q --detach FETCH_HEAD
 

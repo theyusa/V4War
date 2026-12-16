@@ -1,32 +1,32 @@
-name: Fetch or Build V4WarLiteCore AAR
+name: Fetch or Build V4WarCore AAR
 description: >-
-  Resolves app/libs/V4WarLiteCore.aar and app/src/main/assets/schema/sing-box.json from cache or the prebuilt
-  theyusa/v4war-lite-core release (aar-$REF), falling back to building from source with gomobile at V4WAR_CORE_REF
+  Resolves app/libs/V4WarCore.aar and app/src/main/assets/schema/sing-box.json from cache or the prebuilt
+  theyusa/v4war-core release (aar-$REF), falling back to building from source with gomobile at V4WAR_CORE_REF
   pinned in nb4a.properties.
 runs:
   using: composite
   steps:
-    - name: Resolve V4War Lite Core ref
+    - name: Resolve V4War Core ref
       shell: bash
       run: |
         set -euo pipefail
         REF=$(sed -n 's/^V4WAR_CORE_REF=//p' nb4a.properties | tr -d '\r[:space:]')
         test -n "$REF"
-        RESOLVED=$(git ls-remote https://github.com/theyusa/v4war-lite-core "$REF" | awk 'NR==1{print $1}')
+        RESOLVED=$(git ls-remote https://github.com/theyusa/v4war-core "$REF" | awk 'NR==1{print $1}')
         SHA="${RESOLVED:-$REF}"
         {
           echo "V4WAR_CORE_REF=$REF"
           echo "V4WAR_CORE_SHA=$SHA"
         } >> "$GITHUB_ENV"
-    - name: V4WarLiteCore cache
+    - name: V4WarCore cache
       id: cache
       uses: actions/cache@v6
       with:
         path: |
-          app/libs/V4WarLiteCore.aar
+          app/libs/V4WarCore.aar
           app/src/main/assets/schema/sing-box.json
         key: v4war-core-${{ env.V4WAR_CORE_REF }}-${{ env.V4WAR_CORE_SHA }}-${{ hashFiles('.github/actions/v4war-core/action.yml') }}
-    - name: Download prebuilt V4WarLiteCore release
+    - name: Download prebuilt V4WarCore release
       id: release
       if: steps.cache.outputs.cache-hit != 'true'
       shell: bash
@@ -41,34 +41,34 @@ runs:
         for CANDIDATE in "$V4WAR_CORE_REF" "$V4WAR_CORE_SHA"; do
           [ -n "$CANDIDATE" ] || continue
           if gh release download "aar-$CANDIDATE" \
-            -R theyusa/v4war-lite-core \
-            -p "V4WarLiteCore.aar" \
+            -R theyusa/v4war-core \
+            -p "V4WarCore.aar" \
             -p "sing-box.json" \
             --dir "$DL_DIR" \
             --clobber; then
-            if [ -s "$DL_DIR/V4WarLiteCore.aar" ] && [ -s "$DL_DIR/sing-box.json" ]; then
+            if [ -s "$DL_DIR/V4WarCore.aar" ] && [ -s "$DL_DIR/sing-box.json" ]; then
               mkdir -p app/libs app/src/main/assets/schema
-              mv "$DL_DIR/V4WarLiteCore.aar" app/libs/V4WarLiteCore.aar
+              mv "$DL_DIR/V4WarCore.aar" app/libs/V4WarCore.aar
               mv "$DL_DIR/sing-box.json" app/src/main/assets/schema/sing-box.json
               DOWNLOADED=true
-              echo "Downloaded prebuilt V4WarLiteCore.aar and sing-box.json from release aar-$CANDIDATE"
+              echo "Downloaded prebuilt V4WarCore.aar and sing-box.json from release aar-$CANDIDATE"
               break
             fi
           fi
         done
         if [ "$DOWNLOADED" != "true" ]; then
-          echo "::notice::No complete release found for aar-$V4WAR_CORE_REF in theyusa/v4war-lite-core; falling back to source build"
+          echo "::notice::No complete release found for aar-$V4WAR_CORE_REF in theyusa/v4war-core; falling back to source build"
         fi
         echo "downloaded=$DOWNLOADED" >> "$GITHUB_OUTPUT"
-    - name: Checkout V4War Lite Core (fallback)
+    - name: Checkout V4War Core (fallback)
       if: steps.cache.outputs.cache-hit != 'true' && steps.release.outputs.downloaded != 'true'
       shell: bash
       run: |
         set -euo pipefail
-        CORE_DIR="$(dirname "$GITHUB_WORKSPACE")/v4war-lite-core"
+        CORE_DIR="$(dirname "$GITHUB_WORKSPACE")/v4war-core"
         rm -rf "$CORE_DIR"
         git init -q "$CORE_DIR"
-        git -C "$CORE_DIR" remote add origin https://github.com/theyusa/v4war-lite-core
+        git -C "$CORE_DIR" remote add origin https://github.com/theyusa/v4war-core
         git -C "$CORE_DIR" fetch -q --depth 1 origin "$V4WAR_CORE_REF"
         git -C "$CORE_DIR" checkout -q --detach FETCH_HEAD
         {
@@ -110,7 +110,7 @@ runs:
         go install github.com/sagernet/gomobile/cmd/gomobile@v0.1.13
         go install github.com/sagernet/gomobile/cmd/gobind@v0.1.13
         echo "$(go env GOPATH)/bin" >> "$GITHUB_PATH"
-    - name: Build V4WarLiteCore AAR
+    - name: Build V4WarCore AAR
       if: steps.cache.outputs.cache-hit != 'true' && steps.release.outputs.downloaded != 'true'
       shell: bash
       working-directory: ${{ env.CORE_DIR }}
@@ -126,19 +126,19 @@ runs:
         OUT="$GITHUB_WORKSPACE/app/src/main/assets/schema/sing-box.json"
         mkdir -p "$(dirname "$OUT")"
         CGO_ENABLED=0 go run -trimpath -ldflags=-checklinkname=0 -tags "$TAGS,with_purego" ./cmd/schemagen -o "$OUT"
-    - name: Verify V4WarLiteCore AAR and schema
+    - name: Verify V4WarCore AAR and schema
       shell: bash
       run: |
         set -euo pipefail
-        test -s app/libs/V4WarLiteCore.aar
-        unzip -l app/libs/V4WarLiteCore.aar > "$RUNNER_TEMP/v4war-core-aar.txt"
-        unzip -p app/libs/V4WarLiteCore.aar classes.jar > "$RUNNER_TEMP/v4war-core-classes.jar"
+        test -s app/libs/V4WarCore.aar
+        unzip -l app/libs/V4WarCore.aar > "$RUNNER_TEMP/v4war-core-aar.txt"
+        unzip -p app/libs/V4WarCore.aar classes.jar > "$RUNNER_TEMP/v4war-core-classes.jar"
         unzip -l "$RUNNER_TEMP/v4war-core-classes.jar" > "$RUNNER_TEMP/v4war-core-classes.txt"
         grep -q 'io/v4war/mobile/Mobile.class' "$RUNNER_TEMP/v4war-core-classes.txt"
         grep -q 'go/Seq.class' "$RUNNER_TEMP/v4war-core-classes.txt"
         # the APK splits (buildSrc Helpers.kt) must match the core targets
         for abi in arm64-v8a armeabi-v7a x86_64; do
           grep -q "jni/$abi/libv4war.so" "$RUNNER_TEMP/v4war-core-aar.txt" \
-            || { echo "::error::V4WarLiteCore.aar has no jni/$abi/libv4war.so"; exit 1; }
+            || { echo "::error::V4WarCore.aar has no jni/$abi/libv4war.so"; exit 1; }
         done
         python3 -c 'import json, sys; json.load(open(sys.argv[1]))' app/src/main/assets/schema/sing-box.json

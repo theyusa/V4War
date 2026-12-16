@@ -549,7 +549,7 @@ class GpsLocatorActivity : ThemedActivity() {
             refreshSetupBanner()
             val dlg = MaterialAlertDialogBuilder(this)
                 .setTitle("Enable Mock Location App")
-                .setMessage("To mock GPS without root, open Developer Options -> Select mock location app and choose V4War Lite.")
+                .setMessage("To mock GPS without root, open Developer Options -> Select mock location app and choose V4War.")
                 .setPositiveButton("Open Developer Options") { _, _ ->
                     MockLocationSetupHelper.openDeveloperSettings(this)
                 }

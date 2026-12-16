@@ -175,7 +175,7 @@ fun Project.setupApp() {
             }
         }
 
-        // V4WarLiteCore is built for android/arm64, android/arm and android/amd64 only.
+        // V4WarCore is built for android/arm64, android/arm and android/amd64 only.
         splits.abi {
             reset()
             isEnable = true
@@ -195,12 +195,12 @@ fun Project.setupApp() {
             }
         }
 
-        // V4War-Lite-<versionName>[-<flavor>]-<abi>[-<buildType>][-unsigned].apk; oss release = V4War-Lite-<versionName>-<abi>.apk
+        // V4War-<versionName>[-<flavor>]-<abi>[-<buildType>][-unsigned].apk; oss release = V4War-<versionName>-<abi>.apk
         applicationVariants.all {
             val variant = this
             outputs.all {
                 this as BaseVariantOutputImpl
-                outputFileName = "V4War-Lite-${variant.versionName}" + outputFileName.removePrefix(project.name)
+                outputFileName = "V4War-${variant.versionName}" + outputFileName.removePrefix(project.name)
                     .replace("-release", "")
                     .replace("-oss", "")
             }

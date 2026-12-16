@@ -392,7 +392,7 @@ class MockLocationService : Service() {
         if (!registered) {
             _state.value = _state.value.copy(
                 isMocking = false,
-                lastError = "Enable mock location for V4War Lite in Developer Options",
+                lastError = "Enable mock location for V4War in Developer Options",
             )
             stopSelf()
             return

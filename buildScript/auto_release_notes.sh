@@ -4,14 +4,14 @@ set -euo pipefail
 # auto_release_notes.sh <tag> <version-name> [notes-source-file] [artifacts-dir]
 
 TAG="${1:?usage: auto_release_notes.sh <tag> <version> [notes-file] [artifacts-dir]}"
-VERSION_NAME="${2:-${TAG#lite-v}}"
+VERSION_NAME="${2:-${TAG#v}}"
 VERSION_NAME="${VERSION_NAME#v}"
 NOTES_FILE="${3:-}"
 ARTIFACTS_DIR="${4:-${ARTIFACTS_DIR:-}}"
 PREV_TAG="${PREV_TAG:-${LAST_TAG:-}}"
 
 REPO="${GH_REPO:-theyusa/V4War}"
-CORE_REPO="theyusa/v4war-lite-core"
+CORE_REPO="theyusa/v4war-core"
 BASE_URL="https://github.com/${REPO}/releases/download/${TAG}"
 BUILD_DATE="$(date -u +%Y-%m-%d)"
 
@@ -48,7 +48,7 @@ fi
 CHANNEL_LABEL="Stable"
 if [[ "$IS_PREVIEW" -eq 1 ]]; then
     CHANNEL_LABEL="Preview"
-    echo "# 🧪 V4War Lite ${TAG}"
+    echo "# 🧪 V4War ${TAG}"
     echo
     if [[ "$PACKAGE_NAME" == *.debug ]]; then
         echo "> [!NOTE]"
@@ -58,7 +58,7 @@ if [[ "$IS_PREVIEW" -eq 1 ]]; then
         echo "> Preview build for testing. Expect faster updates and occasional breaking changes."
     fi
 else
-    echo "# 🚀 V4War Lite ${TAG}"
+    echo "# 🚀 V4War ${TAG}"
 fi
 
 VERSION_DISPLAY="\`${VERSION_NAME}\`"
@@ -111,7 +111,7 @@ categorize_commits() {
     local re_feat='^(feat|feature|add|new|implement|support)([(:[:space:]]|$)'
     local re_fix='^(fix|bug|bugfix|hotfix|crash|patch|resolve)([(:[:space:]]|$)'
     local re_core_prefix='^(perf|core)([(:[:space:]]|$)'
-    local re_core_kw='(v4war-lite-core|sing-box|xray|nb4a\.properties|adblock|wireguard|amnezia|warp|tun|dns)'
+    local re_core_kw='(v4war-core|sing-box|xray|nb4a\.properties|adblock|wireguard|amnezia|warp|tun|dns)'
     local re_build_prefix='^(build|ci|chore|refactor|docs|style|test|deps|bump|revert)([(:[:space:]]|$)'
     local re_build_kw='(workflow|fdroid|gradle|release_notes|prebuild)'
 
@@ -204,7 +204,7 @@ echo
 find_apk_for_abi() {
     local dir="$1"
     local abi="$2"
-    local exact="${dir}/V4War-Lite-${VERSION_NAME}-${abi}.apk"
+    local exact="${dir}/V4War-${VERSION_NAME}-${abi}.apk"
     if [[ -f "$exact" ]]; then
         printf '%s' "$exact"
         return 0
@@ -258,7 +258,7 @@ emit_abi_row() {
     local abi="$1"
     local label="$2"
     local badge_label="$3"
-    local default_name="V4War-Lite-${VERSION_NAME}-${abi}.apk"
+    local default_name="V4War-${VERSION_NAME}-${abi}.apk"
     local badge="[![${abi}](https://img.shields.io/badge/APK-${badge_label}-3DDC84?style=flat-square&logo=android&logoColor=white)]"
 
     if [[ "$HAS_LOCAL_APKS" -eq 1 ]]; then

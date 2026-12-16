@@ -57,7 +57,7 @@ object GpxKmlCodec {
         val safeName = escapeXml(routeName.ifBlank { "V4War Route" })
         return buildString {
             appendLine("""<?xml version="1.0" encoding="UTF-8"?>""")
-            appendLine("""<gpx version="1.1" creator="V4War Lite GPS Locator" xmlns="http://www.topografix.com/GPX/1/1">""")
+            appendLine("""<gpx version="1.1" creator="V4War GPS Locator" xmlns="http://www.topografix.com/GPX/1/1">""")
             appendLine("  <metadata><name>$safeName</name></metadata>")
             appendLine("  <trk>")
             appendLine("    <name>$safeName</name>")

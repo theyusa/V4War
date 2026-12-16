@@ -3,7 +3,7 @@
     <string name="tools_gps_locator">GPS Konumlandırıcı</string>
     <string name="tools_gps_locator_summary">Rootsuz sahte GPS, harita iğnesi, GPX/KML rota, joystick ve VPN çıkış konumu.</string>
     <string name="gps_setup_title">Sahte Konum Uygulaması Seçilmedi</string>
-    <string name="gps_setup_subtitle">Geliştirici Seçenekleri -> Sahte konum uygulamasını seç kısmından V4War Lite\'ı seçin.</string>
+    <string name="gps_setup_subtitle">Geliştirici Seçenekleri -> Sahte konum uygulamasını seç kısmından V4War\'ı seçin.</string>
     <string name="gps_setup_btn">Ayarla</string>
     <string name="gps_tap_waypoints">Durak eklemek için haritaya dokunun</string>
     <string name="gps_pinned_location">Sabitlenmiş Konum</string>

@@ -102,7 +102,7 @@ class AboutFragment : ToolbarFragment(R.layout.layout_about) {
         }
 
         var resolvedCoreVersions = "Sing-box & Xray"
-        binding.textAboutCoreTitle.text = getString(R.string.version_x, "V4War Lite Core")
+        binding.textAboutCoreTitle.text = getString(R.string.version_x, "V4War Core")
         binding.textAboutCoreValue.text = "Sing-box & Xray · Ref ${shortRef(BuildConfig.V4WAR_CORE_REF)}"
         binding.aboutCoreRow.setOnClickListener { copyCoreRef() }
         binding.aboutCoreRow.setOnLongClickListener {
