@@ -1510,16 +1510,24 @@ private fun attachPreferenceInfoHelper(list: androidx.recyclerview.widget.Recycl
             ellipsize = android.text.TextUtils.TruncateAt.END
         }
 
-        if (pref is androidx.preference.PreferenceCategory || pref?.key == "themeStudio" ||
+        if (pref == null || pref is androidx.preference.PreferenceCategory || pref.key == "themeStudio" ||
             rootRow == null || summaryView == null
         ) {
             existingBtn?.visibility = View.GONE
             return
         }
 
-        val fullSummary = (pref?.summary ?: summaryView.text)?.toString()?.trim().orEmpty()
+        val rawSummary = when (pref) {
+            is androidx.preference.TwoStatePreference -> {
+                val stateSummary = if (pref.isChecked) pref.summaryOn else pref.summaryOff
+                if (!stateSummary.isNullOrEmpty()) stateSummary else pref.summary
+            }
+            else -> pref.summary
+        }
+        val fullSummary = rawSummary?.toString()?.trim().orEmpty()
         if (fullSummary.isEmpty()) {
             existingBtn?.visibility = View.GONE
+            summaryView.text = null
             summaryView.visibility = View.GONE
             return
         }
