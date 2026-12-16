@@ -20,8 +20,12 @@ import io.nekohasekai.sagernet.ktx.needReload
 import io.nekohasekai.sagernet.ktx.needRestart
 import io.nekohasekai.sagernet.ktx.runOnIoDispatcher
 import io.nekohasekai.sagernet.outbound.OutboundChecks
+import io.nekohasekai.sagernet.outbound.common.QuicChecks
 import io.nekohasekai.sagernet.outbound.common.TlsChecks
 import io.nekohasekai.sagernet.ui.GroupSettingsActivity
+import io.nekohasekai.sagernet.ui.MainActivity
+import io.nekohasekai.sagernet.ui.profile.MuxBlock
+import io.nekohasekai.sagernet.ui.profile.XrayMuxBlock
 import io.nekohasekai.sagernet.ui.profile.keepUnlistedValue
 import io.nekohasekai.sagernet.validation.Empty
 import io.nekohasekai.sagernet.validation.Validation
@@ -30,8 +34,159 @@ import moe.matsuri.nb4a.ui.SimpleMenuPreference
 import kotlin.math.abs
 
 /**
- * Core & Security (Default Core, Log Level, TLS/Certificates, Fragment, Multiplex, Statistics,
- * Clash API, and NTP).
+ * Preset Settings: the globals a profile inherits unless it sets its own (multiplex, TLS fragment, TLS tricks, uTLS,
+ * HTTP/2 and QUIC).
+ */
+class PresetSettingsFragment : SettingsScreenFragment(R.xml.settings_presets) {
+
+    override fun bind() {
+        reloadOn(
+            SettingsRegistry.MUX_DEFAULT_ON.key, SettingsRegistry.MUX_PROTOCOL.key, SettingsRegistry.MUX_PADDING.key,
+            SettingsRegistry.XRAY_MUX_DEFAULT_ON.key, SettingsRegistry.XRAY_MUX_XUDP_PROXY_UDP443.key,
+            SettingsRegistry.FRAGMENT_DEFAULT_ON.key, SettingsRegistry.TLS_TRICKS_DEFAULT_ON.key,
+            SettingsRegistry.UTLS_FINGERPRINT.key, SettingsRegistry.QUIC_DISABLE_PATH_MTU_DISCOVERY.key,
+        )
+        bindSingBoxMux()
+        bindXrayMux()
+
+        val implementation = pref<SimpleMenuPreference>(SettingsRegistry.FRAGMENT_IMPLEMENTATION.key)
+        implementation.summaryProvider = Preference.SummaryProvider<SimpleMenuPreference> {
+            getString(R.string.preset_fragment_implementation_sum, it.entry ?: it.value.orEmpty())
+        }
+        val size = pref<EditTextPreference>(SettingsRegistry.FRAGMENT_SIZE.key)
+        val sleep = pref<EditTextPreference>(SettingsRegistry.FRAGMENT_SLEEP.key)
+        gateText(
+            size.key,
+            OutboundChecks::tlsFragmentSize,
+            invalid = R.string.invalid_fragment_range,
+            valid = SettingValidators::isRangeOrEmpty,
+        )
+        validation.bind(size.key, OutboundChecks::tlsFragmentSizeLarge).warning()
+        gateText(
+            sleep.key,
+            OutboundChecks::tlsFragmentSleep,
+            invalid = R.string.invalid_fragment_range,
+            valid = SettingValidators::isRangeOrEmpty,
+        )
+        fragmentRangeSummary(size, SettingsRegistry.FRAGMENT_SIZE.default)
+        fragmentRangeSummary(sleep, SettingsRegistry.FRAGMENT_SLEEP.default)
+        fun syncFragment(value: String) {
+            val custom = value == "custom"
+            size.isEnabled = custom
+            sleep.isEnabled = custom
+        }
+        syncFragment(DataStore.fragmentImplementation)
+        implementation.setOnPreferenceChangeListener { _, newValue ->
+            syncFragment(newValue as String)
+            needReload()
+            true
+        }
+
+        pref<SimpleMenuPreference>(SettingsRegistry.UTLS_FINGERPRINT.key).keepUnlistedValue()
+        validation.bind(SettingsRegistry.UTLS_FINGERPRINT.key, TlsChecks::singBoxFingerprint)
+
+        for (key in listOf(SettingsRegistry.H2_IDLE_TIMEOUT.key, SettingsRegistry.H2_KEEP_ALIVE_PERIOD.key)) {
+            gateText(
+                key,
+                Validation.Rules.duration(),
+                invalid = R.string.invalid_duration,
+                valid = SettingValidators::isDurationOrEmpty,
+            )
+        }
+        gateText(SettingsRegistry.H2_STREAM_RECEIVE_WINDOW.key, Validation.Rules.memoryBytes(true))
+        gateText(SettingsRegistry.H2_CONNECTION_RECEIVE_WINDOW.key, Validation.Rules.memoryBytes(true))
+        checkInt(SettingsRegistry.H2_MAX_CONCURRENT_STREAMS.key, R.string.invalid_number, blankAs = 0) { it >= 0 }
+        gateInt(SettingsRegistry.QUIC_INITIAL_PACKET_SIZE.key, QuicChecks::quicInitialPacketSize, blankAs = 0)
+        placeholder(SettingsRegistry.H2_IDLE_TIMEOUT.key, "30s")
+        placeholder(SettingsRegistry.H2_KEEP_ALIVE_PERIOD.key, "15s")
+        placeholder(SettingsRegistry.H2_STREAM_RECEIVE_WINDOW.key, "8 MB")
+        placeholder(SettingsRegistry.H2_CONNECTION_RECEIVE_WINDOW.key, "64 MB")
+        zeroAsDefault(SettingsRegistry.H2_MAX_CONCURRENT_STREAMS.key)
+        zeroAsDefault(SettingsRegistry.QUIC_INITIAL_PACKET_SIZE.key)
+    }
+
+    private fun bindSingBoxMux() {
+        val count = Validation.Rules.int(1, Int.MAX_VALUE.toLong(), Empty.Required)
+        for (setting in listOf(SettingsRegistry.MUX_CONCURRENCY, SettingsRegistry.MUX_MAX_CONNECTIONS)) {
+            gateInt(setting.key, count)
+        }
+        gateInt(SettingsRegistry.MUX_MIN_STREAMS.key, Validation.Rules.int(0, Int.MAX_VALUE.toLong()), blankAs = 0)
+        val brutal = pref<SwitchPreference>(SettingsRegistry.MUX_BRUTAL.key)
+        var brutalOn = brutal.isChecked
+        for (setting in listOf(SettingsRegistry.MUX_BRUTAL_UP_MBPS, SettingsRegistry.MUX_BRUTAL_DOWN_MBPS)) {
+            gateInt(setting.key, count).onlyIf { brutalOn }
+        }
+
+        val keys = mapOf(
+            "mode" to SettingsRegistry.MUX_MODE.key,
+            "max_streams" to SettingsRegistry.MUX_CONCURRENCY.key,
+            "max_connections" to SettingsRegistry.MUX_MAX_CONNECTIONS.key,
+            "min_streams" to SettingsRegistry.MUX_MIN_STREAMS.key,
+            "brutal.up_mbps" to SettingsRegistry.MUX_BRUTAL_UP_MBPS.key,
+            "brutal.down_mbps" to SettingsRegistry.MUX_BRUTAL_DOWN_MBPS.key,
+        )
+        val mode = pref<SimpleMenuPreference>(SettingsRegistry.MUX_MODE.key)
+        fun sync(modeValue: String = mode.value.orEmpty()) =
+            MuxBlock.poolVisibility(this, modeValue, brutalOn, speedsAlways = true) { keys.getValue(it) }
+        sync()
+        mode.setOnPreferenceChangeListener { _, newValue ->
+            sync(modeValue = newValue as String)
+            needReload()
+            true
+        }
+        brutal.setOnPreferenceChangeListener { _, newValue ->
+            val on = newValue as Boolean
+            if (on && (DataStore.muxBrutalUpMbps <= 0 || DataStore.muxBrutalDownMbps <= 0)) {
+                refuse(brutal, getString(R.string.validation_mux_brutal_both_speeds))
+                return@setOnPreferenceChangeListener false
+            }
+            brutalOn = on
+            sync()
+            validation.refresh()
+            needReload()
+            true
+        }
+        MuxBlock.modeSummary(this, mode.key)
+    }
+
+    private fun bindXrayMux() {
+        gateInt(SettingsRegistry.XRAY_MUX_CONCURRENCY.key, XrayMuxBlock.COUNT_RULE)
+        gateInt(SettingsRegistry.XRAY_MUX_MAX_CONNECTIONS.key, XrayMuxBlock.MAX_CONNECTIONS_RULE, blankAs = 0)
+        gateInt(SettingsRegistry.XRAY_MUX_XUDP_CONCURRENCY.key, XrayMuxBlock.COUNT_RULE)
+        val keys = mapOf(
+            "concurrency" to SettingsRegistry.XRAY_MUX_CONCURRENCY.key,
+            "maxConnections" to SettingsRegistry.XRAY_MUX_MAX_CONNECTIONS.key,
+            "xudpConcurrency" to SettingsRegistry.XRAY_MUX_XUDP_CONCURRENCY.key,
+            "xudpProxyUDP443" to SettingsRegistry.XRAY_MUX_XUDP_PROXY_UDP443.key,
+        )
+        XrayMuxBlock.inputs(this) { keys.getValue(it) }
+    }
+
+    private fun placeholder(key: String, defaultText: String) {
+        pref<EditTextPreference>(key).summaryProvider = DefaultSummaryProvider(defaultText)
+    }
+
+    private fun fragmentRangeSummary(preference: EditTextPreference, default: String) {
+        preference.summaryProvider = Preference.SummaryProvider<EditTextPreference> {
+            when {
+                !it.isEnabled -> getString(R.string.preset_custom_implementation_only)
+                it.text.isNullOrEmpty() -> getString(R.string.setting_default_value, default)
+                else -> it.text
+            }
+        }
+    }
+
+    private fun zeroAsDefault(key: String) {
+        pref<EditTextPreference>(key).summaryProvider = Preference.SummaryProvider<EditTextPreference> { preference ->
+            val text = preference.text.orEmpty()
+            if (text.isEmpty() || text == "0") getString(R.string.setting_default) else text
+        }
+    }
+}
+
+/**
+ * Core & Security (Default Core, Log Level, TLS/Certificates, Statistics,
+ * sing-box API / Dashboard, Clash API, Diagnostics, and NTP).
  */
 class CoreSettingsFragment : SettingsScreenFragment(R.xml.settings_core) {
 
@@ -59,13 +214,10 @@ class CoreSettingsFragment : SettingsScreenFragment(R.xml.settings_core) {
 
         reloadOn(
             KEY_DEFAULT_CORE,
+            SettingsRegistry.XRAY_LOG_LEVEL.key,
             SettingsRegistry.SKIP_CERT.key,
             SettingsRegistry.USE_MOZILLA_CERTS.key,
             SettingsRegistry.XRAY_USE_SYSTEM_CA.key,
-            SettingsRegistry.FRAGMENT_DEFAULT_ON.key,
-            SettingsRegistry.UTLS_FINGERPRINT.key,
-            SettingsRegistry.MUX_PROTOCOL.key,
-            SettingsRegistry.MUX_PADDING.key,
             SettingsRegistry.ENABLE_STATS.key,
             SettingsRegistry.DISABLE_TRAFFIC_STATS.key,
             SettingsRegistry.NTP_OUTBOUND.key,
@@ -73,8 +225,7 @@ class CoreSettingsFragment : SettingsScreenFragment(R.xml.settings_core) {
 
         val logLevel = pref<LongClickListPreference>(SettingsRegistry.LOG_LEVEL.key)
         logLevel.dialogLayoutResource = R.layout.layout_loglevel_help
-        logLevel.setOnPreferenceChangeListener { _, newValue ->
-            DataStore.xrayLogLevel = mapUnifiedLogLevelToXray(newValue?.toString().orEmpty())
+        logLevel.setOnPreferenceChangeListener { _, _ ->
             needRestart()
             true
         }
@@ -102,29 +253,6 @@ class CoreSettingsFragment : SettingsScreenFragment(R.xml.settings_core) {
             true
         }
 
-        pref<SimpleMenuPreference>(SettingsRegistry.UTLS_FINGERPRINT.key).keepUnlistedValue()
-        validation.bind(SettingsRegistry.UTLS_FINGERPRINT.key, TlsChecks::singBoxFingerprint)
-
-        gateText(
-            SettingsRegistry.FRAGMENT_SIZE.key,
-            OutboundChecks::tlsFragmentSize,
-            invalid = R.string.invalid_fragment_range,
-            valid = SettingValidators::isRangeOrEmpty,
-        )
-        gateText(
-            SettingsRegistry.FRAGMENT_SLEEP.key,
-            OutboundChecks::tlsFragmentSleep,
-            invalid = R.string.invalid_fragment_range,
-            valid = SettingValidators::isRangeOrEmpty,
-        )
-
-        gateInt(SettingsRegistry.MUX_CONCURRENCY.key, Validation.Rules.int(0, Int.MAX_VALUE.toLong(), Empty.Required))
-        pref<SwitchPreference>(SettingsRegistry.MUX_DEFAULT_ON.key).setOnPreferenceChangeListener { _, newValue ->
-            DataStore.xrayMuxDefaultOn = newValue as Boolean
-            needReload()
-            true
-        }
-
         val dnsInPort = pref<EditTextPreference>(SettingsRegistry.CORE_DNS_IN_PORT.key)
         dnsInPort.setOnBindEditTextListener(EditTextPreferenceModifiers.Port)
         gateText(
@@ -135,6 +263,7 @@ class CoreSettingsFragment : SettingsScreenFragment(R.xml.settings_core) {
         )
 
         bindClashApi()
+        bindApiDashboard()
         bindDiagnostics()
         bindNtp()
     }
@@ -250,6 +379,53 @@ class CoreSettingsFragment : SettingsScreenFragment(R.xml.settings_core) {
         checkText(secret.key, R.string.invalid_value) { true }
     }
 
+    private fun bindApiDashboard() {
+        val enabled = pref<SwitchPreference>(KEY_API_ENABLED)
+        val port = pref<EditTextPreference>(KEY_API_PORT)
+        val secret = pref<EditTextPreference>(SettingsRegistry.CORE_BOX_API_SECRET.key)
+        fun portValue() = abs(DataStore.coreBoxApiPort).takeIf { it > 0 } ?: abs(SettingsRegistry.CORE_BOX_API_PORT.default)
+        fun sync(on: Boolean) {
+            port.isEnabled = on
+            secret.isEnabled = on
+        }
+
+        enabled.isChecked = DataStore.apiDashboardEnabled
+        port.text = portValue().toString()
+        port.summaryProvider = EditTextPreference.SimpleSummaryProvider.getInstance()
+        port.setOnBindEditTextListener(EditTextPreferenceModifiers.Port)
+        secret.text = DataStore.coreBoxApiSecret
+        secret.summaryProvider = GroupSettingsActivity.PasswordSummaryProvider
+        sync(enabled.isChecked)
+
+        enabled.setOnPreferenceChangeListener { _, newValue ->
+            val on = newValue as Boolean
+            DataStore.coreBoxApiPort = if (on) portValue() else -portValue()
+            sync(on)
+            (activity as? MainActivity)?.refreshNavMenu(on)
+            needReload()
+            true
+        }
+        port.setOnPreferenceChangeListener { _, newValue ->
+            val value = newValue?.toString()?.trim()?.toIntOrNull()
+            if (value == null || !SettingValidators.isPort(value)) {
+                toast(R.string.invalid_port, newValue?.toString().orEmpty())
+                return@setOnPreferenceChangeListener false
+            }
+            DataStore.coreBoxApiPort = if (enabled.isChecked) value else -value
+            needReload()
+            true
+        }
+        validation.bind(port.key, SettingChecks.listenPort(SettingChecks.Listener.BOX_API)).gate()
+        secret.setOnPreferenceChangeListener { _, newValue ->
+            val value = newValue?.toString()?.trim().orEmpty()
+            // Reading an empty secret back generates and saves a new one.
+            if (value.isEmpty()) DataStore.coreBoxApiSecret = ""
+            secret.text = value.ifEmpty { DataStore.coreBoxApiSecret }
+            needReload()
+            false
+        }
+    }
+
     private fun bindNtp() {
         val enable = pref<SwitchPreference>(SettingsRegistry.ENABLE_NTP.key)
         val fields = listOf(
@@ -288,19 +464,12 @@ class CoreSettingsFragment : SettingsScreenFragment(R.xml.settings_core) {
             DefaultSummaryProvider("30m")
     }
 
-    private fun mapUnifiedLogLevelToXray(level: String): String = when (level) {
-        "trace", "debug" -> "debug"
-        "info" -> "info"
-        "warn" -> "warning"
-        "error" -> "error"
-        "fatal", "panic" -> "none"
-        else -> "warning"
-    }
-
     private companion object {
         const val KEY_DEFAULT_CORE = "default_core"
         const val KEY_CLASH_ENABLED = "coreClashApiEnabled"
         const val KEY_CLASH_PORT = "coreClashApiPort"
+        const val KEY_API_ENABLED = "coreApiDashboardEnabled"
+        const val KEY_API_PORT = "coreApiDashboardPort"
         const val KEY_DEBUG_API_TOKEN_ACTION = "debug_api_token_action"
     }
 }

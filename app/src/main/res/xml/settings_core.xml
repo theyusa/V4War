@@ -30,6 +30,13 @@
             app:key="log_level"
             app:title="@string/log_level"
             app:useSimpleSummaryProvider="true" />
+        <moe.matsuri.nb4a.ui.SimpleMenuPreference
+            app:entries="@array/xray_log_level"
+            app:entryValues="@array/xray_log_level"
+            app:icon="@drawable/ic_action_description"
+            app:key="xray_log_level"
+            app:title="@string/xray_log_level"
+            app:useSimpleSummaryProvider="true" />
     </PreferenceCategory>
 
     <PreferenceCategory app:title="@string/cag_security">
@@ -47,61 +54,6 @@
             app:key="xray_use_system_ca"
             app:summary="@string/xray_use_system_ca_sum"
             app:title="@string/xray_use_system_ca" />
-        <moe.matsuri.nb4a.ui.SimpleMenuPreference
-            app:entries="@array/utls_fingerprint_preset_entries"
-            app:entryValues="@array/utls_fingerprint_entry"
-            app:icon="@drawable/ic_baseline_fingerprint_24"
-            app:key="utlsFingerprint"
-            app:title="@string/utls_fingerprint"
-            app:useSimpleSummaryProvider="true" />
-        <SwitchPreference
-            app:defaultValue="false"
-            app:icon="@drawable/ic_baseline_shuffle_24"
-            app:key="fragment_default_on"
-            app:summary="@string/tls_fragment_simple_sum"
-            app:title="@string/tls_fragment" />
-        <EditTextPreference
-            app:dependency="fragment_default_on"
-            app:dialogMessage="@string/preset_fragment_size_message"
-            app:icon="@drawable/ic_baseline_texture_24"
-            app:key="fragment_size"
-            app:title="@string/fragment_size"
-            app:useSimpleSummaryProvider="true" />
-        <EditTextPreference
-            app:dependency="fragment_default_on"
-            app:dialogMessage="@string/preset_fragment_sleep_message"
-            app:icon="@drawable/ic_baseline_timelapse_24"
-            app:key="fragment_sleep"
-            app:title="@string/fragment_sleep"
-            app:useSimpleSummaryProvider="true" />
-    </PreferenceCategory>
-
-    <PreferenceCategory app:title="@string/cag_mux">
-        <SwitchPreference
-            app:defaultValue="false"
-            app:icon="@drawable/ic_baseline_compare_arrows_24"
-            app:key="mux_default_on"
-            app:summary="@string/mux_simple_sum"
-            app:title="@string/cag_mux" />
-        <moe.matsuri.nb4a.ui.SimpleMenuPreference
-            app:dependency="mux_default_on"
-            app:entries="@array/mux_protocol_preset"
-            app:entryValues="@array/mux_protocol_preset"
-            app:icon="@drawable/ic_baseline_layers_24"
-            app:key="mux_protocol"
-            app:title="@string/mux_type"
-            app:useSimpleSummaryProvider="true" />
-        <EditTextPreference
-            app:dependency="mux_default_on"
-            app:icon="@drawable/ic_baseline_low_priority_24"
-            app:key="mux_concurrency"
-            app:title="@string/mux_concurrency"
-            app:useSimpleSummaryProvider="true" />
-        <SwitchPreference
-            app:dependency="mux_default_on"
-            app:icon="@drawable/baseline_developer_board_24"
-            app:key="mux_padding"
-            app:title="@string/padding" />
     </PreferenceCategory>
 
     <PreferenceCategory app:title="@string/cag_statistics">
@@ -115,6 +67,25 @@
             app:key="disable_traffic_stats"
             app:summary="@string/disable_traffic_stats_sum"
             app:title="@string/disable_traffic_stats" />
+    </PreferenceCategory>
+
+    <PreferenceCategory app:title="@string/cag_api_dashboard">
+        <SwitchPreference
+            app:icon="@drawable/ic_baseline_transform_24"
+            app:key="coreApiDashboardEnabled"
+            app:persistent="false"
+            app:summary="@string/api_dashboard_enable_sum"
+            app:title="@string/api_dashboard_enable" />
+        <EditTextPreference
+            app:icon="@drawable/ic_hardware_router"
+            app:key="coreApiDashboardPort"
+            app:persistent="false"
+            app:title="@string/listen_port" />
+        <EditTextPreference
+            app:dialogMessage="@string/api_dashboard_secret_hint"
+            app:icon="@drawable/ic_settings_password"
+            app:key="core_box_api_secret"
+            app:title="@string/clash_api_secret" />
     </PreferenceCategory>
 
     <PreferenceCategory app:title="@string/cag_clash_api">

@@ -11,6 +11,7 @@ import android.view.View
 import android.view.ViewGroup.LayoutParams.MATCH_PARENT
 import android.view.ViewGroup.LayoutParams.WRAP_CONTENT
 import android.widget.LinearLayout
+import android.widget.Toast
 import androidx.core.app.ActivityCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.preference.EditTextPreference
@@ -43,10 +44,12 @@ import io.nekohasekai.sagernet.utils.LanSharingLogics
 import io.nekohasekai.sagernet.utils.OemBackground
 import io.nekohasekai.sagernet.utils.Theme
 import io.nekohasekai.sagernet.validation.Empty
+import io.nekohasekai.sagernet.validation.Family
 import io.nekohasekai.sagernet.validation.Severity
 import io.nekohasekai.sagernet.validation.Validation
 import io.nekohasekai.sagernet.validation.vtr
 import moe.matsuri.nb4a.ui.ColorPickerPreference
+import moe.matsuri.nb4a.ui.EditConfigPreference
 import moe.matsuri.nb4a.ui.SimpleMenuPreference
 
 /**
@@ -112,10 +115,38 @@ class GeneralSettingsFragment : SettingsScreenFragment(R.xml.settings_general) {
             true
         }
 
+        val ranges = pref<StringListPreference>(SettingsRegistry.VPN_PRIVATE_RANGES.key)
         val bypassPrivate = pref<SwitchPreference>(KEY_BYPASS_PRIVATE_RANGES)
         bypassPrivate.isChecked = !DataStore.disablePrivateRangeBypass
+        ranges.isEnabled = bypassPrivate.isChecked
         bypassPrivate.setOnPreferenceChangeListener { _, newValue ->
-            DataStore.disablePrivateRangeBypass = !(newValue as Boolean)
+            val on = newValue as Boolean
+            DataStore.disablePrivateRangeBypass = !on
+            ranges.isEnabled = on
+            needReload()
+            true
+        }
+        val savedRanges = DataStore.vpnPrivateRanges
+        val widenedRanges = savedRanges.map(SettingChecks::withPrefixLength)
+        if (widenedRanges != savedRanges) ranges.showUnsaved(widenedRanges.joinToString("\n"))
+        validation.bindLines(ranges.key, SettingChecks::privateRange).gate()
+        pref<Preference>(KEY_RESTORE_RANGES).setOnPreferenceClickListener {
+            ranges.text = SettingsRegistry.DEFAULT_PRIVATE_RANGES.joinToString("\n")
+            needReload()
+            true
+        }
+
+        val ipv4 = pref<EditTextPreference>(SettingsRegistry.VPN_TUN_IPV4_CIDR.key)
+        val ipv6 = pref<EditTextPreference>(SettingsRegistry.VPN_TUN_IPV6_CIDR.key)
+        gateText(ipv4.key, Validation.Rules.cidr(Family.V4), invalid = R.string.invalid_cidr) {
+            SettingValidators.isCidr(it, ipv6 = false)
+        }
+        gateText(ipv6.key, Validation.Rules.cidr(Family.V6), invalid = R.string.invalid_cidr) {
+            SettingValidators.isCidr(it, ipv6 = true)
+        }
+        pref<Preference>(KEY_RESTORE_ADDRESSES).setOnPreferenceClickListener {
+            ipv4.text = SettingsRegistry.DEFAULT_TUN_IPV4_CIDR
+            ipv6.text = SettingsRegistry.DEFAULT_TUN_IPV6_CIDR
             needReload()
             true
         }
@@ -129,6 +160,7 @@ class GeneralSettingsFragment : SettingsScreenFragment(R.xml.settings_general) {
         )
         port.setOnBindEditTextListener(EditTextPreferenceModifiers.Port)
 
+        val randomPort = pref<SwitchPreference>(SettingsRegistry.RANDOM_INBOUND_PORT.key)
         val allowLan = pref<SwitchPreference>(KEY_ALLOW_LAN)
         validation.bind(KEY_ALLOW_LAN) {
             val address = DataStore.inboundAddress
@@ -153,32 +185,83 @@ class GeneralSettingsFragment : SettingsScreenFragment(R.xml.settings_general) {
 
         val appendHttpProxy = pref<SwitchPreference>(Key.APPEND_HTTP_PROXY)
         val httpProxyBypass = pref<EditTextPreference>(Key.HTTP_PROXY_BYPASS)
+        httpProxyBypass.setOnBindEditTextListener(EditTextPreferenceModifiers.Hosts)
+        httpProxyBypass.summaryProvider = LinesSummaryProvider(maxLines = 1)
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) {
             appendHttpProxy.isVisible = false
             httpProxyBypass.isVisible = false
         }
 
         val inboundAuth = pref<SwitchPreference>(SettingsRegistry.INBOUND_AUTH.key)
-        pref<EditTextPreference>(SettingsRegistry.INBOUND_PASS.key).summaryProvider =
-            GroupSettingsActivity.PasswordSummaryProvider
-        fun syncHttpProxyWithAuth(authOn: Boolean) {
+        val inboundUser = pref<EditTextPreference>(SettingsRegistry.INBOUND_USER.key)
+        val inboundPass = pref<EditTextPreference>(SettingsRegistry.INBOUND_PASS.key)
+        inboundPass.summaryProvider = GroupSettingsActivity.PasswordSummaryProvider
+        pref<EditConfigPreference>(SettingsRegistry.CUSTOM_INBOUND.key).useConfigStore(SettingsRegistry.CUSTOM_INBOUND.key)
+
+        var mixedDisabled = DataStore.disableMixedInbound
+        fun updateHttpProxyState(
+            authOn: Boolean = inboundAuth.isChecked,
+            append: Boolean = appendHttpProxy.isChecked,
+        ) {
             if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return
-            appendHttpProxy.isEnabled = !authOn
-            appendHttpProxy.setSummary(
-                if (authOn) R.string.append_http_proxy_auth_on else R.string.append_http_proxy_sum
+            appendHttpProxy.isEnabled = !mixedDisabled && !authOn
+            appendHttpProxy.summary = getString(
+                when {
+                    mixedDisabled -> R.string.append_http_proxy_mixed_disabled
+                    authOn -> R.string.append_http_proxy_auth_on
+                    else -> R.string.append_http_proxy_sum
+                }
             )
+            httpProxyBypass.isEnabled = appendHttpProxy.isEnabled && append
         }
-        syncHttpProxyWithAuth(inboundAuth.isChecked)
-        inboundAuth.setOnPreferenceChangeListener { _, newValue ->
-            syncHttpProxyWithAuth(newValue as Boolean)
+
+        fun updateMixedState(disabled: Boolean) {
+            mixedDisabled = disabled
+            for (p in listOf(randomPort, allowLan, inboundAuth)) p.isEnabled = !disabled
+            port.isEnabled = !disabled && !randomPort.isChecked
+            if (disabled) {
+                port.summaryProvider = null
+                port.summary = getString(R.string.mixed_inbound_disabled)
+            } else {
+                port.summaryProvider = EditTextPreference.SimpleSummaryProvider.getInstance()
+            }
+            inboundUser.isEnabled = !disabled && inboundAuth.isChecked
+            inboundPass.isEnabled = !disabled && inboundAuth.isChecked
+            updateHttpProxyState()
+        }
+        updateMixedState(mixedDisabled)
+
+        pref<SwitchPreference>(SettingsRegistry.DISABLE_MIXED_INBOUND.key).setOnPreferenceChangeListener { _, newValue ->
+            val disabled = newValue as Boolean
+            if (disabled && DataStore.serviceMode == Key.MODE_PROXY) {
+                Toast.makeText(
+                    requireContext(),
+                    getString(R.string.disable_mixed_inbound_proxy_toast, DataStore.inboundSocksPort),
+                    Toast.LENGTH_LONG
+                ).show()
+            }
+            updateMixedState(disabled)
             needReload()
             true
         }
 
-        val randomPort = pref<SwitchPreference>(SettingsRegistry.RANDOM_INBOUND_PORT.key)
-        port.isEnabled = !randomPort.isChecked
+        inboundAuth.setOnPreferenceChangeListener { _, newValue ->
+            val authOn = newValue as Boolean
+            inboundUser.isEnabled = !mixedDisabled && authOn
+            inboundPass.isEnabled = !mixedDisabled && authOn
+            updateHttpProxyState(authOn = authOn)
+            needReload()
+            true
+        }
+
+        appendHttpProxy.setOnPreferenceChangeListener { _, newValue ->
+            updateHttpProxyState(append = newValue as Boolean)
+            needReload()
+            true
+        }
+
         randomPort.setOnPreferenceChangeListener { _, newValue ->
-            port.isEnabled = !(newValue as Boolean)
+            port.isEnabled = !mixedDisabled && !(newValue as Boolean)
             needReload()
             true
         }
@@ -187,9 +270,9 @@ class GeneralSettingsFragment : SettingsScreenFragment(R.xml.settings_general) {
             SettingsRegistry.VPN_MTU.key,
             SettingsRegistry.VPN_IPV6.key,
             SettingsRegistry.ENABLE_TUN_ROUTING.key,
+            ranges.key,
             SettingsRegistry.INBOUND_USER.key,
             SettingsRegistry.INBOUND_PASS.key,
-            Key.APPEND_HTTP_PROXY,
             Key.HTTP_PROXY_BYPASS,
         )
     }
@@ -255,6 +338,8 @@ class GeneralSettingsFragment : SettingsScreenFragment(R.xml.settings_general) {
         const val KEY_BATTERY_OPTIMIZATION = "batteryOptimization"
         const val KEY_BACKGROUND_RESTRICTIONS = "backgroundRestrictions"
         const val KEY_BYPASS_PRIVATE_RANGES = "tunBypassPrivateRanges"
+        const val KEY_RESTORE_RANGES = "tunRestoreRanges"
+        const val KEY_RESTORE_ADDRESSES = "tunRestoreAddresses"
         const val KEY_ALLOW_LAN = "inboundAllowLan"
     }
 }

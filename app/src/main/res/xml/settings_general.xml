@@ -53,9 +53,42 @@
             app:persistent="false"
             app:summary="@string/bypass_private_ranges_sum"
             app:title="@string/bypass_private_ranges" />
+        <io.nekohasekai.sagernet.ui.settings.StringListPreference
+            app:dialogMessage="@string/private_ranges_dialog_message"
+            app:icon="@drawable/ic_baseline_rule_folder_24"
+            app:key="vpn_private_ranges"
+            app:title="@string/private_ranges" />
+        <Preference
+            app:icon="@drawable/ic_baseline_refresh_24"
+            app:key="tunRestoreRanges"
+            app:persistent="false"
+            app:title="@string/restore_default_ranges" />
+    </PreferenceCategory>
+
+    <PreferenceCategory app:title="@string/cag_tun_address">
+        <EditTextPreference
+            app:icon="@drawable/ic_baseline_input_24"
+            app:key="vpn_tun_ipv4_cidr"
+            app:title="@string/tun_ipv4_cidr"
+            app:useSimpleSummaryProvider="true" />
+        <EditTextPreference
+            app:icon="@drawable/ic_image_looks_6"
+            app:key="vpn_tun_ipv6_cidr"
+            app:title="@string/tun_ipv6_cidr"
+            app:useSimpleSummaryProvider="true" />
+        <Preference
+            app:icon="@drawable/ic_baseline_refresh_24"
+            app:key="tunRestoreAddresses"
+            app:persistent="false"
+            app:title="@string/restore_default_addresses" />
     </PreferenceCategory>
 
     <PreferenceCategory app:title="@string/cag_mixed_inbound">
+        <SwitchPreference
+            app:icon="@drawable/ic_baseline_block_24"
+            app:key="disable_mixed_inbound"
+            app:summary="@string/disable_mixed_inbound_sum"
+            app:title="@string/disable_mixed_inbound" />
         <EditTextPreference
             app:icon="@drawable/ic_hardware_router"
             app:key="inbound_socks_port"
@@ -78,13 +111,11 @@
             app:summary="@string/inbound_auth_sum"
             app:title="@string/inbound_auth" />
         <EditTextPreference
-            app:dependency="inbound_auth"
             app:icon="@drawable/ic_baseline_person_24"
             app:key="inbound_user"
             app:title="@string/username"
             app:useSimpleSummaryProvider="true" />
         <EditTextPreference
-            app:dependency="inbound_auth"
             app:icon="@drawable/ic_action_lock"
             app:key="inbound_pass"
             app:title="@string/password" />
@@ -94,12 +125,16 @@
             app:summary="@string/append_http_proxy_sum"
             app:title="@string/append_http_proxy" />
         <EditTextPreference
-            app:dependency="appendHttpProxy"
             app:dialogMessage="@string/http_proxy_bypass_dialog_message"
             app:icon="@drawable/ic_baseline_domain_24"
             app:key="httpProxyBypass"
-            app:title="@string/http_proxy_bypass"
-            app:useSimpleSummaryProvider="true" />
+            app:title="@string/http_proxy_bypass" />
+        <moe.matsuri.nb4a.ui.EditConfigPreference
+            app:icon="@drawable/ic_baseline_layers_24"
+            app:jsonAllowEmpty="true"
+            app:jsonSchema="#"
+            app:key="custom_inbound"
+            app:title="@string/custom_inbound" />
     </PreferenceCategory>
 
     <PreferenceCategory app:title="@string/cag_behaviour">

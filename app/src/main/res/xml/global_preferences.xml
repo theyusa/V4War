@@ -25,6 +25,12 @@
             app:key="settingsCore"
             app:summary="@string/settings_core_sum"
             app:title="@string/settings_core" />
+        <Preference
+            app:fragment="io.nekohasekai.sagernet.ui.settings.PresetSettingsFragment"
+            app:icon="@drawable/ic_baseline_tune_24"
+            app:key="settingsPresets"
+            app:summary="@string/settings_presets_sum"
+            app:title="@string/settings_presets" />
     </PreferenceCategory>
 
     <PreferenceCategory app:title="@string/cag_subscriptions_testing">
