@@ -1,0 +1,13 @@
+V4War, ThroneForAndroid tabanlı, birleşik Sing-box ve Xray çekirdeklerini kullanan bir Android VPN ve proxy istemcisidir.
+
+Başlıca Özellikler:
+
+- IP gizleme düğmeli kompakt Bento Ana Ekran.
+- Hotspot ve Proxy Paylaşım Paketi: Wi-Fi Hotspot, USB RNDIS veya Bluetooth PAN üzerinden Auto, Shizuku rootsuz TUN (hev-socks5-tunnel), Root iptables veya yetkisiz Yerel Ağ Proxy (SOCKS5 / HTTP / Mixed) ile canlı istemci izleme ve Hızlı Ayarlar kutucuğu.
+- Ağ Araç Kutusu: DNS Sızıntı ve Fake-IP Testi, STUN NAT Davranış Keşfi (RFC 5389 / 5780), IP Sorgulama ve Çıkış Karşılaştırması (WHOIS ve ASN/BGP), DNS Sorgulama (UDP, DoH, DoT), Yerel Ping, Traceroute, iPerf3, DNS Benchmark, SNI Zero-Rating İnceleyici, Port Tarayıcı, Bağlantı Testi, Canlı Ağ Arayüzleri, Trafik Kullanım Analizi ve Hücresel Ağ Menüsü.
+- Material 3 Arayüzü ve Theme Studio: Pure AMOLED, AMOLED, Koyu, Açık ve Sistem yüzey modları ile Android 12+ Monet dinamik renklendirme.
+- Yönlendirme, Çekirdek ve Yedekler: varsayılan TLS kayıt parçalama (Fragment), grup bazlı yönlendirme profilleri, VPN sonrası .srs kural indirme, Cloudflare WARP (WireGuard ve MASQUE), Otomatik Seçici ve WebDAV senkronizasyonlu .v4wbackup / .thrbackup yedekleme.
+- Sistem ve TV Desteği: ana ekran widget'ları, Hızlı Ayarlar kutucukları, bildirim çubuğu eylemleri ve Android TV D-pad gezinmesi.
+- Desteklenen Protokoller: SOCKS5, HTTP(S), Shadowsocks, Trojan, VMess, VLESS, Xray VLESS, TUIC, Hysteria 1/2, AnyTLS, Mieru, Snell, NaiveProxy, Juicity, TrustTunnel, ShadowTLS, WireGuard, AmneziaWG, MASQUE, SSH, OpenVPN, OpenConnect, Direct, Chain, Özel Çıkış, Otomatik Seçici, DNSTT / VayDNS ve MasterDNS.
+
+GNU GPL v3.0 lisansı ile sunulmaktadır.

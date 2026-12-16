@@ -1,0 +1,5 @@
+- V4War 3.0.0 adlandırması ve birleşik Sing-box & Xray V4WarCore standartlaştırıldı
+- DNS Benchmark, SNI Zero-Rating İnceleyici ve Port Tarayıcı araçları eklendi
+- IP Sorgulama aracına WHOIS ve ASN/BGP birleştirildi; Yerel Ping, iPerf3, Traceroute, DNS Sorgulama ve STUN NAT arayüzü yenilendi
+- OOM killer, URLTest modları, DNS grubu/mDNS ve çift çekirdekli VLESS şifrelemesi eklendi
+- hev-socks5-tunnel kaynaktan derlenecek şekilde F-Droid uyumluluğu sağlandı

@@ -1,0 +1,13 @@
+V4War is an Android VPN and proxy client built on unified Sing-box and Xray cores, forked from ThroneForAndroid.
+
+Key Features:
+
+- Compact Bento Home dashboard with IP privacy toggle.
+- Hotspot & Proxy Share Suite: share VPN connections over Wi-Fi Hotspot, USB RNDIS, or Bluetooth PAN using Auto, Shizuku rootless TUN (hev-socks5-tunnel), Root iptables, or unprivileged LAN Proxy (SOCKS5 / HTTP / Mixed) with live client monitoring and Quick Settings tile.
+- Network Toolbox: DNS Leak & Fake-IP Check, STUN NAT Behaviour Discovery (RFC 5389 / 5780), IP Lookup & Exit Comparison (WHOIS & ASN/BGP), DNS Lookup (UDP, DoH, DoT), Local Ping, Traceroute, iPerf3, DNS Benchmark, SNI Zero-Rating Inspector, Port Scanner, Connectivity Test, Live Network Interfaces, Traffic Usage Analytics, and Cellular Network Menu.
+- Material 3 UI & Theme Studio: Pure AMOLED, AMOLED, Dark, Light, and System surface modes with Android 12+ Monet dynamic theming.
+- Routing, Core & Backups: default TLS record fragmentation, per-group routing profiles, after-VPN .srs rule-set downloads, Cloudflare WARP (WireGuard & MASQUE), Auto Selector, and .v4wbackup / .thrbackup files with WebDAV sync and credential sanitization.
+- System & TV Integration: home-screen widgets, Quick Settings tiles, notification bar actions, and Android TV D-pad navigation.
+- Supported Protocols: SOCKS5, HTTP(S), Shadowsocks, Trojan, VMess, VLESS, Xray VLESS, TUIC, Hysteria 1/2, AnyTLS, Mieru, Snell, NaiveProxy, Juicity, TrustTunnel, ShadowTLS, WireGuard, AmneziaWG, MASQUE, SSH, OpenVPN, OpenConnect, Direct, Chain, Custom Outbound, Auto Selector, DNSTT / VayDNS, and MasterDNS.
+
+Licensed under GNU GPL v3.0.

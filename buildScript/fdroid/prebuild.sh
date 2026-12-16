@@ -1,17 +1,20 @@
 #!/bin/bash
 set -e
 
-# Build app/libs/V4WarCore.aar and the sing-box schema asset from theyusa/v4war-core at the ref pinned in
-# nb4a.properties (gomobile + gobind on PATH, JDK 17, ANDROID_HOME/ANDROID_NDK_HOME set), the same as
-# .github/actions/v4war-core.
+# Build app/libs/V4WarCore.aar and the sing-box schema asset from the third_party/v4war-core submodule
+# pinned to V4WAR_CORE_REF in nb4a.properties (gomobile + gobind on PATH, JDK 17, ANDROID_HOME/ANDROID_NDK_HOME set).
 V4WAR_CORE_REF=$(sed -n 's/^V4WAR_CORE_REF=//p' nb4a.properties | tr -d '\r[:space:]')
 test -n "$V4WAR_CORE_REF"
-CORE_DIR="$(cd .. && pwd)/v4war-core"
-rm -rf "$CORE_DIR"
-git init -q "$CORE_DIR"
-git -C "$CORE_DIR" remote add origin https://github.com/theyusa/v4war-core
-git -C "$CORE_DIR" fetch -q --depth 1 origin "$V4WAR_CORE_REF"
-git -C "$CORE_DIR" checkout -q --detach FETCH_HEAD
+CORE_DIR="$PWD/third_party/v4war-core"
+if [ ! -d "$CORE_DIR" ]; then
+  echo "ERROR: missing submodule directory $CORE_DIR" >&2
+  exit 1
+fi
+CORE_HEAD=$(git -C "$CORE_DIR" rev-parse HEAD | tr -d '\r[:space:]')
+if [ "$CORE_HEAD" != "$V4WAR_CORE_REF" ]; then
+  echo "ERROR: $CORE_DIR HEAD ($CORE_HEAD) does not match nb4a.properties V4WAR_CORE_REF ($V4WAR_CORE_REF)" >&2
+  exit 1
+fi
 
 go install github.com/sagernet/gomobile/cmd/gomobile@v0.1.13
 go install github.com/sagernet/gomobile/cmd/gobind@v0.1.13

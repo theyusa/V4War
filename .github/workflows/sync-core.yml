@@ -38,9 +38,11 @@ jobs:
             echo "::error::Unexpected SHA from theyusa/v4war-core main: '$LATEST_SHA'"
             exit 1
           fi
+          CURRENT_SUBMODULE=$(git -C third_party/v4war-core rev-parse HEAD | tr -d '\r[:space:]')
           echo "Current V4WAR_CORE_REF: $CURRENT_REF"
+          echo "Current submodule HEAD: $CURRENT_SUBMODULE"
           echo "Latest  v4war-core main: $LATEST_SHA"
-          if [ "$CURRENT_REF" = "$LATEST_SHA" ]; then
+          if [ "$CURRENT_REF" = "$LATEST_SHA" ] && [ "$CURRENT_SUBMODULE" = "$LATEST_SHA" ]; then
             echo "Already up to date."
             {
               echo "updated=false"
@@ -50,7 +52,14 @@ jobs:
             exit 0
           fi
           sed -i "s/^V4WAR_CORE_REF=.*/V4WAR_CORE_REF=$LATEST_SHA/" nb4a.properties
-          git diff nb4a.properties
+          git -C third_party/v4war-core fetch --depth=1 origin "$LATEST_SHA"
+          git -C third_party/v4war-core checkout --detach "$LATEST_SHA"
+          SUBMODULE_HEAD=$(git -C third_party/v4war-core rev-parse HEAD | tr -d '\r[:space:]')
+          if [ "$SUBMODULE_HEAD" != "$LATEST_SHA" ]; then
+            echo "::error::third_party/v4war-core HEAD ($SUBMODULE_HEAD) does not match $LATEST_SHA"
+            exit 1
+          fi
+          git diff nb4a.properties third_party/v4war-core
           {
             echo "updated=true"
             echo "current_ref=$CURRENT_REF"
@@ -96,13 +105,13 @@ jobs:
               --body "$ISSUE_BODY" || true
           fi
 
-      - name: Commit and push updated nb4a.properties
+      - name: Commit and push updated core ref and submodule
         if: steps.check.outputs.updated == 'true'
         run: |
           set -euo pipefail
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add nb4a.properties
+          git add nb4a.properties third_party/v4war-core
           if git diff --cached --quiet; then
             echo "No staged changes to commit."
             exit 0

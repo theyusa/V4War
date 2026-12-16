@@ -1,0 +1,5 @@
+- Standardize V4War 3.0.0 naming and unified Sing-box & Xray V4WarCore
+- Add DNS Benchmark, SNI Zero-Rating Inspector, and Port Scanner tools
+- Merge WHOIS & ASN/BGP into IP Lookup; redesign Local Ping, iPerf3, Traceroute, DNS Lookup, and STUN NAT UI
+- Add OOM killer, URLTest modes, DNS group/mDNS, and dual-core VLESS encryption
+- Build hev-socks5-tunnel from source and align F-Droid release packaging
