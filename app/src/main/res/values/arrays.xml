@@ -307,6 +307,8 @@
         <item>HTTPUpgrade</item>
         <item>WebSocket</item>
         <item>HTTP</item>
+        <item>mKCP</item>
+        <item>XDRIVE</item>
     </string-array>
     <string-array name="transport_type_value" translatable="false">
         <item>raw</item>
@@ -315,6 +317,8 @@
         <item>httpupgrade</item>
         <item>ws</item>
         <item>http</item>
+        <item>kcp</item>
+        <item>xdrive</item>
     </string-array>
     <string-array name="core_type_entry">
         <item>@string/core_type_auto</item>
@@ -441,9 +445,6 @@
         <item>bbr</item>
         <item>cubic</item>
         <item>reno</item>
-        <item>bbr_standard</item>
-        <item>bbr2</item>
-        <item>bbr_variant</item>
     </string-array>
     <string-array name="dnstt_mode_entry">
         <item>DNSTT</item>
@@ -577,6 +578,26 @@
     <string-array name="snell_supported_versions" translatable="false">
         <item>4</item>
         <item>6</item>
+    </string-array>
+    <string-array name="masque_profile_entries" translatable="false">
+        <item>Default</item>
+        <item>Cloudflare</item>
+        <item>Standard</item>
+    </string-array>
+    <string-array name="masque_profile_values" translatable="false">
+        <item></item>
+        <item>cloudflare</item>
+        <item>standard</item>
+    </string-array>
+    <string-array name="masque_vhttp_entries" translatable="false">
+        <item>Auto (Default)</item>
+        <item>HTTP/3</item>
+        <item>HTTP/2</item>
+    </string-array>
+    <string-array name="masque_vhttp_values" translatable="false">
+        <item></item>
+        <item>h3</item>
+        <item>h2</item>
     </string-array>
     <string-array name="masque_http_version_entry">
         <item>@string/tri_state_default</item>
@@ -876,10 +897,12 @@
     <string-array name="warp_mode_entries" translatable="false">
         <item>@string/warp_mode_wireguard</item>
         <item>@string/warp_mode_amnezia</item>
+        <item>@string/warp_mode_masque</item>
     </string-array>
     <string-array name="warp_mode_values" translatable="false">
         <item>wireguard</item>
         <item>amnezia</item>
+        <item>masque</item>
     </string-array>
     <string-array name="warp_masque_http_mode_entries">
         <item>@string/warp_http3_fallback</item>

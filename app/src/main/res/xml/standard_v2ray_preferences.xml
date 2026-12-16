@@ -157,6 +157,106 @@
             app:icon="@drawable/ic_baseline_compare_arrows_24"
             app:key="transport.xhttp.noGRPCHeader"
             app:title="@string/transport_xhttp_no_grpc_header" />
+        <EditTextPreference
+            app:icon="@drawable/ic_baseline_tune_24"
+            app:key="transport.kcp.mtu"
+            app:title="@string/xray_kcp_mtu"
+            app:dialogMessage="@string/xray_kcp_mtu_hint"
+            app:useSimpleSummaryProvider="true" />
+        <EditTextPreference
+            app:icon="@drawable/ic_baseline_timelapse_24"
+            app:key="transport.kcp.tti"
+            app:title="@string/xray_kcp_tti"
+            app:dialogMessage="@string/xray_kcp_tti_hint"
+            app:useSimpleSummaryProvider="true" />
+        <EditTextPreference
+            app:icon="@drawable/ic_baseline_speed_24"
+            app:key="transport.kcp.uplinkCapacity"
+            app:title="@string/xray_kcp_uplink_capacity"
+            app:dialogMessage="@string/xray_kcp_uplink_capacity_hint"
+            app:useSimpleSummaryProvider="true" />
+        <EditTextPreference
+            app:icon="@drawable/ic_baseline_speed_24"
+            app:key="transport.kcp.downlinkCapacity"
+            app:title="@string/xray_kcp_downlink_capacity"
+            app:dialogMessage="@string/xray_kcp_downlink_capacity_hint"
+            app:useSimpleSummaryProvider="true" />
+        <EditTextPreference
+            app:icon="@drawable/ic_baseline_low_priority_24"
+            app:key="transport.kcp.cwndMultiplier"
+            app:title="@string/xray_kcp_cwnd_multiplier"
+            app:dialogMessage="@string/xray_kcp_cwnd_multiplier_hint"
+            app:useSimpleSummaryProvider="true" />
+        <EditTextPreference
+            app:icon="@drawable/ic_baseline_tune_24"
+            app:key="transport.kcp.maxSendingWindow"
+            app:title="@string/xray_kcp_max_sending_window"
+            app:dialogMessage="@string/xray_kcp_max_sending_window_hint"
+            app:useSimpleSummaryProvider="true" />
+        <moe.matsuri.nb4a.ui.SimpleMenuPreference
+            app:icon="@drawable/ic_baseline_layers_24"
+            app:key="transport.xdrive.service"
+            app:title="@string/xdrive_service"
+            app:entries="@array/xray_xdrive_service"
+            app:entryValues="@array/xray_xdrive_service"
+            app:defaultValue="google-drive"
+            app:useSimpleSummaryProvider="true" />
+        <EditTextPreference
+            app:icon="@drawable/ic_baseline_format_align_left_24"
+            app:key="transport.xdrive.remoteFolder"
+            app:title="@string/xdrive_folder"
+            app:dialogMessage="@string/xdrive_folder_hint"
+            app:useSimpleSummaryProvider="true" />
+        <EditTextPreference
+            app:icon="@drawable/ic_baseline_vpn_key_24"
+            app:key="transport.xdrive.secrets"
+            app:title="@string/xdrive_secrets"
+            app:dialogMessage="@string/xdrive_secrets_hint" />
+        <EditTextPreference
+            app:icon="@drawable/ic_baseline_domain_24"
+            app:key="transport.xdrive.s3Endpoint"
+            app:title="@string/xdrive_s3_endpoint"
+            app:dialogMessage="@string/xdrive_s3_endpoint_hint"
+            app:useSimpleSummaryProvider="true" />
+        <EditTextPreference
+            app:icon="@drawable/baseline_public_24"
+            app:key="transport.xdrive.s3Region"
+            app:title="@string/xdrive_s3_region"
+            app:dialogMessage="@string/xdrive_s3_region_hint"
+            app:useSimpleSummaryProvider="true" />
+        <EditTextPreference
+            app:icon="@drawable/ic_baseline_rule_folder_24"
+            app:key="transport.xdrive.s3Bucket"
+            app:title="@string/xdrive_s3_bucket"
+            app:dialogMessage="@string/xdrive_s3_bucket_hint"
+            app:useSimpleSummaryProvider="true" />
+        <SwitchPreference
+            app:defaultValue="true"
+            app:icon="@drawable/ic_baseline_alt_route_24"
+            app:key="transport.xdrive.s3PathStyle"
+            app:summary="@string/xdrive_s3_path_style_summary"
+            app:title="@string/xdrive_s3_path_style" />
+        <moe.matsuri.nb4a.ui.EditConfigPreference
+            app:icon="@drawable/ic_baseline_texture_24"
+            app:jsonAllowEmpty="true"
+            app:key="transport.xdrive.templateSpec"
+            app:title="@string/xdrive_template" />
+        <EditTextPreference
+            app:icon="@drawable/ic_hardware_router"
+            app:key="transport.xdrive.frontAddress"
+            app:title="@string/xdrive_front_address"
+            app:dialogMessage="@string/xdrive_front_address_hint"
+            app:useSimpleSummaryProvider="true" />
+        <EditTextPreference
+            app:icon="@drawable/ic_maps_directions_boat"
+            app:key="transport.xdrive.frontPort"
+            app:title="@string/xdrive_front_port"
+            app:useSimpleSummaryProvider="true" />
+        <moe.matsuri.nb4a.ui.EditConfigPreference
+            app:icon="@drawable/ic_baseline_texture_24"
+            app:jsonAllowEmpty="true"
+            app:key="transport.finalmask"
+            app:title="@string/xray_finalmask" />
     </PreferenceCategory>
 
     <PreferenceCategory

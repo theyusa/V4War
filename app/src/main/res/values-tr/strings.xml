@@ -569,6 +569,12 @@
     <string name="dial_reuse_addr">Adresi yeniden kullan</string>
     <string name="masque_http_version">HTTP sürümü</string>
     <string name="masque_disable_version_fallback">Sürüm geri dönüşünü devre dışı bırak</string>
+    <string name="masque_profile">Profil</string>
+    <string name="masque_vhttp">HTTP sürümü</string>
+    <string name="masque_uri">Uç nokta URI\'si</string>
+    <string name="masque_ip">Yerel IPv4</string>
+    <string name="masque_ipv6">Yerel IPv6</string>
+    <string name="masque_network_list">Ağ</string>
     <string name="raw_json_summary">Bu profilin her alanını JSON olarak düzenle</string>
     <string name="raw_json">Ham JSON</string>
     <string name="openvpn_static_challenge">Sabit meydan okuma</string>
@@ -2348,6 +2354,8 @@
     <string name="validation_tuic_v4">UUID eksik. TUIC v4 (token kimlik doğrulaması) desteklenmez; yalnızca TUIC v5 sunucuları çalışır.</string>
     <string name="validation_masque_key">WARP kaydındaki base64 anahtar olmalıdır (= dolgulu standart base64).</string>
     <string name="validation_masque_address_required">En az bir yerel adres gerekir, örneğin 10.0.0.2/32.</string>
+    <string name="validation_masque_standard_no_h2">Standart MASQUE profili yalnızca HTTP/3 (auto veya h3) destekler.</string>
+    <string name="validation_masque_h2_mtu">HTTP/2 kullanılabilirken MTU değeri %s veya daha düşük olmalıdır.</string>
     <string name="validation_naive_extra_headers_format">Her başlığı Ad=\"değer\" olarak yazın, örneğin X-Username=\"user\" X-Password=\"pass\".</string>
     <string name="validation_naive_header_name">Başlık adı \"%1$s\": %2$s</string>
     <string name="validation_naive_header_line">Ad ve iki nokta üst üste içermeyen bir başlık satırı yok sayıldı; her satırı Ad: değer olarak yazın.</string>

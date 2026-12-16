@@ -52,8 +52,9 @@ class WarpSettingsFragment : SettingsScreenFragment(R.xml.settings_warp) {
             getString(R.string.warp_mode_sum, it.entry ?: "")
         }
         fun showMode(value: String?) {
-            masque.isVisible = false
-            wireGuard.isVisible = true
+            val isMasque = value == WarpClient.MODE_MASQUE
+            masque.isVisible = isMasque
+            wireGuard.isVisible = !isMasque
             if (value == WarpClient.MODE_AMNEZIA && DataStore.warpAmneziaPackets.isEmpty()) generateAmneziaPackets()
         }
         showMode(mode.value)
@@ -93,10 +94,12 @@ class WarpSettingsFragment : SettingsScreenFragment(R.xml.settings_warp) {
         }
 
         pref<Preference>(KEY_GENERATE).setOnPreferenceClickListener { button ->
+            val isMasque = mode.value == WarpClient.MODE_MASQUE
+            val tunnelType = if (isMasque) WarpClient.TUNNEL_MASQUE else WarpClient.TUNNEL_WIREGUARD
             val onPackets = if (mode.value == WarpClient.MODE_AMNEZIA) ::packetsGenerated else null
             WarpGenerate.generate(
-                this, requireContext(), button, WarpClient.TUNNEL_WIREGUARD, R.string.warp_generate_failed, onPackets,
-            ) { fill(it, masque = false) }
+                this, requireContext(), button, tunnelType, R.string.warp_generate_failed, onPackets,
+            ) { fill(it, masque = isMasque) }
             true
         }
 

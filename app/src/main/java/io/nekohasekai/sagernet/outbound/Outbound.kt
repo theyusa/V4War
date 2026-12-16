@@ -17,6 +17,8 @@ import io.nekohasekai.sagernet.outbound.link.Hosts
 import io.nekohasekai.sagernet.outbound.link.LinkBuilder
 import io.nekohasekai.sagernet.outbound.link.LinkParser
 import io.nekohasekai.sagernet.outbound.link.ParsedLink
+import io.nekohasekai.sagernet.outbound.types.Masque
+import io.nekohasekai.sagernet.outbound.types.TrustTunnel
 import io.nekohasekai.sagernet.validation.Issue
 import io.nekohasekai.sagernet.validation.Severity
 import io.nekohasekai.sagernet.validation.Validation
@@ -108,6 +110,8 @@ object OutboundChecks {
 
     /** The dialer-level fragment wraps only TCP dials (sing-box common/dialer/extended_tcp.go). */
     private fun dialsTcp(out: Outbound): Boolean {
+        if (out is Masque) return out.profile != "standard" && out.vhttp != "h3"
+        if (out is TrustTunnel) return !out.quic
         if (out.hasQuic()) return false
         return !out.hasTransport() || out.getTransport().type != "quic"
     }
@@ -307,7 +311,7 @@ abstract class Outbound(@JvmField var type: String) {
         if (OutboundChecks.customFragmentApplies(this, ctx)) {
             OutboundChecks.fragmentSettingsError(ctx).let { if (it.isNotEmpty()) return it }
         }
-        if (hasTls() && !limitedTls()) {
+        if (hasTls() && this !is Masque && !limitedTls()) {
             val tls = getTls()
             if (tls.enabled || mustTls()) return tls.reality.buildError()
         }

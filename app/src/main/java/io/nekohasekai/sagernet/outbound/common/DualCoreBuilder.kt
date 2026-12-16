@@ -41,6 +41,7 @@ object DualCoreBuilder {
         if (outbound.hasTransport()) {
             val t = outbound.getTransport()
             if (t.type == "xhttp" && t.xhttp.downloadSettings.isNotEmpty()) return CoreType.XRAY
+            if (t.type == "kcp" || t.type == "xdrive" || t.finalmask.isNotEmpty()) return CoreType.XRAY
             if (t.type == "http" && tlsOn && !t.rawHttpHeader) return CoreType.SING_BOX
         }
         if (outbound.hasXrayStream() && outbound.getXrayStream().finalmask.isNotEmpty()) {
@@ -142,7 +143,25 @@ object DualCoreBuilder {
                 stream["xhttpSettings"] = t.xhttp.build(ctx)
             }
 
+            "kcp", "mkcp" -> {
+                stream["network"] = "kcp"
+                stream["kcpSettings"] = t!!.kcp.build(ctx)
+            }
+
+            "xdrive" -> {
+                stream["network"] = "xdrive"
+                stream["xdriveSettings"] = t!!.xdrive.build(ctx)
+                if (t.xdrive.frontAddress.isNotEmpty()) stream["address"] = Hosts.toAceHost(t.xdrive.frontAddress)
+                if (t.xdrive.frontPort > 0) stream["port"] = t.xdrive.frontPort
+            }
+
             else -> return BuildResult(JsonObject(), "Xray does not support \"$rawType\" transport.")
+        }
+
+        if (t != null && t.finalmask.isNotEmpty()) {
+            val mask = t.finalmask.copy()
+            upgradeXrayFinalmask(mask)
+            if (mask.isNotEmpty()) stream["finalmask"] = mask
         }
 
         if (tls != null && tls.enabled) {

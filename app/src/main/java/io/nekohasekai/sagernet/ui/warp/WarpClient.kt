@@ -20,6 +20,7 @@ object WarpClient {
 
     const val TUNNEL_WIREGUARD = "wireguard"
     const val TUNNEL_MASQUE = "masque"
+    const val MODE_MASQUE = TUNNEL_MASQUE
     /** The warp_mode that runs the WireGuard identity as AmneziaWG; it registers as [TUNNEL_WIREGUARD]. */
     const val MODE_AMNEZIA = "amnezia"
     const val DEFAULT_API_HOST = "api.cloudflareclient.com"
@@ -65,6 +66,10 @@ object WarpClient {
     /** generate.cpp:559-571: the key, endpoint or addresses of the active mode, or the amnezia packets, are missing. */
     fun isGenerated(): Boolean {
         val mode = DataStore.warpMode
+        if (mode == MODE_MASQUE) {
+            return DataStore.warpMasquePrivateKey.isNotEmpty() && DataStore.warpMasquePeerPublicKey.isNotEmpty() &&
+                DataStore.warpMasqueEp.isNotEmpty() && DataStore.warpMasqueIfcAddrs.isNotEmpty()
+        }
         return DataStore.warpPrivateKey.isNotEmpty() && DataStore.warpPublicKey.isNotEmpty() &&
             DataStore.warpEp.isNotEmpty() && DataStore.warpIfcAddrs.isNotEmpty() &&
             (mode != MODE_AMNEZIA || DataStore.warpAmneziaPackets.isNotEmpty())

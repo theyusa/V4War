@@ -34,7 +34,7 @@ import java.util.Locale
 import kotlin.reflect.KMutableProperty1
 
 /** XrayNetworks (xrayStreamSetting.h). */
-val xrayNetworks = listOf("raw", "xhttp", "ws", "httpupgrade", "grpc")
+val xrayNetworks = listOf("raw", "xhttp", "ws", "httpupgrade", "grpc", "kcp", "xdrive")
 
 /** XrayXDriveServices (xrayStreamSetting.h): Xray still takes "Google Drive" for google-drive; XrayXDrive.parseFromJson folds it. */
 val xrayXDriveServices = listOf("google-drive", "s3", "template", "local")
@@ -524,14 +524,14 @@ private fun xrayKcpLegacyMasks(finalmask: JsonObject, header: String, domain: St
     finalmask["udp"] = xrayArrayOf(udp)
 }
 
-private fun xrayKcpImportLegacy(finalmask: JsonObject, field: String, type: String, domain: String, seed: String) {
+internal fun xrayKcpImportLegacy(finalmask: JsonObject, field: String, type: String, domain: String, seed: String) {
     val header = xrayKcpLegacyHeader(type)
     if (header == null) ParseDiag.warn(field, vtr(R.string.validation_xray_kcp_header_unknown, type.trim()), type)
     xrayKcpLegacyMasks(finalmask, header.orEmpty(), if (header == "dns") domain else "", seed)
 }
 
 // filter only screens a listener's sources, and a client core older than Xray 26.10.21 refuses the type.
-private fun xrayShareFinalmask(finalmask: JsonObject): JsonObject {
+internal fun xrayShareFinalmask(finalmask: JsonObject): JsonObject {
     val shared = finalmask.copy()
     for (layer in listOf("tcp", "udp")) {
         for (key in xrayKeysNamed(shared, layer)) {
@@ -684,12 +684,37 @@ private fun xrayKcpJsonText(value: Any?): String {
     return xrayQtNumber(number)
 }
 
-private fun xrayKcpCheck(key: String, text: String, mtu: Long): String = when (key) {
+internal fun xrayKcpCheck(key: String, text: String, mtu: Long): String = when (key) {
     "mtu" -> XrayChecks.xrayKCPMtu(text)
     "tti" -> XrayChecks.xrayKCPTti(text)
     "cwndMultiplier" -> XrayChecks.xrayKCPCwndMultiplier(text)
     "maxSendingWindow" -> XrayChecks.xrayKCPMaxSendingWindow(text, mtu.toString())
     else -> XrayChecks.xrayKCPCapacity(text)
+}
+
+internal fun parseXrayFinalmaskFromQuery(q: LinkQuery): JsonObject? {
+    if (!q.has("fm") && !q.has("finalmask")) return null
+    val key = if (q.has("fm")) "fm" else "finalmask"
+    // Mask values are mostly base64 and hex, where a bare '+' is more likely literal than a space.
+    val readings = q.valueDecodings(key, false)
+    var text = readings.first()
+    var parsed = JsonTree.parse(text)
+    for (reading in readings.drop(1)) {
+        if (parsed.ok) break
+        text = reading
+        parsed = JsonTree.parse(text)
+    }
+    return when {
+        !parsed.ok -> {
+            ParseDiag.warn(key, vtr(R.string.validation_xray_finalmask_json, parsed.error))
+            null
+        }
+        parsed.root?.type != JsonType.Object -> {
+            ParseDiag.warn(key, vtr(R.string.validation_xray_finalmask_object))
+            null
+        }
+        else -> JsonInput.parseObjectOrNull(text)
+    }
 }
 
 /** UpgradeXrayFinalmask (xrayStreamSetting.cpp): rewrites the spellings Xray now refuses or ignores (key case, old mask names, old xdns shapes); true when anything changed. */
@@ -2181,23 +2206,7 @@ class XrayStreamSetting {
     fun parseFromLink(url: ParsedLink): Boolean {
         if (!url.isValid) return false
         val q = url.query
-        if (q.has("fm") || q.has("finalmask")) {
-            val key = if (q.has("fm")) "fm" else "finalmask"
-            // Mask values are mostly base64 and hex, where a bare '+' is more likely literal than a space.
-            val readings = q.valueDecodings(key, false)
-            var text = readings.first()
-            var parsed = JsonTree.parse(text)
-            for (reading in readings.drop(1)) {
-                if (parsed.ok) break
-                text = reading
-                parsed = JsonTree.parse(text)
-            }
-            when {
-                !parsed.ok -> ParseDiag.warn(key, vtr(R.string.validation_xray_finalmask_json, parsed.error))
-                parsed.root?.type != JsonType.Object -> ParseDiag.warn(key, vtr(R.string.validation_xray_finalmask_object))
-                else -> JsonInput.parseObjectOrNull(text)?.let { finalmask = it }
-            }
-        }
+        parseXrayFinalmaskFromQuery(q)?.let { finalmask = it }
         upgradeXrayFinalmask(finalmask)
         val type = q.value("type").trim()
         if (type.isNotEmpty()) network = normalizeXrayNetwork(type)

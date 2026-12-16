@@ -569,17 +569,48 @@ object TransportBlock {
         pbm.text("$prefix.xhttp.mode")
         pbm.text("$prefix.xhttp.xPaddingBytes")
         pbm.bool("$prefix.xhttp.noGRPCHeader")
+        for (name in KCP_FIELDS) pbm.int("$prefix.kcp.$name")
+        pbm.text("$prefix.xdrive.service")
+        pbm.text("$prefix.xdrive.remoteFolder")
+        pbm.text("$prefix.xdrive.secrets")
+        pbm.text("$prefix.xdrive.s3Endpoint")
+        pbm.text("$prefix.xdrive.s3Region")
+        pbm.text("$prefix.xdrive.s3Bucket")
+        pbm.bool("$prefix.xdrive.s3PathStyle")
+        pbm.text("$prefix.xdrive.frontAddress")
+        pbm.int("$prefix.xdrive.frontPort")
     }
+
+    private val KCP_FIELDS = listOf(
+        "mtu", "tti", "uplinkCapacity", "downlinkCapacity", "cwndMultiplier", "maxSendingWindow",
+    )
 
     fun setup(pf: PreferenceFragmentCompat, prefix: String = "transport") = with(pf) {
         numberInput("$prefix.max_early_data")
-        multilineInput("$prefix.headers")
+        numberInput(*KCP_FIELDS.map { "$prefix.kcp.$it" }.toTypedArray())
+        portInput("$prefix.xdrive.frontPort")
+        multilineInput("$prefix.headers", "$prefix.xdrive.secrets")
+        findPreference<SimpleMenuPreference>("$prefix.xdrive.service")?.keepUnlistedValue()
         // the model stores "" / "tcp" / "raw" for raw TCP; the menu uses "raw".
         findPreference<SimpleMenuPreference>("$prefix.type")?.let {
             if (it.value.isNullOrEmpty() || it.value == "tcp") it.value = "raw"
             it.keepUnlistedValue()
         }
+        var currentType = ""
+        var currentXDriveService = "google-drive"
+        fun updateXDriveRows() {
+            val isXDrive = currentType == "xdrive"
+            setVisible(isXDrive, "$prefix.xdrive.service", "$prefix.xdrive.remoteFolder")
+            setVisible(isXDrive && currentXDriveService != "local", "$prefix.xdrive.secrets", "$prefix.xdrive.frontAddress", "$prefix.xdrive.frontPort")
+            setVisible(isXDrive && currentXDriveService == "s3", "$prefix.xdrive.s3Endpoint", "$prefix.xdrive.s3Region", "$prefix.xdrive.s3Bucket", "$prefix.xdrive.s3PathStyle")
+            setVisible(isXDrive && currentXDriveService == "template", "$prefix.xdrive.templateSpec")
+        }
+        onMenu("$prefix.xdrive.service") { service ->
+            currentXDriveService = service
+            updateXDriveRows()
+        }
         onMenu("$prefix.type") { type ->
+            currentType = type
             val hostPath = type == "ws" || type == "http" || type == "httpupgrade" || type == "xhttp"
             setVisible(hostPath, "$prefix.host", "$prefix.path")
             setVisible(type == "http", "$prefix.method")
@@ -588,6 +619,8 @@ object TransportBlock {
             setVisible(type == "ws", "$prefix.max_early_data", "$prefix.early_data_header_name")
             setVisible(type == "grpc", "$prefix.service_name")
             setVisible(type == "xhttp", "$prefix.xhttp.mode", "$prefix.xhttp.xPaddingBytes", "$prefix.xhttp.noGRPCHeader")
+            setVisible(type == "kcp", *KCP_FIELDS.map { "$prefix.kcp.$it" }.toTypedArray())
+            updateXDriveRows()
         }
     }
 }

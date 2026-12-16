@@ -37,13 +37,13 @@ object OutboundFactory {
     @JvmField
     val ALL_TYPES: List<String> = listOf(
         "socks", "http", "shadowsocks", "chain", "autoselector", "vmess", "trojan", "vless",
-        "hysteria", "hysteria2", "tuic", "anytls",
-        "shadowtls", "ssh", "wireguard",
+        "hysteria", "hysteria2", "tuic", "anytls", "trusttunnel", "masque",
+        "shadowtls", "ssh", "snell", "wireguard", "openvpn", "openconnect",
         "custom", "direct", "plugin",
     )
 
-    /** Maps legacy `xrayvless` rows to the unified `vless` model. */
-    private val TYPE_ALIASES = mapOf("xrayvless" to "vless")
+    /** Maps legacy `xrayvless` rows to `vless` and `openvpn-client` JSON endpoints to `openvpn`. */
+    private val TYPE_ALIASES = mapOf("xrayvless" to "vless", "openvpn-client" to "openvpn")
 
     /** Not ported (tailscale) or desktop-only (extracore); always an [InvalidOutbound]. */
     @JvmField
@@ -53,8 +53,9 @@ object OutboundFactory {
     @JvmField
     val CONVENTION_CLASSES: Map<String, String> = mapOf(
         "http" to "Http", "vmess" to "Vmess", "trojan" to "Trojan", "vless" to "Vless",
-        "hysteria" to "Hysteria", "hysteria2" to "Hysteria2", "tuic" to "Tuic", "anytls" to "AnyTls",
-        "shadowtls" to "ShadowTls", "ssh" to "Ssh", "wireguard" to "WireGuard",
+        "hysteria" to "Hysteria", "hysteria2" to "Hysteria2", "tuic" to "Tuic", "anytls" to "AnyTls", "trusttunnel" to "TrustTunnel", "masque" to "Masque",
+        "shadowtls" to "ShadowTls", "ssh" to "Ssh", "snell" to "Snell", "wireguard" to "WireGuard",
+        "openvpn" to "OpenVpn", "openconnect" to "OpenConnect",
         "custom" to "Custom", "direct" to "Direct", "chain" to "Chain",
         "autoselector" to "AutoSelector",
     )
@@ -63,9 +64,8 @@ object OutboundFactory {
     @JvmField
     val PLUGIN_REQUIRED_SCHEMES: Map<String, String> = mapOf(
         "naive+https" to "NaiveProxy", "naive+quic" to "NaiveProxy",
-        "juicity" to "Juicity", "tt" to "TrustTunnel",
-        "mieru" to "Mieru", "mierus" to "Mieru", "snell" to "Snell",
-        "masque" to "MASQUE",
+        "juicity" to "Juicity",
+        "mieru" to "Mieru", "mierus" to "Mieru",
         "dnst" to "DNSTT", "masterdns" to "MasterDNS", "stormdns" to "MasterDNS",
         "slipnet" to "SlipNet", "slipnet-enc" to "SlipNet", "slipnet-bundle-enc" to "SlipNet",
     )
@@ -137,7 +137,12 @@ object OutboundFactory {
         Protocol("http", listOf("http://", "https://"), listOf("http"), listOf("http")),
         Protocol("ssh", listOf("ssh://"), listOf("ssh"), listOf("ssh")),
         Protocol("shadowtls", listOf("shadowtls://"), listOf("shadowtls"), listOf("shadowtls")),
+        Protocol("snell", listOf("snell://"), listOf("snell"), listOf("snell")),
+        Protocol("masque", listOf("masque://"), listOf("masque"), listOf("masque")),
+        Protocol("trusttunnel", listOf("tt://", "trusttunnel://"), listOf("trusttunnel"), emptyList()),
         Protocol("wireguard", listOf("wireguard://", "wg://", "awg://"), listOf("wireguard"), listOf("wireguard")),
+        Protocol("openvpn", emptyList(), listOf("openvpn", "openvpn-client"), emptyList()),
+        Protocol("openconnect", emptyList(), listOf("openconnect"), emptyList()),
     )
 
     /** typeForScheme (SubscriptionParser.cpp:69-76): case-sensitive prefix match. */
@@ -183,6 +188,8 @@ object OutboundFactory {
         val security = query.value("security").trim().lowercase()
         val xrayOnly = query.has("fm") ||
             query.has("finalmask") ||
+            transport == "kcp" ||
+            transport == "xdrive" ||
             // sing-box has no counterpart to verifyPeerCertByName
             query.has("vcn") ||
             // sing-box rejects the CBC suites `cs` is used for; Xray accepts them with fp=unsafe

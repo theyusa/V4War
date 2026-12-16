@@ -173,6 +173,7 @@ class Vless : Outbound("vless") {
     private fun parseXrayStreamSettings(streamObj: JsonObject) {
         val stream = XrayStreamSetting()
         if (!stream.parseFromJson(streamObj)) return
+        if (stream.finalmask.isNotEmpty()) transport.finalmask = stream.finalmask.copy()
         when (val net = normalizeXrayNetwork(stream.network)) {
             "raw", "", "tcp" -> transport.type = "raw"
             "ws" -> {
@@ -197,6 +198,14 @@ class Vless : Outbound("vless") {
                 transport.xhttp = stream.xhttp
                 transport.host = stream.xhttp.host
                 transport.path = stream.xhttp.path
+            }
+            "kcp" -> {
+                transport.type = "kcp"
+                transport.kcp = stream.kcp
+            }
+            "xdrive" -> {
+                transport.type = "xdrive"
+                transport.xdrive = stream.xdrive
             }
             else -> transport.type = net
         }

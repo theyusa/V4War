@@ -40,6 +40,16 @@ abstract class StandardV2RaySettingsActivity<T : Outbound> : BindingSettingsActi
         TransportBlock.bind(pbm)
         TlsBlock.bind(pbm)
         MuxBlock.bind(pbm)
+        jsonObjectText(
+            "transport.finalmask",
+            { getTransport().finalmask },
+            { getTransport().finalmask = it },
+        )
+        jsonObjectText(
+            "transport.xdrive.templateSpec",
+            { getTransport().xdrive.templateSpec },
+            { getTransport().xdrive.templateSpec = it },
+        )
     }
 
     override fun PreferenceFragmentCompat.onPreferencesCreated() {

@@ -24,10 +24,14 @@ import io.nekohasekai.sagernet.validation.vtr
 /** singBoxTransports (transport.h): sing-box V2RayTransportOptions types; raw/tcp (or empty) means no transport. */
 val SING_BOX_TRANSPORTS = listOf("raw", "tcp", "ws", "httpupgrade", "http", "grpc", "xhttp")
 
-/** SingBoxTransportType (transport.h): maps aliases (websocket -> ws, splithttp -> xhttp) to canonical lower case. */
+/** Xray-only transports carried in [Transport] and routed to Xray by [DualCoreBuilder]. */
+val XRAY_ONLY_TRANSPORTS = setOf("kcp", "xdrive")
+
+/** SingBoxTransportType (transport.h): maps aliases (websocket -> ws, splithttp -> xhttp, mkcp -> kcp) to canonical lower case. */
 fun singBoxTransportType(type: String): String = when (val t = type.trim().lowercase()) {
     "websocket" -> "ws"
     "splithttp" -> "xhttp"
+    "mkcp" -> "kcp"
     else -> t
 }
 
@@ -56,7 +60,7 @@ object TransportChecks {
     @JvmStatic
     fun transportType(type: String): String {
         val t = type.trim()
-        if (t.isEmpty() || t in SING_BOX_TRANSPORTS) return ""
+        if (t.isEmpty() || t in SING_BOX_TRANSPORTS || t in XRAY_ONLY_TRANSPORTS) return ""
         return vtr(R.string.validation_transport_type, t)
     }
 
@@ -97,6 +101,15 @@ class Transport {
     /** XHTTP options shared across sing-box (`transport.type == "xhttp"`) and Xray (`streamSettings.xhttpSettings`). */
     @JvmField var xhttp: XrayXhttp = XrayXhttp()
 
+    /** Xray mKCP transport options (`type == "kcp"`). */
+    @JvmField var kcp: XrayKcp = XrayKcp()
+
+    /** Xray XDRIVE transport options (`type == "xdrive"`). */
+    @JvmField var xdrive: XrayXDrive = XrayXDrive()
+
+    /** Xray Finalmask object (`streamSettings.finalmask`), routed to Xray automatically when non-empty. */
+    @JvmField var finalmask: JsonObject = JsonObject()
+
     fun isRaw(): Boolean = type.isEmpty() || type == "tcp" || type == "raw"
 
     fun parseFromLink(link: String): Boolean = parseFromLink(LinkParser.parse(link))
@@ -117,8 +130,16 @@ class Transport {
             type = "http"
             method = "GET"
         }
+        parseXrayFinalmaskFromQuery(q)?.let { finalmask = it }
+        upgradeXrayFinalmask(finalmask)
         if (type == "xhttp") {
             xhttp.parseFromLink(url)
+        }
+        if (type == "kcp") {
+            kcp.parseFromLink(url)
+            if (q.has("headerType") || q.has("seed")) {
+                xrayKcpImportLegacy(finalmask, "headerType", q.valueFully("headerType"), "", q.valueFully("seed"))
+            }
         }
         // a link naming no transport (the throneExtra of a V2RayN link) keeps what the first parse found
         if (q.has("type") || rawHttp) rawHttpHeader = rawHttp
@@ -186,10 +207,32 @@ class Transport {
         if (obj.contains("max_early_data")) max_early_data = obj.int("max_early_data")
         if (obj.contains("early_data_header_name")) early_data_header_name = obj.string("early_data_header_name")
         if (obj.contains("service_name")) service_name = obj.string("service_name")
+        if (obj.contains("finalmask") && obj.isObject("finalmask")) {
+            finalmask = obj.obj("finalmask").copy()
+            if (importing) upgradeXrayFinalmask(finalmask)
+        }
         if (type == "xhttp") {
             xhttp.parseFromJson(obj)
             if (host.isEmpty() && xhttp.host.isNotEmpty()) host = xhttp.host
             if (path.isEmpty() && xhttp.path.isNotEmpty()) path = xhttp.path
+        } else if (type == "kcp") {
+            val kcpObj = when {
+                obj.isObject("kcp") -> obj.obj("kcp")
+                obj.isObject("kcpSettings") -> obj.obj("kcpSettings")
+                else -> null
+            }
+            if (kcpObj != null) kcp.parseFromJson(kcpObj)
+        } else if (type == "xdrive") {
+            val xdObj = when {
+                obj.isObject("xdrive") -> obj.obj("xdrive")
+                obj.isObject("xdriveSettings") -> obj.obj("xdriveSettings")
+                else -> null
+            }
+            if (xdObj != null) {
+                xdrive.parseFromJson(xdObj)
+                if (xdObj.contains("front_address")) xdrive.frontAddress = xdObj.string("front_address")
+                if (xdObj.contains("front_port")) xdrive.frontPort = xdObj.int("front_port")
+            }
         }
         return true
     }
@@ -266,13 +309,33 @@ class Transport {
 
     /** In plaintext the http transport is the raw HTTP header, which other clients spell type=tcp&headerType=http. */
     fun exportToLink(tlsEnabled: Boolean): List<Pair<String, String>> {
-        if (isRaw()) return emptyList()
+        if (isRaw() && finalmask.isEmpty()) return emptyList()
         val q = ArrayList<Pair<String, String>>()
+        fun appendFinalmask() {
+            val shared = xrayShareFinalmask(finalmask)
+            if (shared.isNotEmpty()) q.add("fm" to shared.toCompact())
+        }
+        if (isRaw()) {
+            appendFinalmask()
+            return q
+        }
         if (type == "xhttp") {
             q.add("type" to "xhttp")
             xhttp.host = host
             xhttp.path = path
             q.addAll(xhttp.exportToLink())
+            appendFinalmask()
+            return q
+        }
+        if (type == "kcp") {
+            q.add("type" to "kcp")
+            q.addAll(kcp.exportToLink())
+            appendFinalmask()
+            return q
+        }
+        if (type == "xdrive") {
+            q.add("type" to "xdrive")
+            appendFinalmask()
             return q
         }
         if (type == "http" && !tlsEnabled) {
@@ -290,44 +353,64 @@ class Transport {
         if (max_early_data > 0) q.add("max_early_data" to max_early_data.toString())
         if (early_data_header_name.isNotEmpty()) q.add("early_data_header_name" to early_data_header_name)
         if (service_name.isNotEmpty()) q.add("serviceName" to service_name)
+        appendFinalmask()
         return q
     }
 
     /** Transport::ExportToJson (transport.cpp). */
     fun exportToJson(): JsonObject {
         val obj = JsonObject()
-        if (isRaw()) return obj
+        if (isRaw() && finalmask.isEmpty()) return obj
         if (type == "xhttp") {
             xhttp.host = host
             xhttp.path = path
             obj["type"] = "xhttp"
             obj.merge(xhttp.exportToJson())
+            if (finalmask.isNotEmpty()) obj["finalmask"] = finalmask.copy()
             return obj
         }
-        obj["type"] = type
-        if (path.contains("?ed=")) {
-            val spl = path.split("?ed=")
-            obj["path"] = spl[0]
-            obj["max_early_data"] = QtStrings.toInt(spl[1])
-            obj["early_data_header_name"] = "Sec-WebSocket-Protocol"
-        } else {
-            if (path.isNotEmpty()) obj["path"] = path
-            if (max_early_data > 0) obj["max_early_data"] = max_early_data
-            if (early_data_header_name.isNotEmpty()) obj["early_data_header_name"] = early_data_header_name
+        if (type == "kcp") {
+            obj["type"] = "kcp"
+            obj["kcp"] = kcp.exportToJson()
+            if (finalmask.isNotEmpty()) obj["finalmask"] = finalmask.copy()
+            return obj
         }
-        if (method.isNotEmpty()) obj["method"] = method
-        if (headers.isNotEmpty()) obj["headers"] = JsonValues.pairListToObject(headers)
-        if (host.isNotEmpty()) {
-            if (type == "http" || type == "httpupgrade") obj["host"] = Hosts.toAceHost(host)
-            if (type == "ws") {
-                val headersObj = obj["headers"] as? JsonObject ?: JsonObject()
-                headersObj["Host"] = Hosts.toAceHost(host)
-                obj["headers"] = headersObj
+        if (type == "xdrive") {
+            obj["type"] = "xdrive"
+            val xd = xdrive.exportToJson()
+            if (xdrive.frontAddress.isNotEmpty()) xd["front_address"] = xdrive.frontAddress
+            if (xdrive.frontPort > 0) xd["front_port"] = xdrive.frontPort
+            obj["xdrive"] = xd
+            if (finalmask.isNotEmpty()) obj["finalmask"] = finalmask.copy()
+            return obj
+        }
+        if (!isRaw()) {
+            obj["type"] = type
+            if (path.contains("?ed=")) {
+                val spl = path.split("?ed=")
+                obj["path"] = spl[0]
+                obj["max_early_data"] = QtStrings.toInt(spl[1])
+                obj["early_data_header_name"] = "Sec-WebSocket-Protocol"
+            } else {
+                if (path.isNotEmpty()) obj["path"] = path
+                if (max_early_data > 0) obj["max_early_data"] = max_early_data
+                if (early_data_header_name.isNotEmpty()) obj["early_data_header_name"] = early_data_header_name
             }
+            if (method.isNotEmpty()) obj["method"] = method
+            if (headers.isNotEmpty()) obj["headers"] = JsonValues.pairListToObject(headers)
+            if (host.isNotEmpty()) {
+                if (type == "http" || type == "httpupgrade") obj["host"] = Hosts.toAceHost(host)
+                if (type == "ws") {
+                    val headersObj = obj["headers"] as? JsonObject ?: JsonObject()
+                    headersObj["Host"] = Hosts.toAceHost(host)
+                    obj["headers"] = headersObj
+                }
+            }
+            if (idle_timeout.isNotEmpty()) obj["idle_timeout"] = idle_timeout
+            if (ping_timeout.isNotEmpty()) obj["ping_timeout"] = ping_timeout
+            if (service_name.isNotEmpty()) obj["service_name"] = service_name
         }
-        if (idle_timeout.isNotEmpty()) obj["idle_timeout"] = idle_timeout
-        if (ping_timeout.isNotEmpty()) obj["ping_timeout"] = ping_timeout
-        if (service_name.isNotEmpty()) obj["service_name"] = service_name
+        if (finalmask.isNotEmpty()) obj["finalmask"] = finalmask.copy()
         return obj
     }
 
@@ -408,6 +491,32 @@ class Transport {
         if (type == "xhttp") {
             issues.addIssue(Severity.Error, "transport.xhttp.mode", XrayChecks.xrayXHTTPMode(xhttp.mode), xhttp.mode)
             issues.addIssue(Severity.Error, "transport.xhttp.xPaddingBytes", XrayChecks.xrayXPaddingBytes(xhttp.xPaddingBytes), xhttp.xPaddingBytes)
+        }
+        if (finalmask.isNotEmpty()) {
+            XrayChecks.xrayFinalmask(issues, "transport.finalmask.", finalmask)
+        }
+        if (type == "kcp") {
+            for ((key, property) in XrayKcp.VALUES) {
+                val text = property.get(kcp).toString()
+                issues.addIssue(Severity.Error, "transport.kcp.$key", xrayKcpCheck(key, text, kcp.mtu), text)
+            }
+        }
+        if (type == "xdrive") {
+            val d = xdrive
+            val base = "transport.xdrive."
+            val frontPort = if (d.frontPort == 0) "" else d.frontPort.toString()
+            issues.addIssue(Severity.Error, base + "service", XrayChecks.xrayXDriveService(d.service), d.service)
+            issues.addIssue(Severity.Error, base + "remoteFolder", XrayChecks.xrayXDriveFolder(d.service, d.remoteFolder))
+            issues.addIssue(Severity.Error, base + "secrets", XrayChecks.xrayXDriveSecrets(d.service, d.secrets))
+            issues.addIssue(Severity.Error, base + "templateSpec", XrayChecks.xrayXDriveTemplate(d.service, d.templateSpec))
+            issues.addIssue(Severity.Error, base + "s3Endpoint", XrayChecks.xrayXDriveS3Endpoint(d.service, d.s3Endpoint), d.s3Endpoint)
+            issues.addIssue(Severity.Error, base + "s3Region", XrayChecks.xrayXDriveS3Region(d.service, d.s3Region), d.s3Region)
+            issues.addIssue(
+                Severity.Error, base + "s3Bucket",
+                XrayChecks.xrayXDriveS3Bucket(d.service, d.s3Bucket, d.s3Endpoint, d.s3PathStyle), d.s3Bucket,
+            )
+            issues.addIssue(Severity.Error, base + "frontPort", XrayChecks.xrayXDriveFrontPort(frontPort), frontPort)
+            issues.addIssue(Severity.Warning, base + "frontPort", XrayChecks.xrayXDriveFrontPortAlone(d.frontAddress, frontPort), frontPort)
         }
     }
 }

@@ -9,12 +9,12 @@ import io.nekohasekai.sagernet.outbound.SecurityLevel
 import io.nekohasekai.sagernet.outbound.json.JsonArray
 import io.nekohasekai.sagernet.outbound.json.JsonObject
 import io.nekohasekai.sagernet.outbound.json.JsonValues
+import io.nekohasekai.sagernet.outbound.types.Masque
 
 /**
- * The built-in WARP hop of generate.cpp: the synthetic profile id (generate.h:98), the WireGuard / AmneziaWG
+ * The built-in WARP hop of generate.cpp: the synthetic profile id (generate.h:98), the WireGuard / AmneziaWG / MASQUE
  * endpoint built from the warp_* settings (getWarpProfile, :475-524) and the missing-identity check of
- * calculatePrerequisites (:559-571). MASQUE is handled via external plugins, so built-in WARP runs strictly
- * over WireGuard / AmneziaWG. With enable_warp the main chain becomes [WARP as `proxy`, exit hop as `warp-bypass`, ...].
+ * calculatePrerequisites (:559-571). With enable_warp the main chain becomes [WARP as `proxy`, exit hop as `warp-bypass`, ...].
  */
 object WarpHop {
     const val PROFILE_ID = -2408L
@@ -22,16 +22,49 @@ object WarpHop {
     const val MISSING_ERROR =
         "Warp is enabled but its config has not been generated. Please generate the Warp config first in Routing Settings."
 
-    /** Whether the WireGuard/AmneziaWG identity is incomplete (:559-567); amnezia also needs its packets. */
+    /** Whether the WARP identity is incomplete (:559-567); amnezia also needs its packets. */
     @JvmStatic
     fun missing(settings: GeneratorSettings): Boolean =
-        settings.warpPrivateKey.isEmpty() || settings.warpPublicKey.isEmpty() ||
-            settings.warpEp.isEmpty() || settings.warpIfcAddrs.isEmpty() ||
-            (settings.warpMode == "amnezia" && settings.warpAmneziaPackets.isEmpty())
+        if (settings.warpMode == "masque") {
+            settings.warpMasquePrivateKey.isEmpty() || settings.warpMasquePeerPublicKey.isEmpty() ||
+                settings.warpMasqueEp.isEmpty() || settings.warpMasqueIfcAddrs.isEmpty()
+        } else {
+            settings.warpPrivateKey.isEmpty() || settings.warpPublicKey.isEmpty() ||
+                settings.warpEp.isEmpty() || settings.warpIfcAddrs.isEmpty() ||
+                (settings.warpMode == "amnezia" && settings.warpAmneziaPackets.isEmpty())
+        }
 
-    /** getWarpProfile (:475-524): named "warp", MTU 1280, WireGuard endpoint; amnezia turns AmneziaWG on. */
+    /** getWarpProfile (:475-524): named "warp", MTU 1280, WireGuard / AmneziaWG or Cloudflare MASQUE endpoint. */
     @JvmStatic
     fun outbound(settings: GeneratorSettings): Outbound {
+        if (settings.warpMode == "masque") {
+            val (host, port) = splitEndpoint(settings.warpMasqueEp, 443)
+            return Masque().apply {
+                name = "warp"
+                server = host
+                serverPort = port
+                profile = "cloudflare"
+                vhttp = when (settings.warpMasqueHttpMode) {
+                    1 -> "h3"
+                    2 -> "h2"
+                    else -> "auto"
+                }
+                private_key = settings.warpMasquePrivateKey
+                public_key = settings.warpMasquePeerPublicKey
+                for (addr in settings.warpMasqueIfcAddrs) {
+                    val trimmed = addr.trim()
+                    if (trimmed.isEmpty()) continue
+                    if (trimmed.contains(':')) {
+                        if (ipv6.isEmpty()) ipv6 = trimmed
+                    } else {
+                        if (ip.isEmpty()) ip = trimmed
+                    }
+                }
+                mtu = 1280
+                tls.enabled = true
+                tls.server_name = settings.warpMasqueSni.ifEmpty { "consumer-masque.cloudflareclient.com" }
+            }
+        }
         val (host, port) = splitEndpoint(settings.warpEp, 2408)
         return WarpWireGuardEndpoint().apply {
             name = "warp"

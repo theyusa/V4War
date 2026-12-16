@@ -24,6 +24,11 @@
     <item name="action_new_ssh" type="id" />
     <item name="action_new_shadowtls" type="id" />
     <item name="action_new_wireguard" type="id" />
+    <item name="action_new_snell" type="id" />
+    <item name="action_new_masque" type="id" />
+    <item name="action_new_trusttunnel" type="id" />
+    <item name="action_new_openvpn" type="id" />
+    <item name="action_new_openconnect" type="id" />
     <item name="action_new_direct" type="id" />
     <item name="action_new_config" type="id" />
     <item name="action_new_chain" type="id" />

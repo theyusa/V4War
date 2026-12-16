@@ -16,6 +16,8 @@ import io.nekohasekai.sagernet.outbound.link.Base64Strict
 import io.nekohasekai.sagernet.outbound.link.LinkCodec
 import io.nekohasekai.sagernet.outbound.link.LinkParser
 import io.nekohasekai.sagernet.outbound.types.Custom
+import io.nekohasekai.sagernet.outbound.types.OpenConnect
+import io.nekohasekai.sagernet.outbound.types.OpenVpn
 import io.nekohasekai.sagernet.outbound.types.Shadowsocks
 import io.nekohasekai.sagernet.outbound.types.Vless
 import io.nekohasekai.sagernet.plugin.PluginManager
@@ -808,22 +810,42 @@ object ProfileImport {
             )
         }
 
-        /** OpenVPN profile requires an installable OpenVPN plugin. */
-        private fun openVpnFile(@Suppress("UNUSED_PARAMETER") text: String) {
-            report(
-                { namedFileSource(vtr(R.string.validation_import_kind_openvpn), "") },
-                false,
-                listOf(parserError("OpenVPN requires an installable protocol plugin.")),
-            )
+        /** Parser::openVpnFile (SubscriptionParser.cpp). */
+        private fun openVpnFile(text: String) {
+            val problems = ArrayList<String>()
+            val openVpn = OpenVpn()
+            val issues = ArrayList<Issue>()
+            val ok = guarded(issues) { openVpn.parseOvpnConfig(text, problems) }
+            appendImporterNotes(issues, problems, ok)
+            accept(openVpn, ok, issues) { namedFileSource(vtr(R.string.validation_import_kind_openvpn), openVpn.name) }
         }
 
-        /** OpenConnect profile requires an installable OpenConnect plugin. */
-        private fun openConnectProfile(@Suppress("UNUSED_PARAMETER") text: String) {
-            report(
-                { namedFileSource(vtr(R.string.validation_import_kind_openconnect), "") },
-                false,
-                listOf(parserError("OpenConnect requires an installable protocol plugin.")),
-            )
+        /** Parser::openConnectProfile (SubscriptionParser.cpp). */
+        private fun openConnectProfile(text: String) {
+            val problems = ArrayList<String>()
+            if (text.contains("<AnyConnectProfile") || text.contains("<ServerList")) {
+                val hosts = ArrayList<OpenConnect>()
+                val issues = ArrayList<Issue>()
+                val ok = guarded(issues) { OpenConnect.parseAnyConnectXml(text, hosts, problems) }
+                appendImporterNotes(issues, problems, ok)
+                if (!ok) {
+                    if (!Validation.hasError(issues)) issues.add(parserError(vtr(R.string.validation_import_unparsed)))
+                    reportDocument(vtr(R.string.validation_import_kind_openconnect), issues)
+                    return
+                }
+                if (issues.isNotEmpty()) reportDocument(vtr(R.string.validation_import_kind_openconnect), issues)
+                for (host in hosts) accept(host, true, ArrayList()) {
+                    namedFileSource(vtr(R.string.validation_import_kind_openconnect), host.name)
+                }
+                return
+            }
+            val openConnect = OpenConnect()
+            val issues = ArrayList<Issue>()
+            val ok = guarded(issues) { openConnect.parseOpenConnectProfile(text, problems) }
+            appendImporterNotes(issues, problems, ok)
+            accept(openConnect, ok, issues) {
+                namedFileSource(vtr(R.string.validation_import_kind_openconnect), openConnect.name)
+            }
         }
 
         /**

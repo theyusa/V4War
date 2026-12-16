@@ -44,18 +44,19 @@ class P0SchemaAlignmentTest {
     }
 
     @Test
-    fun warpMasqueModeIsDisabledAndNeverEmitsMasqueOutbound() {
-        assertFalse("masque" in SettingsRegistry.WARP_MODES)
+    fun warpMasqueModeIsEnabledAndEmitsMasqueOutbound() {
+        assertTrue("masque" in SettingsRegistry.WARP_MODES)
         val settings = GeneratorSettings(
             enableWarp = true,
             warpMode = "masque",
-            warpEp = "162.159.192.1:2408",
-            warpPrivateKey = "privKey==",
-            warpPublicKey = "pubKey==",
-            warpIfcAddrs = listOf("172.16.0.2/32"),
+            warpMasqueEp = "162.159.198.1:443",
+            warpMasquePrivateKey = "MIIBAgEAMA==",
+            warpMasquePeerPublicKey = "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEtesttesttest==",
+            warpMasqueIfcAddrs = listOf("172.16.0.2/32", "2606:4700:110::2/128"),
         )
+        assertFalse(WarpHop.missing(settings))
         val outbound = WarpHop.outbound(settings)
-        assertEquals("wireguard", outbound.type)
+        assertEquals("masque", outbound.type)
     }
 
     @Test
@@ -71,17 +72,17 @@ class P0SchemaAlignmentTest {
     }
 
     @Test
-    fun liteXrayRejectsKcpXdriveHttpAndLoopback() {
-        assertFalse("kcp" in xrayNetworks)
-        assertFalse("xdrive" in xrayNetworks)
+    fun liteXraySupportsKcpXdriveAndRejectsHttpAndLoopback() {
+        assertTrue("kcp" in xrayNetworks)
+        assertTrue("xdrive" in xrayNetworks)
 
-        assertFalse(
+        assertTrue(
             OutboundFactory.useXrayVless(
                 "vless://11111111-1111-1111-1111-111111111111@example.com:443?type=kcp#kcp",
                 OutboundFactory.XrayVlessPreference.XhttpAndReality,
             ),
         )
-        assertFalse(
+        assertTrue(
             OutboundFactory.useXrayVless(
                 "vless://11111111-1111-1111-1111-111111111111@example.com:443?type=xdrive#xdrive",
                 OutboundFactory.XrayVlessPreference.XhttpAndReality,

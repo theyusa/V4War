@@ -27,6 +27,11 @@ internal object SubscriptionNameFilter {
         Protocol("vless", R.string.action_vless, setOf("vless", "xrayvless")),
         Protocol("trojan", R.string.action_trojan, setOf("trojan")),
         Protocol("socks", R.string.action_socks, setOf("socks")),
+        Protocol("snell", R.string.action_snell, setOf("snell")),
+        Protocol("masque", R.string.action_masque, setOf("masque")),
+        Protocol("trusttunnel", R.string.action_trusttunnel, setOf("trusttunnel")),
+        Protocol("openvpn", R.string.action_openvpn, setOf("openvpn")),
+        Protocol("openconnect", R.string.action_openconnect, setOf("openconnect")),
         Protocol("plugin", R.string.plugin_profile_summary, setOf("plugin")),
         Protocol("custom", R.string.custom_config, setOf("custom")),
     )

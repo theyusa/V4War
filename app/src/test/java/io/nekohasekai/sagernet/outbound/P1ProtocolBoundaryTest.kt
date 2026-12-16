@@ -15,6 +15,9 @@ class P1ProtocolBoundaryTest {
             "tuic",
             "shadowtls",
             "anytls",
+            "snell",
+            "masque",
+            "tt",
             "ssh",
             "wg", "wireguard", "awg",
         )
@@ -27,13 +30,11 @@ class P1ProtocolBoundaryTest {
     }
 
     @Test
-    fun externalPluginProtocolsIncludingMasqueAreInPluginRequiredSchemes() {
-        assertEquals("MASQUE", OutboundFactory.PLUGIN_REQUIRED_SCHEMES["masque"])
+    fun externalPluginProtocolsAreInPluginRequiredSchemes() {
         val pluginSchemes = listOf(
             "naive+https", "naive+quic",
-            "juicity", "tt",
+            "juicity",
             "mieru", "mierus",
-            "snell", "masque",
             "dnst", "masterdns", "stormdns",
         )
         for (scheme in pluginSchemes) {

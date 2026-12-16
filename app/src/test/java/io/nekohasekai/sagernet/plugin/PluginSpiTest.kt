@@ -18,7 +18,7 @@ class PluginSpiTest {
     @Test
     fun unsupportedPluginSchemeWithoutInstalledPluginGivesClearMessage() {
         PluginManager.setPluginsForTest(emptyList())
-        val result = ProfileImport.parse("masque://token@example.com:443#MasqueNode")
+        val result = ProfileImport.parse("mieru://token@example.com:443#MieruNode")
         assertTrue(result.outbounds.isEmpty())
         assertTrue(result.reports.isNotEmpty())
         val msg = result.reports.first().issues.joinToString { it.message }

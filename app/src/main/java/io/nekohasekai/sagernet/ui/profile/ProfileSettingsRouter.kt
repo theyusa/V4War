@@ -21,6 +21,11 @@ fun settingsActivityFor(type: String): Class<out ProfileSettingsActivity<*>> =
         "ssh" -> SshSettingsActivity::class.java
         "shadowtls" -> ShadowTlsSettingsActivity::class.java
         "wireguard" -> WireGuardSettingsActivity::class.java
+        "snell" -> SnellSettingsActivity::class.java
+        "masque" -> MasqueSettingsActivity::class.java
+        "trusttunnel" -> TrustTunnelSettingsActivity::class.java
+        "openvpn" -> OpenVpnSettingsActivity::class.java
+        "openconnect" -> OpenConnectSettingsActivity::class.java
         "direct" -> DirectSettingsActivity::class.java
         "chain" -> ChainSettingsActivity::class.java
         "autoselector" -> AutoSelectorSettingsActivity::class.java

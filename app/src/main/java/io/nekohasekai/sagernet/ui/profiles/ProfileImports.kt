@@ -20,6 +20,11 @@ import io.nekohasekai.sagernet.ui.profile.DirectSettingsActivity
 import io.nekohasekai.sagernet.ui.profile.ShadowsocksSettingsActivity
 import io.nekohasekai.sagernet.ui.profile.SocksSettingsActivity
 import io.nekohasekai.sagernet.ui.profile.AnyTlsSettingsActivity
+import io.nekohasekai.sagernet.ui.profile.MasqueSettingsActivity
+import io.nekohasekai.sagernet.ui.profile.OpenConnectSettingsActivity
+import io.nekohasekai.sagernet.ui.profile.OpenVpnSettingsActivity
+import io.nekohasekai.sagernet.ui.profile.SnellSettingsActivity
+import io.nekohasekai.sagernet.ui.profile.TrustTunnelSettingsActivity
 import io.nekohasekai.sagernet.ui.profile.HttpSettingsActivity
 import io.nekohasekai.sagernet.ui.profile.ShadowTlsSettingsActivity
 import io.nekohasekai.sagernet.ui.profile.SshSettingsActivity
@@ -92,6 +97,11 @@ class ProfileImports(private val host: ConfigurationFragment) {
         R.id.action_new_http -> HttpSettingsActivity::class.java
         R.id.action_new_shadowtls -> ShadowTlsSettingsActivity::class.java
         R.id.action_new_ssh -> SshSettingsActivity::class.java
+        R.id.action_new_snell -> SnellSettingsActivity::class.java
+        R.id.action_new_masque -> MasqueSettingsActivity::class.java
+        R.id.action_new_trusttunnel -> TrustTunnelSettingsActivity::class.java
+        R.id.action_new_openvpn -> OpenVpnSettingsActivity::class.java
+        R.id.action_new_openconnect -> OpenConnectSettingsActivity::class.java
         R.id.action_new_wireguard -> WireGuardSettingsActivity::class.java
         R.id.action_new_direct -> DirectSettingsActivity::class.java
         R.id.action_new_config -> CustomSettingsActivity::class.java
