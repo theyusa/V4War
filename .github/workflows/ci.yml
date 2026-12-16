@@ -2,8 +2,20 @@ name: CI
 on:
   push:
     branches:
-      - '**'
+      - lite
+    paths-ignore:
+      - '**.md'
+      - '.github/ISSUE_TEMPLATE/**'
+      - 'LICENSE'
+      - 'AUTHORS'
   pull_request:
+    branches:
+      - lite
+    paths-ignore:
+      - '**.md'
+      - '.github/ISSUE_TEMPLATE/**'
+      - 'LICENSE'
+      - 'AUTHORS'
 concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
