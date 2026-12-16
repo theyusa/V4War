@@ -18,10 +18,10 @@ jobs:
   sync:
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout lite
+      - name: Checkout main
         uses: actions/checkout@v7
         with:
-          ref: lite
+          ref: main
           fetch-depth: 1
 
       - name: Check for newer v4war-lite-core commit
@@ -74,7 +74,7 @@ jobs:
           set -euo pipefail
           TITLE_PREFIX="Lite core sync blocked"
           ISSUE_TITLE="$TITLE_PREFIX: update V4WAR_CORE_REF to ${LATEST_SHA:0:8} failed"
-          ISSUE_BODY="Updating \`V4WAR_CORE_REF\` in \`nb4a.properties\` from \`${CURRENT_REF}\` to \`${LATEST_SHA}\` failed \`./gradlew :app:testOssDebugUnitTest :app:assembleOssDebug\` in [run ${{ github.run_id }}](${RUN_URL}). \`lite\` was NOT updated."
+          ISSUE_BODY="Updating \`V4WAR_CORE_REF\` in \`nb4a.properties\` from \`${CURRENT_REF}\` to \`${LATEST_SHA}\` failed \`./gradlew :app:testOssDebugUnitTest :app:assembleOssDebug\` in [run ${{ github.run_id }}](${RUN_URL}). \`main\` was NOT updated."
           EXISTING=$(gh issue list \
             --repo "${{ github.repository }}" \
             --state open \
@@ -108,7 +108,7 @@ jobs:
           fi
           LATEST_SHA="${{ steps.check.outputs.latest_sha }}"
           git commit -m "chore(core): update V4WAR_CORE_REF to ${LATEST_SHA:0:8}"
-          git push origin HEAD:lite
+          git push origin HEAD:main
 
       - name: Close any open sync-blocked issue after green push
         if: steps.check.outputs.updated == 'true'

@@ -2,7 +2,7 @@ name: CI
 on:
   push:
     branches:
-      - lite
+      - main
     paths-ignore:
       - '**.md'
       - '.github/ISSUE_TEMPLATE/**'
@@ -10,7 +10,7 @@ on:
       - 'AUTHORS'
   pull_request:
     branches:
-      - lite
+      - main
     paths-ignore:
       - '**.md'
       - '.github/ISSUE_TEMPLATE/**'
