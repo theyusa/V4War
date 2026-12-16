@@ -29,6 +29,13 @@ runs:
         java-version: '17'
     - name: V4WarCore AAR and schema
       uses: ./.github/actions/v4war-core
+    - name: Install Android NDK
+      shell: bash
+      run: |
+        set -euo pipefail
+        if [ ! -d "$ANDROID_HOME/ndk/28.2.13676358" ]; then
+          echo y | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "ndk;28.2.13676358"
+        fi
     - name: Fetch routeprofiles snapshot
       uses: ./.github/actions/routeprofiles
     - name: Fetch sing-box dashboard

@@ -445,11 +445,6 @@
             android:excludeFromRecents="true"
             android:launchMode="singleInstance"
             android:theme="@style/Theme.SagerNet.Dialog" />
-        <activity
-            android:name="io.nekohasekai.sagernet.update.UpdateActivity"
-            android:configChanges="uiMode"
-            android:launchMode="singleTop"
-            android:theme="@style/Theme.SagerNet.Dialog" />
 
         <activity
             android:name=".ui.WebDAVSettingsActivity"
@@ -570,10 +565,6 @@
                 <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
             </intent-filter>
         </receiver>
-
-        <receiver
-            android:name="io.nekohasekai.sagernet.update.UpdateReceiver"
-            android:exported="false" />
 
         <!-- Widgets live in :bg, the only process that knows the service state. -->
         <receiver

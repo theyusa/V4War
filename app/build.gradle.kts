@@ -16,6 +16,23 @@ val generateRootLicenseAsset by tasks.registering(Copy::class) {
 }
 
 android {
+    defaultConfig {
+        externalNativeBuild {
+            ndkBuild {
+                targets("hev-socks5-tunnel")
+                arguments(
+                    "APP_CFLAGS=-O3",
+                    "APP_SUPPORT_FLEXIBLE_PAGE_SIZES=true",
+                    "REV_ID=8e3b4cd"
+                )
+            }
+        }
+    }
+    externalNativeBuild {
+        ndkBuild {
+            path = file("../third_party/hev-socks5-tunnel/Android.mk")
+        }
+    }
     compileOptions {
         isCoreLibraryDesugaringEnabled = true
     }

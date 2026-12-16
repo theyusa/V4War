@@ -49,6 +49,7 @@ jobs:
         with:
           fetch-depth: 0
           fetch-tags: true
+          submodules: recursive
 
       # BUILD = commits since the last stable tag (vX.Y.Z), capped at 998 so
       # previews of X.Y.Z always sort below its stable release (999).

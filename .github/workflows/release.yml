@@ -30,6 +30,7 @@ jobs:
         uses: actions/checkout@v7
         with:
           fetch-depth: 0
+          submodules: recursive
       # A tag handed over by the sync workflow triggers an automatic release and
       # never reuses the "tag already exists" guard. A manual dispatch builds from
       # nb4a.properties and refuses to overwrite an existing tag.

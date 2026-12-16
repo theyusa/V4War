@@ -50,6 +50,7 @@ fun Project.updateSignerPin(): String {
 fun Project.setupCommon() {
     android.apply {
         buildToolsVersion = "35.0.1"
+        ndkVersion = "28.2.13676358"
         compileSdk = 35
         defaultConfig {
             minSdk = 24
@@ -63,6 +64,10 @@ fun Project.setupCommon() {
         compileOptions {
             sourceCompatibility = JavaVersion.VERSION_17
             targetCompatibility = JavaVersion.VERSION_17
+        }
+        dependenciesInfo {
+            includeInApk = false
+            includeInBundle = false
         }
     tasks.withType<KotlinJvmCompile>().configureEach {
         compilerOptions {

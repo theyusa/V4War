@@ -26,21 +26,33 @@ TAGS=$(sed -n 's/^TAGS="\(.*\)"$/\1/p' "$CORE_DIR/script/build_android.sh")
 test -n "$TAGS"
 (cd "$CORE_DIR/core" && CGO_ENABLED=0 go run -trimpath -ldflags=-checklinkname=0 -tags "$TAGS,with_purego" ./cmd/schemagen -o "$SCHEMA")
 
-# Bundle the throneproj/routeprofiles snapshot (same as .github/actions/routeprofiles).
+# Bundle the throneproj/routeprofiles snapshot pinned by commit SHA (same source as .github/actions/routeprofiles).
+ROUTEPROFILES_RULESET_REF="4194a3d7c23e99252038f8e786d81c8a8d789426"
+ROUTEPROFILES_RULESET_SHA256="3e9c0b4b7e06383835aecd2f985d7c028f3d914f80ed641a97e3f4aef0a0f1a8"
+ROUTEPROFILES_PROFILE_REF="c0b4aafeda58d85bb607c7895f39dcdeb3e943ba"
+ROUTEPROFILES_PROFILE_SHA256="fa12b67410ecb3ad49a35e73069688631f0bc7f5409f8ee6d3d93545bcfe1e9a"
 ROUTES="$PWD/app/src/main/assets/routeprofiles"
 rm -rf "$ROUTES"
 mkdir -p "$ROUTES/profile"
-curl -fsSL --retry 3 -o "$ROUTES/srslist.h" https://raw.githubusercontent.com/throneproj/routeprofiles/rule-set/srslist.h
+curl -fsSL --retry 3 -o "$ROUTES/srslist.h" "https://raw.githubusercontent.com/throneproj/routeprofiles/${ROUTEPROFILES_RULESET_REF}/srslist.h"
+echo "${ROUTEPROFILES_RULESET_SHA256}  ${ROUTES}/srslist.h" | sha256sum -c -
 test -s "$ROUTES/srslist.h"
-curl -fsSL --retry 3 https://codeload.github.com/throneproj/routeprofiles/tar.gz/refs/heads/profile \
-  | tar -xz --strip-components=1 -C "$ROUTES/profile"
 
-# Bundle the sing-box dashboard (same as .github/actions/sing-box-dashboard).
+TMP_DL="$(mktemp -d)"
+trap 'rm -rf "$TMP_DL"' EXIT
+curl -fsSL --retry 3 -o "$TMP_DL/profile.tar.gz" "https://codeload.github.com/throneproj/routeprofiles/tar.gz/${ROUTEPROFILES_PROFILE_REF}"
+echo "${ROUTEPROFILES_PROFILE_SHA256}  ${TMP_DL}/profile.tar.gz" | sha256sum -c -
+tar -xzf "$TMP_DL/profile.tar.gz" --strip-components=1 -C "$ROUTES/profile"
+
+# Bundle the sing-box dashboard pinned by commit SHA (same source as .github/actions/sing-box-dashboard).
+DASHBOARD_REF="d6dfb9e652e1b6e9c34eb43d253cb5c33541081c"
+DASHBOARD_SHA256="5c118887427a8b2d29957a25464ce8db20a1e9ca6a0bd738ab6e22a018922661"
 DASHBOARD="$PWD/app/src/main/assets/sb-dashboard"
 rm -rf "$DASHBOARD"
 mkdir -p "$DASHBOARD"
-curl -fsSL --retry 3 https://codeload.github.com/SagerNet/sing-box-dashboard/tar.gz/refs/heads/gh-pages \
-  | tar -xz --strip-components=1 -C "$DASHBOARD"
+curl -fsSL --retry 3 -o "$TMP_DL/dashboard.tar.gz" "https://codeload.github.com/SagerNet/sing-box-dashboard/tar.gz/${DASHBOARD_REF}"
+echo "${DASHBOARD_SHA256}  ${TMP_DL}/dashboard.tar.gz" | sha256sum -c -
+tar -xzf "$TMP_DL/dashboard.tar.gz" --strip-components=1 -C "$DASHBOARD"
 find "$DASHBOARD" -type f -name '.*' -delete
 test -z "$(find "$DASHBOARD" -type d -name '_*')"
 test -s "$DASHBOARD/index.html"

@@ -23,6 +23,7 @@ jobs:
         with:
           ref: main
           fetch-depth: 1
+          submodules: recursive
 
       - name: Check for newer v4war-core commit
         id: check
