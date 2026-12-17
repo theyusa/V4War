@@ -3972,4 +3972,16 @@
     <string name="ikev2_ike_lifetime">IKE SA lifetime (e.g. 24h)</string>
     <string name="ikev2_child_lifetime">Child SA lifetime (e.g. 1h)</string>
     <string name="validation_ikev2_auth_missing">Set a pre-shared key, username, or client certificate + key</string>
+
+    <!-- Native ByeDPI -->
+    <string name="action_byedpi">ByeDPI</string>
+    <string name="byedpi_args_title">CLI strategy</string>
+    <string name="byedpi_args_hint">CLI strategy arguments, e.g. --split 1+s --fake -1 --ttl 3</string>
+    <string name="validation_byedpi_syntax">Unclosed quote or trailing escape in ByeDPI arguments</string>
+    <string name="validation_byedpi_listener_flag">Standalone listener flags (--ip, --port, --daemon, -i, -p) cannot be used here</string>
+    <string name="dial_connection_options">sing-box connection options</string>
+    <string name="dial_disable_tcp_keep_alive">Disable TCP keep-alive</string>
+    <string name="dial_tcp_keep_alive">TCP keep-alive initial period</string>
+    <string name="dial_tcp_keep_alive_interval">TCP keep-alive interval</string>
+    <string name="dial_keep_alive_hint">Go duration (e.g. 5m, 75s)</string>
 </resources>

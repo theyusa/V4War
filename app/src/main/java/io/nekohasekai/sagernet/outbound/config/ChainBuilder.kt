@@ -450,9 +450,9 @@ internal class ChainBuilder(
         return ingressTag
     }
 
-    /** resolvesHostnamesViaDnsRules (generate.cpp): endpoints and plain SOCKS4, whose server cannot resolve names (SOCKS4a can). */
+    /** resolvesHostnamesViaDnsRules (generate.cpp): endpoints, ByeDPI, and plain SOCKS4, whose dialer relies on DNS rules instead of detour hostname forwarding. */
     fun resolvesHostnamesViaDnsRules(outbound: Outbound): Boolean =
-        outbound.isEndpoint() || TypeAccess.asSocks(outbound)?.let { it.version == 4 && !it.socks4a } == true
+        outbound.isEndpoint() || outbound.type == "byedpi" || TypeAccess.asSocks(outbound)?.let { it.version == 4 && !it.socks4a } == true
 
     /**
      * buildSingboxChain (:1321-1369). Hop idx gets `<prefix>-<startSuffix+idx>` (idx 0 is `proxy` for the main

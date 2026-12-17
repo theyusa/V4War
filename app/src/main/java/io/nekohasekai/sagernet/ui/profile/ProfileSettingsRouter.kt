@@ -32,6 +32,7 @@ fun settingsActivityFor(type: String): Class<out ProfileSettingsActivity<*>> =
         "direct" -> DirectSettingsActivity::class.java
         "chain" -> ChainSettingsActivity::class.java
         "autoselector" -> AutoSelectorSettingsActivity::class.java
+        "byedpi" -> ByeDpiSettingsActivity::class.java
         else -> CustomSettingsActivity::class.java
     }
 

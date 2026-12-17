@@ -39,7 +39,7 @@ object OutboundFactory {
         "socks", "http", "shadowsocks", "chain", "autoselector", "vmess", "trojan", "vless",
         "hysteria", "hysteria2", "tuic", "anytls", "trusttunnel", "masque",
         "shadowtls", "ssh", "snell", "wireguard", "tailscale", "ikev2", "openvpn", "openconnect",
-        "custom", "direct", "plugin",
+        "custom", "direct", "plugin", "byedpi",
     )
 
     /** Maps legacy `xrayvless` rows to `vless` and endpoint JSON types (`openvpn-client`, `ikev2-client`). */
@@ -57,6 +57,7 @@ object OutboundFactory {
         "shadowtls" to "ShadowTls", "ssh" to "Ssh", "snell" to "Snell", "wireguard" to "WireGuard", "tailscale" to "Tailscale",
         "ikev2" to "IkeV2", "openvpn" to "OpenVpn", "openconnect" to "OpenConnect",
         "custom" to "Custom", "direct" to "Direct", "chain" to "Chain",
+        "byedpi" to "ByeDpi",
         "autoselector" to "AutoSelector",
     )
 
@@ -147,6 +148,7 @@ object OutboundFactory {
         Protocol("ikev2", listOf("ikev2://"), listOf("ikev2-client", "ikev2"), emptyList()),
         Protocol("openvpn", emptyList(), listOf("openvpn", "openvpn-client"), emptyList()),
         Protocol("openconnect", emptyList(), listOf("openconnect"), emptyList()),
+        Protocol("byedpi", listOf("byedpi://"), listOf("byedpi"), emptyList()),
     )
 
     /** typeForScheme (SubscriptionParser.cpp:69-76): case-sensitive prefix match. */

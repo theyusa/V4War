@@ -3795,4 +3795,16 @@
     <string name="ikev2_ike_lifetime">IKE SA ömrü (örn. 24h)</string>
     <string name="ikev2_child_lifetime">Child SA ömrü (örn. 1h)</string>
     <string name="validation_ikev2_auth_missing">Ön paylaşımlı anahtar (PSK), kullanıcı adı veya istemci sertifikası + anahtarı girin</string>
+
+    <!-- Yerel ByeDPI -->
+    <string name="action_byedpi">ByeDPI</string>
+    <string name="byedpi_args_title">CLI stratejisi</string>
+    <string name="byedpi_args_hint">CLI stratejisi, örn: --split 1+s --fake -1 --ttl 3</string>
+    <string name="validation_byedpi_syntax">ByeDPI argümanlarında kapanmamış tırnak veya geçersiz kaçış karakteri var</string>
+    <string name="validation_byedpi_listener_flag">Bağımsız dinleyici bayrakları (--ip, --port, --daemon, -i, -p) burada kullanılamaz</string>
+    <string name="dial_connection_options">sing-box bağlantı seçenekleri</string>
+    <string name="dial_disable_tcp_keep_alive">TCP keep-alive devre dışı</string>
+    <string name="dial_tcp_keep_alive">TCP keep-alive başlangıç süresi</string>
+    <string name="dial_tcp_keep_alive_interval">TCP aktif paket teslim koruma aralığı</string>
+    <string name="dial_keep_alive_hint">Süre biçimi (örn. 5m, 75s)</string>
 </resources>

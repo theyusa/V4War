@@ -34,6 +34,7 @@ internal object SubscriptionNameFilter {
         Protocol("openconnect", R.string.action_openconnect, setOf("openconnect")),
         Protocol("tailscale", R.string.action_tailscale, setOf("tailscale")),
         Protocol("ikev2", R.string.action_ikev2, setOf("ikev2")),
+        Protocol("byedpi", R.string.action_byedpi, setOf("byedpi")),
         Protocol("plugin", R.string.plugin_profile_summary, setOf("plugin")),
         Protocol("custom", R.string.custom_config, setOf("custom")),
     )

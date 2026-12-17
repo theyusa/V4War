@@ -20,7 +20,7 @@ private val UNMODELLED_DIAL_KEYS = listOf("detour", "tls_fragment")
 
 /** dialFieldsRule (DialFields.cpp). */
 private fun dialFieldsRule(key: String, value: String): String = when {
-    key.endsWith("connect_timeout") -> Validation.duration(value)
+    key.endsWith("connect_timeout") || key.endsWith("tcp_keep_alive") || key.endsWith("tcp_keep_alive_interval") -> Validation.duration(value)
     key.endsWith("inet4_bind_address") -> Validation.ip(value, Family.V4, Empty.Allowed)
     else -> DialChecks.bindAddress6(value)
 }
@@ -52,6 +52,9 @@ class DialFields {
     @JvmField var connect_timeout: String = ""
     @JvmField var tcp_fast_open: Boolean = false
     @JvmField var tcp_multi_path: Boolean = false
+    @JvmField var disable_tcp_keep_alive: Boolean = false
+    @JvmField var tcp_keep_alive: String = ""
+    @JvmField var tcp_keep_alive_interval: String = ""
     @JvmField var udp_fragment: Boolean = false
     @JvmField var quic_opener: Boolean = false
     @JvmField var bind_interface: String = ""
@@ -72,6 +75,9 @@ class DialFields {
         if (q.has("reuse_addr")) reuse_addr = q.value("reuse_addr") == "true"
         if (q.has("tcp_fast_open")) tcp_fast_open = q.value("tcp_fast_open") == "true"
         if (q.has("tcp_multi_path")) tcp_multi_path = q.value("tcp_multi_path") == "true"
+        if (q.has("disable_tcp_keep_alive")) disable_tcp_keep_alive = q.value("disable_tcp_keep_alive") == "true"
+        tcp_keep_alive = checked("tcp_keep_alive", tcp_keep_alive)
+        tcp_keep_alive_interval = checked("tcp_keep_alive_interval", tcp_keep_alive_interval)
         if (q.has("udp_fragment")) udp_fragment = q.value("udp_fragment") == "true"
         if (q.has("quic_opener")) quic_opener = q.value("quic_opener") == "true"
         if (q.has("bind_interface")) bind_interface = q.value("bind_interface")
@@ -96,6 +102,9 @@ class DialFields {
         if (obj.contains("reuse_addr")) reuse_addr = obj.bool("reuse_addr")
         if (obj.contains("tcp_fast_open")) tcp_fast_open = obj.bool("tcp_fast_open")
         if (obj.contains("tcp_multi_path")) tcp_multi_path = obj.bool("tcp_multi_path")
+        if (obj.contains("disable_tcp_keep_alive")) disable_tcp_keep_alive = obj.bool("disable_tcp_keep_alive")
+        tcp_keep_alive = checked("tcp_keep_alive", tcp_keep_alive)
+        tcp_keep_alive_interval = checked("tcp_keep_alive_interval", tcp_keep_alive_interval)
         if (obj.contains("udp_fragment")) udp_fragment = obj.bool("udp_fragment")
         if (obj.contains("quic_opener")) quic_opener = obj.bool("quic_opener")
         if (obj.contains("bind_interface")) bind_interface = obj.string("bind_interface")
@@ -113,6 +122,9 @@ class DialFields {
         if (connect_timeout.isNotEmpty()) q.add("connect_timeout" to connect_timeout)
         if (tcp_fast_open) q.add("tcp_fast_open" to "true")
         if (tcp_multi_path) q.add("tcp_multi_path" to "true")
+        if (disable_tcp_keep_alive) q.add("disable_tcp_keep_alive" to "true")
+        if (tcp_keep_alive.isNotEmpty()) q.add("tcp_keep_alive" to tcp_keep_alive)
+        if (tcp_keep_alive_interval.isNotEmpty()) q.add("tcp_keep_alive_interval" to tcp_keep_alive_interval)
         if (udp_fragment) q.add("udp_fragment" to "true")
         if (quic_opener) q.add("quic_opener" to "true")
         if (bind_interface.isNotEmpty()) q.add("bind_interface" to bind_interface)
@@ -128,6 +140,9 @@ class DialFields {
         if (connect_timeout.isNotEmpty()) obj["connect_timeout"] = connect_timeout
         if (tcp_fast_open) obj["tcp_fast_open"] = true
         if (tcp_multi_path) obj["tcp_multi_path"] = true
+        if (disable_tcp_keep_alive) obj["disable_tcp_keep_alive"] = true
+        if (tcp_keep_alive.isNotEmpty()) obj["tcp_keep_alive"] = tcp_keep_alive
+        if (tcp_keep_alive_interval.isNotEmpty()) obj["tcp_keep_alive_interval"] = tcp_keep_alive_interval
         if (udp_fragment) obj["udp_fragment"] = true
         if (quic_opener) obj["quic_opener"] = true
         if (bind_interface.isNotEmpty()) obj["bind_interface"] = bind_interface
@@ -142,6 +157,8 @@ class DialFields {
     /** DialFields::Validate (DialFields.cpp). */
     fun validate(issues: MutableList<Issue>) {
         issues.addIssue(Severity.Error, "connect_timeout", dialFieldsRule("connect_timeout", connect_timeout), connect_timeout)
+        issues.addIssue(Severity.Error, "tcp_keep_alive", dialFieldsRule("tcp_keep_alive", tcp_keep_alive), tcp_keep_alive)
+        issues.addIssue(Severity.Error, "tcp_keep_alive_interval", dialFieldsRule("tcp_keep_alive_interval", tcp_keep_alive_interval), tcp_keep_alive_interval)
         issues.addIssue(Severity.Error, "inet4_bind_address", dialFieldsRule("inet4_bind_address", inet4_bind_address), inet4_bind_address)
         issues.addIssue(Severity.Error, "inet6_bind_address", dialFieldsRule("inet6_bind_address", inet6_bind_address), inet6_bind_address)
     }

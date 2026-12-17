@@ -32,6 +32,7 @@
     <item name="action_new_openvpn" type="id" />
     <item name="action_new_openconnect" type="id" />
     <item name="action_new_plugin" type="id" />
+    <item name="action_new_byedpi" type="id" />
     <item name="action_new_direct" type="id" />
     <item name="action_new_config" type="id" />
     <item name="action_new_chain" type="id" />
