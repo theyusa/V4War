@@ -1,13 +1,15 @@
-V4War, ThroneForAndroid tabanlı, birleşik Sing-box ve Xray çekirdeklerini kullanan bir Android VPN ve proxy istemcisidir.
+V4War, birleşik Sing-box ve Xray çekirdekleriyle (`V4WarCore`) güçlendirilmiş, tam F-Droid uyumlu yeni nesil bir Android VPN ve proxy istemcisidir.
 
 Başlıca Özellikler:
 
-- IP gizleme düğmeli kompakt Bento Ana Ekran.
-- Hotspot ve Proxy Paylaşım Paketi: Wi-Fi Hotspot, USB RNDIS veya Bluetooth PAN üzerinden Auto, Shizuku rootsuz TUN (hev-socks5-tunnel), Root iptables veya yetkisiz Yerel Ağ Proxy (SOCKS5 / HTTP / Mixed) ile canlı istemci izleme ve Hızlı Ayarlar kutucuğu.
-- Ağ Araç Kutusu: DNS Sızıntı ve Fake-IP Testi, STUN NAT Davranış Keşfi (RFC 5389 / 5780), IP Sorgulama ve Çıkış Karşılaştırması (WHOIS ve ASN/BGP), DNS Sorgulama (UDP, DoH, DoT), Yerel Ping, Traceroute, iPerf3, DNS Benchmark, SNI Zero-Rating İnceleyici, Port Tarayıcı, Bağlantı Testi, Canlı Ağ Arayüzleri, Trafik Kullanım Analizi ve Hücresel Ağ Menüsü.
-- Material 3 Arayüzü ve Theme Studio: Pure AMOLED, AMOLED, Koyu, Açık ve Sistem yüzey modları ile Android 12+ Monet dinamik renklendirme.
-- Yönlendirme, Çekirdek ve Yedekler: varsayılan TLS kayıt parçalama (Fragment), grup bazlı yönlendirme profilleri, VPN sonrası .srs kural indirme, Cloudflare WARP (WireGuard ve MASQUE), Otomatik Seçici ve WebDAV senkronizasyonlu .v4wbackup / .thrbackup yedekleme.
-- Sistem ve TV Desteği: ana ekran widget'ları, Hızlı Ayarlar kutucukları, bildirim çubuğu eylemleri ve Android TV D-pad gezinmesi.
-- Desteklenen Protokoller: SOCKS5, HTTP(S), Shadowsocks, Trojan, VMess, VLESS, Xray VLESS, TUIC, Hysteria 1/2, AnyTLS, Mieru, Snell, NaiveProxy, Juicity, TrustTunnel, ShadowTLS, WireGuard, AmneziaWG, MASQUE, SSH, OpenVPN, OpenConnect, Direct, Chain, Özel Çıkış, Otomatik Seçici, DNSTT / VayDNS ve MasterDNS.
+- Çift Çekirdek ve Sansür Aşma Motoru: Sing-box ile birlikte ihtiyaç anında Xray-core (`XHTTP`, `mKCP`, `FinalMask`, `REALITY`) çalıştırır; varsayılan TLS kayıt parçalama (Fragment), `lx` ince ayarları, Cloudflare WARP (`WireGuard`, `AmneziaWG`, `MASQUE`), VPN sonrası `.srs` kural indirme ve root `TProxy`/`Redirect` desteği sunar.
+- Kompakt Bento Ana Ekran: canlı hız grafiği, CPU/RAM/Bağlantı çizelgeleri, IP gizleme anahtarı, hızlı STUN/DNS/Erişim kontrolleri ve anlık profil değiştirici.
+- Harici Protokol Eklentileri (`theyusa/v4war-plugins`): ana APK'yı hafif ve F-Droid uyumlu tutarak 7 modüler çoklu-ABI motoru destekler — **Tor**, **DNSTT**, **Juicity**, **Mieru**, **NaiveProxy**, **MasterDNS** ve **SlipNet** — genel varsayılanlar, profil içi ayarlar ve akıllı süreç yönetimiyle birlikte.
+- AdBlock ve DNS Koruması: 103 hazır filtre listesiyle (AdGuard, EasyList, Hagezi 414K+ kural) yerleşik reklam/izleyici engelleme, beyaz liste yönetimi, 24S/7G/30G DNS etkinlik grafiği ve uygulama bazlı bypass.
+- 16'sı 1 Arada Ağ Araç Kutusu: Hotspot ve Proxy Paylaşımı, Trafik Kullanım Analizi, DNS Sızıntı ve Fake-IP Testi, STUN NAT Davranış Keşfi (RFC 5389/5780), Yerel Ping (`TCP`/`UDP`/`ICMP`), Bağlantı Testi (24+ AI/Yayın/Geliştirici servisi), Traceroute, iPerf3, DNS Benchmark, SNI Zero-Rating Tarayıcı, Port Tarayıcı, IP Sorgulama ve Çıkış Karşılaştırması, DNS Sorgulama (`UDP`/`DoH`/`DoT`), Hücresel Ağ Menüsü, Canlı Ağ Arayüzleri ve GPS Konum Belirleyici.
+- Hotspot ve Proxy Paylaşım Paketi: Wi-Fi Hotspot, USB RNDIS veya Bluetooth PAN üzerinden Auto, Shizuku rootsuz TUN (`hev-socks5-tunnel`), Root `iptables` veya yetkisiz LAN Proxy (`SOCKS5`/`HTTP`/`Mixed`) ile canlı istemci takibi ve Hızlı Ayarlar kutucuğu.
+- Material 3 Expressive Arayüz ve Theme Studio: Pure AMOLED, AMOLED, Koyu, Açık ve Sistem yüzey modları, Monokrom temalar, 3 tonlu tohum renkleri ve Android 12+ Monet dinamik tema.
+- Akıllı Yönlendirme, Gruplar ve Yedekler: Otomatik Seçici (Tor ve eksik eklenti filtrelemeli), Çoklu Atlama Proxy Zinciri, WebDAV senkronizasyonlu `.v4wbackup`/`.thrbackup` yedekleme, Android TV D-pad ve ana ekran widget'ları.
+- Desteklenen Protokoller: VLESS (XTLS Vision/REALITY/XHTTP), VMess, Trojan, Shadowsocks, AnyTLS, Snell (v4/v6), Hysteria 1/2, TUIC, MASQUE, TrustTunnel, WireGuard, AmneziaWG, Tailscale/Headscale, OpenVPN, OpenConnect, SSH, ShadowTLS, SOCKS4/5, HTTP(S), Direct, Chain, Otomatik Seçici, Özel JSON ile harici Tor, DNSTT, Juicity, Mieru, NaiveProxy, MasterDNS ve SlipNet eklentileri.
 
 GNU GPL v3.0 lisansı ile sunulmaktadır.

@@ -4,7 +4,7 @@
 
 # V4War for Android
 
-**Next-Generation Android VPN & Proxy Client · Empowered by Sing-box & Xray**
+**Next-Generation Android VPN, Dual-Core Proxy & Network Diagnostic Suite · Sing-box & Xray**
 
 [🇬🇧 English](README.md) · [🇹🇷 Türkçe](README.tr.md)
 
@@ -18,6 +18,7 @@
 <p>
   <img alt="Android 7.0+" src="https://img.shields.io/badge/Android-7.0%2B%20(API%2024--35)-3DDC84?logo=android&logoColor=white&style=flat-square">
   <img alt="Kotlin" src="https://img.shields.io/badge/Kotlin-7F52FF?logo=kotlin&logoColor=white&style=flat-square">
+  <a href="https://github.com/theyusa/v4war-plugins"><img alt="Protocol Plugins" src="https://img.shields.io/badge/Plugins-7%20Multi--ABI%20Engines-8957e5?logo=android&logoColor=white&style=flat-square"></a>
   <a href="https://github.com/throneproj/ThroneForAndroid"><img alt="Upstream" src="https://img.shields.io/badge/Upstream-throneproj%2FThroneForAndroid-1f6feb?logo=github&logoColor=white&style=flat-square"></a>
   <a href="#-daily-upstream-sync"><img alt="Daily Sync" src="https://img.shields.io/badge/Upstream%20Sync-Daily-0969da?logo=githubactions&logoColor=white&style=flat-square"></a>
 </p>
@@ -29,24 +30,29 @@
   <a href="https://github.com/theyusa/V4War/releases">
     <img alt="Download APK" src="https://img.shields.io/badge/%E2%AC%87%EF%B8%8F%20Download%20Latest%20APK-GitHub%20Releases-2088FF?logo=github&logoColor=white&style=for-the-badge" />
   </a>
+  <a href="https://github.com/theyusa/v4war-plugins/releases">
+    <img alt="Protocol Plugins" src="https://img.shields.io/badge/%F0%9F%A7%A9%20Protocol%20Plugins-theyusa%2Fv4war--plugins-8957e5?logo=github&logoColor=white&style=for-the-badge" />
+  </a>
 </p>
 
 </div>
 
-> 🔀 **V4War** is an actively maintained, feature-rich fork of [throneproj/ThroneForAndroid](https://github.com/throneproj/ThroneForAndroid).
-> On top of the unified Sing-box & Xray VPN core, V4War introduces a **compact Bento Home dashboard with IP privacy toggle**, a **complete Hotspot & Proxy Share suite (Shizuku TUN, Root `iptables`, & Rootless LAN Proxy)**, a **10-in-1 Network Toolbox**, a **Material 3 Expressive UI with Theme Studio (Pure AMOLED)**, **per-profile Traffic Usage & after-VPN `.srs` rule-set downloads**, **unified App Updates**, and **hardened TLS fragmentation** out of the box.
+> **V4War** is an actively developed, F-Droid-friendly fork of [throneproj/ThroneForAndroid](https://github.com/throneproj/ThroneForAndroid).
+> Built on a unified **Sing-box + Xray dual-core (`V4WarCore.aar`)**, V4War pairs native protocol breadth (including **Tailscale/Headscale, MASQUE & WARP MASQUE, Snell v4/v6, TrustTunnel, OpenVPN, OpenConnect, Xray XHTTP/mKCP/FinalMask**) with a modular [**External Protocol Plugins**](https://github.com/theyusa/v4war-plugins) ecosystem (**Tor, DNSTT, Juicity, Mieru, NaiveProxy, MasterDNS, SlipNet**), a **16-in-1 Network Toolbox**, **Root & Rootless Shizuku Hotspot/Proxy Sharing**, **Theme Studio (Pure AMOLED)**, and **intelligent Auto Selector / Proxy Chain routing**.
 
 <p align="center">
   <table>
     <tr>
-      <th width="33%" align="center">Home Dashboard</th>
-      <th width="33%" align="center">10-in-1 Tools</th>
-      <th width="33%" align="center">Hotspot &amp; Proxy Share</th>
+      <th width="25%" align="center">Bento Home Dashboard</th>
+      <th width="25%" align="center">Profiles &amp; Latency</th>
+      <th width="25%" align="center">Protocol Plugins (7 Engines)</th>
+      <th width="25%" align="center">AdBlock &amp; DNS Guard</th>
     </tr>
     <tr>
-      <td width="33%" align="center"><img src=".github/assets/home-screen.png" alt="V4War Home Dashboard" width="230" /></td>
-      <td width="33%" align="center"><img src=".github/assets/tools-network.png" alt="V4War Network &amp; Tools" width="230" /></td>
-      <td width="33%" align="center"><img src=".github/assets/hotspot-share.png" alt="V4War Hotspot &amp; Proxy Share" width="230" /></td>
+      <td width="25%" align="center"><img src=".github/assets/home-screen.png" alt="V4War Home Dashboard" width="200" /></td>
+      <td width="25%" align="center"><img src=".github/assets/profiles-list.png" alt="V4War Profiles List" width="200" /></td>
+      <td width="25%" align="center"><img src=".github/assets/protocol-plugins.png" alt="V4War Protocol Plugins" width="200" /></td>
+      <td width="25%" align="center"><img src=".github/assets/adblock-overview.png" alt="V4War AdBlock &amp; DNS Guard" width="200" /></td>
     </tr>
   </table>
 </p>
@@ -55,37 +61,164 @@
 
 ## 📑 Contents
 
+- [Architecture & Dual-Core Engine](#-architecture--dual-core-engine)
+- [Supported Protocols & Smart Routing](#-supported-protocols--smart-routing)
+- [External Protocol Plugins Ecosystem](#-external-protocol-plugins-ecosystem)
+- [16-in-1 Network Toolbox & Diagnostics](#-16-in-1-network-toolbox--diagnostics)
 - [Hotspot & Proxy Share Suite](#-hotspot--proxy-share-suite)
-- [10-in-1 Network Toolbox & Diagnostics](#-10-in-1-network-toolbox--diagnostics)
-- [Material 3 Expressive UI & Theme Studio](#-material-3-expressive-ui--theme-studio)
-- [Core, Security & Smart Updates](#-core-security--smart-updates)
-- [Supported Protocols](#-supported-protocols)
-- [Installation & Building](#-installation--building)
+- [Material 3 Expressive UI, Theme Studio & Tools](#-material-3-expressive-ui-theme-studio--tools)
+- [Installation, Flavors & Building](#-installation-flavors--building)
 - [Daily Upstream Sync](#-daily-upstream-sync)
 - [Credits, FAQ & License](#-credits)
 
 ---
 
+## ⚙️ Architecture & Dual-Core Engine
+
+V4War compiles against **`V4WarCore.aar`**, combining **sing-box** and **Xray-core** inside a single core runtime with synchronized schema validation (`sing-box.json`):
+
+- **Unified Dual-Core Routing:** Runs `sing-box` for modern TUN/inbound routing alongside on-demand **Xray-core** execution for `XHTTP` (`splithttp`), `mKCP`, `FinalMask`, `VLESS REALITY`, and custom Xray configs — plus **after-VPN `.srs` rule-set downloads** and automatic **`geoip.dat` / `geosite.dat`** fetching.
+- **Anti-Censorship & `lx` Tuning:**
+  - Built-in **TLS Record Fragmentation** and custom dialer-level **TLS tricks** (mixed-case SNI / ClientHello fragmentation).
+  - Advanced **`lx` engine extensions**: `idle_suspend`, `command`, `chain`, sniff guards, and fine-grained transport parameters.
+  - **Cloudflare WARP & WARP MASQUE:** Built-in identity registration and egress chaining over **WireGuard**, **AmneziaWG**, or **MASQUE** (`HTTP/3` / `HTTP/2`).
+- **Root Inbounds (`TProxy` / `Redirect`):** Dedicated transparent root proxy inbound options alongside standard `Android VpnService` TUN and Proxy-only mode.
+- **Intelligent Group-Based Import:** Every profile addition — whether a native share link (`vless://`, `masque://`, `tailscale://`) or an external plugin link (`dnstt://`, `juicity://`, `tor://`) — prompts cleanly with **ImportGroupPicker** so you can place configs into the Default group, Current group, or a **newly created group**.
+
+---
+
+## 🔌 Supported Protocols & Smart Routing
+
+### Native Core Protocols (Zero Extra APK Required)
+
+| Category | Protocols | Key Capabilities |
+|---|---|---|
+| **Modern Proxies** | `VLESS`, `VMess`, `Trojan`, `Shadowsocks`, `AnyTLS`, `Snell (v4 / v6)` | XTLS Vision, Xray `XHTTP` (`splithttp`), `mKCP`, `FinalMask`, `REALITY`, uTLS, ECH, Clash/sing-box import |
+| **QUIC & Next-Gen** | `Hysteria 1/2`, `TUIC`, `MASQUE`, `TrustTunnel` | Congestion control, UDP relay modes, port hopping, Cloudflare **WARP MASQUE** identity generator |
+| **Mesh & VPN Tunnels** | `WireGuard`, `AmneziaWG`, `Tailscale / Headscale`, `OpenVPN`, `OpenConnect`, `SSH` | Native Tailscale endpoint (`auth_key`, `control_url` for Headscale, exit nodes, subnet routes, Taildrop toggle), `.ovpn` importer, custom WireGuard reserved/MTU |
+| **Base & Helpers** | `SOCKS4/4a/5`, `HTTP(S)`, `ShadowTLS`, `Direct`, `Custom JSON` | Schema-validated built-in JSON editor (`sing-box.json`) |
+
+### Orchestration: Auto Selector & Proxy Chain
+
+- **Auto Selector (`AutoSelectorPlanner`):** Multi-group active probing (`URL test`), jitter/latency/tier priority strategies, passive per-site real-traffic memory, automatic filtering of uninstalled external plugins, and built-in exclusion of high-latency anonymity profiles (`Tor`) or local plugins behind a group front proxy.
+- **Proxy Chain (`ChainBuilder`):** Multi-hop chaining across native protocols, `AutoSelector`, and **external protocol plugins** (`PluginOutbound`), enforcing entry-hop placement for local SOCKS5 plugins with step-by-step **Test Hops** diagnostics.
+
+**Supported Import Formats:** Standard share links, `sing-box` JSON, `v2rayN`, `Shadowsocks` SIP002/008, Clash YAML outbounds, `.ovpn` profiles, and deep links.
+
+---
+
+## 🧩 External Protocol Plugins Ecosystem
+
+To keep the main APK lean and **100% F-Droid compliant**, specialized and heavy third-party protocol engines are distributed as modular APKs in **[`theyusa/v4war-plugins`](https://github.com/theyusa/v4war-plugins)**:
+
+| Plugin | Package ID | Category | URI Schemes | Real Native Engine (`arm64-v8a`, `armeabi-v7a`, `x86_64`) |
+|---|---|---|---|---|
+| **DNSTT** | `tr.theyusa.v4war.plugin.dnstt` | DNS Tunnel | `dnst://`, `dnstt://` | `dnstt-client` (Go DoH / DoT / UDP DNS tunnel) |
+| **Juicity** | `tr.theyusa.v4war.plugin.juicity` | QUIC | `juicity://` | `juicity/juicity` `v0.5.0` |
+| **Mieru** | `tr.theyusa.v4war.plugin.mieru` | TCP / UDP | `mieru://`, `mierus://` | `enfein/mieru/v3` `v3.41.0` |
+| **NaiveProxy** | `tr.theyusa.v4war.plugin.naive` | HTTP/2 · HTTP/3 | `naive://`, `naive+https://`, `naive+quic://` | `klzgrad/naiveproxy` `v154.0.8037.49-5` |
+| **MasterDNS** | `tr.theyusa.v4war.plugin.masterdns` | DNS Tunnel | `masterdns://`, `stormdns://` | `masterking32/MasterDnsVPN` `v2026.11.18` |
+| **SlipNet** | `tr.theyusa.v4war.plugin.slipnet` | DNS Tunnel | `slipnet://`, `slipnet-enc://`, `slipnet-bundle-enc://` | `slipstream-rust` `v0.1.1` |
+| **Tor** | `tr.theyusa.v4war.plugin.tor` | Anonymity Network | `tor://` | GuardianProject `tor-android` `0.4.9.18.1` (`Tor 0.4.9.18`) |
+
+### Key Plugin Capabilities
+
+- **On-Demand Process Guard (`PluginProcessGuard`):** Automatically starts the plugin engine on demand when connecting, URL-testing, speed-testing, or running chain hop probes — with reference-counted shutdown and collision-free loopback ports (`127.0.0.1:<port>`).
+- **In-App Downloader, SHA-256 Verification & Permanent Key OTA (`oss` flavor):**
+  - Tap **Get Plugin** or **Update** inside **Settings → Protocol Plugins** (or inside a plugin's Settings screen).
+  - Downloads APKs directly with live progress, verifies **byte size, SHA-256 digest from `plugins-manifest.json`, and package ID**, and installs **silently via Shizuku** or Android's **System PackageInstaller**.
+  - All plugins share a **permanent release signing key**, enabling seamless in-place updates without losing settings.
+  - On the **F-Droid flavor** (`BuildConfig.IN_APP_UPDATER = false`), actions cleanly open GitHub Releases in the browser.
+- **Full-Screen M3 Expressive Defaults & Per-Profile Overrides:** Configure engine parameters (transport, resolvers, uTLS, MTU, congestion control, multiplexing, concurrency, Tor pluggable transports/bridges, startup timeout) globally in **Protocol Plugins → Settings** or override them per profile inside **Profile Config**.
+- **Missing-Plugin Deep Link Flow:** Importing an unsupported plugin URI automatically opens **Protocol Plugins**, switches to `All`, and scrolls directly to highlight the required plugin card.
+
+<details>
+<summary>📸 Preview: External Protocol Plugins &amp; Profiles Screen</summary>
+
+<table>
+  <tr>
+    <th width="50%" align="center">Protocol Plugins Hub</th>
+    <th width="50%" align="center">Profiles &amp; Service Badges</th>
+  </tr>
+  <tr>
+    <td width="50%" align="center"><img src=".github/assets/protocol-plugins.png" alt="V4War Protocol Plugins Hub" width="240" /></td>
+    <td width="50%" align="center"><img src=".github/assets/profiles-list.png" alt="V4War Profiles Screen" width="240" /></td>
+  </tr>
+</table>
+
+</details>
+
+---
+
+## 🧰 16-in-1 Network Toolbox & Diagnostics
+
+Accessible from **Tools → Network**, V4War organizes **16 built-in tools** across four expressive categories:
+
+### Sharing & Monitoring
+| Tool | Capabilities |
+|---|---|
+| **Hotspot & Proxy Share** | Unified control center for Auto / Shizuku TUN / Root `iptables` / LAN Proxy sharing over Wi-Fi Hotspot, USB RNDIS, and Bluetooth PAN, plus client list & live diagnostic logs |
+| **Traffic Usage** | Live proxy vs direct upload/download speed, session vs per-app UID vs device totals, visual usage bars, and per-profile / per-group history |
+
+### Diagnostics & Testing
+| Tool | Capabilities |
+|---|---|
+| **DNS Leak Test** | Compares client public egress vs DNS resolver egress, validates Fake-IP / Strict Route isolation, and inspects Android System Private DNS (DoT) |
+| **STUN NAT Behaviour** | Pure Kotlin **RFC 5389 / 5780** NAT classifier (Open, Full-Cone, Restricted-Cone, Port-Restricted-Cone, Symmetric), RTT/jitter/loss metrics, custom STUN presets, and **physical network VPN bypass** |
+| **Local Ping** | Measure `TCP`, `UDP`, and `ICMP` latency with a live RTT timeline chart, min/avg/max, jitter, packet loss, and direct physical interface toggle |
+| **Connectivity Test** | One-tap availability & region probe across **AI** (ChatGPT, Claude, Gemini, Grok, Perplexity, OpenRouter), **Streaming** (Netflix, YouTube, Disney+, Spotify, Twitch, TikTok), **Social** (Telegram, Discord, X, Reddit), and **Developer** (GitHub, Cloudflare, Google, Wikipedia, Docker, npm) |
+| **Traceroute** | Multi-hop ICMP/UDP path trace showing intermediate hops, RTT per hop, and ASN/geolocation details |
+| **iPerf3** | Built-in `iperf3` TCP/UDP bandwidth and jitter client for measuring tunnel and physical link throughput |
+| **DNS Benchmark** | Benchmarks response times across multiple DoH, DoT, DoQ, and UDP resolvers concurrently with ranked charts |
+| **SNI Zero-Rating Scanner** | Tests candidate SNI/hostnames over TLS/HTTPS to detect zero-rated, whitelisted, or CDN-fronted endpoints on restrictive mobile networks |
+| **Port Scanner** | Fast concurrent TCP port scanner with service presets and customizable port ranges |
+
+### Lookup
+| Tool | Capabilities |
+|---|---|
+| **IP Lookup** | Side-by-side **Proxy Exit vs Direct Physical Exit** check plus ASN, ISP, organization, country, timezone, and anycast/IP class analysis |
+| **DNS Lookup** | Query `A`, `AAAA`, `CNAME`, `HTTPS`, `TXT`, `MX`, `NS`, and `PTR` records via Core, System DNS, or Custom resolvers (`UDP`, `DoH`, `DoT`) |
+
+### Network & System
+| Tool | Capabilities |
+|---|---|
+| **Cellular Network** | Direct shortcut to Android Radio Info diagnostics (`*#*#4636#*#*` / Telephony testing) and preferred network mode controls (LTE / 5G NR pinning) |
+| **Network Interfaces** | Live inspection of active networks, System DNS, IPv4/IPv6 addresses, netmasks, MTU, MAC, interface flags, kernel routes, and tether interfaces |
+| **GPS Locator** | Real-time GNSS/network coordinate readout, accuracy/altitude/bearing metrics, and location inspection utility |
+
+<details>
+<summary>📸 Preview: 16-in-1 Network Tools &amp; Backup Suite</summary>
+
+<table>
+  <tr>
+    <th width="33%" align="center">Network Tools (1/2)</th>
+    <th width="33%" align="center">Network Tools (2/2)</th>
+    <th width="33%" align="center">Local Backup &amp; WebDAV</th>
+  </tr>
+  <tr>
+    <td width="33%" align="center"><img src=".github/assets/tools-network.png" alt="V4War Network Tools Top" width="220" /></td>
+    <td width="33%" align="center"><img src=".github/assets/tools-network-more.png" alt="V4War Network Tools Bottom" width="220" /></td>
+    <td width="33%" align="center"><img src=".github/assets/backup-webdav.png" alt="V4War Backup and WebDAV" width="220" /></td>
+  </tr>
+</table>
+
+</details>
+
+---
+
 ## 🚀 Hotspot & Proxy Share Suite
 
-Share your active VPN connection with phones, laptops, consoles, and other devices over **Wi-Fi Hotspot**, **USB RNDIS Tethering**, or **Bluetooth PAN Tethering** — with or without root.
-
-### Sharing Backends
+Share your active VPN tunnel with phones, PCs, and consoles over **Wi-Fi Hotspot**, **USB RNDIS Tethering**, or **Bluetooth PAN** — with or without root:
 
 | Mode | Privilege | How It Works | Key Highlights |
 |---|---|---|---|
-| **Auto** | Adaptive | Automatically selects `Root → Shizuku → LAN Proxy` | Seamless fallback if Root or Shizuku is unavailable |
-| **Shizuku** | Rootless (UID 2000) | AOSP `TestNetworkManager` + `TetheringManager` + `hev-socks5-tunnel` | True transparent TUN tethering without root, dual-stack TUN, upstream drift watchdog, ADB `127.0.0.1:5555` watchdog revival, binder-death recovery |
-| **Root** | `libsu` (Superuser) | Custom `iptables` chains + `RootTetherHelper` auto-tether | Idempotent rule deduplication, IPv6 leak prevention, configurable fail-closed action (`Block Traffic` or `Stop Hotspot`) on VPN drop |
-| **LAN Proxy** | Unprivileged | Local `SOCKS5` / `HTTP` / `Mixed` inbound socket binding | Zero-config pairing between V4War devices and [theyusa/Throne](https://github.com/theyusa/Throne) desktop, optional credentials, UDP-over-TCP (UoT), one-tap `socks5://` share link |
+| **Auto** | Adaptive | Automatically selects `Root → Shizuku → LAN Proxy` | Graceful fallback when Root or Shizuku is unavailable |
+| **Shizuku** | Rootless (UID 2000) | AOSP `TestNetworkManager` + `TetheringManager` + `hev-socks5-tunnel` | True transparent TUN tethering without root, dual-stack TUN, upstream drift watchdog, ADB `127.0.0.1:5555` auto-revival, binder-death recovery |
+| **Root** | `libsu` (Superuser) | Custom `iptables` chains + `RootTetherHelper` auto-tether | Idempotent rule deduplication, IPv6 leak prevention, configurable fail-closed policy (`Block Traffic` or `Stop Hotspot`) on VPN drop |
+| **LAN Proxy** | Unprivileged | Local `SOCKS5` / `HTTP` / `Mixed` inbound socket binding | Zero-config pairing with [theyusa/Throne](https://github.com/theyusa/Throne) desktop, optional credentials, UDP-over-TCP (UoT), one-tap `socks5://` share link |
 
-### Multi-Channel & System Integration
-
-- 📡 **Wi-Fi Hotspot, USB RNDIS & Bluetooth PAN:** Share over mobile hotspot, USB tethering (with RNDIS reset/recovery hardening), or Bluetooth PAN.
-- 🎛️ **Quick Settings Tile:** Toggle sharing directly from Android's Quick Settings panel (`HotspotShareTileService`) with live active channel and mode status.
-- 📊 **Live Client & Traffic Monitor:** `TetherWatchService` tracks real-time shared throughput and connected clients via Clash API (`/connections`) + kernel ARP fallback.
-- 🧾 **Cross-Process Diagnostic Log Drawer:** Inspect backend, `hev-socks5-tunnel`, Shizuku UserService, and Root shell events directly inside a compact Material 3 log drawer.
-- 💻 **Zero-Config Desktop Pairing:** Connect your Windows or Linux PC running [theyusa/Throne](https://github.com/theyusa/Throne) to your phone's hotspot and enable `Settings → Basic Settings → Hotspot Gateway` — no IP or port typing needed.
+- 🎛️ **Quick Settings Tile:** `HotspotShareTileService` toggles sharing right from the notification shade with active channel & mode readout.
+- 💻 **Zero-Config Desktop Pairing:** Connect your PC running [theyusa/Throne](https://github.com/theyusa/Throne) to your phone's hotspot and enable `Settings → Basic Settings → Hotspot Gateway`.
 
 <details>
 <summary>📸 Preview: LAN Sharing & Hotspot Gateway Screen</summary>
@@ -105,92 +238,71 @@ Share your active VPN connection with phones, laptops, consoles, and other devic
 
 ---
 
-## 🧰 10-in-1 Network Toolbox & Diagnostics
+## 🎨 Material 3 Expressive UI, Theme Studio & Tools
 
-Accessible from **Tools → Network**, V4War includes ten built-in diagnostic engines with Material 3 Expressive visual charts:
-
-| Tool | Capabilities |
-|---|---|
-| **Hotspot & Proxy Share** | Unified control center for Auto / Shizuku / Root / LAN Proxy sharing, USB/BT/Wi-Fi tethering, client list, and logs |
-| **DNS Leak & Fake-IP Check** | Compares client public egress vs DNS resolver egress, verifies Fake-IP / Strict Route isolation, and inspects System Private DNS (DoT) |
-| **STUN NAT Behaviour Discovery** | Pure Kotlin **RFC 5389 / 5780** NAT classifier (Open, Full-Cone, Restricted-Cone, Port-Restricted-Cone, Symmetric), RTT/jitter/loss metrics, custom server presets, and **physical network VPN bypass** |
-| **IP Lookup & Exit Comparison** | Side-by-side **Proxy Exit vs Direct Physical Exit** check plus ASN, ISP, country, timezone, and IP range classification for any IP, domain, or URL |
-| **DNS Lookup** | Query `A`, `AAAA`, `CNAME`, `HTTPS`, `TXT`, `MX`, `NS`, and `PTR` records over Core, System DNS, or Custom resolvers (`UDP`, `DoH`, `DoT`) with side-by-side comparison |
-| **Local Ping** | Measure `TCP`, `UDP`, and `ICMP` latency with a live RTT timeline chart, min/avg/max, jitter, packet loss, and direct physical network toggle |
-| **Connectivity Test** | One-tap reachability & region probe across **AI** (ChatGPT, Claude, Gemini, Grok, Perplexity, OpenRouter), **Streaming** (Netflix, YouTube, Disney+, Spotify, Twitch, TikTok), **Social** (Telegram, Discord, X, Reddit), and **Developer** (GitHub, Cloudflare, Google, Wikipedia, Docker, npm) |
-| **Live Network Interfaces** | Real-time Active Network & System DNS overview, IPv4/IPv6 addresses, netmasks, MTU, MAC, flags, routes, and hotspot/tethered interface detection |
-| **Traffic Usage Analytics** | Live proxy/direct speed, session vs app UID vs device totals, visual traffic bars, and per-profile / per-group usage history |
-| **Cellular Network Menu** | Direct access to Android Radio Info diagnostics (modern & legacy), testing menu, and preferred network type controls (LTE/NR pinning) |
-
----
-
-## 🎨 Material 3 Expressive UI & Theme Studio
-
-- **Theme Studio (`Settings → Appearance`):** Live interactive miniature preview card with 5 surface modes — **Pure AMOLED**, **AMOLED**, **Dark**, **Light**, and **System**.
-- **3-Tone Seed Harmonization:** Material 3 tonal palette system with curated seed colors, Android 12+ **Monet** dynamic theming, and harmonized dialogs, bars, switches, and squircle icon badges.
-- **Expressive Navigation & Lists:** Floating pill headers, expressive tab indicators, protocol badges, compact profile rows, and compact group cards.
+- **Theme Studio (`Settings → Appearance`):** Live interactive miniature preview card with 5 surface modes — **Pure AMOLED**, **AMOLED**, **Dark**, **Light**, and **System**, 3-tone seed harmonization, Android 12+ **Monet** dynamic colors, and optional live background.
+- **Compact Bento Home Screen:** Shows live speed graph, CPU/RAM/Connections cards, IP privacy toggle, Routing/App Proxy/Smart status pills, one-tap Hotspot card, quick STUN/DNS/Access checks, and instant profile switcher.
+- **Smart Updates (`oss`):** Self-updating via `v4war-update.json` with SHA-256 checksum & APK signer certificate pinning, release notes viewer, and **Shizuku silent background installation** (`UpdateUserService`).
+- **Backup, WebDAV & Security:** Encrypted or desktop-compatible `.v4wbackup` / legacy `.thrbackup` archives, WebDAV cloud sync, automatic credential sanitization (`HotspotBackupSanitizer`), AdBlock rule-sets, Home-screen Widgets, Android TV D-pad navigation, and a local loopback **Debug HTTP API** (`/state`, `/logs`, `/crashes`, `/export`) on debug builds.
 
 <details>
-<summary>📸 Preview: Theme Studio (Appearance Settings)</summary>
+<summary>📸 Preview: Theme Studio, AdBlock &amp; DNS Guard, and Multi-Core Logs</summary>
 
-<p align="center">
-  <img src=".github/assets/appearance-theme-studio.png" alt="V4War Theme Studio Appearance Settings" width="280" />
-</p>
+<table>
+  <tr>
+    <th width="25%" align="center">Theme Studio</th>
+    <th width="25%" align="center">AdBlock Overview</th>
+    <th width="25%" align="center">103 Filter Lists</th>
+    <th width="25%" align="center">Multi-Core Logs</th>
+  </tr>
+  <tr>
+    <td width="25%" align="center"><img src=".github/assets/appearance-theme-studio.png" alt="V4War Theme Studio Appearance Settings" width="200" /></td>
+    <td width="25%" align="center"><img src=".github/assets/adblock-overview.png" alt="V4War AdBlock Overview" width="200" /></td>
+    <td width="25%" align="center"><img src=".github/assets/adblock-filters.png" alt="V4War AdBlock 103 Filter Lists" width="200" /></td>
+    <td width="25%" align="center"><img src=".github/assets/logs-viewer.png" alt="V4War Multi-Core Log Viewer" width="200" /></td>
+  </tr>
+</table>
 
 </details>
 
 ---
 
-## 🔒 Core, Security & Smart Updates
+## 📦 Installation, Flavors & Building
 
-- **Default TLS Record Fragmentation:** Enabled by default to strengthen fake SNI and CDN-fronting resilience out of the box.
-- **Shizuku Silent App Updater:** Built-in fork update checker reading `v4war-update.json` (with SHA-256 & signing certificate pin verification, release notes from `CHANGELOG.md`, and optional GitHub API token), supporting **silent background installation via Shizuku** (`UpdateUserService`) as well as Obtainium tracking.
-- **Groups, Routing & Backups:** Per-group routing profiles, Happ routing import, custom subscription SNI, route proxy hops, Auto Selector multi-group ranking, Cloudflare WARP (WireGuard & MASQUE), and cross-platform `.thrbackup` files with WebDAV sync and automatic credential sanitization (`HotspotBackupSanitizer`).
-- **System & TV Support:** Home-screen widgets, Quick Settings tiles, notification bar actions, and native Android TV D-pad navigation with TV banner.
+### Product Flavors & ABIs
 
----
+V4War builds two product flavors targeting `arm64-v8a`, `armeabi-v7a`, and `x86_64` (plus Universal APK):
 
-## 🔌 Supported Protocols
+| Flavor | `IN_APP_UPDATER` | Behavior |
+|---|---|---|
+| **`oss`** | `true` | Built-in GitHub updater + in-app plugin APK downloader with SHA-256 verification and Shizuku / PackageInstaller install |
+| **`fdroid`** | `false` | Strictly F-Droid compliant; no binary self-downloading; update & plugin buttons open the browser cleanly |
 
-| | | | |
-|---|---|---|---|
-| 🧦 SOCKS5 | 🌐 HTTP(S) | 🛡️ Shadowsocks | 🐴 Trojan |
-| 💬 VMess | ✉️ VLESS | ⚡ Xray VLESS | 🚀 TUIC |
-| 🌀 Hysteria 1/2 | 🔗 AnyTLS | 🪨 Mieru | 🐚 Snell |
-| 🦋 NaïveProxy | 🍹 Juicity | 🚇 TrustTunnel | 🎭 ShadowTLS |
-| 🔐 WireGuard | 🔐 AmneziaWG | 🎭 MASQUE | 🔑 SSH |
-| 🔒 OpenVPN | 🔓 OpenConnect | ➡️ Direct | ⛓️ Chain |
-| 🧩 Custom Outbound | ✨ Auto Selector | 📡 DNSTT / VayDNS | 🎯 MasterDNS |
-
-**Subscription Formats:** Standard share links, Sing-box JSON, v2rayN, Shadowsocks, Clash (outbound import), and deeplinks ([documentation](https://throneproj.github.io/advanced/deeplinks/)).
-
----
-
-## 📦 Installation & Building
-
-### Download Pre-built APKs
-
-Grab the APK matching your device's CPU architecture from [**GitHub Releases**](https://github.com/theyusa/V4War/releases):
-
-| Architecture | Target Devices |
-|---|---|
-| `arm64-v8a` | Most modern Android phones & tablets (2015+) |
-| `armeabi-v7a` | Older 32-bit ARM devices |
-| `x86_64` | Emulators & x86_64 Android systems |
+Download pre-built APKs from [**V4War GitHub Releases**](https://github.com/theyusa/V4War/releases) and optional protocol plugins from [**V4War Plugins Releases**](https://github.com/theyusa/v4war-plugins/releases).
 
 ### Build & Test from Source
 
-Requires **JDK 17 or 21** and **Android SDK 35** (`buildToolsVersion = "35.0.1"`, `minSdk = 24`):
+Requires **JDK 21** (or 17) and **Android SDK 35** (`buildToolsVersion = "35.0.1"`, `minSdk = 24`).
+Before building locally, place the matching `V4WarCore.aar` (matching `V4WAR_CORE_REF` in [`nb4a.properties`](nb4a.properties)) in `app/libs/V4WarCore.aar` and schema in `app/src/main/assets/schema/sing-box.json`:
 
 ```bash
-# Run JVM unit tests
+# Sync core assets via GitHub CLI (example)
+CORE_REF=$(grep '^V4WAR_CORE_REF=' nb4a.properties | cut -d= -f2)
+gh release download "aar-$CORE_REF" -R theyusa/v4war-core -p V4WarCore.aar -D app/libs --clobber
+gh release download "aar-$CORE_REF" -R theyusa/v4war-core -p sing-box.json -D app/src/main/assets/schema --clobber
+
+# Compile both OSS & F-Droid flavors
+./gradlew :app:compileOssDebugKotlin :app:compileFdroidDebugKotlin
+
+# Run full JVM unit test suite
 ./gradlew :app:testOssDebugUnitTest
 
-# Build debug APK (requires ThroneCore AAR in app/libs/)
+# Build debug / release APKs
 ./gradlew :app:assembleOssDebug
+./gradlew :app:assembleFdroidDebug
 ```
 
-> CI automatically fetches `ThroneCore`, `routeprofiles`, and `sing-box-dashboard` via `.github/actions/`. See [CONTRIBUTING.md](CONTRIBUTING.md) for full setup details.
+> CI automatically fetches `V4WarCore.aar`, `routeprofiles`, and `sing-box-dashboard` via `.github/actions/`. See [CONTRIBUTING.md](CONTRIBUTING.md) for full details.
 
 ---
 
@@ -198,9 +310,9 @@ Requires **JDK 17 or 21** and **Android SDK 35** (`buildToolsVersion = "35.0.1"`
 
 This repository stays aligned with upstream [throneproj/ThroneForAndroid](https://github.com/throneproj/ThroneForAndroid) via [`.github/workflows/sync-upstream.yml`](.github/workflows/sync-upstream.yml):
 
-- 🕒 Runs daily at **03:00 UTC** (and supports manual `workflow_dispatch`).
-- 🔍 Rebases fork commits cleanly onto `upstream/main` (`--no-tags --empty=drop`) and verifies `:app:testOssDebugUnitTest` before pushing to `main`.
-- 🏷️ Custom Git merge drivers (`.gitattributes`) protect V4War identity, docs, CI workflows, and version metadata.
+- Runs daily at **03:00 UTC** (and supports manual `workflow_dispatch`).
+- Rebases fork commits cleanly onto `upstream/main` (`--no-tags --empty=drop`) and verifies `:app:testOssDebugUnitTest` before pushing to `main`.
+- Custom Git merge drivers (`.gitattributes`) protect V4War identity, docs, CI workflows, and version metadata.
 
 ---
 
@@ -209,10 +321,11 @@ This repository stays aligned with upstream [throneproj/ThroneForAndroid](https:
 Built upon the work of the open-source community:
 
 - **Upstream:** [throneproj/ThroneForAndroid](https://github.com/throneproj/ThroneForAndroid)
-- **Cores:** [throneproj/sing-box](https://github.com/throneproj/sing-box) & [throneproj/Xray-core](https://github.com/throneproj/Xray-core)
+- **Cores:** [theyusa/v4war-core](https://github.com/theyusa/v4war-core), [throneproj/sing-box](https://github.com/throneproj/sing-box) & [throneproj/Xray-core](https://github.com/throneproj/Xray-core)
+- **External Protocol Plugins:** [theyusa/v4war-plugins](https://github.com/theyusa/v4war-plugins) (`Tor`, `DNSTT`, `Juicity`, `Mieru`, `NaiveProxy`, `MasterDnsVPN`, `slipstream-rust`)
 - **Rootless TUN Engine:** [heiher/hev-socks5-tunnel](https://github.com/heiher/hev-socks5-tunnel)
 - **Privilege & Shell Frameworks:** [RikkaApps/Shizuku](https://github.com/RikkaApps/Shizuku) & [topjohnwu/libsu](https://github.com/topjohnwu/libsu)
-- **GUI Roots:** [MatsuriDayo/NekoBoxForAndroid](https://github.com/MatsuriDayo/NekoBoxForAndroid), [SagerNet/SagerNet](https://github.com/SagerNet/SagerNet), & [shadowsocks/shadowsocks-android](https://github.com/shadowsocks/shadowsocks-android)
+- **GUI Roots:** [MatsuriDayo/NekoBoxForAndroid](https://github.com/MatsuriDayo/NekoBoxForAndroid), [SagerNet/SagerNet](https://github.com/SagerNet/SagerNet) & [shadowsocks/shadowsocks-android](https://github.com/shadowsocks/shadowsocks-android)
 - **Network Tools Inspiration:** [eleutherifer/NekoBoxPlus](https://github.com/eleutherifer/NekoBoxPlus) & [ccding/go-stun](https://github.com/ccding/go-stun)
 - **Desktop Companion:** [theyusa/Throne](https://github.com/theyusa/Throne) & [throneproj/Throne](https://github.com/throneproj/Throne)
 
@@ -222,6 +335,9 @@ Built upon the work of the open-source community:
 
 **How do I share my VPN without Root?** <br/>
 Open **Tools → Network → Hotspot & Proxy Share**. Choose **Shizuku** mode for system-wide transparent TUN tethering (works over Wi-Fi Hotspot, USB, and Bluetooth without configuring proxy settings on client devices), or **LAN Proxy** mode to share a `SOCKS5`/`HTTP` proxy link.
+
+**How do I install Tor, DNSTT, Juicity, Mieru, NaiveProxy, MasterDNS, or SlipNet?** <br/>
+Open **Settings → Protocol Plugins** and tap **Get Plugin** (on the `oss` build, V4War downloads, verifies SHA-256, and installs the plugin directly; on `fdroid`, it opens the GitHub Release page). Once installed, the protocol appears automatically in the manual `+` profile menu and URI/subscription imports.
 
 **How do I share my VPN with my PC without typing an IP or Port?** <br/>
 Install [theyusa/Throne](https://github.com/theyusa/Throne) on Windows or Linux, connect to your phone's hotspot, and turn on **Settings → Basic Settings → Hotspot Gateway**. Your PC connects automatically.
