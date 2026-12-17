@@ -1,0 +1,5 @@
+- Birleşik Çift Çekirdekli V4WarCore (Sing-box & Xray) ile 3.0.1 sürümü
+- Yerleşik Tailscale, MASQUE (+ WARP MASQUE), Snell v4/v6, TrustTunnel, OpenVPN, OpenConnect & Xray mKCP desteği
+- Uygulama içi SHA-256 yükleyicili Harici Protokol Eklentileri (7 eklenti) & Tor kararlılık düzeltmeleri
+- AdBlock & DNS Koruması, Shizuku/Root Hotspot Paylaşımı & 16'sı 1 Arada Ağ Araç Kutusu
+- Profil değişiminde Ana Ekran sayaç sıfırlama; F-Droid & README güncellemesi

@@ -1,0 +1,5 @@
+- Bump to 3.0.1 with unified Dual-Core V4WarCore (Sing-box & Xray)
+- Add native Tailscale, MASQUE (+ WARP MASQUE), Snell v4/v6, TrustTunnel, OpenVPN, OpenConnect & Xray mKCP/FinalMask
+- Launch External Protocol Plugins hub (7 plugins) with in-app SHA-256 OTA installer & Tor stability fixes
+- Add AdBlock & DNS Guard, rootless Shizuku/Root Hotspot Share & 16-in-1 Network Toolbox
+- Reset Home dashboard stats on profile switch; refresh F-Droid metadata & READMEs

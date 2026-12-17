@@ -1,3 +1,12 @@
+#### 3.0.1
+
+* Bump release version to `3.0.1` (`VERSION_CODE=133`)
+* Dual-core unified `V4WarCore` (Sing-box + Xray) with native `Tailscale`, `MASQUE` (+ WARP MASQUE), `Snell` v4/v6, `TrustTunnel`, `OpenVPN` (`.ovpn`), `OpenConnect`, and Xray `mKCP` / `FinalMask` / `XDrive` support
+* Modular External Protocol Plugins hub (`Juicity`, `Mieru`, `NaiveProxy`, `DNSTT`, `MasterDNS`, `SlipNet`, `Tor`) with in-app SHA-256 verified OTA installer, per-profile plugin overrides, Auto Selector filtering, Chain compatibility, and Tor persistent state & circuit stability improvements
+* Add AdBlock & DNS Guard, rootless Shizuku / Root Hotspot & Proxy Share, and 16-in-1 Network Toolbox
+* Reset Home dashboard traffic, speed, connection counters, and latency status when switching profiles
+* Overhaul README documentation, update F-Droid Fastlane metadata, and add lossless EXIF-stripped screenshots
+
 #### 2.1.4
 
 * Bump release version to `2.1.4` (`VERSION_CODE=129`)
