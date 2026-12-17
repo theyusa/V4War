@@ -712,6 +712,9 @@ class AutoSelectorSettingsActivity : BindingSettingsActivity<AutoSelector>() {
         AutoSelectorSkip.CountryFilter -> R.string.autosel_skip_country
         AutoSelectorSkip.Unavailable -> R.string.autosel_skip_unavailable
         AutoSelectorSkip.XrayFullChained -> R.string.autosel_skip_xray_chained
+        AutoSelectorSkip.Tor -> R.string.autosel_skip_tor
+        AutoSelectorSkip.MissingPlugin -> R.string.autosel_skip_missing_plugin
+        AutoSelectorSkip.PluginBehindProxy -> R.string.autosel_skip_plugin_behind
         AutoSelectorSkip.Unsupported -> R.string.autosel_skip_unsupported
     }
 }

@@ -1,17 +1,23 @@
 package io.nekohasekai.sagernet.bg.test
 
+import io.nekohasekai.sagernet.SagerNet
 import io.nekohasekai.sagernet.bg.ProfileValidator
 import io.nekohasekai.sagernet.bg.XrayGeoAssets
 import io.nekohasekai.sagernet.bg.proto.CoreConfig
 import io.nekohasekai.sagernet.bg.proto.CoreConfigs
 import io.nekohasekai.sagernet.bg.proto.applyTo
 import io.nekohasekai.sagernet.database.ProxyEntity
+import io.nekohasekai.sagernet.database.SagerDatabase
 import io.nekohasekai.sagernet.ktx.Logs
 import io.nekohasekai.sagernet.ktx.completeWith
 import io.nekohasekai.sagernet.ktx.readableMessage
+import io.nekohasekai.sagernet.outbound.Outbound
 import io.nekohasekai.sagernet.outbound.config.GeneratedConfig
 import io.nekohasekai.sagernet.outbound.config.PortLease
+import io.nekohasekai.sagernet.outbound.types.Chain
 import io.nekohasekai.sagernet.outbound.types.Custom
+import io.nekohasekai.sagernet.plugin.PluginOutbound
+import io.nekohasekai.sagernet.plugin.PluginProcessGuard
 import io.v4war.mobile.Mobile
 import io.v4war.mobile.TestRequest
 import kotlinx.coroutines.CancellationException
@@ -52,6 +58,43 @@ internal inline fun guarded(block: () -> Unit) {
     } catch (e: Throwable) {
         Logs.w(e)
     }
+}
+
+/**
+ * Collects all [PluginOutbound] instances referenced directly or via chains / group front & landing proxies
+ * for [profileIds] so tests can acquire reference-counted local plugin processes around probe execution.
+ */
+internal fun collectPluginOutbounds(profileIds: Collection<Long>, extraGroupId: Long = -1L): List<PluginOutbound> {
+    if (profileIds.isEmpty() && extraGroupId <= 0L) return emptyList()
+    val dao = SagerDatabase.proxyDao
+    val groupDao = SagerDatabase.groupDao
+    val seenIds = HashSet<Long>()
+    val result = ArrayList<PluginOutbound>()
+
+    fun inspectProfile(id: Long) {
+        if (id <= 0L || !seenIds.add(id)) return
+        val entity = dao.getById(id) ?: return
+        val outbound = entity.outbound
+        if (outbound is PluginOutbound) {
+            result.add(outbound)
+        } else if (outbound is Chain) {
+            for (hopId in outbound.list) inspectProfile(hopId)
+        }
+        val group = groupDao.getById(entity.groupId)
+        if (group != null) {
+            if (group.frontProxyId > 0L) inspectProfile(group.frontProxyId)
+            if (group.landingProxyId > 0L) inspectProfile(group.landingProxyId)
+        }
+    }
+
+    for (id in profileIds) inspectProfile(id)
+    if (extraGroupId > 0L) {
+        groupDao.getById(extraGroupId)?.let { group ->
+            if (group.frontProxyId > 0L) inspectProfile(group.frontProxyId)
+            if (group.landingProxyId > 0L) inspectProfile(group.landingProxyId)
+        }
+    }
+    return result
 }
 
 /**
@@ -304,8 +347,11 @@ internal abstract class LatencySweep(protected val session: TestSession) {
             probe.profileIds.forEach { emit(ProbeResult(it, error = ERROR_ABORTED, measured = false)) }
             return null
         }
+        val plugins = collectPluginOutbounds(probe.profileIds)
         try {
-            session.awaitCore { done -> start(probe, batch, emit, done) }
+            PluginProcessGuard.acquireForOutbounds(SagerNet.application, plugins).use {
+                session.awaitCore { done -> start(probe, batch, emit, done) }
+            }
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {

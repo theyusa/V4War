@@ -50,6 +50,9 @@ abstract class BoxInstance(
     /** The bridge ports [config] listens on (Xray may bind them late), no other box's until [close]. */
     private val ports = PortLease()
 
+    /** Reference-counted lease for external plugin binaries spawned by this instance. */
+    private var pluginLease: AutoCloseable? = null
+
     fun isInitialized(): Boolean {
         return ::config.isInitialized && ::box.isInitialized
     }
@@ -125,11 +128,13 @@ abstract class BoxInstance(
     override fun launch() {
         runCatching { AdBlockController.hotReload(SagerNet.application) }
             .onFailure { Logs.w("adblock hotReload failed: ${it.message}") }
-        PluginProcessGuard.startForOutbounds(SagerNet.application, collectInvolvedOutbounds())
+        pluginLease?.close()
+        pluginLease = PluginProcessGuard.acquireForOutbounds(SagerNet.application, collectInvolvedOutbounds())
         try {
             box.start()
         } catch (error: Throwable) {
-            PluginProcessGuard.stopAll()
+            pluginLease?.close()
+            pluginLease = null
             Logs.w("box start failed for profile ${profile.id}: ${error.message}")
             box.localDNSFailure()?.let { throw LocalDnsFailedException(it.servers, error) }
             // Not offered again by a start that went without them, nor for a custom full config.
@@ -143,10 +148,13 @@ abstract class BoxInstance(
     }
 
     private fun collectInvolvedOutbounds(): List<Outbound> {
+        val rejectedIds = config.autoSelector?.rejected?.keys ?: emptySet()
         val outbounds = ArrayList<Outbound>()
-        outbounds.add(profile.outbound)
+        if (profile.id !in rejectedIds) {
+            outbounds.add(profile.outbound)
+        }
         for (id in config.involvedProfileIds) {
-            if (id != profile.id) {
+            if (id != profile.id && id !in rejectedIds) {
                 SagerDatabase.proxyDao.getById(id)?.outbound?.let { outbounds.add(it) }
             }
         }
@@ -160,7 +168,8 @@ abstract class BoxInstance(
             boxOrNull?.let(CoreRuntime::detachRunning)
             boxOrNull?.close()
         } finally {
-            PluginProcessGuard.stopAll()
+            runCatching { pluginLease?.close() }
+            pluginLease = null
             ports.close()
         }
     }

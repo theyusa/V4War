@@ -53,6 +53,7 @@ import io.nekohasekai.sagernet.database.backup.BackupEntry
 import io.nekohasekai.sagernet.databinding.LayoutMainBinding
 import io.nekohasekai.sagernet.ktx.alert
 import io.nekohasekai.sagernet.ktx.closeNavigation
+import io.nekohasekai.sagernet.plugin.PluginManager
 import io.nekohasekai.sagernet.ktx.isPreview
 import io.nekohasekai.sagernet.ktx.launchCustomTab
 import io.nekohasekai.sagernet.ktx.onMainDispatcher
@@ -73,6 +74,7 @@ import io.nekohasekai.sagernet.utils.HapticHelper
 import io.nekohasekai.sagernet.utils.PlatformNotifications
 import io.nekohasekai.sagernet.utils.Theme
 import io.nekohasekai.sagernet.utils.WifiStateAccess
+import io.nekohasekai.sagernet.widget.ExitIp
 import io.nekohasekai.sagernet.widget.bars
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
@@ -581,6 +583,17 @@ class MainActivity : ThemedActivity(),
         for (message in result.messages) Logs.w(message)
         val profile = result.outbounds.firstOrNull()
         if (profile == null) {
+            val missingPlugin = PluginManager.isOnlyMissingPluginLinks(this@MainActivity, link)
+            if (missingPlugin != null) {
+                onMainDispatcher {
+                    PluginManagerActivity.openForMissingPlugin(
+                        this@MainActivity,
+                        missingPlugin.entry.protocolType,
+                        missingPlugin.scheme,
+                    )
+                }
+                return
+            }
             val report = result.report()
             onMainDispatcher {
                 if (report.hasProblems()) {
@@ -593,14 +606,19 @@ class MainActivity : ThemedActivity(),
         }
 
         onMainDispatcher {
-            MaterialAlertDialogBuilder(this@MainActivity).setTitle(R.string.profile_import)
-                .setMessage(getString(R.string.profile_import_message, profile.displayName()))
-                .setPositiveButton(R.string.yes) { _, _ ->
-                    displayFragmentWithId(R.id.nav_configuration)
-                    SubscribeFlows.importText(this@MainActivity, link)
-                }
-                .setNegativeButton(android.R.string.cancel, null)
-                .showExpressive()
+            ImportGroupPicker.pick(
+                activity = this@MainActivity,
+                title = getString(R.string.profile_import),
+                message = getString(R.string.import_choose_group_single, profile.displayName()),
+                suggestedNewGroupName = profile.displayType(),
+            ) { targetGid, _ ->
+                SubscribeFlows.importIntoGroup(
+                    activity = this@MainActivity,
+                    files = listOf(link),
+                    gid = targetGid,
+                    switchToGroup = true,
+                )
+            }
         }
     }
 
@@ -880,6 +898,12 @@ class MainActivity : ThemedActivity(),
     ) {
         val previousState = DataStore.serviceState
         DataStore.serviceState = state
+        if (state != BaseService.State.Connected) {
+            ExitIp.clear()
+        }
+        if (state == BaseService.State.Connecting) {
+            LiveHistory.clear()
+        }
         refreshConfigurationProfileState()
         when (val fragment = currentMainFragment ?: supportFragmentManager.findFragmentById(R.id.fragment_holder)) {
             is HomeFragment -> fragment.onServiceStateChanged(state)
@@ -1124,6 +1148,10 @@ class MainActivity : ThemedActivity(),
         val old = DataStore.selectedProxy
         DataStore.selectedProxy = id
         DataStore.currentProfile = id
+        if (id != old) {
+            ExitIp.clear()
+            LiveHistory.clear()
+        }
         refreshConfigurationProfileState()
         lifecycleScope.launch(Dispatchers.Main.immediate) {
             if (!isFinishing && !isDestroyed) {

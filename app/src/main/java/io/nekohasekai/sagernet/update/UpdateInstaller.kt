@@ -23,11 +23,17 @@ import java.io.File
 object UpdateInstaller {
 
     const val ACTION_STATUS = "io.nekohasekai.sagernet.update.INSTALL_STATUS"
+    const val ACTION_PLUGIN_STATUS = "io.nekohasekai.sagernet.plugin.INSTALL_STATUS"
 
-    fun install(context: Context, file: File) {
+    fun install(
+        context: Context,
+        file: File,
+        targetPackageName: String? = context.packageName,
+        statusAction: String = ACTION_STATUS,
+    ) {
         val installer = context.packageManager.packageInstaller
         val params = PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL).apply {
-            setAppPackageName(context.packageName)
+            if (!targetPackageName.isNullOrBlank()) setAppPackageName(targetPackageName)
             setSize(file.length())
             if (Build.VERSION.SDK_INT >= 26) setInstallReason(PackageManager.INSTALL_REASON_USER)
             // Only honoured while this app is the installer of record; the system asks otherwise.
@@ -40,7 +46,7 @@ object UpdateInstaller {
                     file.inputStream().use { it.copyTo(out, 256 * 1024) }
                     session.fsync(out)
                 }
-                val intent = Intent(context, UpdateReceiver::class.java).setAction(ACTION_STATUS)
+                val intent = Intent(context, UpdateReceiver::class.java).setAction(statusAction)
                 // The installer fills in the status extras, so the intent must stay mutable.
                 val flags = PendingIntent.FLAG_UPDATE_CURRENT or
                     (if (Build.VERSION.SDK_INT >= 31) PendingIntent.FLAG_MUTABLE else 0)

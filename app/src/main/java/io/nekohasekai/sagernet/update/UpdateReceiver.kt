@@ -4,6 +4,7 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import io.nekohasekai.sagernet.database.DataStore
+import io.nekohasekai.sagernet.plugin.PluginDownloadManager
 
 /** Not exported: PackageInstaller results and the notification actions (cancel download, skip version). */
 class UpdateReceiver : BroadcastReceiver() {
@@ -17,6 +18,7 @@ class UpdateReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         when (intent.action) {
             UpdateInstaller.ACTION_STATUS -> UpdateManager.onInstallStatus(context, intent)
+            UpdateInstaller.ACTION_PLUGIN_STATUS -> PluginDownloadManager.onInstallStatus(context, intent)
             ACTION_CANCEL -> UpdateManager.cancel()
             ACTION_SKIP -> {
                 DataStore.updateSkippedVersionCode = intent.getLongExtra(EXTRA_VERSION_CODE, 0)

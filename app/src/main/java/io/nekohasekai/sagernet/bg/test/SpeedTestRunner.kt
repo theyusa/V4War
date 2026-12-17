@@ -1,6 +1,7 @@
 package io.nekohasekai.sagernet.bg.test
 
 import android.os.SystemClock
+import io.nekohasekai.sagernet.SagerNet
 import io.nekohasekai.sagernet.SpeedTestSettings
 import io.nekohasekai.sagernet.bg.CoreRuntime
 import io.nekohasekai.sagernet.bg.proto.CoreConfigs
@@ -11,6 +12,7 @@ import io.nekohasekai.sagernet.database.ProxyEntity
 import io.nekohasekai.sagernet.ktx.Logs
 import io.nekohasekai.sagernet.ktx.readableMessage
 import io.nekohasekai.sagernet.outbound.config.PortLease
+import io.nekohasekai.sagernet.plugin.PluginProcessGuard
 import io.v4war.mobile.Instance
 import io.v4war.mobile.Mobile
 import io.v4war.mobile.SpeedTestHandler
@@ -57,7 +59,16 @@ internal class SpeedTestRunner(private val session: TestSession) {
                 for ((id, reason) in generated.skipped) session.reportSpeedUnmeasured(id, reason)
                 session.ensureSharedXrayAssets(generated.xrayConfig, generated.xrayFullConfigs)
                 for (probe in TestProbe.plan(generated)) {
-                    runProbe(probe.request(), probe.profileIds, probe::profileOf, names, null)
+                    val plugins = collectPluginOutbounds(probe.profileIds)
+                    try {
+                        PluginProcessGuard.acquireForOutbounds(SagerNet.application, plugins).use {
+                            runProbe(probe.request(), probe.profileIds, probe::profileOf, names, null)
+                        }
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (e: Exception) {
+                        probe.profileIds.forEach { session.reportSpeedUnmeasured(it, e.readableMessage) }
+                    }
                 }
             } finally {
                 ports.close()

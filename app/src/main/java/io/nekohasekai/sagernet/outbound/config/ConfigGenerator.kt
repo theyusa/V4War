@@ -962,6 +962,10 @@ class ConfigGenerator @JvmOverloads constructor(
                 state.error = vtr(R.string.validation_chain_selector_custom)
                 return
             }
+            if (hop.isLocalSocksPlugin() && id in exitIds) {
+                state.error = vtr(R.string.validation_chain_plugin_entry_only)
+                return
+            }
         }
 
         var upstreamTag = ""

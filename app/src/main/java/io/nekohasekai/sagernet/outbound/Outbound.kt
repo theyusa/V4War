@@ -233,6 +233,7 @@ abstract class Outbound(@JvmField var type: String) {
     open fun isXray(): Boolean = false
     open fun isXray(ctx: BuildContext): Boolean = effectiveCore(ctx) == CoreType.XRAY
     open fun isExtraCore(): Boolean = false
+    open fun isLocalSocksPlugin(): Boolean = false
     open fun isXrayFullConfig(): Boolean = false
     open fun hasMux(): Boolean = false
     open fun hasTransport(): Boolean = false

@@ -4,10 +4,13 @@ import io.nekohasekai.sagernet.outbound.BuildContext
 import io.nekohasekai.sagernet.outbound.BuildResult
 import io.nekohasekai.sagernet.outbound.CoreType
 import io.nekohasekai.sagernet.outbound.Outbound
+import io.nekohasekai.sagernet.outbound.SecurityInfo
+import io.nekohasekai.sagernet.outbound.SecurityLevel
 import io.nekohasekai.sagernet.outbound.common.DualCoreBuilder
 import io.nekohasekai.sagernet.outbound.json.JsonArray
 import io.nekohasekai.sagernet.outbound.json.JsonObject
 import io.nekohasekai.sagernet.outbound.json.jsonObjectOf
+import io.nekohasekai.sagernet.outbound.link.Hosts
 import io.nekohasekai.sagernet.outbound.link.LinkParser
 import io.nekohasekai.sagernet.validation.Issue
 import io.nekohasekai.sagernet.validation.Severity
@@ -25,14 +28,12 @@ class PluginOutbound : Outbound("plugin") {
     @JvmField var localPort: Int = 0
     @JvmField var extraConfig: JsonObject = JsonObject()
 
+    override fun isLocalSocksPlugin(): Boolean = true
     override fun supportsCoreType(): Boolean = true
     override fun effectiveCore(ctx: BuildContext): CoreType = DualCoreBuilder.resolveCore(this, ctx)
     override fun isXray(): Boolean = effectiveCore(BuildContext.DEFAULT) == CoreType.XRAY
 
-    fun resolvedListenPort(): Int {
-        if (localPort in 1..65535) return localPort
-        return PluginProcessGuard.portFor(this)
-    }
+    fun resolvedListenPort(): Int = PluginProcessGuard.portFor(this)
 
     override fun parseFromLink(link: String): Boolean {
         val url = LinkParser.parse(link)
@@ -87,6 +88,11 @@ class PluginOutbound : Outbound("plugin") {
             "server" to LOOPBACK_HOST,
             "server_port" to port,
         )
+        if (PluginProtocolSchema.canonicalProtocolType(protocolType) == "tor") {
+            obj["network"] = "tcp"
+            obj["tcp_keep_alive"] = "30s"
+            obj["tcp_keep_alive_interval"] = "15s"
+        }
         return BuildResult(obj)
     }
 
@@ -103,6 +109,87 @@ class PluginOutbound : Outbound("plugin") {
     }
 
     override fun displayType(): String = protocolType.ifEmpty { "Plugin" }.uppercase()
+
+    override fun displayAddress(): String {
+        val canonical = PluginProtocolSchema.canonicalProtocolType(protocolType)
+        if (canonical == "tor") {
+            val bridgeCount = countTorBridges()
+            return if (bridgeCount > 0) "Tor · Bridges ($bridgeCount)" else "Dynamic (Onion)"
+        }
+        val parsed = if (linkUri.isNotEmpty()) LinkParser.parse(linkUri) else null
+        val host = server.trim().ifEmpty {
+            parsed?.host?.takeIf { it.isNotEmpty() }.orEmpty().ifEmpty {
+                extraConfig.string("domain").trim().ifEmpty {
+                    extraConfig.string("resolver").trim().ifEmpty {
+                        if (extraConfig.isArray("resolvers")) {
+                            val arr = extraConfig.array("resolvers")
+                            if (arr.size > 0) (arr[0] as? String)?.trim().orEmpty() else ""
+                        } else {
+                            ""
+                        }
+                    }
+                }
+            }
+        }
+        if (host.isEmpty()) return ""
+        val port = serverPort.takeIf { it in 1..65535 }
+            ?: parsed?.port(0)?.takeIf { it in 1..65535 }
+            ?: 0
+        return if (port > 0) Hosts.displayAddress(host, port) else host
+    }
+
+    override fun security(): SecurityInfo {
+        val canonical = PluginProtocolSchema.canonicalProtocolType(protocolType)
+        return when (canonical) {
+            "tor" -> SecurityInfo("Onion", "", SecurityLevel.Secure)
+            "juicity" -> {
+                val insecure = if (extraConfig.contains("allow_insecure")) {
+                    extraConfig.bool("allow_insecure")
+                } else {
+                    LinkParser.parse(linkUri).query.value("allow_insecure").let { it == "1" || it.equals("true", true) }
+                }
+                SecurityInfo(
+                    if (insecure) "Insecure" else "TLS",
+                    "QUIC",
+                    if (insecure) SecurityLevel.Weak else SecurityLevel.Secure,
+                )
+            }
+            "naive" -> SecurityInfo(
+                "TLS",
+                if (linkUri.startsWith("naive+quic", ignoreCase = true)) "QUIC" else "HTTP/2",
+                SecurityLevel.Secure,
+            )
+            "mieru" -> SecurityInfo(
+                "Encrypted",
+                extraConfig.string("transport").ifBlank { "TCP" }.uppercase(),
+                SecurityLevel.Secure,
+            )
+            "dnstt", "masterdns", "slipnet" -> SecurityInfo(
+                "DNS Tunnel",
+                extraConfig.string("transport").uppercase(),
+                SecurityLevel.Secure,
+            )
+            else -> SecurityInfo()
+        }
+    }
+
+    private fun countTorBridges(): Int {
+        var count = 0
+        if (extraConfig.contains("bridges")) {
+            if (extraConfig.isArray("bridges")) {
+                val arr = extraConfig.array("bridges")
+                for (i in 0 until arr.size) {
+                    if ((arr[i] as? String)?.isNotBlank() == true) count++
+                }
+            } else {
+                count += extraConfig.string("bridges").lineSequence().count { it.isNotBlank() }
+            }
+        }
+        if (linkUri.isNotEmpty()) {
+            count += LinkParser.parse(linkUri).query.items.count { (k, v) -> k == "bridge" && v.isNotBlank() }
+        }
+        return count
+    }
 
     override fun serverAddressOptional(): Boolean =
         linkUri.isNotEmpty() || protocolType.trim().lowercase() in LOCAL_DAEMON_PROTOCOLS

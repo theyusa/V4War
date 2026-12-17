@@ -97,6 +97,8 @@ object ExitIp {
     var info: Info? = null
         private set
 
+    private var ownerProfileId: Long = 0L
+
     /** The stats bar on screen; told about every change of [info] or [refreshing]. */
     var listener: (() -> Unit)? = null
 
@@ -106,9 +108,16 @@ object ExitIp {
     /** A lookup runs; [info] keeps the previous result until it ends. */
     val refreshing: Boolean get() = job != null
 
-    /** Once per connection: nothing while a result is held or a lookup runs. */
+    private fun activeProfileId(): Long =
+        DataStore.currentProfile.takeIf { it > 0L } ?: DataStore.selectedProxy
+
+    /** Once per connection: clears if the active profile changed, else nothing while held or running. */
     fun ensure() {
         if (!DataStore.exitCountryLookup) return clear()
+        val activeId = activeProfileId()
+        if (info != null && ownerProfileId != activeId) {
+            clear()
+        }
         if (info == null && job == null) refresh()
     }
 
@@ -116,6 +125,7 @@ object ExitIp {
         if (!DataStore.exitCountryLookup || DataStore.serviceState != BaseService.State.Connected) return clear()
         job?.cancel()
         val token = ++generation
+        val targetProfileId = activeProfileId()
         job = runOnMainDispatcher {
             val result = withContext(Dispatchers.IO) {
                 try {
@@ -125,8 +135,9 @@ object ExitIp {
                     null
                 }
             }
-            if (token != generation) return@runOnMainDispatcher
+            if (token != generation || targetProfileId != activeProfileId()) return@runOnMainDispatcher
             job = null
+            ownerProfileId = targetProfileId
             update(result)
         }
         listener?.invoke()
@@ -136,6 +147,7 @@ object ExitIp {
         generation++
         job?.cancel()
         job = null
+        ownerProfileId = 0L
         update(null)
     }
 

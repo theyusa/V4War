@@ -62,10 +62,15 @@
             app:summary="@string/settings_app_update_sum"
             app:title="@string/settings_app_update" />
         <Preference
-            app:fragment="io.nekohasekai.sagernet.ui.settings.PluginsBackupSettingsFragment"
             app:icon="@drawable/ic_baseline_extension_24"
+            app:key="settingsPlugins"
+            app:persistent="false"
+            app:title="@string/plugins_manager_title" />
+        <Preference
+            app:fragment="io.nekohasekai.sagernet.ui.settings.PluginsBackupSettingsFragment"
+            app:icon="@drawable/ic_baseline_folder_open_24"
             app:key="settingsPluginsBackup"
-            app:summary="@string/settings_plugins_backup_sum"
-            app:title="@string/settings_plugins_backup" />
+            app:summary="@string/settings_backup_reset_sum"
+            app:title="@string/settings_backup_reset" />
     </PreferenceCategory>
 </PreferenceScreen>

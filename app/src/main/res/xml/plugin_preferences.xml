@@ -6,48 +6,71 @@
         app:title="@string/profile_name"
         app:useSimpleSummaryProvider="true" />
 
-    <PreferenceCategory app:title="@string/proxy_cat">
+    <PreferenceCategory
+        app:key="pluginProtocolCategory"
+        app:title="@string/plugin_cat_protocol">
         <moe.matsuri.nb4a.ui.SimpleMenuPreference
             app:icon="@drawable/ic_baseline_extension_24"
             app:key="protocolType"
             app:title="@string/plugin_protocol_type"
             app:useSimpleSummaryProvider="true" />
+        <androidx.preference.Preference
+            app:icon="@drawable/ic_baseline_info_24"
+            app:key="pluginStatus"
+            app:persistent="false"
+            app:title="@string/plugin_status_title" />
+        <androidx.preference.Preference
+            app:icon="@drawable/ic_action_settings"
+            app:key="openPluginDefaults"
+            app:persistent="false"
+            app:summary="@string/plugin_open_defaults_summary"
+            app:title="@string/plugin_open_defaults_title" />
+    </PreferenceCategory>
+
+    <PreferenceCategory
+        app:key="pluginConnectionCategory"
+        app:title="@string/cag_connection">
         <EditTextPreference
-            app:icon="@drawable/ic_baseline_layers_24"
-            app:key="pluginPackage"
-            app:title="@string/plugin_package_name"
-            app:useSimpleSummaryProvider="true" />
+            app:icon="@drawable/ic_baseline_link_24"
+            app:key="linkUri"
+            app:title="@string/plugin_link_uri" />
         <EditTextPreference
             app:icon="@drawable/ic_hardware_router"
             app:key="server"
-            app:title="@string/server_address"
-            app:useSimpleSummaryProvider="true" />
+            app:title="@string/server_address" />
         <EditTextPreference
             app:icon="@drawable/ic_maps_directions_boat"
             app:key="serverPort"
             app:title="@string/server_port"
             app:useSimpleSummaryProvider="true" />
-        <EditTextPreference
-            app:icon="@drawable/ic_baseline_link_24"
-            app:key="linkUri"
-            app:title="@string/plugin_link_uri"
-            app:useSimpleSummaryProvider="true" />
+    </PreferenceCategory>
+
+    <PreferenceCategory
+        app:key="pluginProtocolSettings"
+        app:title="@string/plugin_cat_protocol_settings" />
+
+    <PreferenceCategory
+        app:key="pluginAdvancedCategory"
+        app:title="@string/cag_advanced">
         <EditTextPreference
             app:icon="@drawable/ic_baseline_compare_arrows_24"
             app:key="localPort"
-            app:title="@string/plugin_local_port"
-            app:useSimpleSummaryProvider="true" />
+            app:title="@string/plugin_local_port" />
+        <EditTextPreference
+            app:icon="@drawable/ic_baseline_layers_24"
+            app:key="pluginPackage"
+            app:title="@string/plugin_package_name" />
         <moe.matsuri.nb4a.ui.EditConfigPreference
             app:icon="@drawable/ic_baseline_code_24"
             app:jsonAllowEmpty="true"
             app:key="extraConfig"
+            app:summary="@string/plugin_extra_config_sum"
             app:title="@string/plugin_extra_config" />
+        <moe.matsuri.nb4a.ui.EditConfigPreference
+            app:icon="@drawable/ic_baseline_layers_24"
+            app:key="serverRawJson"
+            app:summary="@string/raw_json_summary"
+            app:title="@string/raw_json" />
     </PreferenceCategory>
-
-    <moe.matsuri.nb4a.ui.EditConfigPreference
-        app:icon="@drawable/ic_baseline_layers_24"
-        app:key="serverRawJson"
-        app:summary="@string/raw_json_summary"
-        app:title="@string/raw_json" />
 
 </PreferenceScreen>

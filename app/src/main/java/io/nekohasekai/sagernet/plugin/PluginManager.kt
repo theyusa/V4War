@@ -6,6 +6,8 @@ import android.content.pm.PackageManager
 import android.content.pm.ResolveInfo
 import android.os.Build
 import android.os.Bundle
+import androidx.core.content.pm.PackageInfoCompat
+import io.nekohasekai.sagernet.R
 import io.nekohasekai.sagernet.SagerNet
 
 /**
@@ -16,6 +18,15 @@ data class PluginCatalogEntry(
     val displayName: String,
     val schemes: List<String>,
     val summary: String,
+    val category: String = "",
+)
+
+/**
+ * Match result when an imported URI scheme belongs to an uninstalled catalog protocol plugin.
+ */
+data class MissingPluginMatch(
+    val entry: PluginCatalogEntry,
+    val scheme: String,
 )
 
 /**
@@ -31,6 +42,8 @@ data class ProtocolPlugin(
     val binaryName: String,
     val versionName: String,
     val nativeLibraryDir: String = "",
+    val versionCode: Long = 0L,
+    val settingsActivity: String? = null,
 )
 
 /**
@@ -40,6 +53,7 @@ data class ProtocolPlugin(
 object PluginManager {
 
     const val ACTION_V4WAR_PLUGIN = "tr.theyusa.v4war.plugin.ACTION_PROTOCOL_PLUGIN"
+    const val ACTION_V4WAR_PLUGIN_SETTINGS = "tr.theyusa.v4war.plugin.ACTION_PLUGIN_SETTINGS"
     const val ACTION_PROTOCOL_PLUGIN = "io.v4war.lite.plugin.ACTION_PROTOCOL_PLUGIN"
     const val ACTION_SAGERNET_PLUGIN = "io.nekohasekai.sagernet.plugin.ACTION_NATIVE_PLUGIN"
 
@@ -54,20 +68,101 @@ object PluginManager {
     const val META_SAGERNET_ID = "io.nekohasekai.sagernet.plugin.id"
     const val META_SAGERNET_EXECUTABLE = "io.nekohasekai.sagernet.plugin.executable_path"
 
+    const val PLUGIN_REPO_URL = "https://github.com/theyusa/v4war-plugins"
+    const val PLUGIN_RELEASES_URL = "https://github.com/theyusa/v4war-plugins/releases"
+
     private const val ALT_META_PROTOCOL_TYPE = "protocol_type"
     private const val ALT_META_SCHEMES = "schemes"
     private const val ALT_META_BINARY_NAME = "binary_name"
 
     @JvmField
     val SUPPORTED_CATALOG: List<PluginCatalogEntry> = listOf(
-        PluginCatalogEntry("juicity", "Juicity", listOf("juicity"), "QUIC-based proxy protocol"),
-        PluginCatalogEntry("mieru", "Mieru", listOf("mieru", "mierus"), "TCP/UDP multiplexed encrypted proxy"),
-        PluginCatalogEntry("naive", "NaiveProxy", listOf("naive", "naive+https", "naive+quic"), "Chromium network stack HTTP/2 & HTTP/3 proxy"),
-        PluginCatalogEntry("dnstt", "DNSTT", listOf("dnst", "dnstt"), "DNS tunnel over DoH/DoT/UDP"),
-        PluginCatalogEntry("masterdns", "MasterDNS", listOf("masterdns", "stormdns"), "Multi-resolver encrypted DNS tunnel"),
-        PluginCatalogEntry("slipnet", "SlipNet", listOf("slipnet", "slipnet-enc", "slipnet-bundle-enc"), "Slipstream/SlipNet DNS tunnel"),
-        PluginCatalogEntry("tor", "Tor", listOf("tor"), "Onion routing daemon via pluggable transports"),
+        PluginCatalogEntry("juicity", "Juicity", listOf("juicity"), "QUIC-based proxy protocol", "QUIC"),
+        PluginCatalogEntry("mieru", "Mieru", listOf("mieru", "mierus"), "TCP/UDP multiplexed encrypted proxy", "TCP/UDP"),
+        PluginCatalogEntry("naive", "NaiveProxy", listOf("naive", "naive+https", "naive+quic"), "Chromium network stack HTTP/2 & HTTP/3 proxy", "HTTP/2 · HTTP/3"),
+        PluginCatalogEntry("dnstt", "DNSTT", listOf("dnst", "dnstt"), "DNS tunnel over DoH/DoT/UDP", "DNS Tunnel"),
+        PluginCatalogEntry("masterdns", "MasterDNS", listOf("masterdns", "stormdns"), "Multi-resolver encrypted DNS tunnel", "DNS Tunnel"),
+        PluginCatalogEntry("slipnet", "SlipNet", listOf("slipnet", "slipnet-enc", "slipnet-bundle-enc"), "Slipstream/SlipNet DNS tunnel", "DNS Tunnel"),
+        PluginCatalogEntry("tor", "Tor", listOf("tor"), "Onion routing daemon via pluggable transports", "Onion"),
     )
+
+    @JvmStatic
+    fun findCatalogEntry(protocolType: String): PluginCatalogEntry? {
+        val target = protocolType.trim().lowercase()
+        if (target.isEmpty()) return null
+        return SUPPORTED_CATALOG.firstOrNull { it.protocolType.equals(target, ignoreCase = true) }
+    }
+
+    /** Looks up a catalog entry whose schemes or protocolType match [schemeOrLink]. */
+    @JvmStatic
+    fun findCatalogByScheme(schemeOrLink: String): PluginCatalogEntry? {
+        val scheme = extractScheme(schemeOrLink) ?: return null
+        return SUPPORTED_CATALOG.firstOrNull { entry ->
+            entry.schemes.any { it.equals(scheme, ignoreCase = true) } ||
+                entry.protocolType.equals(scheme, ignoreCase = true)
+        }
+    }
+
+    /**
+     * Scans lines in [text] and returns the first scheme belonging to a supported catalog plugin
+     * that is NOT currently installed on this device.
+     */
+    @JvmStatic
+    fun findMissingPluginMatch(context: Context?, text: String): MissingPluginMatch? {
+        for (rawLine in text.lineSequence()) {
+            val line = rawLine.trim()
+            if (line.isEmpty() || line.startsWith("//") || line.startsWith("#")) continue
+            val idx = line.indexOf("://")
+            if (idx <= 0) continue
+            val scheme = line.substring(0, idx).trim().lowercase()
+            val catalog = findCatalogByScheme(scheme) ?: continue
+            val byScheme = if (context != null) findByScheme(context, scheme) else findBySchemeOrNull(scheme)
+            val byProto = if (context != null) findByProtocol(context, catalog.protocolType) else findByProtocolOrNull(catalog.protocolType)
+            if (byScheme == null && byProto == null) {
+                return MissingPluginMatch(catalog, scheme)
+            }
+        }
+        return null
+    }
+
+    /**
+     * Returns a [MissingPluginMatch] only when [text] contains at least one link and every
+     * non-empty/non-comment line in [text] points to an uninstalled catalog protocol plugin.
+     */
+    @JvmStatic
+    fun isOnlyMissingPluginLinks(context: Context?, text: String): MissingPluginMatch? {
+        var firstMatch: MissingPluginMatch? = null
+        var hasLines = false
+        for (rawLine in text.lineSequence()) {
+            val line = rawLine.trim()
+            if (line.isEmpty() || line.startsWith("//") || line.startsWith("#")) continue
+            hasLines = true
+            val idx = line.indexOf("://")
+            if (idx <= 0) return null
+            val scheme = line.substring(0, idx).trim().lowercase()
+            val catalog = findCatalogByScheme(scheme) ?: return null
+            val installed = if (context != null) {
+                findByScheme(context, scheme) ?: findByProtocol(context, catalog.protocolType)
+            } else {
+                findBySchemeOrNull(scheme) ?: findByProtocolOrNull(catalog.protocolType)
+            }
+            if (installed != null) return null
+            if (firstMatch == null) {
+                firstMatch = MissingPluginMatch(catalog, scheme)
+            }
+        }
+        return if (hasLines) firstMatch else null
+    }
+
+    /** Returns the drawable icon resource associated with [protocolType]. */
+    @JvmStatic
+    fun iconResFor(protocolType: String): Int = when (protocolType.trim().lowercase()) {
+        "juicity" -> R.drawable.ic_baseline_speed_24
+        "mieru", "tor" -> R.drawable.ic_baseline_security_24
+        "naive" -> R.drawable.baseline_public_24
+        "dnstt", "masterdns", "slipnet" -> R.drawable.ic_action_dns
+        else -> R.drawable.ic_baseline_extension_24
+    }
 
     private val QUERY_ACTIONS = listOf(
         ACTION_V4WAR_PLUGIN,
@@ -101,12 +196,15 @@ object PluginManager {
                 val compInfo = info.serviceInfo ?: info.activityInfo ?: info.providerInfo ?: continue
                 val appInfo = compInfo.applicationInfo ?: continue
                 val pkg = compInfo.packageName ?: continue
+                val (versionName, versionCode) = resolveVersionInfo(pm, pkg)
                 val plugin = parsePlugin(
                     packageName = pkg,
                     label = info.loadLabel(pm).toString().ifBlank { pkg },
                     meta = compInfo.metaData,
-                    versionName = resolveVersionName(pm, pkg),
+                    versionName = versionName,
                     nativeLibraryDir = appInfo.nativeLibraryDir.orEmpty(),
+                    versionCode = versionCode,
+                    settingsActivity = resolveSettingsActivity(pm, pkg),
                 ) ?: continue
                 if (seen.add(plugin.packageName to plugin.protocolType)) {
                     result.add(plugin)
@@ -165,13 +263,15 @@ object PluginManager {
         meta: Bundle?,
         versionName: String,
         nativeLibraryDir: String,
+        versionCode: Long = 0L,
+        settingsActivity: String? = null,
     ): ProtocolPlugin? {
         if (meta == null) return null
         val values = HashMap<String, String?>(12)
         for (key in METADATA_KEYS) {
             meta.getString(key)?.let { values[key] = it }
         }
-        return parsePluginMetadata(packageName, label, values, versionName, nativeLibraryDir)
+        return parsePluginMetadata(packageName, label, values, versionName, nativeLibraryDir, versionCode, settingsActivity)
     }
 
     @JvmStatic
@@ -181,6 +281,8 @@ object PluginManager {
         values: Map<String, String?>,
         versionName: String = "",
         nativeLibraryDir: String = "",
+        versionCode: Long = 0L,
+        settingsActivity: String? = null,
     ): ProtocolPlugin? {
         val rawProtocol = (
             values[META_V4WAR_PROTOCOL_TYPE]
@@ -218,6 +320,8 @@ object PluginManager {
             binaryName = binaryName,
             versionName = versionName,
             nativeLibraryDir = nativeLibraryDir,
+            versionCode = versionCode,
+            settingsActivity = settingsActivity,
         )
     }
 
@@ -267,12 +371,23 @@ object PluginManager {
         }
 
     @Suppress("DEPRECATION")
-    private fun resolveVersionName(pm: PackageManager, packageName: String): String = runCatching {
+    private fun resolveVersionInfo(pm: PackageManager, packageName: String): Pair<String, Long> = runCatching {
         val info = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             pm.getPackageInfo(packageName, PackageManager.PackageInfoFlags.of(0L))
         } else {
             pm.getPackageInfo(packageName, 0)
         }
-        info.versionName.orEmpty()
-    }.getOrDefault("")
+        info.versionName.orEmpty() to PackageInfoCompat.getLongVersionCode(info)
+    }.getOrDefault("" to 0L)
+
+    @Suppress("DEPRECATION")
+    private fun resolveSettingsActivity(pm: PackageManager, packageName: String): String? = runCatching {
+        val intent = Intent(ACTION_V4WAR_PLUGIN_SETTINGS).setPackage(packageName)
+        val matches = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            pm.queryIntentActivities(intent, PackageManager.ResolveInfoFlags.of(0L))
+        } else {
+            pm.queryIntentActivities(intent, 0)
+        }
+        matches.firstOrNull()?.activityInfo?.name
+    }.getOrNull()
 }

@@ -2,6 +2,7 @@ package io.nekohasekai.sagernet.bg.test
 
 import android.os.Parcelable
 import io.nekohasekai.sagernet.R
+import io.nekohasekai.sagernet.SagerNet
 import io.nekohasekai.sagernet.aidl.IChainStepCallback
 import io.nekohasekai.sagernet.bg.CoreRuntime
 import io.nekohasekai.sagernet.bg.proto.CoreConfig
@@ -14,6 +15,7 @@ import io.nekohasekai.sagernet.ktx.app
 import io.nekohasekai.sagernet.ktx.completeWith
 import io.nekohasekai.sagernet.ktx.readableMessage
 import io.nekohasekai.sagernet.outbound.config.PortLease
+import io.nekohasekai.sagernet.plugin.PluginProcessGuard
 import io.v4war.mobile.Mobile
 import io.v4war.mobile.TestRequest
 import io.v4war.mobile.URLTestHandler
@@ -96,15 +98,18 @@ internal object ChainStepRunner {
                 }
                 val outcomes = ConcurrentHashMap<String, Outcome>()
                 val tunnelsUp: MutableSet<String> = ConcurrentHashMap.newKeySet()
+                val plugins = collectPluginOutbounds(hops, extraGroupId = groupId)
                 try {
-                    TestTags.holding(build.outboundTags) {
-                        suspendCancellableCoroutine<Unit> { continuation ->
-                            Mobile.startURLTest(
-                                null, CoreRuntime.platform, request,
-                                Handler(outcomes, tunnelsUp) { continuation.completeWith(Result.success(Unit)) },
-                            )
-                            // A stop landing while the test starts may have re-armed the core's test context first.
-                            if (stopped) Mobile.stopTests()
+                    PluginProcessGuard.acquireForOutbounds(SagerNet.application, plugins).use {
+                        TestTags.holding(build.outboundTags) {
+                            suspendCancellableCoroutine<Unit> { continuation ->
+                                Mobile.startURLTest(
+                                    null, CoreRuntime.platform, request,
+                                    Handler(outcomes, tunnelsUp) { continuation.completeWith(Result.success(Unit)) },
+                                )
+                                // A stop landing while the test starts may have re-armed the core's test context first.
+                                if (stopped) Mobile.stopTests()
+                            }
                         }
                     }
                 } catch (e: CancellationException) {

@@ -25,6 +25,7 @@ import io.nekohasekai.sagernet.ktx.onMainDispatcher
 import io.nekohasekai.sagernet.ktx.readableMessage
 import io.nekohasekai.sagernet.ktx.runOnDefaultDispatcher
 import io.nekohasekai.sagernet.outbound.link.Base64Strict
+import io.nekohasekai.sagernet.plugin.PluginManager
 import io.nekohasekai.sagernet.ui.route.RouteImports
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
@@ -65,6 +66,14 @@ object SubscribeFlows {
         }
         if (content.startsWith("http://") || content.startsWith("https://")) {
             chooseUrlImport(activity, content, gid)
+            return
+        }
+        PluginManager.isOnlyMissingPluginLinks(activity, content)?.let { match ->
+            PluginManagerActivity.openForMissingPlugin(
+                activity,
+                match.entry.protocolType,
+                match.scheme,
+            )
             return
         }
         importInto(activity, content, gid)
@@ -299,14 +308,62 @@ object SubscribeFlows {
         }
     }
 
-    /** ImportText into the group, then "Imported N profile(s)" unless MainActivity's report popup already said so. */
+    /** ImportText into the chosen group, prompting the user for Default / Current / New group first. */
     private fun importInto(activity: FragmentActivity, content: String, gid: Long) =
         importInto(activity, listOf(content), gid)
 
     private fun importInto(activity: FragmentActivity, files: List<String>, gid: Long) {
+        if (files.size == 1) {
+            PluginManager.isOnlyMissingPluginLinks(activity, files[0])?.let { match ->
+                PluginManagerActivity.openForMissingPlugin(
+                    activity,
+                    match.entry.protocolType,
+                    match.scheme,
+                )
+                return
+            }
+        }
+        ImportGroupPicker.pick(
+            activity = activity,
+            title = activity.getString(R.string.profile_import),
+            message = activity.getString(R.string.import_choose_group_prompt),
+        ) { targetGid, switchToGroup ->
+            importIntoGroup(activity, files, targetGid, switchToGroup)
+        }
+    }
+
+    /** Executes the profile import directly into [gid], optionally focusing that group's tab on completion. */
+    fun importIntoGroup(
+        activity: FragmentActivity,
+        files: List<String>,
+        gid: Long,
+        switchToGroup: Boolean = false,
+    ) {
+        val missingMatch = files.firstNotNullOfOrNull { PluginManager.findMissingPluginMatch(activity, it) }
         runOnDefaultDispatcher {
             val message = try {
                 val result = SubscriptionClient.importFiles(files, gid)
+                if (result.count == 0 && missingMatch != null) {
+                    onMainDispatcher {
+                        if (!activity.isFinishing && !activity.isDestroyed) {
+                            PluginManagerActivity.openForMissingPlugin(
+                                activity,
+                                missingMatch.entry.protocolType,
+                                missingMatch.scheme,
+                            )
+                        }
+                    }
+                    return@runOnDefaultDispatcher
+                }
+                if (result.count > 0 && switchToGroup) {
+                    GroupRepo.setCurrent(gid)
+                    onMainDispatcher {
+                        if (!activity.isFinishing && !activity.isDestroyed && activity is MainActivity) {
+                            activity.displayFragmentWithId(R.id.nav_configuration)
+                            activity.showGroup(gid)
+                        }
+                    }
+                }
                 if (result.reported && activity is MainActivity) return@runOnDefaultDispatcher
                 activity.getString(R.string.grp_imported_count, result.count)
             } catch (e: Exception) {

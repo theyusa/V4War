@@ -1,5 +1,6 @@
 package io.nekohasekai.sagernet.ui
 
+import android.content.Intent
 import android.os.Bundle
 import android.view.View
 import androidx.preference.Preference
@@ -9,14 +10,17 @@ import io.nekohasekai.sagernet.database.DataStore
 import io.nekohasekai.sagernet.ktx.FixedLinearLayoutManager
 import io.nekohasekai.sagernet.ktx.confirmAction
 import io.nekohasekai.sagernet.ktx.triggerFullRestart
+import io.nekohasekai.sagernet.plugin.PluginManager
 import io.nekohasekai.sagernet.ui.settings.applyExpressiveSettingsStyle
 import io.nekohasekai.sagernet.utils.HapticHelper
 
 /**
  * The settings root: one entry per sub-screen (io.nekohasekai.sagernet.ui.settings, opened by [SettingsFragment]),
- * the backup screen and the reset action.
+ * the Protocol Plugins hub, backup/diagnostics, and the reset action.
  */
 class SettingsPreferenceFragment : PreferenceFragmentCompat() {
+
+    private var pluginsPref: Preference? = null
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
@@ -28,6 +32,14 @@ class SettingsPreferenceFragment : PreferenceFragmentCompat() {
     override fun onCreatePreferences(savedInstanceState: Bundle?, rootKey: String?) {
         preferenceManager.preferenceDataStore = DataStore.configurationStore
         addPreferencesFromResource(R.xml.global_preferences)
+
+        pluginsPref = findPreference<Preference>(KEY_PLUGINS)?.apply {
+            setOnPreferenceClickListener {
+                startActivity(Intent(requireContext(), PluginManagerActivity::class.java))
+                true
+            }
+        }
+        refreshPluginSummary()
 
         findPreference<Preference>(KEY_BACKUP)?.setOnPreferenceClickListener {
             (activity as? MainActivity)?.displayTools(ToolsFragment.TAB_BACKUP)
@@ -47,12 +59,31 @@ class SettingsPreferenceFragment : PreferenceFragmentCompat() {
         }
     }
 
+    override fun onResume() {
+        super.onResume()
+        refreshPluginSummary()
+    }
+
+    private fun refreshPluginSummary() {
+        val pref = pluginsPref ?: return
+        if (!isAdded) return
+        val plugins = runCatching { PluginManager.listInstalledPlugins(requireContext()) }
+            .getOrDefault(emptyList())
+        val total = PluginManager.SUPPORTED_CATALOG.size
+        pref.summary = if (plugins.isEmpty()) {
+            getString(R.string.plugins_summary_empty, total)
+        } else {
+            getString(R.string.plugins_summary_installed, plugins.size)
+        }
+    }
+
     override fun onPreferenceTreeClick(preference: Preference): Boolean {
         HapticHelper.perform(context, view, HapticHelper.HapticKind.TAP)
         return super.onPreferenceTreeClick(preference)
     }
 
     private companion object {
+        const val KEY_PLUGINS = "settingsPlugins"
         const val KEY_BACKUP = "settingsBackup"
         const val KEY_RESET_SETTINGS = "resetSettings"
     }

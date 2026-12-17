@@ -71,11 +71,15 @@ object UpdateManager {
     private var cleanupJob: Job? = null
 
     private fun updateDir(context: Context) = File(context.noBackupFilesDir, "update")
+    private fun pluginUpdateDir(context: Context) = File(context.noBackupFilesDir, "plugin-updates")
 
     /** Main-process start: leftovers of a finished or interrupted update. */
     fun onAppStart(context: Context) {
         val appContext = context.applicationContext
-        cleanupJob = scope.launch { updateDir(appContext).deleteRecursively() }
+        cleanupJob = scope.launch {
+            updateDir(appContext).deleteRecursively()
+            pluginUpdateDir(appContext).deleteRecursively()
+        }
         if (BuildConfig.IN_APP_UPDATER) {
             UpdateScheduler.schedule(keepExisting = true)
             checkAutoOnStart(appContext)

@@ -230,10 +230,14 @@ class VpnService : BaseVpnService(),
 
         // Without the mixed inbound the app's own proxied requests (subscriptions, downloads) count on the tun
         // carrying them, so the per-app lists never leave this app outside (HTTPRequestHelper RequestUsesMixedInbound).
+        // When external protocol plugin binaries run under V4War's UID, V4War itself MUST stay outside the TUN
+        // so plugin child processes can reach the underlying network directly without looping back into TUN.
+        val hasActivePlugins = io.nekohasekai.sagernet.plugin.PluginProcessGuard.hasActivePlugins()
         val keepSelf = DataStore.mixedInboundDisabled
         val includePackage = options.getIncludePackage()
         if (includePackage.hasNext()) {
             val added = includePackage.toList().count {
+                if (hasActivePlugins && it == packageName) return@count false
                 try {
                     builder.addAllowedApplication(it)
                     true
@@ -242,13 +246,13 @@ class VpnService : BaseVpnService(),
                 }
             }
             // None of the chosen apps is installed: an empty allow list would capture every app instead of none.
-            if (added == 0 || keepSelf) builder.addAllowedApplication(packageName)
+            if (added == 0 || (keepSelf && !hasActivePlugins)) builder.addAllowedApplication(packageName)
         }
         val excludePackage = options.getExcludePackage()
         val excludedPackages = LinkedHashSet<String>()
         if (excludePackage.hasNext()) {
             excludePackage.toList().forEach { pkg ->
-                if (keepSelf && pkg == packageName) return@forEach
+                if (keepSelf && !hasActivePlugins && pkg == packageName) return@forEach
                 if (excludedPackages.add(pkg)) {
                     try {
                         builder.addDisallowedApplication(pkg)
@@ -256,6 +260,9 @@ class VpnService : BaseVpnService(),
                     }
                 }
             }
+        }
+        if (hasActivePlugins && !includePackage.hasNext() && excludedPackages.add(packageName)) {
+            runCatching { builder.addDisallowedApplication(packageName) }
         }
         // Per-app AdBlock bypass: exclude bypassed apps from TUN capture when not using allowlist mode.
         if (!includePackage.hasNext() && DataStore.adblockEnable) {

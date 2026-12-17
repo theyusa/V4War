@@ -134,6 +134,8 @@ class ChainSettingsActivity : ProfileSettingsActivity<Chain>(R.layout.layout_cha
 
     /** edit_chain.cpp editChainScanError: the hops above an auto selector and the ones below it are built as two separate chains. */
     private fun scanError(topFirst: List<Outbound>): String {
+        val pluginCount = topFirst.count { it.isLocalSocksPlugin() }
+        if (pluginCount > 1) return getString(R.string.validation_chain_plugin_multiple)
         var selectorAt = -1
         for ((i, hop) in topFirst.withIndex()) {
             if (hop.type != "autoselector") continue
@@ -143,6 +145,9 @@ class ChainSettingsActivity : ProfileSettingsActivity<Chain>(R.layout.layout_cha
         if (selectorAt < 0) return segmentError(topFirst)
         if (topFirst.any { it.isXrayFullConfig() || (it as? Custom)?.isFullConfig() == true }) {
             return getString(R.string.validation_chain_selector_custom)
+        }
+        if (pluginCount > 0 && topFirst.indexOfFirst { it.isLocalSocksPlugin() } > selectorAt) {
+            return getString(R.string.validation_chain_plugin_entry_only)
         }
         // The selector stays in the lower part: an Xray hop below it switches back to sing-box to reach it.
         return segmentError(topFirst.subList(selectorAt, topFirst.size)).ifEmpty { segmentError(topFirst.subList(0, selectorAt)) }
@@ -156,6 +161,8 @@ class ChainSettingsActivity : ProfileSettingsActivity<Chain>(R.layout.layout_cha
         val count = topFirst.size
         var xrayFullConfigs = 0
         var xrayFullConfigIndex = -1
+        var plugins = 0
+        var pluginIndex = -1
         var xrayHops = 0
         var transitions = 0
         var customFullConfig = false
@@ -169,15 +176,25 @@ class ChainSettingsActivity : ProfileSettingsActivity<Chain>(R.layout.layout_cha
                 xrayFullConfigs++
                 xrayFullConfigIndex = k
             }
+            if (hop.isLocalSocksPlugin()) {
+                plugins++
+                pluginIndex = k
+            }
             if (xray) xrayHops++
             if ((hop as? Custom)?.isFullConfig() == true) customFullConfig = true
         }
         if (customFullConfig) return getString(R.string.validation_chain_custom_full_config)
+        if (plugins > 1) return getString(R.string.validation_chain_plugin_multiple)
         if (xrayFullConfigs > 1) return getString(R.string.validation_chain_xray_full_configs)
+        if (plugins > 0 && xrayFullConfigs > 0) return getString(R.string.validation_chain_plugin_mixed)
         if (xrayFullConfigs > 0 && xrayHops > 0) return getString(R.string.validation_chain_xray_full_config_mixed)
         // A custom Xray config is reached through its local socks port, so nothing can come after it.
         if (xrayFullConfigs == 1 && count > 1 && xrayFullConfigIndex != count - 1) {
             return getString(R.string.validation_chain_xray_full_config_last)
+        }
+        // Same for a local plugin: its daemon connects directly, so it must be at the top (entry hop).
+        if (plugins == 1 && count > 1 && pluginIndex != count - 1) {
+            return getString(R.string.validation_chain_plugin_entry_only)
         }
         if (transitions > 2) return getString(R.string.validation_chain_transitions)
         return ""

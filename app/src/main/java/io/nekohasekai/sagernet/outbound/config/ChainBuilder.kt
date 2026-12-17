@@ -72,6 +72,8 @@ private class ChainScan {
     var hopCount = 0
     var extraCoreCount = 0
     var extraCoreIdx = -1
+    var pluginCount = 0
+    var pluginIdx = -1
     var xrayFullConfigCount = 0
     var xrayFullConfigIdx = -1
     var xrayHopCount = 0
@@ -169,7 +171,7 @@ internal class ChainBuilder(
         var inXray = false
         for (id in hopIds) {
             val hop = profiles.get(id) ?: return false
-            if (hop.isXrayFullConfig() || hop.isExtraCore()) return false
+            if (hop.isXrayFullConfig() || hop.isExtraCore() || hop.isLocalSocksPlugin()) return false
             val xray = hop.isXray(ctx)
             if (xray != inXray) transitions++
             inXray = xray
@@ -191,15 +193,22 @@ internal class ChainBuilder(
             return "Custom full config profiles cannot be used in a chain; only custom outbound profiles are chainable"
         if (scan.extraCoreCount > 1)
             return "Only one extra-core profile is allowed in a chain"
+        if (scan.pluginCount > 1)
+            return "Only one external plugin profile is allowed in a chain"
         if (scan.xrayFullConfigCount > 1)
             return "Only one custom Xray full config profile is allowed in a chain"
         if (scan.extraCoreCount > 0 && scan.xrayFullConfigCount > 0)
             return "Extra-core and custom Xray full config profiles cannot be combined in a chain"
+        if (scan.pluginCount > 0 && (scan.extraCoreCount > 0 || scan.xrayFullConfigCount > 0))
+            return "External plugin profiles cannot be combined with extra-core or custom Xray full config in a chain"
         if (scan.xrayFullConfigCount > 0 && scan.xrayHopCount > 0)
             return "Custom Xray full config cannot be combined with other Xray hops in a chain (only one Xray instance is supported at a time)"
         // The last hop is the entry side: an extra core's socks server must be dialed directly, nothing runs after it.
         if (scan.extraCoreCount == 1 && scan.hopCount > 1 && scan.extraCoreIdx != scan.hopCount - 1)
             return "Extra-core profiles can only be the final hop in a chain (top of the chain editor)"
+        // Same for a local plugin: its child binary dials out directly and cannot detour through a preceding hop.
+        if (scan.pluginCount == 1 && scan.hopCount > 1 && scan.pluginIdx != scan.hopCount - 1)
+            return "External plugin profiles can only be the entry hop in a chain (top of the chain editor)"
         // Same for a custom Xray full config: traffic exits through its socks bridge into the user's Xray.
         if (scan.xrayFullConfigCount == 1 && scan.hopCount > 1 && scan.xrayFullConfigIdx != scan.hopCount - 1)
             return "Custom Xray full config can only be the final hop in a chain (top of the chain editor)"
@@ -256,6 +265,10 @@ internal class ChainBuilder(
             if (outbound.isExtraCore()) {
                 scan.extraCoreCount++
                 scan.extraCoreIdx = hops.size
+            }
+            if (outbound.isLocalSocksPlugin()) {
+                scan.pluginCount++
+                scan.pluginIdx = hops.size
             }
             if (outbound.isXrayFullConfig()) {
                 scan.xrayFullConfigCount++

@@ -4,6 +4,9 @@ import io.nekohasekai.sagernet.outbound.Outbound
 import io.nekohasekai.sagernet.outbound.OutboundFactory
 import io.nekohasekai.sagernet.outbound.types.AutoSelector
 import io.nekohasekai.sagernet.outbound.types.Custom
+import io.nekohasekai.sagernet.plugin.PluginManager
+import io.nekohasekai.sagernet.plugin.PluginOutbound
+import io.nekohasekai.sagernet.plugin.PluginProtocolSchema
 import java.util.EnumMap
 import java.util.regex.Pattern
 import java.util.regex.PatternSyntaxException
@@ -22,6 +25,9 @@ enum class AutoSelectorSkip(@JvmField val reason: String) {
     CountryFilter("filtered out by country"),
     Unavailable("last test failed"),
     XrayFullChained("Xray full config cannot be combined with the group's proxies"),
+    Tor("Tor anonymity profile"),
+    MissingPlugin("plugin not installed"),
+    PluginBehindProxy("plugin cannot run behind front/landing proxy"),
 
     /** Android only: a stored type this build cannot generate. */
     Unsupported("type this build cannot use"),
@@ -396,6 +402,14 @@ class AutoSelectorPlanner @JvmOverloads constructor(
         if (type == "tailscale") return AutoSelectorSkip.Tailscale
         if (type == "openvpn" || type == "openconnect") return AutoSelectorSkip.ManagementEndpoint
         if (type == "extracore" || outbound.isExtraCore()) return AutoSelectorSkip.ExtraCore
+        if (outbound is PluginOutbound) {
+            if (PluginProtocolSchema.canonicalProtocolType(outbound.protocolType) == "tor") {
+                return AutoSelectorSkip.Tor
+            }
+            if (PluginManager.findByProtocolOrNull(outbound.protocolType) == null) {
+                return AutoSelectorSkip.MissingPlugin
+            }
+        }
         // A known type that is still invalid is a row whose stored JSON does not parse.
         if (outbound.invalid) {
             return if (OutboundFactory.canonicalType(type) in OutboundFactory.ALL_TYPES) AutoSelectorSkip.Malformed
@@ -442,6 +456,14 @@ class AutoSelectorPlanner @JvmOverloads constructor(
                 continue
             }
             val outbound = member.outbound ?: continue
+            if (group.landingProxy?.isLocalSocksPlugin() == true) {
+                skips.merge(AutoSelectorSkip.PluginBehindProxy, 1, Int::plus)
+                continue
+            }
+            if (outbound.isLocalSocksPlugin() && group.frontProxy != null) {
+                skips.merge(AutoSelectorSkip.PluginBehindProxy, 1, Int::plus)
+                continue
+            }
             if (outbound.isXrayFullConfig()) {
                 if (!xrayFullConfigFitsChain(group.landingProxy, group.frontProxy)) {
                     skips.merge(AutoSelectorSkip.XrayFullChained, 1, Int::plus)

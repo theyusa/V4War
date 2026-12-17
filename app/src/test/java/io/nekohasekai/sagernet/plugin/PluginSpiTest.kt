@@ -3,17 +3,30 @@ package io.nekohasekai.sagernet.plugin
 import io.nekohasekai.sagernet.outbound.BuildContext
 import io.nekohasekai.sagernet.outbound.CoreType
 import io.nekohasekai.sagernet.outbound.OutboundFactory
+import io.nekohasekai.sagernet.outbound.SecurityLevel
+import io.nekohasekai.sagernet.outbound.config.AutoSelectorPlanner
+import io.nekohasekai.sagernet.outbound.config.AutoSelectorSkip
 import io.nekohasekai.sagernet.outbound.config.ConfigGenerator
 import io.nekohasekai.sagernet.outbound.config.GeneratorSettings
 import io.nekohasekai.sagernet.outbound.config.ProfileProvider
+import io.nekohasekai.sagernet.outbound.config.RoutingInput
+import io.nekohasekai.sagernet.outbound.config.SelectorGroup
+import io.nekohasekai.sagernet.outbound.config.SelectorMember
+import io.nekohasekai.sagernet.outbound.config.SelectorStore
 import io.nekohasekai.sagernet.outbound.import.ProfileImport
+import io.nekohasekai.sagernet.outbound.json.JsonObject
 import io.nekohasekai.sagernet.outbound.json.jsonObjectOf
+import io.nekohasekai.sagernet.outbound.types.AutoSelector
+import io.nekohasekai.sagernet.outbound.types.Chain
+import io.nekohasekai.sagernet.outbound.types.Shadowsocks
 import io.nekohasekai.sagernet.ui.profile.PluginSettingsActivity
 import io.nekohasekai.sagernet.ui.profile.settingsActivityFor
+import org.json.JSONArray
 import org.json.JSONObject
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -22,7 +35,9 @@ class PluginSpiTest {
 
     @After
     fun tearDown() {
+        PluginProcessGuard.stopAll()
         PluginManager.setPluginsForTest(null)
+        PluginPreferences.clearMemoryForTest()
     }
 
     @Test
@@ -234,5 +249,428 @@ class PluginSpiTest {
         assertEquals(42345, server0.getInt("port"))
 
         assertEquals(PluginSettingsActivity::class.java, settingsActivityFor("plugin"))
+    }
+
+    @Test
+    fun catalogEntriesProvideCategoriesAndLookup() {
+        assertTrue(PluginManager.SUPPORTED_CATALOG.isNotEmpty())
+        for (entry in PluginManager.SUPPORTED_CATALOG) {
+            assertTrue("Missing category for ${entry.protocolType}", entry.category.isNotBlank())
+            assertTrue("Missing schemes for ${entry.protocolType}", entry.schemes.isNotEmpty())
+            assertTrue("Missing displayName for ${entry.protocolType}", entry.displayName.isNotBlank())
+        }
+        assertEquals("DNSTT", PluginManager.findCatalogEntry("dnstt")?.displayName)
+        assertEquals("Juicity", PluginManager.findCatalogEntry("JUICITY")?.displayName)
+        assertEquals(null, PluginManager.findCatalogEntry("nonexistent"))
+    }
+
+    @Test
+    fun updateCheckerDetectsNotInstalledInstalledAndUpdateAvailable() {
+        val catalog = PluginManager.findCatalogEntry("mieru")!!
+        val notInstalled = PluginUpdateChecker.resolveStatus(catalog, null, null)
+        assertEquals(PluginInstallState.NOT_INSTALLED, notInstalled.state)
+
+        val oldInstalled = ProtocolPlugin(
+            packageName = "tr.theyusa.v4war.plugin.mieru",
+            label = "Mieru",
+            protocolType = "mieru",
+            schemes = listOf("mieru"),
+            binaryName = "libmieru.so",
+            versionName = "0.9.0",
+        )
+        // Without a remote release, even older local builds report INSTALLED (no dummy update badge).
+        val withoutRemote = PluginUpdateChecker.resolveStatus(catalog, oldInstalled, null)
+        assertEquals(PluginInstallState.INSTALLED, withoutRemote.state)
+
+        val matchingRemote = PluginRemoteRelease("mieru", "0.9.0", "https://example.com/mieru-0.9.0.apk")
+        val upToDate = PluginUpdateChecker.resolveStatus(catalog, oldInstalled, matchingRemote)
+        assertEquals(PluginInstallState.INSTALLED, upToDate.state)
+
+        val newerRemote = PluginRemoteRelease("mieru", "1.2.0", "https://example.com/mieru-1.2.0.apk")
+        val remoteUpdate = PluginUpdateChecker.resolveStatus(catalog, oldInstalled, newerRemote)
+        assertEquals(PluginInstallState.UPDATE_AVAILABLE, remoteUpdate.state)
+        assertEquals("1.2.0", remoteUpdate.targetVersion)
+        assertEquals("https://example.com/mieru-1.2.0.apk", remoteUpdate.downloadUrl)
+    }
+
+    @Test
+    fun protocolPreferencesProvideDefaultPortUnlessOverridden() {
+        PluginPreferences.setDefaultLocalPort("dnstt", 43123)
+        PluginPreferences.setStartupTimeoutMs("dnstt", 5000L)
+        PluginPreferences.setDefaultExtraConfig("dnstt", """{"mtu":1200}""")
+
+        assertEquals(43123, PluginPreferences.defaultLocalPort("dnstt"))
+        assertEquals(5000L, PluginPreferences.startupTimeoutMs("dnstt"))
+        assertEquals("""{"mtu":1200}""", PluginPreferences.defaultExtraConfig("dnstt"))
+
+        val autoOutbound = PluginOutbound().apply { protocolType = "dnstt" }
+        assertEquals(43123, autoOutbound.resolvedListenPort())
+
+        val explicitOutbound = PluginOutbound().apply {
+            protocolType = "dnstt"
+            localPort = 44556
+        }
+        assertEquals(44556, explicitOutbound.resolvedListenPort())
+
+        PluginPreferences.resetProtocol("dnstt")
+        assertEquals(0, PluginPreferences.defaultLocalPort("dnstt"))
+        assertEquals(PluginPreferences.DEFAULT_STARTUP_TIMEOUT_MS, PluginPreferences.startupTimeoutMs("dnstt"))
+    }
+
+    @Test
+    fun missingPluginMatcherIdentifiesUninstalledLinkAndSkipsInstalledOne() {
+        PluginManager.setPluginsForTest(
+            listOf(
+                ProtocolPlugin(
+                    packageName = "tr.theyusa.v4war.plugin.dnstt",
+                    label = "DNSTT",
+                    protocolType = "dnstt",
+                    schemes = listOf("dnst", "dnstt"),
+                    binaryName = "libdnstt.so",
+                    versionName = "1.0.0",
+                ),
+            ),
+        )
+
+        val missing = PluginManager.isOnlyMissingPluginLinks(null, "juicity://uuid:pass@example.com:443#J")
+        assertNotNull(missing)
+        assertEquals("juicity", missing!!.entry.protocolType)
+        assertEquals("juicity", missing.scheme)
+
+        val installed = PluginManager.isOnlyMissingPluginLinks(null, "dnstt://resolver.example.com:53#D")
+        assertEquals(null, installed)
+
+        val mixed = PluginManager.isOnlyMissingPluginLinks(null, "vless://uuid@example.com:443\njuicity://u:p@ex.com:443")
+        assertEquals(null, mixed)
+        val firstMissingInMixed = PluginManager.findMissingPluginMatch(null, "vless://uuid@example.com:443\njuicity://u:p@ex.com:443")
+        assertNotNull(firstMissingInMixed)
+        assertEquals("juicity", firstMissingInMixed!!.entry.protocolType)
+    }
+
+    @Test
+    fun pluginDisplayAddressAndSecurityCoverDynamicAndEndpointProtocols() {
+        val torDefault = PluginOutbound().apply {
+            protocolType = "tor"
+            linkUri = "tor://default#MyTor"
+        }
+        assertEquals("Dynamic (Onion)", torDefault.displayAddress())
+        assertEquals(SecurityLevel.Secure, torDefault.security().level)
+        assertEquals("Onion", torDefault.security().label)
+
+        val torBridges = PluginOutbound().apply {
+            protocolType = "tor"
+            extraConfig = JsonObject().apply {
+                PluginProtocolSchema.writeValue(
+                    this,
+                    PluginProtocolSchema.specFor("tor")!!.fields.first { it.key == "bridges" },
+                    "obfs4 1.2.3.4:443\nobfs4 5.6.7.8:443",
+                )
+            }
+        }
+        assertEquals("Tor · Bridges (2)", torBridges.displayAddress())
+
+        val dnstt = PluginOutbound().apply {
+            protocolType = "dnstt"
+            server = "t.example.com"
+            serverPort = 0
+            extraConfig = jsonObjectOf("transport" to "doh")
+        }
+        assertEquals("t.example.com", dnstt.displayAddress())
+        assertEquals("DNS Tunnel", dnstt.security().label)
+        assertEquals("DOH", dnstt.security().transport)
+
+        val juicity = PluginOutbound().apply {
+            protocolType = "juicity"
+            linkUri = "juicity://u:p@j.example.com:8443#J"
+            extraConfig = jsonObjectOf("allow_insecure" to true)
+        }
+        assertEquals("j.example.com:8443", juicity.displayAddress())
+        assertEquals(SecurityLevel.Weak, juicity.security().level)
+        assertEquals("QUIC", juicity.security().transport)
+    }
+
+    @Test
+    fun protocolSchemaRoundTripsAllCatalogProtocols() {
+        for (entry in PluginManager.SUPPORTED_CATALOG) {
+            val spec = PluginProtocolSchema.specFor(entry.protocolType)
+            assertNotNull("Missing schema spec for ${entry.protocolType}", spec)
+            val json = JsonObject()
+            for (field in spec!!.fields) {
+                when (field) {
+                    is PluginFieldSpec.ChoiceField -> {
+                        val last = field.options.last().first
+                        PluginProtocolSchema.writeValue(json, field, last)
+                        assertEquals(last, PluginProtocolSchema.readString(json, field))
+                    }
+                    is PluginFieldSpec.TextField -> {
+                        val sample = when {
+                            field.asLinesArray -> "line1\nline2"
+                            field.isNumber -> "1350"
+                            else -> "value-${field.key}"
+                        }
+                        PluginProtocolSchema.writeValue(json, field, sample)
+                        assertEquals(sample, PluginProtocolSchema.readString(json, field))
+                    }
+                    is PluginFieldSpec.SwitchField -> {
+                        PluginProtocolSchema.writeValue(json, field, true)
+                        assertTrue(PluginProtocolSchema.readBool(json, field))
+                        PluginProtocolSchema.writeValue(json, field, false)
+                        assertFalse(PluginProtocolSchema.readBool(json, field))
+                    }
+                }
+            }
+        }
+    }
+
+    @Test
+    fun processGuardAvoidsPortCollisionsForMultipleProfilesSharingDefaultPort() {
+        PluginPreferences.setDefaultLocalPort("dnstt", 45123)
+        val first = PluginOutbound().apply {
+            protocolType = "dnstt"
+            server = "one.example.com"
+        }
+        val second = PluginOutbound().apply {
+            protocolType = "dnstt"
+            server = "two.example.com"
+        }
+        val port1 = PluginProcessGuard.portFor(first)
+        val port2 = PluginProcessGuard.portFor(second)
+        assertEquals(45123, port1)
+        assertTrue(port2 in 1..65535)
+        assertNotEquals(port1, port2)
+        assertEquals(port1, first.resolvedListenPort())
+        assertEquals(port2, second.resolvedListenPort())
+    }
+
+    @Test
+    fun autoSelectorPlannerSkipsTorAndUninstalledPluginsButAllowsInstalledOnes() {
+        PluginManager.setPluginsForTest(
+            listOf(
+                ProtocolPlugin("tr.theyusa.v4war.plugin.dnstt", "DNSTT", "dnstt", listOf("dnstt"), "libdnstt.so", "1.1.0"),
+                ProtocolPlugin("tr.theyusa.v4war.plugin.tor", "Tor", "tor", listOf("tor"), "libtor.so", "1.1.0"),
+            ),
+        )
+        val tor = PluginOutbound().apply { protocolType = "tor"; name = "TorNode" }
+        val uninstalled = PluginOutbound().apply { protocolType = "juicity"; name = "JuicityNode"; server = "j.example.com"; serverPort = 443 }
+        val dnstt = PluginOutbound().apply { protocolType = "dnstt"; name = "DnsttNode"; server = "d.example.com" }
+        val ss = Shadowsocks().apply { name = "SS"; server = "s.example.com"; serverPort = 443; method = "aes-128-gcm"; password = "pw" }
+
+        val group = SelectorGroup(
+            id = 1L,
+            name = "Default",
+            landingProxyId = -1L,
+            frontProxyId = -1L,
+            landingProxy = null,
+            frontProxy = null,
+            members = listOf(
+                SelectorMember(10L, tor, 100, 1000L, ""),
+                SelectorMember(11L, uninstalled, 100, 1000L, ""),
+                SelectorMember(12L, dnstt, 120, 1000L, ""),
+                SelectorMember(13L, ss, 80, 1000L, ""),
+            ),
+        )
+        val planner = AutoSelectorPlanner(SelectorStore { gid -> if (gid == 1L) group else null }, clock = { 1010L })
+        val selector = AutoSelector().apply { gids = arrayListOf(1L) }
+        val plan = planner.plan(99L, selector)
+        assertTrue(plan.ok)
+        assertEquals(listOf(13L, 12L), plan.build)
+        val skipMap = plan.skipped.toMap()
+        assertEquals(1, skipMap[AutoSelectorSkip.Tor])
+        assertEquals(1, skipMap[AutoSelectorSkip.MissingPlugin])
+
+        // Behind a group front proxy, local plugins are skipped because they cannot dial through the front proxy.
+        val proxiedGroup = SelectorGroup(
+            id = 2L,
+            name = "Proxied",
+            landingProxyId = -1L,
+            frontProxyId = 13L,
+            landingProxy = null,
+            frontProxy = ss,
+            members = listOf(
+                SelectorMember(12L, dnstt, 120, 1000L, ""),
+                SelectorMember(14L, Shadowsocks().apply { name = "SS2"; server = "s2.example.com"; serverPort = 443; method = "aes-128-gcm"; password = "pw" }, 90, 1000L, ""),
+            ),
+        )
+        val proxiedPlanner = AutoSelectorPlanner(SelectorStore { gid -> if (gid == 2L) proxiedGroup else null }, clock = { 1010L })
+        val proxiedPlan = proxiedPlanner.plan(100L, AutoSelector().apply { gids = arrayListOf(2L) })
+        assertTrue(proxiedPlan.ok)
+        assertEquals(listOf(14L), proxiedPlan.build)
+        assertEquals(1, proxiedPlan.skipped.toMap()[AutoSelectorSkip.PluginBehindProxy])
+    }
+
+    @Test
+    fun chainBuilderAllowsPluginAsEntryHopAndRejectsNonEntryOrMultiplePlugins() {
+        PluginManager.setPluginsForTest(
+            listOf(
+                ProtocolPlugin("tr.theyusa.v4war.plugin.tor", "Tor", "tor", listOf("tor"), "libtor.so", "1.1.0"),
+                ProtocolPlugin("tr.theyusa.v4war.plugin.dnstt", "DNSTT", "dnstt", listOf("dnstt"), "libdnstt.so", "1.1.0"),
+            ),
+        )
+        val tor = PluginOutbound().apply { protocolType = "tor"; name = "Tor"; localPort = 46001 }
+        val dnstt = PluginOutbound().apply { protocolType = "dnstt"; name = "DNSTT"; server = "d.example.com"; localPort = 46002 }
+        val ss = Shadowsocks().apply { name = "ExitSS"; server = "exit.example.com"; serverPort = 443; method = "aes-128-gcm"; password = "pw" }
+
+        // Valid: [Tor (Entry, index 0), ExitSS (Exit, index 1)] -> proxy(ExitSS) detours into config-1(Tor socks)
+        val validChain = Chain().apply { name = "TorThenSS"; list = arrayListOf(1L, 2L) }
+        val genOk = ConfigGenerator(
+            profiles = ProfileProvider { id ->
+                when (id) {
+                    1L -> tor
+                    2L -> ss
+                    10L -> validChain
+                    else -> null
+                }
+            },
+            settings = GeneratorSettings(),
+        ).build(10L)
+        assertTrue("Expected valid chain [Plugin -> SS], got: ${genOk.error}", genOk.ok)
+        val outbounds = JSONObject(genOk.coreConfig).getJSONArray("outbounds")
+        val proxyOut = findTag(outbounds, "proxy")!!
+        val entryOut = findTag(outbounds, "config-1")!!
+        assertEquals("shadowsocks", proxyOut.getString("type"))
+        assertEquals("config-1", proxyOut.getString("detour"))
+        assertEquals("socks", entryOut.getString("type"))
+        assertEquals(46001, entryOut.getInt("server_port"))
+        assertFalse(entryOut.has("detour"))
+
+        // Invalid: [ExitSS (Entry), Tor (Exit)] -> Tor cannot detour through ExitSS
+        val reversedChain = Chain().apply { name = "SSThenTor"; list = arrayListOf(2L, 1L) }
+        val genBadOrder = ConfigGenerator(
+            profiles = ProfileProvider { id ->
+                when (id) {
+                    1L -> tor
+                    2L -> ss
+                    11L -> reversedChain
+                    else -> null
+                }
+            },
+            settings = GeneratorSettings(),
+        ).build(11L)
+        assertFalse(genBadOrder.ok)
+        assertTrue("Expected entry hop error, got: ${genBadOrder.error}", genBadOrder.error!!.contains("entry hop"))
+
+        // Invalid: two plugins in one chain
+        val doublePluginChain = Chain().apply { name = "TwoPlugins"; list = arrayListOf(1L, 3L) }
+        val genTwoPlugins = ConfigGenerator(
+            profiles = ProfileProvider { id ->
+                when (id) {
+                    1L -> tor
+                    3L -> dnstt
+                    12L -> doublePluginChain
+                    else -> null
+                }
+            },
+            settings = GeneratorSettings(),
+        ).build(12L)
+        assertFalse(genTwoPlugins.ok)
+        assertTrue("Expected single plugin error, got: ${genTwoPlugins.error}", genTwoPlugins.error!!.contains("Only one external plugin"))
+
+        // Valid: [Tor (Entry), AutoSelector] -> upstream-0 is Tor, selector detours through upstream-0
+        val ss2 = Shadowsocks().apply { name = "MemberSS"; server = "m.example.com"; serverPort = 443; method = "aes-128-gcm"; password = "pw" }
+        val group = SelectorGroup(1L, "Default", -1L, -1L, null, null, listOf(SelectorMember(20L, ss2, 50, 1000L, "")))
+        val selector = AutoSelector().apply { name = "Sel"; gids = arrayListOf(1L) }
+        val chainWithSelector = Chain().apply { name = "TorBeforeSel"; list = arrayListOf(1L, 30L) }
+        val genSel = ConfigGenerator(
+            profiles = ProfileProvider { id ->
+                when (id) {
+                    1L -> tor
+                    20L -> ss2
+                    30L -> selector
+                    40L -> chainWithSelector
+                    else -> null
+                }
+            },
+            settings = GeneratorSettings(),
+            routing = RoutingInput(
+                profile = RoutingInput.DEFAULT.profile,
+                catalog = RoutingInput.DEFAULT.catalog,
+                selectors = SelectorStore { gid -> if (gid == 1L) group else null },
+            ),
+            clock = { 1010L },
+        ).build(40L)
+        assertTrue("Expected valid [Tor -> AutoSelector] chain, got: ${genSel.error}", genSel.ok)
+        val selOutbounds = JSONObject(genSel.coreConfig).getJSONArray("outbounds")
+        val upstream0 = findTag(selOutbounds, "upstream-0")!!
+        val member0 = findTag(selOutbounds, "pool-0-0")!!
+        assertEquals("socks", upstream0.getString("type"))
+        assertEquals("upstream-0", member0.getString("detour"))
+    }
+
+    @Test
+    fun manifestParserExtractsSizeSha256AndUrlValidationWorks() {
+        val sample = """
+            {
+              "schema": 1,
+              "version": "1.1.0",
+              "tag": "plugins-v1.1.0",
+              "plugins": {
+                "juicity": {
+                  "package": "tr.theyusa.v4war.plugin.juicity",
+                  "version": "1.1.0",
+                  "versionCode": 11000,
+                  "downloadUrl": "https://github.com/theyusa/v4war-plugins/releases/download/plugins-v1.1.0/v4war-plugin-juicity-1.1.0.apk",
+                  "size": 12345678,
+                  "sha256": "ABCDEF0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF0123456789"
+                }
+              }
+            }
+        """.trimIndent()
+        val parsed = PluginUpdateChecker.parseManifestJson(sample)
+        val juicity = parsed["juicity"]
+        assertNotNull(juicity)
+        assertEquals("tr.theyusa.v4war.plugin.juicity", juicity!!.packageName)
+        assertEquals("1.1.0", juicity.latestVersion)
+        assertEquals(12345678L, juicity.size)
+        assertEquals("abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789", juicity.sha256)
+
+        val status = PluginUpdateChecker.resolveStatus(
+            PluginManager.findCatalogEntry("juicity"),
+            installed = null,
+            remote = juicity,
+        )
+        assertEquals(PluginInstallState.NOT_INSTALLED, status.state)
+        assertEquals("tr.theyusa.v4war.plugin.juicity", status.packageName)
+        assertEquals(12345678L, status.apkSize)
+        assertEquals(juicity.sha256, status.apkSha256)
+
+        assertTrue(PluginDownloadManager.isDirectApkUrl(status.downloadUrl))
+        assertFalse(PluginDownloadManager.isDirectApkUrl(PluginManager.PLUGIN_RELEASES_URL))
+        assertFalse(PluginDownloadManager.isDirectApkUrl("http://example.com/plugin.apk"))
+        assertFalse(PluginDownloadManager.isDirectApkUrl(""))
+    }
+
+    @Test
+    fun torOutboundForcesTcpOnlyAndKeepaliveOnLoopbackSocks() {
+        PluginManager.setPluginsForTest(
+            listOf(
+                ProtocolPlugin("tr.theyusa.v4war.plugin.tor", "Tor", "tor", listOf("tor"), "libtor.so", "1.1.1"),
+                ProtocolPlugin("tr.theyusa.v4war.plugin.juicity", "Juicity", "juicity", listOf("juicity"), "libjuicity.so", "1.1.1"),
+            ),
+        )
+        val tor = PluginOutbound().apply {
+            protocolType = "tor"
+            localPort = 46101
+        }.build(BuildContext.DEFAULT)
+        assertTrue(tor.ok)
+        assertEquals("tcp", tor.json.string("network"))
+        assertEquals("30s", tor.json.string("tcp_keep_alive"))
+        assertEquals("15s", tor.json.string("tcp_keep_alive_interval"))
+
+        val juicity = PluginOutbound().apply {
+            protocolType = "juicity"
+            server = "j.example.com"
+            serverPort = 443
+            localPort = 46102
+        }.build(BuildContext.DEFAULT)
+        assertTrue(juicity.ok)
+        assertFalse(juicity.json.contains("network"))
+    }
+
+    private fun findTag(arr: JSONArray, tag: String): JSONObject? {
+        for (i in 0 until arr.length()) {
+            val obj = arr.getJSONObject(i)
+            if (obj.optString("tag") == tag) return obj
+        }
+        return null
     }
 }

@@ -194,7 +194,6 @@ class HomeFragment : ToolbarFragment(R.layout.layout_home) {
             ManualProfileOption(R.id.action_new_trusttunnel, R.string.action_trusttunnel, R.drawable.ic_baseline_lock_24, TrustTunnelSettingsActivity::class.java),
             ManualProfileOption(R.id.action_new_openvpn, R.string.action_openvpn, R.drawable.ic_baseline_vpn_key_24, OpenVpnSettingsActivity::class.java),
             ManualProfileOption(R.id.action_new_openconnect, R.string.action_openconnect, R.drawable.ic_baseline_vpn_key_24, OpenConnectSettingsActivity::class.java),
-            ManualProfileOption(R.id.action_new_plugin, R.string.action_plugin, R.drawable.ic_baseline_extension_24, io.nekohasekai.sagernet.ui.profile.PluginSettingsActivity::class.java),
             ManualProfileOption(R.id.action_new_direct, R.string.action_direct, R.drawable.baseline_public_24, DirectSettingsActivity::class.java),
             ManualProfileOption(R.id.action_new_config, R.string.custom_config, R.drawable.ic_baseline_code_24, CustomSettingsActivity::class.java),
             ManualProfileOption(R.id.action_new_chain, R.string.proxy_chain, R.drawable.ic_baseline_link_24, ChainSettingsActivity::class.java),
@@ -317,6 +316,9 @@ class HomeFragment : ToolbarFragment(R.layout.layout_home) {
     private var lastUrlTestLatencyMs: Int = 0
     private var connectionTestJob: Job? = null
     private var statusProfileLoadJob: Job? = null
+    private var runningModeLoadJob: Job? = null
+    private var networkEgressLoadJob: Job? = null
+    private var subscriptionLoadJob: Job? = null
     private var stunDiagJob: Job? = null
     private var dnsDiagJob: Job? = null
     private var connDiagJob: Job? = null
@@ -367,6 +369,7 @@ class HomeFragment : ToolbarFragment(R.layout.layout_home) {
         wireClicks()
         ExitIp.listener = exitIpListener
 
+        lastObservedProfileId = activeTargetProfileId()
         refreshAllCards()
         startLivePollLoop()
 
@@ -405,6 +408,7 @@ class HomeFragment : ToolbarFragment(R.layout.layout_home) {
         } else {
             lastObservedProfileId = activeId
         }
+        lastObservedProfileId = activeTargetProfileId()
         refreshAllCards()
     }
 
@@ -413,6 +417,12 @@ class HomeFragment : ToolbarFragment(R.layout.layout_home) {
         connectionTestJob = null
         statusProfileLoadJob?.cancel()
         statusProfileLoadJob = null
+        runningModeLoadJob?.cancel()
+        runningModeLoadJob = null
+        networkEgressLoadJob?.cancel()
+        networkEgressLoadJob = null
+        subscriptionLoadJob?.cancel()
+        subscriptionLoadJob = null
         trafficLoadJob?.cancel()
         trafficLoadJob = null
         stunDiagJob?.cancel()
@@ -525,17 +535,97 @@ class HomeFragment : ToolbarFragment(R.layout.layout_home) {
         super.onDestroyView()
     }
 
+    private fun resetQuickDiagTiles() {
+        stunDiagJob?.cancel()
+        stunDiagJob = null
+        dnsDiagJob?.cancel()
+        dnsDiagJob = null
+        connDiagJob?.cancel()
+        connDiagJob = null
+
+        val primaryInk = context?.getColorAttr(android.R.attr.textColorPrimary)
+        diagStunProgress?.isVisible = false
+        diagStunValue?.apply {
+            setText(R.string.home_diag_tap_to_test)
+            if (primaryInk != null) setTextColor(primaryInk)
+        }
+        diagStunMeta?.setText(R.string.home_diag_stun_idle_meta)
+
+        diagDnsProgress?.isVisible = false
+        diagDnsValue?.apply {
+            setText(R.string.home_diag_tap_to_test)
+            if (primaryInk != null) setTextColor(primaryInk)
+        }
+        diagDnsMeta?.setText(R.string.home_diag_dns_idle_meta)
+
+        diagConnProgress?.isVisible = false
+        diagConnValue?.apply {
+            setText(R.string.home_diag_tap_to_test)
+            if (primaryInk != null) setTextColor(primaryInk)
+        }
+        diagConnMeta?.setText(R.string.home_diag_conn_idle_meta)
+    }
+
+    private fun resetProfileTransientState(clearCharts: Boolean) {
+        connectionTestJob?.cancel()
+        connectionTestJob = null
+        statusProfileLoadJob?.cancel()
+        statusProfileLoadJob = null
+        runningModeLoadJob?.cancel()
+        runningModeLoadJob = null
+        networkEgressLoadJob?.cancel()
+        networkEgressLoadJob = null
+        subscriptionLoadJob?.cancel()
+        subscriptionLoadJob = null
+        trafficLoadJob?.cancel()
+        trafficLoadJob = null
+
+        hasTestStatus = false
+        lastTestStatusText = null
+        lastUrlTestLatencyMs = 0
+        lastExitIpRetryElapsedMs = 0L
+        recordedRx = 0L
+        recordedTx = 0L
+        latestSpeed = SpeedDisplayData()
+
+        if (view != null) {
+            statusModeTag?.isVisible = false
+            statusExitCountry?.isVisible = false
+            resetQuickDiagTiles()
+            updateSpeedReadout()
+            updateTrafficTotalsUi()
+        }
+        if (clearCharts) {
+            LiveHistory.clear()
+            if (view != null) {
+                speedChart?.invalidate()
+                cpuChart?.invalidate()
+                ramChart?.invalidate()
+                connChart?.invalidate()
+                updateCpuRamUi(false)
+            }
+        }
+    }
+
     fun onServiceStateChanged(state: BaseService.State) {
         val wasConnected = currentState == BaseService.State.Connected
         currentState = state
+        val activeId = activeTargetProfileId()
+        val profileChanged = lastObservedProfileId != -1L && lastObservedProfileId != activeId
+        if (profileChanged) {
+            lastObservedProfileId = activeId
+        }
         if (state == BaseService.State.Connected) {
+            if (profileChanged) {
+                resetProfileTransientState(clearCharts = true)
+                ExitIp.clear()
+            } else if (!wasConnected) {
+                lastExitIpRetryElapsedMs = 0L
+                if (view != null) resetQuickDiagTiles()
+            }
             ExitIp.ensure()
         } else {
-            connectionTestJob?.cancel()
-            connectionTestJob = null
-            hasTestStatus = false
-            lastTestStatusText = null
-            lastUrlTestLatencyMs = 0
+            resetProfileTransientState(clearCharts = state == BaseService.State.Connecting)
             ExitIp.clear()
         }
         if (view == null) return
@@ -575,18 +665,10 @@ class HomeFragment : ToolbarFragment(R.layout.layout_home) {
 
     fun onProfileSelected() {
         lastObservedProfileId = activeTargetProfileId()
-        lastUrlTestLatencyMs = 0
-        hasTestStatus = false
-        lastTestStatusText = null
+        resetProfileTransientState(clearCharts = true)
         ExitIp.clear()
         if (view == null) return
-        updateStatusBanner()
-        updateTestBarUi()
-        updateExitCountryUi()
-        refreshNetworkEgressCard()
-        refreshRunningModeCard()
-        refreshSubscriptionCard()
-        refreshTrafficTotals()
+        refreshAllCards()
         if (currentState == BaseService.State.Connected && activeTargetProfileId() > 0L) {
             runConnectionTest()
         }
@@ -1416,7 +1498,8 @@ class HomeFragment : ToolbarFragment(R.layout.layout_home) {
     private fun refreshRunningModeCard() {
         context ?: return
         val targetId = activeTargetProfileId()
-        viewLifecycleOwner.lifecycleScope.launch {
+        runningModeLoadJob?.cancel()
+        runningModeLoadJob = viewLifecycleOwner.lifecycleScope.launch {
             val (route, warpEnabled) = withContext(Dispatchers.IO) {
                 val runningRouteId = RouteManager.runningRouteId()
                 val resolvedRoute = if (runningRouteId > 0L) {
@@ -1464,7 +1547,8 @@ class HomeFragment : ToolbarFragment(R.layout.layout_home) {
     private fun refreshNetworkEgressCard() {
         val appCtx = context?.applicationContext ?: return
         val targetId = activeTargetProfileId()
-        viewLifecycleOwner.lifecycleScope.launch {
+        networkEgressLoadJob?.cancel()
+        networkEgressLoadJob = viewLifecycleOwner.lifecycleScope.launch {
             val loaded = withContext(Dispatchers.IO) {
                 val entity = if (targetId > 0L) {
                     SagerDatabase.proxyDao.getById(targetId)
@@ -1534,7 +1618,10 @@ class HomeFragment : ToolbarFragment(R.layout.layout_home) {
             }
 
             val storedIpOut = entity?.ipOut?.trim()?.takeIf {
-                currentState == BaseService.State.Connected && it.isNotEmpty()
+                currentState == BaseService.State.Connected &&
+                    targetId == activeTargetProfileId() &&
+                    !ExitIp.refreshing &&
+                    it.isNotEmpty()
             }
             if (storedIpOut != null) {
                 val country = entity.testCountry?.trim().orEmpty()
@@ -1815,7 +1902,8 @@ class HomeFragment : ToolbarFragment(R.layout.layout_home) {
 
     private fun refreshSubscriptionCard() {
         val targetId = activeTargetProfileId()
-        viewLifecycleOwner.lifecycleScope.launch {
+        subscriptionLoadJob?.cancel()
+        subscriptionLoadJob = viewLifecycleOwner.lifecycleScope.launch {
             val loaded = withContext(Dispatchers.IO) {
                 val group = if (targetId > 0L) {
                     SagerDatabase.proxyDao.getById(targetId)?.groupId
@@ -2249,9 +2337,7 @@ class HomeFragment : ToolbarFragment(R.layout.layout_home) {
             3,
             R.string.add_profile_methods_manual_settings,
         ).setIcon(R.drawable.ic_baseline_tune_24)
-        MANUAL_PROFILE_OPTIONS.forEachIndexed { index, option ->
-            manualSub.add(Menu.NONE, option.itemId, index, option.titleRes).setIcon(option.iconRes)
-        }
+        val dynamicPlugins = io.nekohasekai.sagernet.ui.profiles.ManualProfileMenu.populate(ctx, manualSub)
 
         popup.setForceShowIcon(true)
         enableMenuIcons(popup.menu)
@@ -2273,6 +2359,10 @@ class HomeFragment : ToolbarFragment(R.layout.layout_home) {
                 }
 
                 else -> {
+                    dynamicPlugins[item.itemId]?.let { plugin ->
+                        io.nekohasekai.sagernet.ui.profiles.ManualProfileMenu.launchForPlugin(ctx, plugin)
+                        return@setOnMenuItemClickListener true
+                    }
                     val option = MANUAL_PROFILE_OPTIONS.firstOrNull { it.itemId == item.itemId } ?: return@setOnMenuItemClickListener false
                     startActivity(Intent(ctx, option.activityClass))
                     true
@@ -2422,7 +2512,8 @@ class HomeFragment : ToolbarFragment(R.layout.layout_home) {
                     outbounds.isEmpty() -> snackbar(R.string.no_proxies_found_in_file).show()
                     else -> snackbar(resources.getQuantityString(R.plurals.added, outbounds.size, outbounds.size)).show()
                 }
-                refreshAllCards()
+                lastObservedProfileId = activeTargetProfileId()
+        refreshAllCards()
             } catch (e: Exception) {
                 Logs.w(e)
                 if (view != null) snackbar(e.readableMessage).show()

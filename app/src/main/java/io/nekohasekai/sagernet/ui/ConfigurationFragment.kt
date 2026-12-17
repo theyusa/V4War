@@ -64,6 +64,7 @@ import io.nekohasekai.sagernet.ui.test.TestPanelController
 import io.nekohasekai.sagernet.ui.test.TestSessionClient
 import io.nekohasekai.sagernet.ui.test.TestUiState
 import io.nekohasekai.sagernet.utils.Theme
+import io.nekohasekai.sagernet.widget.ExitIp
 import io.nekohasekai.sagernet.widget.applyInsetMargin
 import io.nekohasekai.sagernet.widget.applyInsetPadding
 import kotlinx.coroutines.CoroutineScope
@@ -397,6 +398,25 @@ class ConfigurationFragment : ToolbarFragment(R.layout.layout_group_list),
         }
     }
 
+    override fun onResume() {
+        super.onResume()
+        val prevAddress = _alwaysShowAddress
+        val prevCompact = _compactRows
+        val nextAddress = DataStore.alwaysShowAddress
+        val nextCompact = DataStore.compactProfileRows
+        _alwaysShowAddress = nextAddress
+        _compactRows = nextCompact
+        if ((prevAddress != null && prevAddress != nextAddress) ||
+            (prevCompact != null && prevCompact != nextCompact)
+        ) {
+            if (prevCompact != null && prevCompact != nextCompact) {
+                lists.forEach { it.switchLayout() }
+            } else {
+                lists.forEach { it.adapter.notifyAllContent() }
+            }
+        }
+    }
+
     override fun onDestroyView() {
         initialLoadJob?.cancel()
         initialLoadJob = null
@@ -559,11 +579,14 @@ class ConfigurationFragment : ToolbarFragment(R.layout.layout_group_list),
                 .setIcon(R.drawable.ic_baseline_alt_route_24)
             val manualSub = popup.menu.addSubMenu(android.view.Menu.NONE, android.view.Menu.NONE, 4, R.string.add_profile_methods_manual_settings)
                 .setIcon(R.drawable.ic_baseline_tune_24)
-            HomeFragment.MANUAL_PROFILE_OPTIONS.forEachIndexed { index, option ->
-                manualSub.add(android.view.Menu.NONE, option.itemId, index, option.titleRes).setIcon(option.iconRes)
-            }
+            val dynamicPlugins = io.nekohasekai.sagernet.ui.profiles.ManualProfileMenu.populate(requireContext(), manualSub)
             popup.setForceShowIcon(true)
-            popup.setOnMenuItemClickListener { chosen -> imports.onMenuItemClick(chosen) }
+            popup.setOnMenuItemClickListener { chosen ->
+                dynamicPlugins[chosen.itemId]?.let { plugin ->
+                    io.nekohasekai.sagernet.ui.profiles.ManualProfileMenu.launchForPlugin(requireContext(), plugin)
+                    true
+                } ?: imports.onMenuItemClick(chosen)
+            }
             popup.show()
             return true
         }
@@ -834,6 +857,8 @@ class ConfigurationFragment : ToolbarFragment(R.layout.layout_group_list),
             val last = DataStore.selectedProxy
             if (last != id) {
                 DataStore.selectedProxy = id
+                ExitIp.clear()
+                LiveHistory.clear()
                 ProfileManager.postUpdate(last, noTraffic = true)
                 if (DataStore.serviceState.canStop) SagerNet.reloadService()
             } else if (toggleOnTv && SagerNet.isTv && previous == id) {
