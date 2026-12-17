@@ -185,5 +185,6 @@ class IkeV2Test {
         assertTrue(plan.ok)
         assertEquals(1, plan.eligible)
         assertTrue(plan.skipped.any { it.first == AutoSelectorSkip.ManagementEndpoint && it.second == 1 })
+        assertNull(OutboundFactory.parseLink("ikev2://?psk=123"))
     }
 }

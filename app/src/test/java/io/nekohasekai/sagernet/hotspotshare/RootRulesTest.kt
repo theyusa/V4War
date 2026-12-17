@@ -146,4 +146,26 @@ class RootRulesTest {
         assertEquals("tun0", parsed?.tunInterface)
         assertEquals("102", parsed?.table)
     }
+
+    @Test
+    fun buildCommands_rejectsUnsafeInterfaceNames() {
+        val cmds = RootRules.buildSetupCommands(
+            vpn = VpnRouteInfo(tunInterface = "tun0", table = "102"),
+            hotspotIfaces = listOf("ap0", "wlan0; rm -rf /"),
+            subnets = listOf(HotspotSubnet("ap0; bad", "192.168.43.0/24")),
+        )
+        assertTrue(cmds.any { it.contains("ap0") })
+        assertTrue(cmds.none { it.contains("rm -rf") || it.contains("; bad") })
+
+        val badVpnCmds = RootRules.buildSetupCommands(
+            vpn = VpnRouteInfo(tunInterface = "tun0; id", table = "102"),
+            hotspotIfaces = listOf("ap0"),
+            subnets = emptyList(),
+        )
+        assertTrue(badVpnCmds.isEmpty())
+
+        val blockCmds = RootRules.buildBlockTrafficCommands(listOf("ap0", "eth0 && reboot"))
+        assertTrue(blockCmds.any { it.contains("ap0") })
+        assertTrue(blockCmds.none { it.contains("reboot") })
+    }
 }

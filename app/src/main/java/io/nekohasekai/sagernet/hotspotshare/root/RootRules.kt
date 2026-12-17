@@ -22,6 +22,7 @@ object RootRules {
     private val TUN_REGEX = Regex("""\bdev\s+((?:tun|testtun|v4war-tun)\w*)""")
     private val TABLE_REGEX = Regex("""\btable\s+(\S+)""")
     private val SUBNET_REGEX = Regex("""^(\d+\.\d+\.\d+\.\d+/\d+)""")
+    private val SAFE_IFACE_REGEX = Regex("""^[a-zA-Z0-9._-]+$""")
 
     /**
      * Parses the output of `ip route show table all` to find an active VPN TUN interface and its routing table.
@@ -98,13 +99,18 @@ object RootRules {
         hotspotIfaces: Collection<String>,
         subnets: Collection<HotspotSubnet>,
     ): List<String> {
+        if (!SAFE_IFACE_REGEX.matches(vpn.tunInterface) || !SAFE_IFACE_REGEX.matches(vpn.table)) {
+            return emptyList()
+        }
+        val safeIfaces = hotspotIfaces.filter { SAFE_IFACE_REGEX.matches(it) }
+        val safeSubnets = subnets.filter { SAFE_IFACE_REGEX.matches(it.iface) }
         val cmds = mutableListOf<String>()
 
         // 1. Enable IPv4 forwarding and relax asymmetric rp_filter checks in kernel
         cmds.add("sysctl -w net.ipv4.ip_forward=1 2>/dev/null || echo 1 > /proc/sys/net/ipv4/ip_forward")
         cmds.add("sysctl -w net.ipv4.conf.all.rp_filter=0 2>/dev/null || true")
         cmds.add("sysctl -w net.ipv4.conf.${vpn.tunInterface}.rp_filter=0 2>/dev/null || true")
-        for (iface in hotspotIfaces) {
+        for (iface in safeIfaces) {
             cmds.add("sysctl -w net.ipv4.conf.$iface.rp_filter=0 2>/dev/null || true")
         }
 
@@ -115,7 +121,7 @@ object RootRules {
         cmds.add("iptables -I FORWARD 1 -j $CHAIN_FORWARD")
         // Clamp TCP MSS to PMTU to avoid blackholed TLS handshakes over TUN
         cmds.add("iptables -A $CHAIN_FORWARD -p tcp --tcp-flags SYN,RST SYN -j TCPMSS --clamp-mss-to-pmtu 2>/dev/null || true")
-        for (iface in hotspotIfaces) {
+        for (iface in safeIfaces) {
             cmds.add("iptables -A $CHAIN_FORWARD -i $iface -o ${vpn.tunInterface} -j ACCEPT")
             // GKI kernels (Android 13-16) may omit legacy xt_state and only ship xt_conntrack
             cmds.add("iptables -A $CHAIN_FORWARD -i ${vpn.tunInterface} -o $iface -m conntrack --ctstate RELATED,ESTABLISHED -j ACCEPT 2>/dev/null || iptables -A $CHAIN_FORWARD -i ${vpn.tunInterface} -o $iface -m state --state RELATED,ESTABLISHED -j ACCEPT")
@@ -127,7 +133,7 @@ object RootRules {
         cmds.add("iptables -t nat -N $CHAIN_DNS 2>/dev/null || true")
         cmds.add("iptables -t nat -F $CHAIN_DNS")
         cmds.add("iptables -t nat -I PREROUTING 1 -j $CHAIN_DNS")
-        for (iface in hotspotIfaces) {
+        for (iface in safeIfaces) {
             cmds.add("iptables -t nat -A $CHAIN_DNS -i $iface -p udp --dport 53 -j DNAT --to-destination 1.1.1.1:53")
             cmds.add("iptables -t nat -A $CHAIN_DNS -i $iface -p tcp --dport 53 -j DNAT --to-destination 1.1.1.1:53")
         }
@@ -144,7 +150,7 @@ object RootRules {
         cmds.add("ip6tables -N $CHAIN_FORWARD_V6 2>/dev/null || true")
         cmds.add("ip6tables -F $CHAIN_FORWARD_V6")
         cmds.add("ip6tables -I FORWARD 1 -j $CHAIN_FORWARD_V6")
-        for (iface in hotspotIfaces) {
+        for (iface in safeIfaces) {
             cmds.add("ip6tables -A $CHAIN_FORWARD_V6 -i $iface -j DROP")
             cmds.add("ip6tables -A $CHAIN_FORWARD_V6 -o $iface -j DROP")
         }
@@ -155,12 +161,12 @@ object RootRules {
         cmds.add("while ip -6 rule del pref $PRIORITY_VPN_ROUTING 2>/dev/null; do :; done")
 
         // 7. Add local subnet rules so client-to-client and client-to-gateway traffic stays in main table
-        for (subnet in subnets) {
+        for (subnet in safeSubnets) {
             cmds.add("ip rule add from all iif ${subnet.iface} to ${subnet.cidr} lookup main pref $PRIORITY_LOCAL_SUBNET")
         }
 
         // 8. Add hotspot incoming traffic rule to lookup VPN routing table
-        for (iface in hotspotIfaces) {
+        for (iface in safeIfaces) {
             cmds.add("ip rule add from all iif $iface lookup ${vpn.table} pref $PRIORITY_VPN_ROUTING")
         }
 
@@ -196,12 +202,13 @@ object RootRules {
      * and kernel blackhole policy rules on hotspot interfaces to prevent carrier data leaks.
      */
     fun buildBlockTrafficCommands(hotspotIfaces: Collection<String>): List<String> {
+        val safeIfaces = hotspotIfaces.filter { SAFE_IFACE_REGEX.matches(it) }
         val cmds = mutableListOf<String>()
 
         // 1. Remove prior VPN policy routing and install kernel blackhole rules for IPv4 & IPv6
         cmds.add("while ip rule del pref $PRIORITY_VPN_ROUTING 2>/dev/null; do :; done")
         cmds.add("while ip -6 rule del pref $PRIORITY_VPN_ROUTING 2>/dev/null; do :; done")
-        for (iface in hotspotIfaces) {
+        for (iface in safeIfaces) {
             cmds.add("ip rule add from all iif $iface blackhole pref $PRIORITY_VPN_ROUTING")
             cmds.add("ip -6 rule add from all iif $iface blackhole pref $PRIORITY_VPN_ROUTING 2>/dev/null || true")
         }
@@ -219,7 +226,7 @@ object RootRules {
         cmds.add("iptables -N $CHAIN_FORWARD 2>/dev/null || true")
         cmds.add("iptables -F $CHAIN_FORWARD")
         cmds.add("iptables -I FORWARD 1 -j $CHAIN_FORWARD")
-        for (iface in hotspotIfaces) {
+        for (iface in safeIfaces) {
             cmds.add("iptables -A $CHAIN_FORWARD -i $iface -j DROP")
             cmds.add("iptables -A $CHAIN_FORWARD -o $iface -j DROP")
         }
@@ -229,7 +236,7 @@ object RootRules {
         cmds.add("ip6tables -N $CHAIN_FORWARD_V6 2>/dev/null || true")
         cmds.add("ip6tables -F $CHAIN_FORWARD_V6")
         cmds.add("ip6tables -I FORWARD 1 -j $CHAIN_FORWARD_V6")
-        for (iface in hotspotIfaces) {
+        for (iface in safeIfaces) {
             cmds.add("ip6tables -A $CHAIN_FORWARD_V6 -i $iface -j DROP")
             cmds.add("ip6tables -A $CHAIN_FORWARD_V6 -o $iface -j DROP")
         }

@@ -14,6 +14,7 @@ import io.nekohasekai.sagernet.SagerNet
 import io.nekohasekai.sagernet.database.preference.SettingEntry
 import java.io.File
 import kotlinx.coroutines.DelicateCoroutinesApi
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.GlobalScope
 import kotlinx.coroutines.launch
 
@@ -210,7 +211,7 @@ abstract class SagerDatabase : RoomDatabase() {
                 .enableMultiInstanceInvalidation()
                 .fallbackToDestructiveMigration()
                 .fallbackToDestructiveMigrationOnDowngrade()
-                .setQueryExecutor { GlobalScope.launch { it.run() } }
+                .setQueryExecutor { GlobalScope.launch(Dispatchers.IO) { it.run() } }
                 .build()
 
         // Failures are logged with android.util.Log: Logs reads the log level from the settings in this database.

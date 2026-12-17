@@ -224,6 +224,7 @@ class ResolverScannerActivity : ThemedActivity() {
                 bindNetwork = SagerNet.underlyingNetwork,
             ) { done, total, res ->
                 runOnUiThread {
+                    if (scanJob?.isActive != true || isDestroyed) return@runOnUiThread
                     liveMap[res.address] = res
                     progressBar.progress = done
                     val readyCount = liveMap.values.count { it.tunnelReady }
@@ -315,7 +316,7 @@ class ResolverScannerActivity : ThemedActivity() {
         if (asArray) {
             json["resolvers"] = JsonArray().apply { top.forEach { add(it) } }
         } else {
-            if (proto == "dnstt") json["transport"] = "udp"
+            if (proto == "dnstt" || proto == "slipnet") json["transport"] = "udp"
             json["resolver"] = top.first()
         }
         PluginPreferences.setDefaultExtraConfig(proto, json.toCompact())

@@ -147,7 +147,7 @@ class IkeV2 : Outbound("ikev2") {
 
         eap_tls_identity = q.valueFully("eap_tls_identity")
         eap_tls_server_name = q.valueFully("eap_tls_server_name")
-        return true
+        return server.isNotEmpty()
     }
 
     override fun parseFromJson(obj: JsonObject): Boolean {

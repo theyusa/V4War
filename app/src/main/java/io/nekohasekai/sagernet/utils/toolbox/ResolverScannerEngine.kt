@@ -74,7 +74,8 @@ object ResolverScannerEngine {
 
     /** Builds a RFC 1035 DNS query with RFC 6891 EDNS0 OPT RR (1232-byte UDP payload). */
     fun buildEdnsQuery(domain: String, qtype: Int = QTYPE_TXT, txId: Int = Random.nextInt(1, 65535)): ByteArray {
-        val cleanDomain = domain.trim().trimEnd('.').ifEmpty { "cloudflare.com" }
+        val rawClean = domain.trim().trimEnd('.').ifEmpty { "cloudflare.com" }
+        val cleanDomain = runCatching { java.net.IDN.toASCII(rawClean) }.getOrDefault(rawClean)
         val out = ArrayList<Byte>(64)
 
         fun addShort(v: Int) {

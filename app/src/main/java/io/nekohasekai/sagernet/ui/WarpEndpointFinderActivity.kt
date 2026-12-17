@@ -105,9 +105,16 @@ class WarpEndpointFinderActivity : ThemedActivity() {
             check(if (mode == WarpScanMode.MASQUE) android.R.id.button2 else android.R.id.button1)
             addOnButtonCheckedListener { _, checkedId, isChecked ->
                 if (isChecked) {
-                    mode = if (checkedId == android.R.id.button2) WarpScanMode.MASQUE else WarpScanMode.WIREGUARD
+                    val newMode = if (checkedId == android.R.id.button2) WarpScanMode.MASQUE else WarpScanMode.WIREGUARD
+                    if (newMode != mode) {
+                        if (scanJob?.isActive == true) stopScan()
+                        mode = newMode
+                        results = emptyList()
+                        resultsContainer.removeAllViews()
+                        btnApplyFastest.isVisible = false
+                        statusText.text = getString(R.string.warp_finder_idle)
+                    }
                     refreshCurrentEndpointBanner()
-                    if (results.isNotEmpty()) renderResults(results)
                 }
             }
         }
@@ -199,16 +206,17 @@ class WarpEndpointFinderActivity : ThemedActivity() {
     }
 
     private fun startScan() {
+        val scanMode = mode
         val rawCustom = customInput.text?.toString().orEmpty().trim()
         val candidates = if (rawCustom.isNotEmpty()) {
-            val parsed = WarpEndpointScanner.parseCustomCandidates(rawCustom, mode)
+            val parsed = WarpEndpointScanner.parseCustomCandidates(rawCustom, scanMode)
             if (parsed.isEmpty()) {
                 Toast.makeText(this, getString(R.string.warp_finder_custom_invalid), Toast.LENGTH_SHORT).show()
                 return
             }
             parsed
         } else {
-            WarpEndpointScanner.generateCandidates(mode, count = 48)
+            WarpEndpointScanner.generateCandidates(scanMode, count = 48)
         }
         results = emptyList()
         resultsContainer.removeAllViews()
@@ -222,16 +230,18 @@ class WarpEndpointFinderActivity : ThemedActivity() {
         var okCount = 0
         scanJob = lifecycleScope.launch {
             val ranked = WarpEndpointScanner.scan(
-                mode = mode,
+                mode = scanMode,
                 candidates = candidates,
                 bindNetwork = SagerNet.underlyingNetwork,
             ) { done, total, res ->
                 runOnUiThread {
+                    if (scanJob?.isActive != true || isDestroyed || mode != scanMode) return@runOnUiThread
                     if (res.reachable) okCount++
                     progressBar.progress = done
                     statusText.text = "${getString(R.string.resolver_scanner_progress, done, total)} · $okCount ok"
                 }
             }
+            if (mode != scanMode || isDestroyed) return@launch
             results = ranked
             progressBar.isVisible = false
             btnStartStop.setText(R.string.warp_finder_start)

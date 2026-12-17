@@ -57,6 +57,7 @@ object TestSessionClient {
     private var publishJob: Job? = null
     private var lastPublish = 0L
     private var compoundPlan: CompoundPlan? = null
+    private var compoundEpoch = 0L
 
     private data class CompoundPlan(
         val targetIds: List<Long>,
@@ -187,6 +188,7 @@ object TestSessionClient {
         var target: TestSessionModel? = null
         var service: ICoreService? = null
         synchronized(lock) {
+            compoundEpoch++
             compoundPlan = null
             val m = model ?: return
             if (!m.running || m.stopRequested) return
@@ -363,26 +365,29 @@ object TestSessionClient {
         }
         release(m)
         if ((m.kind == TestSpec.KIND_URL || m.kind == TestSpec.KIND_SPEED) && !m.testCurrent) prune(m)
-        val pendingCompound = if (!cancelled && !m.stopRequested && failure == TestFailure.NONE) {
-            val plan = compoundPlan
-            if (plan == null || plan.remainingKinds.isEmpty()) {
+        val pendingCompound = synchronized(lock) {
+            if (!cancelled && !m.stopRequested && failure == TestFailure.NONE) {
+                val plan = compoundPlan
+                if (plan == null || plan.remainingKinds.isEmpty()) {
+                    compoundPlan = null
+                    null
+                } else {
+                    val nextKind = plan.remainingKinds.removeFirst()
+                    if (plan.remainingKinds.isEmpty()) compoundPlan = null
+                    Triple(plan, nextKind, compoundEpoch)
+                }
+            } else {
+                compoundEpoch++
                 compoundPlan = null
                 null
-            } else {
-                val nextKind = plan.remainingKinds.removeFirst()
-                if (plan.remainingKinds.isEmpty()) compoundPlan = null
-                plan to nextKind
             }
-        } else {
-            compoundPlan = null
-            null
         }
         if (pendingCompound != null) {
-            advanceCompound(pendingCompound.first, pendingCompound.second)
+            advanceCompound(pendingCompound.first, pendingCompound.second, pendingCompound.third)
         }
     }
 
-    private fun advanceCompound(plan: CompoundPlan, nextKind: Int) {
+    private fun advanceCompound(plan: CompoundPlan, nextKind: Int, epoch: Long) {
         scope.launch(Dispatchers.IO) {
             val profiles = runCatching { ProfileManager.getProfiles(plan.targetIds).associateBy { it.id } }
                 .getOrDefault(emptyMap())
@@ -397,7 +402,10 @@ object TestSessionClient {
             if (nextKind == TestSpec.KIND_SERVICE && working.size > TestSpec.SERVICE_MAX_PROFILES) {
                 working = working.take(TestSpec.SERVICE_MAX_PROFILES)
             }
-            val remainingAfter = if (plan.remainingKinds.isEmpty()) null else plan
+            val remainingAfter = synchronized(lock) {
+                if (compoundEpoch != epoch) return@launch
+                if (plan.remainingKinds.isEmpty()) null else plan
+            }
             Logs.i("CompoundTest advancing ${working.size} working profiles to stage kind=$nextKind")
             startInternal(TestSpec(nextKind, working.toLongArray(), scopeLabel = plan.scopeLabel), plan.groupId, remainingAfter)
         }
