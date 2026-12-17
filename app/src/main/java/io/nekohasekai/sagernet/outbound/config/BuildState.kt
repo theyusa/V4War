@@ -126,6 +126,9 @@ internal class BuildState(val forTest: Boolean, val ports: PortLease) {
     var singToXrayTransitioned = false
     var xrayToSingTransitioned = false
     var proxyUsesXray = false
+    var usesExternalPlugin = false
+    var proxySupportsUdp = true
+    var usesTorPlugin = false
     val prerequisites = Prerequisites()
 
     var error = ""

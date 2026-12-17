@@ -177,6 +177,7 @@ internal class TestSession(
             notification.scope = profiles.firstOrNull()?.let { GroupRepo.get(it.groupId)?.displayName() }.orEmpty()
         }
         started(profiles.size)
+        Logs.i("TestSession #$id start: kind=${kindName(kind)} count=${profiles.size} current=false")
         when (kind) {
             TestSpec.KIND_URL -> {
                 UrlTestRunner(this).run(profiles)
@@ -193,6 +194,7 @@ internal class TestSession(
         started(1)
         val running = CoreRuntime.running
         running?.let { ProfileManager.getProfile(it.profileId) }?.let { tested = mapOf(it.id to it) }
+        Logs.i("TestSession #$id start: kind=${kindName(kind)} count=1 current=true")
         when (kind) {
             TestSpec.KIND_URL -> UrlTestRunner(this).runCurrent(running)
             TestSpec.KIND_SPEED -> SpeedTestRunner(this).runCurrent(running)
@@ -266,7 +268,11 @@ internal class TestSession(
             } else {
                 counted(ProxyEntity.isWorking(latency), ProxyEntity.isUnavailable(latency))
             }
-            if (ProxyEntity.isUnavailable(latency)) Logs.w("[${nameOf(result.profileId)}] test error: ${result.error}")
+            if (ProxyEntity.isUnavailable(latency)) {
+                Logs.w("[${nameOf(result.profileId)}] test error: ${result.error}")
+            } else if (ProxyEntity.isWorking(latency)) {
+                Logs.i("[${nameOf(result.profileId)}] URL test ok: ${latency}ms${if (result.connectOnly) " (connect-only)" else ""}")
+            }
             notifyClient { it.onUrlResult(result.profileId, latency, if (result.connectOnly) "" else result.error) }
         }
     }
@@ -275,6 +281,9 @@ internal class TestSession(
     fun reportCurrentUrl(result: ProbeResult) {
         if (result.error.isNotEmpty()) Logs.w("UrlTest error: ${result.error}")
         val latency = latencyCode(result.latency, result.error, result.connectOnly)
+        if (ProxyEntity.isWorking(latency)) {
+            Logs.i("[${nameOf(result.profileId)}] Current URL test ok: ${latency}ms")
+        }
         counted(ProxyEntity.isWorking(latency), ProxyEntity.isUnavailable(latency))
         notifyClient { it.onUrlResult(result.profileId, latency, if (result.connectOnly) "" else result.error) }
     }
@@ -286,7 +295,11 @@ internal class TestSession(
             val success = result.measured && result.error.isEmpty()
             val failure = result.measured && !success && !ProxyEntity.isTestAborted(result.error)
             counted(success, failure)
-            if (failure) Logs.w("[${nameOf(result.profileId)}] IP test error: ${result.error}")
+            if (failure) {
+                Logs.w("[${nameOf(result.profileId)}] IP test error: ${result.error}")
+            } else if (success) {
+                Logs.i("[${nameOf(result.profileId)}] IP test ok: ip=${result.ip} country=${result.country}")
+            }
             val error = if (result.measured) result.error else notMeasured(result.error)
             notifyClient {
                 it.onIpResult(
@@ -303,7 +316,11 @@ internal class TestSession(
             val success = result.measured && result.error.isEmpty()
             val failure = result.measured && !success && !ProxyEntity.isTestAborted(result.error)
             counted(success, failure)
-            if (failure) Logs.w("[${nameOf(result.profileId)}] service check error: ${result.error}")
+            if (failure) {
+                Logs.w("[${nameOf(result.profileId)}] service check error: ${result.error}")
+            } else if (success) {
+                Logs.i("[${nameOf(result.profileId)}] Service check ok: ${result.service}")
+            }
             val error = if (result.measured) result.error else notMeasured(result.error)
             notifyClient { it.onServiceResult(result.profileId, error) }
         }
@@ -318,7 +335,11 @@ internal class TestSession(
         val dl = result.dlSpeed.orEmpty()
         val ul = result.ulSpeed.orEmpty()
         val country = CountryNames.toCode(result.serverCountry)
-        if (error.isNotEmpty()) Logs.w("[${nameOf(profileId)}] speed test error: $error")
+        if (error.isNotEmpty()) {
+            Logs.w("[${nameOf(profileId)}] speed test error: $error")
+        } else {
+            Logs.i("[${nameOf(profileId)}] Speed test ok: dl=$dl ul=$ul latency=${result.latency}ms country=$country")
+        }
         val stored = try {
             if (error.isEmpty()) {
                 ProfileManager.saveSpeedTestResult(profileId, dl, ul, result.latency, country, "")
@@ -372,6 +393,14 @@ internal class TestSession(
         } catch (e: Exception) {
             Logs.w(e)
         }
+    }
+
+    private fun kindName(kind: Int): String = when (kind) {
+        TestSpec.KIND_URL -> "url"
+        TestSpec.KIND_IP -> "ip"
+        TestSpec.KIND_SPEED -> "speed"
+        TestSpec.KIND_SERVICE -> "service"
+        else -> kind.toString()
     }
 
     /** DisplayTypeAndName, as the desktop's result log lines name a profile. */

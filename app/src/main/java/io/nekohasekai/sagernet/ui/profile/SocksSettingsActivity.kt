@@ -1,6 +1,8 @@
 package io.nekohasekai.sagernet.ui.profile
 
+import androidx.preference.Preference
 import androidx.preference.PreferenceFragmentCompat
+import androidx.preference.SwitchPreference
 import io.nekohasekai.sagernet.R
 import io.nekohasekai.sagernet.database.DataStore
 import io.nekohasekai.sagernet.outbound.types.Socks
@@ -23,6 +25,7 @@ class SocksSettingsActivity : BindingSettingsActivity<Socks>() {
         pbm.text("username")
         pbm.text("password")
         pbm.bool("uot")
+        pbm.bool("useGateway")
     }
 
     override fun Socks.init() {
@@ -44,6 +47,13 @@ class SocksSettingsActivity : BindingSettingsActivity<Socks>() {
     override fun PreferenceFragmentCompat.onPreferencesCreated() {
         portInput("serverPort")
         passwordSummary("password")
+        val gwPref = findPreference<SwitchPreference>("useGateway")
+        val serverPref = findPreference<Preference>("server")
+        serverPref?.isEnabled = gwPref?.isChecked != true
+        gwPref?.setOnPreferenceChangeListener { _, newValue ->
+            serverPref?.isEnabled = !(newValue as Boolean)
+            true
+        }
     }
 
     override fun ValidationForm.bindValidation() {

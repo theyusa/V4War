@@ -53,7 +53,10 @@ object CoreRuntime {
      * the sink still applies the running config's `log.level` (unset = trace, like sing-box).
      */
     @Volatile
-    private var logLevel = Mobile.LogLevelTrace
+    private var logLevel = Mobile.LogLevelInfo
+
+    @Volatile
+    private var usingCustomLogLevel = false
 
     fun coreVersionsSummary(): String =
         "sing-box ${Mobile.version()} · xray ${Mobile.xrayVersion()} · ${Mobile.goVersion()}"
@@ -62,7 +65,12 @@ object CoreRuntime {
         Seq.setContext(app)
         CoreLog.newSession()
         AppLog.newSession()
-        logLevel = CoreLog.logLevel?.let(::levelOf) ?: Mobile.LogLevelWarn
+        logLevel = CoreLog.logLevel?.let(::levelOf) ?: Mobile.LogLevelInfo
+        CoreLog.onSettingsChanged = {
+            if (!usingCustomLogLevel) {
+                logLevel = CoreLog.logLevel?.let(::levelOf) ?: Mobile.LogLevelInfo
+            }
+        }
         Mobile.setup(SetupOptions().apply {
             basePath = app.filesDir.absolutePath
             workingPath = File(app.filesDir, WORKING_DIR).absolutePath
@@ -135,7 +143,9 @@ object CoreRuntime {
      */
     fun applyLogLevel(coreConfig: String) {
         CoreLog.refreshSettings()
-        logLevel = levelOf(topLevelObject(coreConfig, "log")?.let { JsonInput.parseObject(it).string("level") } ?: "")
+        val parsed = topLevelObject(coreConfig, "log")?.let { JsonInput.parseObject(it).string("level") }
+        usingCustomLogLevel = parsed != null && parsed != CoreLog.logLevel
+        logLevel = levelOf(parsed ?: "")
     }
 
     /** The text of the object under top-level [key] of the JSON object [json]; null when there is no such object. */

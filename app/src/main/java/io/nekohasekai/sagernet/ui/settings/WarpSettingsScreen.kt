@@ -102,6 +102,10 @@ class WarpSettingsFragment : SettingsScreenFragment(R.xml.settings_warp) {
             ) { fill(it, masque = isMasque) }
             true
         }
+        pref<Preference>(KEY_FIND_ENDPOINT).setOnPreferenceClickListener {
+            startActivity(android.content.Intent(requireContext(), io.nekohasekai.sagernet.ui.WarpEndpointFinderActivity::class.java))
+            true
+        }
 
         // editWarpApiHosts (dialog_manage_routes.cpp:51-81): shows the default host while empty, saves normalised.
         val hosts = pref<StringListPreference>(SettingsRegistry.WARP_API_HOSTS.key)
@@ -137,6 +141,20 @@ class WarpSettingsFragment : SettingsScreenFragment(R.xml.settings_warp) {
             invalid = R.string.invalid_duration, valid = SettingValidators::isDurationOrEmpty,
         )
         fallbackDelay.summaryProvider = DefaultSummaryProvider("500ms")
+    }
+
+    override fun onResume() {
+        super.onResume()
+        val wgEp = findPreference<EditTextPreference>(SettingsRegistry.WARP_EP.key)
+        val storedWgEp = DataStore.warpEp
+        if (wgEp != null && wgEp.text != storedWgEp) {
+            wgEp.text = storedWgEp
+        }
+        val masqueEp = findPreference<EditTextPreference>(SettingsRegistry.WARP_MASQUE_EP.key)
+        val storedMasqueEp = DataStore.warpMasqueEp
+        if (masqueEp != null && masqueEp.text != storedMasqueEp) {
+            masqueEp.text = storedMasqueEp
+        }
     }
 
     /** The fields of the generated mode (dialog_manage_routes.cpp:480-495), saved at once. */
@@ -217,6 +235,7 @@ class WarpSettingsFragment : SettingsScreenFragment(R.xml.settings_warp) {
         const val KEY_WIREGUARD = "warpWireGuard"
         const val KEY_MASQUE = "warpMasque"
         const val KEY_GENERATE = "warpGenerate"
+        const val KEY_FIND_ENDPOINT = "warpFindEndpoint"
     }
 }
 

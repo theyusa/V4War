@@ -339,11 +339,13 @@ class LogcatFragment : ToolbarFragment(R.layout.layout_logcat),
         panel.switchForwardCoreLogs.setOnCheckedChangeListener { _, checked ->
             if (syncingSettings) return@setOnCheckedChangeListener
             DataStore.forwardCoreLogs = checked
+            CoreLog.refreshSettings()
             panel.switchCoreLogsVerbose.isEnabled = checked
         }
         panel.switchCoreLogsVerbose.setOnCheckedChangeListener { _, checked ->
             if (syncingSettings) return@setOnCheckedChangeListener
             DataStore.coreLogsVerbose = checked
+            CoreLog.refreshSettings()
         }
         val openLogLevelPicker = View.OnClickListener {
             val ctx = context ?: return@OnClickListener
@@ -542,8 +544,14 @@ class LogcatFragment : ToolbarFragment(R.layout.layout_logcat),
             if (!isAdded || view == null || tab != activeTab) return@launch
             val searchChanged = adapter.submitSearch(q, regex, sensitive, hitBackground, hitForeground)
             if (rows != currentRows) {
+                val lm = binding.logRecycler.layoutManager as? LinearLayoutManager
+                val nearTop = (lm?.findFirstVisibleItemPosition() ?: 0) <= 2
                 currentRows = rows
-                adapter.submitList(rows)
+                adapter.submitList(rows) {
+                    if (isAdded && view != null && follow && nearTop) {
+                        binding.logRecycler.scrollToPosition(0)
+                    }
+                }
             } else if (searchChanged) {
                 adapter.notifyDataSetChanged()
             }

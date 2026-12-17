@@ -32,6 +32,14 @@
             app:key="vpn_mtu"
             app:title="@string/mtu"
             app:useSimpleSummaryProvider="true" />
+        <moe.matsuri.nb4a.ui.SimpleMenuPreference
+            app:defaultValue=""
+            app:entries="@array/tun_stack_entries"
+            app:entryValues="@array/tun_stack_values"
+            app:icon="@drawable/ic_baseline_layers_24"
+            app:key="vpn_tun_stack"
+            app:title="@string/tun_stack"
+            app:useSimpleSummaryProvider="true" />
         <SwitchPreference
             app:icon="@drawable/ic_image_looks_6"
             app:key="vpn_ipv6"

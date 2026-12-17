@@ -305,6 +305,7 @@ class GeneralSettingsFragment : SettingsScreenFragment(R.xml.settings_general) {
 
         reloadOn(
             SettingsRegistry.VPN_MTU.key,
+            SettingsRegistry.VPN_TUN_STACK.key,
             SettingsRegistry.VPN_IPV6.key,
             SettingsRegistry.ENABLE_TUN_ROUTING.key,
             ranges.key,

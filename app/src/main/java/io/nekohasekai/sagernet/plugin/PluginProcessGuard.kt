@@ -41,6 +41,11 @@ object PluginProcessGuard {
 
     private val portAssignments = ConcurrentHashMap<String, Int>()
     private val processes = ConcurrentHashMap<String, RunningPlugin>()
+    private val bootstrapRegex = Regex("""Bootstrapped\s+(\d+)%(?:\s*\([^)]+\))?:\s*(.+)""")
+
+    @Volatile
+    var lastBootstrapStatus: String = ""
+        private set
 
     /** Stable lookup key for [outbound] within a session so config build and launch share the same port. */
     private fun keyFor(outbound: PluginOutbound): String =
@@ -177,6 +182,9 @@ object PluginProcessGuard {
             if (entry.refCount == 0) {
                 processes.remove(key)
                 portAssignments.remove(key)
+                if (entry.protocolType.equals("tor", ignoreCase = true)) {
+                    lastBootstrapStatus = ""
+                }
                 destroyEntry(entry)
             }
         }
@@ -189,10 +197,48 @@ object PluginProcessGuard {
         val snapshot = processes.values.toList()
         processes.clear()
         portAssignments.clear()
+        lastBootstrapStatus = ""
         for (entry in snapshot) {
             destroyEntry(entry)
         }
     }
+
+    /**
+     * Notifies running plugin child processes of an underlying network change or device wake so Tor
+     * reloads circuits cleanly (`SIGHUP`) and stalled processes are logged immediately. Non-blocking.
+     */
+    @JvmStatic
+    fun onNetworkChanged() {
+        if (processes.isEmpty()) return
+        for (entry in processes.values) {
+            if (entry.stopping.get() || entry.refCount <= 0) continue
+            if (!entry.process.isAlive) {
+                Logs.w("plugin[${entry.protocolType}]: detected dead process on network/wake event")
+                continue
+            }
+            if (entry.protocolType.equals("tor", ignoreCase = true)) {
+                val pid = processPidOrNull(entry.process)
+                if (pid != null && pid > 0) {
+                    runCatching {
+                        android.os.Process.sendSignal(pid, 1) // SIGHUP reloads Tor circuits / nework state
+                    }.onSuccess {
+                        Logs.d("plugin[tor]: sent SIGHUP to pid=$pid on network change")
+                    }
+                }
+            }
+        }
+    }
+
+    private fun processPidOrNull(process: Process): Int? = runCatching {
+        runCatching {
+            val pidMethod = Process::class.java.getMethod("pid")
+            (pidMethod.invoke(process) as? Long)?.toInt()
+        }.getOrNull() ?: run {
+            val field = process.javaClass.getDeclaredField("pid")
+            field.isAccessible = true
+            field.getInt(process)
+        }
+    }.getOrNull()
 
     private fun destroyEntry(entry: RunningPlugin) {
         entry.stopping.set(true)
@@ -336,7 +382,26 @@ object PluginProcessGuard {
         Thread({
             runCatching {
                 process.inputStream.bufferedReader().useLines { lines ->
-                    lines.forEach { line -> Logs.d("plugin[$tag]: $line") }
+                    lines.forEach { line ->
+                        if (tag.equals("tor", ignoreCase = true)) {
+                            bootstrapRegex.find(line)?.let { match ->
+                                val pct = match.groupValues[1]
+                                val desc = match.groupValues[2].trim()
+                                lastBootstrapStatus = "Tor $pct%: $desc"
+                            }
+                        }
+                        if (line.contains("Bootstrapped", ignoreCase = true) ||
+                            line.contains("Opened Socks listener", ignoreCase = true) ||
+                            line.contains("[err]", ignoreCase = true) ||
+                            line.contains("[warn]", ignoreCase = true) ||
+                            line.contains("error", ignoreCase = true) ||
+                            line.contains("fatal", ignoreCase = true)
+                        ) {
+                            Logs.i("plugin[$tag]: $line")
+                        } else {
+                            Logs.d("plugin[$tag]: $line")
+                        }
+                    }
                 }
             }
         }, "v4war-plugin-$tag").apply { isDaemon = true }.start()

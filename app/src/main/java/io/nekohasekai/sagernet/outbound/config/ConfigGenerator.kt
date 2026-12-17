@@ -12,6 +12,7 @@ import io.nekohasekai.sagernet.outbound.json.JsonValues
 import io.nekohasekai.sagernet.outbound.json.jsonObjectOf
 import io.nekohasekai.sagernet.outbound.types.AutoSelector
 import io.nekohasekai.sagernet.outbound.types.Chain
+import io.nekohasekai.sagernet.plugin.PluginOutbound
 import io.nekohasekai.sagernet.route.OutboundIds
 import io.nekohasekai.sagernet.route.RouteProfile
 import io.nekohasekai.sagernet.route.RuleSets
@@ -278,6 +279,76 @@ class ConfigGenerator @JvmOverloads constructor(
                 }
                 if (hijacked.none { Cidrs.overlap(range, it) }) pre.bypassedPrivateRanges.add(range)
             }
+        }
+
+        inspectPluginAndUdpCapabilities(state, reads, profile, landingProxyId, frontProxyId, plan)
+    }
+
+    /**
+     * Scans all involved outbounds to detect external protocol plugins (which require `gvisor` TUN stack because
+     * V4War excludes its own UID from TUN), TCP-only exits (which need DoH upgrade and QUIC reject), and Tor
+     * exits (which need `.onion` FakeIP + proxy routing).
+     */
+    private fun inspectPluginAndUdpCapabilities(
+        state: BuildState, reads: ProfileProvider, profile: Outbound,
+        landingProxyId: Long, frontProxyId: Long, plan: AutoSelectorPlan?,
+    ) {
+        fun recordPluginFlags(outbound: Outbound) {
+            if (outbound.isLocalSocksPlugin()) {
+                state.usesExternalPlugin = true
+                if ((outbound as? PluginOutbound)?.isTor() == true) state.usesTorPlugin = true
+            }
+        }
+        fun hopSupportsUdp(outbound: Outbound): Boolean = when {
+            outbound is PluginOutbound -> outbound.supportsUdp()
+            outbound.type == "http" -> false
+            else -> true
+        }
+
+        for (group in state.prerequisites.routeOutboundGroups) {
+            for (id in group.hopIds) reads.get(id)?.let(::recordPluginFlags)
+        }
+
+        if (profile is AutoSelector && plan != null) {
+            var anySupportsUdp = false
+            var inspectedMembers = 0
+            for (id in plan.build) {
+                val memberHops = ArrayList<Outbound>()
+                plan.groupOf(id)?.landingProxyId?.takeIf { it > 0 }?.let { reads.get(it)?.let(memberHops::add) }
+                reads.get(id)?.let(memberHops::add)
+                plan.groupOf(id)?.frontProxyId?.takeIf { it > 0 }?.let { reads.get(it)?.let(memberHops::add) }
+                if (memberHops.isEmpty()) continue
+                inspectedMembers++
+                memberHops.forEach(::recordPluginFlags)
+                if (memberHops.all(::hopSupportsUdp)) anySupportsUdp = true
+            }
+            if (inspectedMembers > 0 && !anySupportsUdp) state.proxySupportsUdp = false
+            return
+        }
+
+        val mainHops = ArrayList<Outbound>()
+        if (landingProxyId > 0) reads.get(landingProxyId)?.let(mainHops::add)
+        if (profile.type == "chain") {
+            for (id in TypeAccess.chainHops(profile)) {
+                val hop = reads.get(id) ?: continue
+                if (hop is AutoSelector && plan != null) {
+                    for (memberId in plan.build) {
+                        plan.groupOf(memberId)?.landingProxyId?.takeIf { it > 0 }?.let { reads.get(it)?.let(::recordPluginFlags) }
+                        reads.get(memberId)?.let(::recordPluginFlags)
+                        plan.groupOf(memberId)?.frontProxyId?.takeIf { it > 0 }?.let { reads.get(it)?.let(::recordPluginFlags) }
+                    }
+                } else {
+                    mainHops.add(hop)
+                }
+            }
+        } else {
+            mainHops.add(profile)
+        }
+        if (frontProxyId > 0) reads.get(frontProxyId)?.let(mainHops::add)
+
+        for (hop in mainHops) {
+            recordPluginFlags(hop)
+            if (!hopSupportsUdp(hop)) state.proxySupportsUdp = false
         }
     }
 
@@ -786,6 +857,17 @@ class ConfigGenerator @JvmOverloads constructor(
         tun["auto_route"] = true
         tun["mtu"] = settings.tunMtu
         tun["strict_route"] = settings.tunStrictRoute
+        // External plugin binaries run under V4War's UID, which VpnService excludes from TUN; the kernel-backed
+        // system/mixed TCP listener drops SYN-ACKs across that UID boundary, so force pure-userspace gvisor stack.
+        val excludesSelf = state.usesExternalPlugin ||
+            (settings.perAppEnabled && settings.perAppBypass && settings.ownPackageName.isNotEmpty() &&
+                settings.perAppPackages.any { it.trim() == settings.ownPackageName })
+        val effectiveStack = when {
+            excludesSelf -> "gvisor"
+            settings.tunStack.isNotEmpty() -> settings.tunStack
+            else -> ""
+        }
+        if (effectiveStack.isNotEmpty()) tun["stack"] = effectiveStack
         state.tunIPv4Cidr = settings.tunIPv4Cidr
         val address = JsonArray.of(settings.tunIPv4Cidr)
         if (settings.ipv6Enabled) address.add(settings.tunIPv6Cidr)
@@ -1208,10 +1290,12 @@ class ConfigGenerator @JvmOverloads constructor(
                 dnsRoleTags(Tags.DNS_REMOTE, remoteAddresses.size)
             }
             race.members[Tags.DNS_REMOTE] = remoteTags
+            val needsTcpDns = state.proxyUsesXray || !state.proxySupportsUdp
             for ((i, address) in remoteAddresses.withIndex()) {
                 var remoteDnsObj = DnsServers.buildDnsObj(address)
-                // Xray resolves through this server's transport and cannot carry udp or quic (:882-885).
-                if (state.proxyUsesXray && (remoteDnsObj.string("type") == "udp" || remoteDnsObj.string("type") == "quic")) {
+                val dnsType = remoteDnsObj.string("type")
+                // Xray and TCP-only exits (Tor, DNSTT, MasterDNS, SlipNet, Naive without UoT) cannot carry UDP/QUIC/H3 DNS.
+                if (needsTcpDns && (dnsType == "udp" || dnsType == "quic" || dnsType == "h3")) {
                     remoteDnsObj = DnsServers.buildDnsObj(DnsServers.upgradeUdpDnsToDoH(remoteDnsObj.string("server")))
                 }
                 remoteDnsObj["tag"] = remoteTags[i]
@@ -1309,13 +1393,33 @@ class ConfigGenerator @JvmOverloads constructor(
             appendDnsRoute(headRules, jsonObjectOf("domain_suffix" to JsonValues.stringArray(state.dnsTunnelDomains)), Tags.DNS_DIRECT, false, race)
         }
 
-        if (settings.fakeDns) {
+        if (!state.forTest && state.usesTorPlugin) {
+            headRules.add(
+                jsonObjectOf(
+                    "domain_suffix" to JsonArray.of(".onion"),
+                    "query_type" to JsonArray.of("A", "AAAA"),
+                    "action" to "route",
+                    "server" to Tags.DNS_FAKE,
+                ),
+            )
+            // Keep HTTPS/SVCB and other non-A/AAAA queries for .onion off public remote DNS resolvers.
+            headRules.add(
+                jsonObjectOf(
+                    "domain_suffix" to JsonArray.of(".onion"),
+                    "action" to "predefined",
+                ),
+            )
+        }
+
+        if (settings.fakeDns || (!state.forTest && state.usesTorPlugin)) {
             val fakeServer = jsonObjectOf("tag" to Tags.DNS_FAKE, "type" to "fakeip", "inet4_range" to "198.18.0.0/15")
             // No inet6_range makes the transport answer AAAA empty itself; the rule stays on both types.
             // Not fc00::/18: the Tun's fc00::/7 private-range bypass would route fake addresses outside it.
             if (!settings.fakeIpDisableIpv6) fakeServer["inet6_range"] = "2001:db8::/32"
             servers.add(fakeServer)
-            rules.add(jsonObjectOf("query_type" to JsonArray.of("A", "AAAA"), "action" to "route", "server" to Tags.DNS_FAKE))
+            if (settings.fakeDns) {
+                rules.add(jsonObjectOf("query_type" to JsonArray.of("A", "AAAA"), "action" to "route", "server" to Tags.DNS_FAKE))
+            }
             independentCache = true
         }
 
@@ -1533,6 +1637,16 @@ class ConfigGenerator @JvmOverloads constructor(
         val dnsHijackRule = jsonObjectOf("protocol" to "dns", "action" to "hijack-dns")
         append(dnsHijackRule, RouteRuleOriginKind.DNS_HIJACK)
         if (!state.forTest) append(jsonObjectOf("inbound" to Tags.DNS_IN, "action" to "reject"), RouteRuleOriginKind.DNS_INBOUND_REJECT)
+        if (!state.forTest && state.usesTorPlugin) {
+            append(
+                jsonObjectOf("domain_suffix" to JsonArray.of(".onion"), "action" to "route", "outbound" to Tags.PROXY),
+                RouteRuleOriginKind.TOR_ONION,
+            )
+        }
+        if (!state.forTest && !state.proxySupportsUdp) {
+            // Fast-reject QUIC on TCP-only exits so Chrome/Firefox fall back to TCP/HTTP2 in 0ms instead of stalling.
+            append(jsonObjectOf("protocol" to "quic", "action" to "reject"), RouteRuleOriginKind.QUIC_REJECT)
+        }
         // The build copy lacks the disabled rules; an origin names a rule by its place in the stored profile.
         val storedIndexes = routing.profile?.rules?.withIndex()?.filter { !it.value.disabled }?.map { it.index }.orEmpty()
         for ((i, rule) in profileRules.withIndex()) {
@@ -1634,7 +1748,7 @@ class ConfigGenerator @JvmOverloads constructor(
         // restart, which Android does on every reload, and a fresh store does not know them.
         experimental["cache_file"] = jsonObjectOf(
             "enabled" to true,
-            "store_fakeip" to (settings.dnsPersistCache || settings.fakeDns),
+            "store_fakeip" to (settings.dnsPersistCache || settings.fakeDns || state.usesTorPlugin),
             "store_dns" to settings.dnsPersistCache,
         )
         state.coreConfig["experimental"] = experimental

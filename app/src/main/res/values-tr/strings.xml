@@ -3612,6 +3612,13 @@
     <string name="warp_finder_idle">WireGuard veya MASQUE seçip 48 Cloudflare uç noktasını tarayın</string>
     <string name="warp_finder_done">Tamamlandı: %1$d / %2$d uç noktaya erişilebilir</string>
     <string name="warp_finder_applied">%1$s adresi WARP ayarlarına uygulandı</string>
+    <string name="warp_finder_current">Seçili uç nokta: %1$s</string>
+    <string name="warp_finder_current_unset">Ayarlı değil</string>
+    <string name="warp_finder_custom_hint">İsteğe bağlı özel IP:port, IP veya IPv4 CIDR (her satıra bir tane)</string>
+    <string name="warp_finder_custom_invalid">Geçerli IP:port, IPv4 veya CIDR hedefleri girin</string>
+    <string name="warp_finder_active_badge">✓ Aktif</string>
+    <string name="warp_finder_tap_hint">Uygulamak için dokun · Kopyalamak için basılı tut</string>
+    <string name="warp_finder_copied">%1$s kopyalandı</string>
     <string name="plugins_action_show_all">Tüm eklentileri göster</string>
     <string name="plugins_filter_all">Tümü (%1$d)</string>
     <string name="plugins_filter_installed">Kurulu (%1$d)</string>
@@ -3766,4 +3773,26 @@
         <item quantity="one">İzlenen %d grup artık mevcut değil ve atlandı.</item>
         <item quantity="other">İzlenen %d grup artık mevcut değil ve atlandı.</item>
     </plurals>
+
+    <!-- Yerel IKEv2 Uç Noktası -->
+    <string name="action_ikev2">IKEv2</string>
+    <string name="ikev2_transport">Aktarım (Transport)</string>
+    <string name="ikev2_nat_traversal_port">NAT-T UDP portu (0 = 4500)</string>
+    <string name="ikev2_tcp_fallback">TCP yedekleme (RFC 8229)</string>
+    <string name="ikev2_tcp_fallback_sum">UDP/ESP engellendiğinde TCP üzerinden IKEv2 bağlantısına geç</string>
+    <string name="ikev2_tcp_fallback_port">TCP yedekleme portu (0 = 4500)</string>
+    <string name="ikev2_on_demand">İsteğe bağlı etkinleştirme</string>
+    <string name="ikev2_on_demand_sum">IKEv2 tünelini yalnızca ilgili trafik geldiğinde başlat</string>
+    <string name="ikev2_cat_auth">Kimlik Doğrulama ve Sertifikalar</string>
+    <string name="ikev2_local_id">Yerel Kimlik (Local ID)</string>
+    <string name="ikev2_remote_id">Uzak Kimlik (Remote ID)</string>
+    <string name="ikev2_psk">Ön paylaşımlı anahtar (PSK)</string>
+    <string name="ikev2_cat_crypto">Şifreleme ve Zamanlayıcılar</string>
+    <string name="ikev2_post_quantum">Kuantum sonrası anahtar değişimi</string>
+    <string name="ikev2_ike_proposals">IKE önerileri (satır başına bir tane)</string>
+    <string name="ikev2_esp_proposals">ESP önerileri (satır başına bir tane)</string>
+    <string name="ikev2_dpd_interval">DPD aralığı (örn. 30s)</string>
+    <string name="ikev2_ike_lifetime">IKE SA ömrü (örn. 24h)</string>
+    <string name="ikev2_child_lifetime">Child SA ömrü (örn. 1h)</string>
+    <string name="validation_ikev2_auth_missing">Ön paylaşımlı anahtar (PSK), kullanıcı adı veya istemci sertifikası + anahtarı girin</string>
 </resources>

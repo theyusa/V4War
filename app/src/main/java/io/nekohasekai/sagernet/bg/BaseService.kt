@@ -29,6 +29,7 @@ import io.nekohasekai.sagernet.database.ProxyEntity
 import io.nekohasekai.sagernet.database.SagerDatabase
 import io.nekohasekai.sagernet.ktx.*
 import io.nekohasekai.sagernet.outbound.json.jsonObjectOf
+import io.nekohasekai.sagernet.plugin.PluginProcessGuard
 import io.nekohasekai.sagernet.utils.DefaultNetworkListener
 import io.nekohasekai.sagernet.utils.HotspotGatewayAuthException
 import io.nekohasekai.sagernet.utils.HotspotGatewayManager
@@ -80,6 +81,9 @@ class BaseService {
         @Volatile
         private var pausedBox: Instance? = null
 
+        @Volatile
+        private var screenOffAtMs: Long = 0L
+
         /** [box] is paused for device idle. */
         fun idlePaused(box: Instance): Boolean = pausedBox === box
 
@@ -98,6 +102,19 @@ class BaseService {
                 Action.AUTO_SELECTOR_AUTOMATIC -> AutoSelectorRuntime.releasePin(intent.getLongExtra(Action.EXTRA_PROFILE_ID, 0L))
                 Action.KILL_SWITCH_OFF -> service.killSwitchOff()
                 PowerManager.ACTION_DEVICE_IDLE_MODE_CHANGED -> afterStart { applyIdleMode() }
+                Intent.ACTION_SCREEN_OFF -> {
+                    screenOffAtMs = SystemClock.elapsedRealtime()
+                }
+                Intent.ACTION_SCREEN_ON -> {
+                    val offAt = screenOffAtMs
+                    screenOffAtMs = 0L
+                    if (offAt > 0L) {
+                        val elapsedMs = SystemClock.elapsedRealtime() - offAt
+                        if (elapsedMs >= 60_000L) {
+                            afterStart { recoverFromScreenIdle(elapsedMs / 1000L) }
+                        }
+                    }
+                }
 
                 Action.RESET_UPSTREAM_CONNECTIONS -> afterStart {
                     runOnDefaultDispatcher {
@@ -169,6 +186,23 @@ class BaseService {
                     if (DataStore.configurationStore.getBoolean(Key.WAKE_RESET_CONNECTIONS, true)) {
                         box.resetNetwork()
                     }
+                    runCatching { PluginProcessGuard.onNetworkChanged() }
+                }
+            }
+        }
+
+        private fun recoverFromScreenIdle(idleSec: Long) = runOnDefaultDispatcher {
+            idleLock.withLock {
+                val box = proxy?.boxOrNull ?: return@withLock
+                if (pausedBox === box && !SagerNet.power.isDeviceIdleMode) {
+                    pausedBox = null
+                    box.wake()
+                }
+                if (DataStore.configurationStore.getBoolean(Key.WAKE_RESET_CONNECTIONS, true)) {
+                    box.wake()
+                    box.resetNetwork()
+                    runCatching { PluginProcessGuard.onNetworkChanged() }
+                    Logs.i("Screen-on recovery after ${idleSec}s: reset upstream connections & refreshed plugins")
                 }
             }
         }
@@ -266,6 +300,7 @@ class BaseService {
                 urlTestJob = launch(Dispatchers.IO) {
                     var latencyMs = -1
                     var errorMsg = ""
+                    Logs.i("UrlTest(current) start: profile='${proxy.displayProfileName}' url=${DataStore.testUrl}")
                     try {
                         latencyMs = urlTestCurrent(
                             proxy.box,
@@ -285,6 +320,11 @@ class BaseService {
                     } catch (e: Exception) {
                         latencyMs = -1
                         errorMsg = Protocols.genFriendlyMsg(e.readableMessage)
+                    }
+                    if (errorMsg.isEmpty() && latencyMs >= 0) {
+                        Logs.i("UrlTest(current) ok: profile='${proxy.displayProfileName}' latency=${latencyMs}ms")
+                    } else {
+                        Logs.w("UrlTest(current) failed: profile='${proxy.displayProfileName}' error=${errorMsg.ifEmpty { "no result" }}")
                     }
                     while (true) {
                         val requestIds = synchronized(urlTestLock) {
@@ -711,6 +751,7 @@ class BaseService {
                     if (oldName != link.interfaceName) {
                         Logs.d("Network changed: $oldName -> ${link.interfaceName}")
                         upstreamInterfaceName = link.interfaceName
+                        runCatching { PluginProcessGuard.onNetworkChanged() }
                     }
                 }
             }
@@ -785,6 +826,8 @@ class BaseService {
                     addAction(Intent.ACTION_SHUTDOWN)
                     addAction(Action.CLOSE)
                     addAction(PowerManager.ACTION_DEVICE_IDLE_MODE_CHANGED)
+                    addAction(Intent.ACTION_SCREEN_OFF)
+                    addAction(Intent.ACTION_SCREEN_ON)
                     addAction(Action.RESET_UPSTREAM_CONNECTIONS)
                     addAction(Action.SWITCH_NEXT)
                     addAction(Action.SWITCH_PREVIOUS)

@@ -77,4 +77,41 @@ internal object ProfileTests {
     private fun report(host: ConfigurationFragment, started: Boolean) {
         if (!started) host.snackbar(R.string.profiles_test_busy).show()
     }
+
+    /** Multi-stage Compound Test (URL -> optional Service Check -> optional Speed Test) for a group. */
+    fun startCompoundGroup(host: ConfigurationFragment, groupId: Long) {
+        showCompoundDialog(host) { includeService, includeSpeed ->
+            report(host, TestSessionClient.startCompoundGroup(groupId, includeService, includeSpeed))
+        }
+    }
+
+    /** Multi-stage Compound Test for selected profiles. */
+    fun startCompoundProfiles(host: ConfigurationFragment, ids: List<Long>, groupId: Long) {
+        if (ids.isEmpty()) return
+        showCompoundDialog(host) { includeService, includeSpeed ->
+            report(host, TestSessionClient.startCompound(ids, groupId, includeService, includeSpeed))
+        }
+    }
+
+    private fun showCompoundDialog(
+        host: ConfigurationFragment,
+        onStart: (includeService: Boolean, includeSpeed: Boolean) -> Unit,
+    ) {
+        val context = host.requireContext()
+        val labels = arrayOf(
+            context.getString(R.string.service_check),
+            context.getString(R.string.profiles_test_speed),
+        )
+        val checked = booleanArrayOf(true, true)
+        MaterialAlertDialogBuilder(context)
+            .setTitle(R.string.profiles_test_compound)
+            .setMultiChoiceItems(labels, checked) { _, which, isChecked ->
+                checked[which] = isChecked
+            }
+            .setPositiveButton(R.string.profiles_test_start) { _, _ ->
+                onStart(checked[0], checked[1])
+            }
+            .setNegativeButton(android.R.string.cancel, null)
+            .showExpressive()
+    }
 }

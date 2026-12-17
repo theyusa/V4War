@@ -56,6 +56,14 @@ object TestSessionClient {
     private var model: TestSessionModel? = null
     private var publishJob: Job? = null
     private var lastPublish = 0L
+    private var compoundPlan: CompoundPlan? = null
+
+    private data class CompoundPlan(
+        val targetIds: List<Long>,
+        val remainingKinds: ArrayDeque<Int>,
+        val groupId: Long,
+        val scopeLabel: String,
+    )
 
     /** Starts [spec]; false when another session is running. */
     fun start(spec: TestSpec): Boolean = start(spec, 0L)
@@ -64,8 +72,10 @@ object TestSessionClient {
      * Starts [spec]; [groupId] names the tested group for the panel's sort action. With 0 the group is inferred
      * when every profile of the spec belongs to one group.
      */
-    fun start(spec: TestSpec, groupId: Long): Boolean {
-        val m = begin(spec.kind, spec.scopeLabel, groupId, spec.testCurrent) ?: return false
+    fun start(spec: TestSpec, groupId: Long): Boolean = startInternal(spec, groupId, null)
+
+    private fun startInternal(spec: TestSpec, groupId: Long, activeCompound: CompoundPlan?): Boolean {
+        val m = begin(spec.kind, spec.scopeLabel, groupId, spec.testCurrent, activeCompound) ?: return false
         prepare(m) {
             if (groupId <= 0 && !spec.testCurrent && spec.profileIds.isNotEmpty()) {
                 val gid = ProfileManager.getProfile(spec.profileIds[0])?.groupId ?: 0L
@@ -81,7 +91,7 @@ object TestSessionClient {
 
     /** Tests every member of group [groupId] in list order. */
     fun startGroup(kind: Int, groupId: Long): Boolean {
-        val m = begin(kind, "", groupId, false) ?: return false
+        val m = begin(kind, "", groupId, false, null) ?: return false
         prepare(m) {
             val group = GroupRepo.get(groupId)
             val ids = if (group == null) emptyList() else ProfileManager.memberIds(groupId)
@@ -92,7 +102,7 @@ object TestSessionClient {
 
     /** Tests [profileIds] (a selection or one profile); pass their [groupId] to offer "Sort" afterwards. */
     fun startProfiles(kind: Int, profileIds: List<Long>, groupId: Long = 0L): Boolean {
-        val m = begin(kind, "", groupId, false) ?: return false
+        val m = begin(kind, "", groupId, false, null) ?: return false
         prepare(m) {
             val ids = profileIds.distinct()
             val label = if (ids.size == 1) {
@@ -108,7 +118,7 @@ object TestSessionClient {
     /** Tests the running connection (URL or speed). */
     fun startCurrent(kind: Int): Boolean {
         val label = app.getString(R.string.test_panel_scope_current)
-        val m = begin(kind, label, 0L, true) ?: return false
+        val m = begin(kind, label, 0L, true, null) ?: return false
         prepare(m) {
             // The engine ignores profileIds of a test-current spec; the id only keys the row.
             val runningId = ProfileManager.runningProfileId()
@@ -120,11 +130,64 @@ object TestSessionClient {
         return true
     }
 
+    /**
+     * Runs a multi-stage Compound Test: Stage 1 = URL latency on [profileIds], then filters to working
+     * profiles for any requested follow-up stages ([TestSpec.KIND_SERVICE], [TestSpec.KIND_SPEED]).
+     */
+    fun startCompound(
+        profileIds: List<Long>,
+        groupId: Long = 0L,
+        includeService: Boolean = true,
+        includeSpeed: Boolean = true,
+        scopeLabel: String = "",
+    ): Boolean {
+        val ids = profileIds.distinct()
+        if (ids.isEmpty()) return false
+        val queue = ArrayDeque<Int>().apply {
+            if (includeService) add(TestSpec.KIND_SERVICE)
+            if (includeSpeed) add(TestSpec.KIND_SPEED)
+        }
+        val label = scopeLabel.ifBlank {
+            if (ids.size == 1) ProfileManager.getProfile(ids[0])?.let(::profileLabel).orEmpty()
+            else app.getString(R.string.test_panel_scope_selected, ids.size)
+        }
+        val plan = if (queue.isEmpty()) null else CompoundPlan(ids, queue, groupId, label)
+        return startInternal(TestSpec(TestSpec.KIND_URL, ids.toLongArray(), scopeLabel = label), groupId, plan)
+    }
+
+    /** Runs a Compound Test over every member of group [groupId]. */
+    fun startCompoundGroup(
+        groupId: Long,
+        includeService: Boolean = true,
+        includeSpeed: Boolean = true,
+    ): Boolean {
+        val m = begin(TestSpec.KIND_URL, "", groupId, false, null) ?: return false
+        prepare(m) {
+            val group = GroupRepo.get(groupId)
+            val ids = if (group == null) emptyList() else ProfileManager.memberIds(groupId)
+            val label = group?.displayName().orEmpty()
+            val queue = ArrayDeque<Int>().apply {
+                if (includeService) add(TestSpec.KIND_SERVICE)
+                if (includeSpeed) add(TestSpec.KIND_SPEED)
+            }
+            synchronized(lock) {
+                compoundPlan = if (ids.isNotEmpty() && queue.isNotEmpty()) {
+                    CompoundPlan(ids, queue, groupId, label)
+                } else {
+                    null
+                }
+            }
+            TestSpec(TestSpec.KIND_URL, ids.toLongArray(), scopeLabel = label)
+        }
+        return true
+    }
+
     /** Stops the running session; the engine reports the remaining profiles as aborted. */
     fun stop() {
         var target: TestSessionModel? = null
         var service: ICoreService? = null
         synchronized(lock) {
+            compoundPlan = null
             val m = model ?: return
             if (!m.running || m.stopRequested) return
             m.stopRequested = true
@@ -176,9 +239,10 @@ object TestSessionClient {
 
     // ------------------------------------------------------------------------------------------------ session
 
-    private fun begin(kind: Int, label: String, groupId: Long, testCurrent: Boolean): TestSessionModel? {
+    private fun begin(kind: Int, label: String, groupId: Long, testCurrent: Boolean, activeCompound: CompoundPlan?): TestSessionModel? {
         synchronized(lock) {
             if (model?.running == true) return null
+            compoundPlan = activeCompound
             val m = TestSessionModel(kind, label, groupId, testCurrent)
             model = m
             publishJob?.cancel()
@@ -299,6 +363,44 @@ object TestSessionClient {
         }
         release(m)
         if ((m.kind == TestSpec.KIND_URL || m.kind == TestSpec.KIND_SPEED) && !m.testCurrent) prune(m)
+        val pendingCompound = if (!cancelled && !m.stopRequested && failure == TestFailure.NONE) {
+            val plan = compoundPlan
+            if (plan == null || plan.remainingKinds.isEmpty()) {
+                compoundPlan = null
+                null
+            } else {
+                val nextKind = plan.remainingKinds.removeFirst()
+                if (plan.remainingKinds.isEmpty()) compoundPlan = null
+                plan to nextKind
+            }
+        } else {
+            compoundPlan = null
+            null
+        }
+        if (pendingCompound != null) {
+            advanceCompound(pendingCompound.first, pendingCompound.second)
+        }
+    }
+
+    private fun advanceCompound(plan: CompoundPlan, nextKind: Int) {
+        scope.launch(Dispatchers.IO) {
+            val profiles = runCatching { ProfileManager.getProfiles(plan.targetIds).associateBy { it.id } }
+                .getOrDefault(emptyMap())
+            var working = plan.targetIds.filter { id ->
+                profiles[id]?.let { ProxyEntity.isWorking(it.latency) } == true
+            }
+            if (working.isEmpty()) {
+                synchronized(lock) { compoundPlan = null }
+                Logs.i("CompoundTest finished: no working profiles after URL stage")
+                return@launch
+            }
+            if (nextKind == TestSpec.KIND_SERVICE && working.size > TestSpec.SERVICE_MAX_PROFILES) {
+                working = working.take(TestSpec.SERVICE_MAX_PROFILES)
+            }
+            val remainingAfter = if (plan.remainingKinds.isEmpty()) null else plan
+            Logs.i("CompoundTest advancing ${working.size} working profiles to stage kind=$nextKind")
+            startInternal(TestSpec(nextKind, working.toLongArray(), scopeLabel = plan.scopeLabel), plan.groupId, remainingAfter)
+        }
     }
 
     // :bg may delete the failed profiles itself (auto_clear_unavailable); keep the remove action's count honest.

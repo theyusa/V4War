@@ -47,6 +47,10 @@ data class GeneratorSettings(
     val vpnMode: Boolean = false,
     /** vpn_mtu (SettingsRepo.h:236). */
     val tunMtu: Int = 1500,
+    /** vpn_tun_stack: "" (Auto), "gvisor", "mixed", or "system". */
+    val tunStack: String = "",
+    /** Android package name of V4War itself, used to detect self-exclusion from TUN. */
+    val ownPackageName: String = "",
     /** vpn_strict_route (SettingsRepo.h:222-231); always true on Android (no setting). */
     val tunStrictRoute: Boolean = true,
     /** vpn_tun_ipv4_cidr (SettingsRepo.h:240). */

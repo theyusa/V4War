@@ -3069,6 +3069,8 @@
     <string name="route_tester_dns_hijack">DNS hijack (V4War)</string>
     <string name="route_tester_dns_in_guard">DNS inbound guard (V4War)</string>
     <string name="route_tester_adblock" translatable="false">AdBlock</string>
+    <string name="route_tester_quic_reject">QUIC block on TCP-only tunnel (V4War)</string>
+    <string name="route_tester_tor_onion">Tor .onion route (V4War)</string>
     <string name="route_tester_block_final">Block the rest (V4War)</string>
     <string name="route_tester_action_route_to">Route to %1$s</string>
     <string name="route_tester_action_bypass_to">Bypass to %1$s</string>
@@ -3799,6 +3801,55 @@
     <string name="plugin_set_pluggable_transport">Pluggable transport</string>
     <string name="plugin_set_bridges">Bridge lines (optional, one per line)</string>
     <string name="plugin_set_use_ipv6">Enable IPv6 circuits</string>
+    <string name="plugin_set_pubkey">Server public key (hex)</string>
+    <string name="plugin_set_enc_method">Encryption method</string>
+    <string name="plugin_set_enc_key">Encryption key</string>
+    <string name="plugin_set_upload_comp">Upload compression</string>
+    <string name="plugin_set_download_comp">Download compression</string>
+    <string name="plugin_set_authoritative">Authoritative resolver mode</string>
+    <string name="plugin_set_cert">Pinned TLS cert / PEM</string>
+    <string name="plugin_set_sni">TLS SNI override</string>
+    <string name="plugin_set_pinned_sha256">Pinned cert SHA-256</string>
+    <string name="plugin_set_handshake_mode">Handshake mode</string>
+    <string name="plugin_set_port_bindings">Extra port bindings (e.g. 8964/UDP)</string>
+    <string name="plugin_set_traffic_pattern">Traffic pattern (base64 protobuf)</string>
+    <string name="plugin_set_quic">Use QUIC transport</string>
+    <string name="plugin_set_padding">Enable Naive padding</string>
+    <string name="plugin_set_exit_nodes">Tor ExitNodes (e.g. {ch},{nl})</string>
+    <string name="plugin_set_exclude_nodes">Tor ExcludeNodes (e.g. {cn},{ru})</string>
+    <string name="socks_use_gateway">Use active network gateway</string>
+    <string name="socks_use_gateway_sum">Dial the active Wi-Fi/cellular router gateway IP automatically instead of a fixed host</string>
+    <string name="profiles_test_compound">Compound Test (URL → Service → Speed)</string>
+    <string name="tools_resolver_scanner">DNS Tunnel Resolver Scanner</string>
+    <string name="tools_row_resolver_scanner_summary">Find fastest EDNS0 + TXT recursive resolvers for DNSTT, SlipNet, and MasterDNS</string>
+    <string name="resolver_scanner_domain_hint">Probe domain (e.g. cloudflare.com)</string>
+    <string name="resolver_scanner_custom_hint">Optional custom resolvers or IPv4 CIDRs (one per line)</string>
+    <string name="resolver_scanner_start">Start Resolver Scan</string>
+    <string name="resolver_scanner_stop">Stop Scan</string>
+    <string name="resolver_scanner_idle">Ready to test curated or custom recursive resolvers</string>
+    <string name="resolver_scanner_progress">Scanned %1$d / %2$d</string>
+    <string name="resolver_scanner_done">Done: %1$d tunnel-ready (%2$d reachable / %3$d tested)</string>
+    <string name="resolver_scanner_stopped">Scan stopped</string>
+    <string name="resolver_scanner_no_candidates">No valid resolver IPs or CIDRs found</string>
+    <string name="resolver_scanner_apply_dnstt">Apply → DNSTT</string>
+    <string name="resolver_scanner_apply_slipnet">Apply → SlipNet</string>
+    <string name="resolver_scanner_apply_masterdns">Apply → MasterDNS</string>
+    <string name="resolver_scanner_copy_top">Copy Top 10</string>
+    <string name="resolver_scanner_applied">Applied %2$s to %1$s defaults</string>
+    <string name="tools_warp_finder">WARP Endpoint Finder</string>
+    <string name="tools_row_warp_finder_summary">Benchmark official Cloudflare WARP edge IPs and ports for WireGuard &amp; MASQUE</string>
+    <string name="warp_finder_start">Scan WARP Endpoints</string>
+    <string name="warp_finder_apply_fastest">Apply Fastest Endpoint to WARP</string>
+    <string name="warp_finder_idle">Select WireGuard or MASQUE and scan 48 Cloudflare edge endpoints</string>
+    <string name="warp_finder_done">Done: %1$d / %2$d endpoints reachable</string>
+    <string name="warp_finder_applied">Applied %1$s to WARP settings</string>
+    <string name="warp_finder_current">Current active: %1$s</string>
+    <string name="warp_finder_current_unset">Not configured</string>
+    <string name="warp_finder_custom_hint">Optional custom IP:port, IP, or IPv4 CIDR (one per line)</string>
+    <string name="warp_finder_custom_invalid">Enter valid IP:port, IPv4, or CIDR targets</string>
+    <string name="warp_finder_active_badge">✓ Active</string>
+    <string name="warp_finder_tap_hint">Tap to apply · Hold to copy</string>
+    <string name="warp_finder_copied">Copied %1$s</string>
     <string name="plugins_action_show_all">Show all plugins</string>
     <string name="plugins_filter_all">All (%1$d)</string>
     <string name="plugins_filter_installed">Installed (%1$d)</string>
@@ -3899,4 +3950,26 @@
     <string name="plugin_install_incompatible">The existing plugin package uses a different signing key. Uninstall it first, then install again.</string>
     <string name="plugin_install_permission_title">Allow installing plugin APKs</string>
     <string name="plugin_install_permission_msg">To install or update protocol plugins directly inside V4War, allow V4War to install unknown apps in system settings.</string>
+
+    <!-- Native IKEv2 Endpoint -->
+    <string name="action_ikev2">IKEv2</string>
+    <string name="ikev2_transport">Transport</string>
+    <string name="ikev2_nat_traversal_port">NAT-T UDP port (0 = 4500)</string>
+    <string name="ikev2_tcp_fallback">TCP fallback (RFC 8229)</string>
+    <string name="ikev2_tcp_fallback_sum">Fall back to IKEv2 over TCP when UDP/ESP is blocked</string>
+    <string name="ikev2_tcp_fallback_port">TCP fallback port (0 = 4500)</string>
+    <string name="ikev2_on_demand">On-demand activation</string>
+    <string name="ikev2_on_demand_sum">Connect IKEv2 only when matching traffic arrives</string>
+    <string name="ikev2_cat_auth">Authentication &amp; Identity</string>
+    <string name="ikev2_local_id">Local ID</string>
+    <string name="ikev2_remote_id">Remote ID</string>
+    <string name="ikev2_psk">Pre-shared key (PSK)</string>
+    <string name="ikev2_cat_crypto">Crypto &amp; Timers</string>
+    <string name="ikev2_post_quantum">Post-quantum KEX</string>
+    <string name="ikev2_ike_proposals">IKE proposals (one per line)</string>
+    <string name="ikev2_esp_proposals">ESP proposals (one per line)</string>
+    <string name="ikev2_dpd_interval">DPD interval (e.g. 30s)</string>
+    <string name="ikev2_ike_lifetime">IKE SA lifetime (e.g. 24h)</string>
+    <string name="ikev2_child_lifetime">Child SA lifetime (e.g. 1h)</string>
+    <string name="validation_ikev2_auth_missing">Set a pre-shared key, username, or client certificate + key</string>
 </resources>

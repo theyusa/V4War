@@ -16,6 +16,7 @@ import io.nekohasekai.sagernet.outbound.json.JsonArray
 import io.nekohasekai.sagernet.outbound.json.jsonObjectOf
 import io.nekohasekai.sagernet.outbound.types.AutoSelector
 import io.nekohasekai.sagernet.outbound.types.Custom
+import io.nekohasekai.sagernet.outbound.types.Socks
 import io.nekohasekai.sagernet.route.RouteDns
 import io.nekohasekai.sagernet.route.RouteProfile
 import io.v4war.mobile.Mobile
@@ -51,6 +52,16 @@ object SettingsMapper {
     /** The outbound layer's lookups into the database (autoselector.cpp:9-15 DisplayAddress); once per process. */
     fun installOutboundHooks() {
         AutoSelector.groupNames = AutoSelector.GroupNames { gid -> SagerDatabase.groupDao.getById(gid)?.displayName() }
+        Socks.gatewayResolver = {
+            runCatching {
+                val net = SagerNet.underlyingNetwork ?: SagerNet.connectivity.activeNetwork
+                val lp = net?.let { SagerNet.connectivity.getLinkProperties(it) }
+                val routes = lp?.routes.orEmpty()
+                val v4 = routes.firstOrNull { it.isDefaultRoute && it.gateway is java.net.Inet4Address }?.gateway
+                val anyGw = v4 ?: routes.firstOrNull { it.isDefaultRoute && it.gateway != null }?.gateway
+                anyGw?.hostAddress?.substringBefore('%')
+            }.getOrNull()
+        }
     }
 
     /** The DNS fields come from [dns], the routing profile's own DNS (RouteDns::Current), when given. */
@@ -58,8 +69,18 @@ object SettingsMapper {
         val mixedEnabled = !DataStore.mixedInboundDisabled
         val clashApi = DataStore.coreBoxClashApi
         val routeDns = dns ?: RouteDnsSettings.global()
+        val effectiveLogLevel = if (DataStore.coreLogsVerbose && !SettingsRegistry.logAllows(DataStore.logLevel, "debug")) {
+            "debug"
+        } else {
+            DataStore.logLevel
+        }
+        val effectiveXrayLogLevel = if (DataStore.coreLogsVerbose && DataStore.xrayLogLevel != "debug") {
+            "debug"
+        } else {
+            DataStore.xrayLogLevel
+        }
         return GeneratorSettings(
-            logLevel = DataStore.logLevel,
+            logLevel = effectiveLogLevel,
             ntpEnabled = DataStore.enableNtp,
             ntpServer = DataStore.ntpServerAddress,
             ntpServerPort = DataStore.ntpServerPort,
@@ -81,6 +102,8 @@ object SettingsMapper {
             shareSocksPort = 2088,
             vpnMode = DataStore.serviceMode == Key.MODE_VPN,
             tunMtu = DataStore.vpnMtu,
+            tunStack = DataStore.vpnTunStack,
+            ownPackageName = SagerNet.application.packageName,
             // strict_route is fixed on Android (decision D7).
             tunStrictRoute = true,
             tunIPv4Cidr = DataStore.vpnTunIpv4Cidr,
@@ -131,7 +154,7 @@ object SettingsMapper {
             clashApiListen = DataStore.coreBoxClashListenAddr,
             clashApiPort = if (clashApi > 0) clashApi else -clashApi,
             clashApiSecret = DataStore.coreBoxClashApiSecret,
-            xrayLogLevel = DataStore.xrayLogLevel,
+            xrayLogLevel = effectiveXrayLogLevel,
             testUrl = DataStore.testUrl,
             directTestUrl = DataStore.directTestUrl,
             enableWarp = DataStore.enableWarp,

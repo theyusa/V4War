@@ -958,4 +958,26 @@
         <item>fragment</item>
         <item>delay</item>
     </string-array>
+    <string-array name="ikev2_transport_entry">
+        <item>@string/tri_state_default</item>
+        <item>UDP (500 + 4500)</item>
+        <item>UDP Encapsulation (4500)</item>
+        <item>TCP (RFC 8229)</item>
+    </string-array>
+    <string-array name="ikev2_transport_value" translatable="false">
+        <item></item>
+        <item>udp</item>
+        <item>udp_encapsulation</item>
+        <item>tcp</item>
+    </string-array>
+    <string-array name="ikev2_pq_entry">
+        <item>@string/tri_state_default</item>
+        <item>Preferred</item>
+        <item>Required</item>
+    </string-array>
+    <string-array name="ikev2_pq_value" translatable="false">
+        <item></item>
+        <item>preferred</item>
+        <item>required</item>
+    </string-array>
 </resources>

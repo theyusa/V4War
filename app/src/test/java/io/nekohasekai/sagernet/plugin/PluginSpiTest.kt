@@ -666,11 +666,225 @@ class PluginSpiTest {
         assertFalse(juicity.json.contains("network"))
     }
 
+    @Test
+    fun torConfigForcesGvisorStackUpgradesDoqToDohRejectsQuicAndRoutesOnion() {
+        PluginManager.setPluginsForTest(
+            listOf(
+                ProtocolPlugin("tr.theyusa.v4war.plugin.tor", "Tor", "tor", listOf("tor"), "libtor.so", "1.1.1"),
+            ),
+        )
+        val tor = PluginOutbound().apply {
+            protocolType = "tor"
+            localPort = 46201
+        }
+        val gen = ConfigGenerator(
+            profiles = ProfileProvider { id -> if (id == 1L) tor else null },
+            settings = GeneratorSettings(
+                vpnMode = true,
+                fakeDns = false,
+                remoteDns = "quic://dns.adguard-dns.com",
+            ),
+            buildContext = BuildContext.DEFAULT,
+        ).build(1L)
+        assertTrue("Expected Tor config to build cleanly, got: ${gen.error}", gen.ok)
+
+        val root = JSONObject(gen.coreConfig)
+
+        // 1. TUN stack forced to gvisor because plugin excludes own UID from VPN.
+        val inbounds = root.getJSONArray("inbounds")
+        val tunIn = findTag(inbounds, "tun-in")!!
+        assertEquals("gvisor", tunIn.getString("stack"))
+
+        // 2. DoQ dns-remote upgraded to HTTPS DoH preserving dns.adguard-dns.com.
+        val dns = root.getJSONObject("dns")
+        val dnsRemote = findTag(dns.getJSONArray("servers"), "dns-remote")!!
+        assertEquals("https", dnsRemote.getString("type"))
+        assertEquals("dns.adguard-dns.com", dnsRemote.getString("server"))
+        assertEquals("/dns-query", dnsRemote.getString("path"))
+
+        // 3. Even with FakeIP disabled, dns-fake and .onion rules are injected + store_fakeip enabled.
+        val dnsFake = findTag(dns.getJSONArray("servers"), "dns-fake")
+        assertNotNull(dnsFake)
+        val dnsRules = (0 until dns.getJSONArray("rules").length()).map { dns.getJSONArray("rules").getJSONObject(it) }
+        assertTrue(dnsRules.any { r ->
+            r.optString("action") == "route" && r.optString("server") == "dns-fake" &&
+                r.optJSONArray("domain_suffix")?.toString()?.contains(".onion") == true
+        })
+        assertTrue(dnsRules.any { r ->
+            r.optString("action") == "predefined" &&
+                r.optJSONArray("domain_suffix")?.toString()?.contains(".onion") == true
+        })
+        assertTrue(root.getJSONObject("experimental").getJSONObject("cache_file").getBoolean("store_fakeip"))
+
+        // 4. Route rules include .onion -> proxy and protocol=quic -> reject.
+        val routeRules = (0 until root.getJSONObject("route").getJSONArray("rules").length())
+            .map { root.getJSONObject("route").getJSONArray("rules").getJSONObject(it) }
+        assertTrue(routeRules.any { r ->
+            r.optString("action") == "route" && r.optString("outbound") == "proxy" &&
+                r.optJSONArray("domain_suffix")?.toString()?.contains(".onion") == true
+        })
+        assertTrue(routeRules.any { r ->
+            r.optString("protocol") == "quic" && r.optString("action") == "reject"
+        })
+    }
+
+    @Test
+    fun udpCapablePluginsKeepUdpWhileTcpOnlyPluginsAndSelfBypassRulesAreHandled() {
+        PluginManager.setPluginsForTest(
+            listOf(
+                ProtocolPlugin("tr.theyusa.v4war.plugin.juicity", "Juicity", "juicity", listOf("juicity"), "libjuicity.so", "1.1.1"),
+                ProtocolPlugin("tr.theyusa.v4war.plugin.mieru", "Mieru", "mieru", listOf("mieru"), "libmieru.so", "1.1.1"),
+                ProtocolPlugin("tr.theyusa.v4war.plugin.dnstt", "DNSTT", "dnstt", listOf("dnstt"), "libdnstt.so", "1.1.1"),
+                ProtocolPlugin("tr.theyusa.v4war.plugin.naive", "Naive", "naive", listOf("naive"), "libnaive.so", "1.1.1"),
+            ),
+        )
+
+        // Juicity & Mieru support UDP: force gvisor TUN, but preserve DoQ/H3 DNS and do NOT reject QUIC.
+        val juicity = PluginOutbound().apply {
+            protocolType = "juicity"
+            server = "j.example.com"
+            serverPort = 443
+            localPort = 46202
+        }
+        val jGen = ConfigGenerator(
+            profiles = ProfileProvider { id -> if (id == 1L) juicity else null },
+            settings = GeneratorSettings(vpnMode = true, remoteDns = "quic://dns.adguard-dns.com"),
+        ).build(1L)
+        assertTrue(jGen.ok)
+        val jRoot = JSONObject(jGen.coreConfig)
+        assertEquals("gvisor", findTag(jRoot.getJSONArray("inbounds"), "tun-in")!!.getString("stack"))
+        assertEquals("quic", findTag(jRoot.getJSONObject("dns").getJSONArray("servers"), "dns-remote")!!.getString("type"))
+        val jRoutes = (0 until jRoot.getJSONObject("route").getJSONArray("rules").length())
+            .map { jRoot.getJSONObject("route").getJSONArray("rules").getJSONObject(it) }
+        assertFalse(jRoutes.any { it.optString("protocol") == "quic" && it.optString("action") == "reject" })
+
+        val mieru = PluginOutbound().apply {
+            protocolType = "mieru"
+            server = "m.example.com"
+            serverPort = 443
+            localPort = 46203
+        }
+        assertTrue(mieru.supportsUdp())
+
+        // DNSTT and Naive (without UoT) are TCP-only and upgrade h3/udp/ip DNS to HTTPS DoH + reject QUIC.
+        val dnstt = PluginOutbound().apply {
+            protocolType = "dnstt"
+            server = "t.example.com"
+            localPort = 46204
+            extraConfig = jsonObjectOf("socks_username" to "u1", "socks_password" to "p1")
+        }
+        assertFalse(dnstt.supportsUdp())
+        val dGen = ConfigGenerator(
+            profiles = ProfileProvider { id -> if (id == 1L) dnstt else null },
+            settings = GeneratorSettings(vpnMode = true, remoteDns = "1.1.1.1"),
+        ).build(1L)
+        assertTrue(dGen.ok)
+        val dRoot = JSONObject(dGen.coreConfig)
+        val dProxy = findTag(dRoot.getJSONArray("outbounds"), "proxy")!!
+        assertEquals("tcp", dProxy.getString("network"))
+        assertEquals("u1", dProxy.getString("username"))
+        assertEquals("p1", dProxy.getString("password"))
+        val dRemote = findTag(dRoot.getJSONObject("dns").getJSONArray("servers"), "dns-remote")!!
+        assertEquals("https", dRemote.getString("type"))
+        assertEquals("1.1.1.1", dRemote.getString("server"))
+
+        val naiveTcp = PluginOutbound().apply { protocolType = "naive"; server = "n.example.com"; serverPort = 443 }
+        val naiveUot = PluginOutbound().apply {
+            protocolType = "naive"; server = "n.example.com"; serverPort = 443
+            extraConfig = jsonObjectOf("uot" to true)
+        }
+        assertFalse(naiveTcp.supportsUdp())
+        assertTrue(naiveUot.supportsUdp())
+
+        // Non-plugin profile leaves stack unset unless own package is in bypass list or tunStack is configured.
+        val ss = Shadowsocks().apply { server = "s.example.com"; serverPort = 443; method = "aes-128-gcm"; password = "pw" }
+        val ssNormal = ConfigGenerator(
+            profiles = ProfileProvider { id -> if (id == 1L) ss else null },
+            settings = GeneratorSettings(vpnMode = true, ownPackageName = "tr.theyusa.v4war"),
+        ).build(1L)
+        assertTrue(ssNormal.ok)
+        assertFalse(findTag(JSONObject(ssNormal.coreConfig).getJSONArray("inbounds"), "tun-in")!!.has("stack"))
+
+        val ssBypassSelf = ConfigGenerator(
+            profiles = ProfileProvider { id -> if (id == 1L) ss else null },
+            settings = GeneratorSettings(
+                vpnMode = true,
+                perAppEnabled = true,
+                perAppBypass = true,
+                perAppPackages = listOf("tr.theyusa.v4war"),
+                ownPackageName = "tr.theyusa.v4war",
+            ),
+        ).build(1L)
+        assertTrue(ssBypassSelf.ok)
+        assertEquals("gvisor", findTag(JSONObject(ssBypassSelf.coreConfig).getJSONArray("inbounds"), "tun-in")!!.getString("stack"))
+    }
+
     private fun findTag(arr: JSONArray, tag: String): JSONObject? {
         for (i in 0 until arr.length()) {
             val obj = arr.getJSONObject(i)
             if (obj.optString("tag") == tag) return obj
         }
         return null
+    }
+
+    @Test
+    fun dnstAndOpaquePluginLinksRouteAndSchemaExposesOverhaulFields() {
+        val slipJson = """{"tag":"SlipJ","transport":{"type":"slipstream","domain":"s.example.org"}}"""
+        val slipB64 = java.util.Base64.getUrlEncoder().withoutPadding().encodeToString(slipJson.toByteArray(Charsets.UTF_8))
+
+        // 1) Missing MasterDNS plugin is accurately identified for dnst://.../masterdns/...
+        PluginManager.setPluginsForTest(
+            listOf(
+                ProtocolPlugin("tr.theyusa.v4war.plugin.dnstt", "DNSTT", "dnstt", listOf("dnst", "dnstt"), "libdnstt.so", "1.1.1"),
+            ),
+        )
+        val missingMaster = PluginManager.findMissingPluginMatch(null, "dnst://m.example.com/masterdns/socks#M1")
+        assertNotNull(missingMaster)
+        assertEquals("masterdns", missingMaster!!.entry.protocolType)
+
+        // 2) Installed plugins route dnst:// readable & JSON links + opaque mieru://<b64> & slipnet-enc://
+        PluginManager.setPluginsForTest(
+            listOf(
+                ProtocolPlugin("tr.theyusa.v4war.plugin.dnstt", "DNSTT", "dnstt", listOf("dnst", "dnstt"), "libdnstt.so", "1.2.0"),
+                ProtocolPlugin("tr.theyusa.v4war.plugin.masterdns", "MasterDNS", "masterdns", listOf("masterdns", "stormdns", "dnst"), "libmasterdns.so", "1.2.0"),
+                ProtocolPlugin("tr.theyusa.v4war.plugin.slipnet", "SlipNet", "slipnet", listOf("slipnet", "slipnet-enc", "dnst"), "libslipnet.so", "1.2.0"),
+                ProtocolPlugin("tr.theyusa.v4war.plugin.mieru", "Mieru", "mieru", listOf("mieru", "mierus"), "libmieru.so", "1.2.0"),
+            ),
+        )
+
+        val masterImp = ProfileImport.parse("dnst://m.example.com/masterdns/socks#MasterDnst")
+        assertEquals(1, masterImp.outbounds.size)
+        val masterOut = masterImp.outbounds.first() as PluginOutbound
+        assertEquals("masterdns", masterOut.protocolType)
+        assertEquals("tr.theyusa.v4war.plugin.masterdns", masterOut.pluginPackage)
+        assertEquals("m.example.com", masterOut.server)
+        assertEquals("MasterDnst", masterOut.name)
+
+        val slipImp = ProfileImport.parse("dnst://$slipB64")
+        assertEquals(1, slipImp.outbounds.size)
+        val slipOut = slipImp.outbounds.first() as PluginOutbound
+        assertEquals("slipnet", slipOut.protocolType)
+        assertEquals("tr.theyusa.v4war.plugin.slipnet", slipOut.pluginPackage)
+        assertEquals("SlipJ", slipOut.name)
+
+        val mieruB64Imp = ProfileImport.parse("mieru://CgUKA3YxGhBjb25maWc=#MieruProto")
+        assertEquals(1, mieruB64Imp.outbounds.size)
+        val mieruOut = mieruB64Imp.outbounds.first() as PluginOutbound
+        assertEquals("mieru", mieruOut.protocolType)
+        assertEquals("MieruProto", mieruOut.name)
+
+        val slipEncImp = ProfileImport.parse("slipnet-enc://opaquePayloadHere#SlipEnc")
+        assertEquals(1, slipEncImp.outbounds.size)
+        assertEquals("SlipEnc", slipEncImp.outbounds.first().name)
+
+        // 3) Verify new Phase 2 structured fields in PluginProtocolSchema
+        fun keys(proto: String): Set<String> = PluginProtocolSchema.specFor(proto)!!.fields.map { it.key }.toSet()
+        assertTrue("pubkey" in keys("dnstt"))
+        assertTrue(setOf("encryption_method", "encryption_key", "upload_compression", "download_compression").all { it in keys("masterdns") })
+        assertTrue(setOf("congestion_control", "authoritative", "cert").all { it in keys("slipnet") })
+        assertTrue(setOf("sni", "pinned_certchain_sha256").all { it in keys("juicity") })
+        assertTrue(setOf("handshake_mode", "port_bindings", "traffic_pattern").all { it in keys("mieru") })
+        assertTrue(setOf("sni", "quic", "padding").all { it in keys("naive") })
+        assertTrue(setOf("exit_nodes", "exclude_nodes").all { it in keys("tor") })
     }
 }

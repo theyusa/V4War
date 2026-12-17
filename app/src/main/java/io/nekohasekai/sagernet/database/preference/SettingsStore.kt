@@ -204,7 +204,15 @@ class SettingsStore(
                 key == Key.START_WITHOUT_RULE_SETS ||
                 key == Key.RESUME_AFTER_UPDATE ||
                 key == "vpn_mtu_reset_1500_v1" ||
-                key == "fragment_default_reset_v1"
+                key == "fragment_default_reset_v1" ||
+                key == "log_level" ||
+                key == "xray_log_level" ||
+                key == "forward_core_logs" ||
+                key == "core_logs_verbose" ||
+                key == Key.LOG_BUF_SIZE ||
+                key == "debug_api_enabled" ||
+                key == "debug_api_port" ||
+                key == "debug_api_token"
 
         @JvmStatic
         fun encodeBoolean(value: Boolean): String = if (value) "true" else "false"

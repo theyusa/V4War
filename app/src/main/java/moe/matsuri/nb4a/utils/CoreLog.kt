@@ -52,11 +52,24 @@ object CoreLog {
     @Volatile
     private var cachedCoreLogsVerbose = false
 
+    @Volatile
+    var onSettingsChanged: (() -> Unit)? = null
+
+    private fun ensureLoaded() {
+        if (cachedLevel == null) refreshSettings()
+    }
+
     val forwardCoreLogs: Boolean
-        get() = cachedForwardCoreLogs
+        get() {
+            ensureLoaded()
+            return cachedForwardCoreLogs
+        }
 
     val coreLogsVerbose: Boolean
-        get() = cachedCoreLogsVerbose
+        get() {
+            ensureLoaded()
+            return cachedCoreLogsVerbose
+        }
 
     private var watching = false
 
@@ -82,6 +95,8 @@ object CoreLog {
             Triple(DataStore.logLevel, DataStore.logBufSize, DataStore.forwardCoreLogs to DataStore.coreLogsVerbose)
         }.getOrNull() ?: return
         val (level, sizeKb, flags) = snapshot
+        var updated = false
+        var registerListeners = false
         synchronized(this) {
             if (ticket > appliedTicket) {
                 appliedTicket = ticket
@@ -89,10 +104,15 @@ object CoreLog {
                 cachedLevel = level
                 cachedForwardCoreLogs = flags.first
                 cachedCoreLogsVerbose = flags.second
+                updated = true
             }
-            if (watching) return
-            watching = true
+            if (!watching) {
+                watching = true
+                registerListeners = true
+            }
         }
+        if (updated) onSettingsChanged?.invoke()
+        if (!registerListeners) return
         DataStore.configurationStore.registerChangeListener(object : OnPreferenceDataStoreChangeListener {
             override fun onPreferenceDataStoreChanged(store: PreferenceDataStore, key: String) {
                 if (

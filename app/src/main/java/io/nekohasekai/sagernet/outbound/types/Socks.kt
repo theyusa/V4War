@@ -40,6 +40,8 @@ class Socks : Outbound("socks") {
     /** With version 4: SOCKS4a, the server resolves host names (plain SOCKS4 makes the core resolve them). */
     @JvmField var socks4a: Boolean = false
     @JvmField var uot: Boolean = false
+    /** Dial the active network's default gateway IP instead of [server]; port and auth stay. */
+    @JvmField var useGateway: Boolean = false
 
     override fun supportsCoreType(): Boolean = true
     override fun effectiveCore(ctx: BuildContext): CoreType = DualCoreBuilder.resolveCore(this, ctx)
@@ -81,8 +83,9 @@ class Socks : Outbound("socks") {
             }
         }
         if (q.has("uot")) uot = q.value("uot") == "true" || QtStrings.toInt(q.value("uot")) > 0
+        if (q.has("gateway")) useGateway = q.value("gateway") == "true" || QtStrings.toInt(q.value("gateway")) > 0
         if (serverPort == 0) serverPort = 1080
-        return server.isNotEmpty()
+        return server.isNotEmpty() || useGateway
     }
 
     /** socks::ParseFromClash (socks.cpp). */
@@ -103,6 +106,7 @@ class Socks : Outbound("socks") {
         if (obj.contains("password")) password = obj.string("password")
         if (obj.contains("version")) parseVersion(obj.variantString("version"))
         if (obj.contains("uot")) uot = obj.bool("uot")
+        if (obj.contains("use_gateway")) useGateway = obj.bool("use_gateway")
         if (obj.contains("udp_over_tcp")) {
             if (obj.isBool("udp_over_tcp")) uot = obj.bool("udp_over_tcp")
             if (obj.isObject("udp_over_tcp")) uot = obj.obj("udp_over_tcp").bool("enabled")
@@ -119,6 +123,7 @@ class Socks : Outbound("socks") {
         if (username.isNotEmpty()) url.setUserName(username)
         if (password.isNotEmpty()) url.setPassword(password)
         if (uot) url.addQueryItem("uot", "1")
+        if (useGateway) url.addQueryItem("gateway", "1")
         url.addQueryItems(baseLinkQuery())
         return url.build()
     }
@@ -132,6 +137,7 @@ class Socks : Outbound("socks") {
         if (password.isNotEmpty()) obj["password"] = password
         if (version == 4) obj["version"] = if (socks4a) "4a" else "4"
         if (uot) obj["uot"] = uot
+        if (useGateway) obj["use_gateway"] = true
         return obj
     }
 
@@ -140,6 +146,11 @@ class Socks : Outbound("socks") {
         val obj = JsonObject()
         obj["type"] = "socks"
         obj.merge(baseBuild(ctx))
+        if (useGateway) {
+            val gw = gatewayResolver()?.trim().orEmpty()
+            if (gw.isEmpty()) return BuildResult(JsonObject(), "No active network gateway available")
+            obj["server"] = gw
+        }
         if (username.isNotEmpty()) obj["username"] = username
         if (password.isNotEmpty()) obj["password"] = password
         if (version == 4) obj["version"] = if (socks4a) "4a" else "4"
@@ -151,7 +162,14 @@ class Socks : Outbound("socks") {
         if (version == 4) {
             return BuildResult(JsonObject(), "SOCKS4 is only supported on sing-box; switch Core to Auto or sing-box.")
         }
-        val entry = jsonObjectOf("address" to server, "port" to serverPort)
+        val targetHost = if (useGateway) {
+            val gw = gatewayResolver()?.trim().orEmpty()
+            if (gw.isEmpty()) return BuildResult(JsonObject(), "No active network gateway available")
+            gw
+        } else {
+            server
+        }
+        val entry = jsonObjectOf("address" to targetHost, "port" to serverPort)
         if (username.isNotEmpty() || password.isNotEmpty()) {
             val user = jsonObjectOf("user" to username, "pass" to password)
             entry["users"] = JsonArray.of(user)
@@ -163,9 +181,20 @@ class Socks : Outbound("socks") {
     /** socks::DisplayType (socks.cpp). */
     override fun displayType(): String = "Socks"
 
+    override fun displayAddress(): String = if (useGateway) "gateway:$serverPort" else super.displayAddress()
+
+    override fun serverAddressOptional(): Boolean = useGateway
+
     /** socks::Validate (socks.cpp). */
     override fun validate(issues: MutableList<Issue>, ctx: BuildContext) {
         super.validate(issues, ctx)
         issues.addIssue(Severity.Warning, "password", SocksChecks.socksAuth(version, username, password))
+    }
+
+    companion object {
+        /** Resolves the active physical network default gateway IP when [useGateway] is enabled. */
+        @JvmStatic
+        @Volatile
+        var gatewayResolver: () -> String? = { null }
     }
 }

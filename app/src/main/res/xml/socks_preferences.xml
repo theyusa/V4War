@@ -24,6 +24,11 @@
             app:entryValues="@array/socks_version_value"
             app:defaultValue="5"
             app:useSimpleSummaryProvider="true" />
+        <SwitchPreference
+            app:icon="@drawable/ic_hardware_router"
+            app:key="useGateway"
+            app:summary="@string/socks_use_gateway_sum"
+            app:title="@string/socks_use_gateway" />
         <EditTextPreference
             app:icon="@drawable/ic_hardware_router"
             app:key="server"

@@ -8,9 +8,12 @@ import io.nekohasekai.sagernet.outbound.SecurityInfo
 import io.nekohasekai.sagernet.outbound.SecurityLevel
 import io.nekohasekai.sagernet.outbound.common.DualCoreBuilder
 import io.nekohasekai.sagernet.outbound.json.JsonArray
+import io.nekohasekai.sagernet.outbound.json.JsonInput
 import io.nekohasekai.sagernet.outbound.json.JsonObject
 import io.nekohasekai.sagernet.outbound.json.jsonObjectOf
+import io.nekohasekai.sagernet.outbound.link.Base64Strict
 import io.nekohasekai.sagernet.outbound.link.Hosts
+import io.nekohasekai.sagernet.outbound.link.LinkCodec
 import io.nekohasekai.sagernet.outbound.link.LinkParser
 import io.nekohasekai.sagernet.validation.Issue
 import io.nekohasekai.sagernet.validation.Severity
@@ -35,10 +38,52 @@ class PluginOutbound : Outbound("plugin") {
 
     fun resolvedListenPort(): Int = PluginProcessGuard.portFor(this)
 
+    fun canonicalProtocol(): String = PluginProtocolSchema.canonicalProtocolType(protocolType)
+
+    fun isTor(): Boolean = canonicalProtocol() == "tor"
+
+    /**
+     * Whether this plugin's loopback SOCKS5 bridge supports RFC 1928 UDP ASSOCIATE (or UDP-over-TCP).
+     * TCP-only plugins (`tor`, `dnstt`, `masterdns`, `slipnet`, and `naive` without `uot`) must declare
+     * `"network": "tcp"` so sing-box does not dial UDP or send UDP DNS through them (`code=7`).
+     */
+    fun supportsUdp(): Boolean = when (canonicalProtocol()) {
+        "juicity", "mieru" -> true
+        "naive" -> {
+            if (extraConfig.contains("uot")) {
+                extraConfig.bool("uot")
+            } else if (linkUri.isNotEmpty()) {
+                val v = LinkParser.parse(linkUri).query.value("uot")
+                v == "1" || v.equals("true", ignoreCase = true)
+            } else {
+                false
+            }
+        }
+        else -> false
+    }
+
     override fun parseFromLink(link: String): Boolean {
         val url = LinkParser.parse(link)
         val rawScheme = extractScheme(link)
         linkUri = link.trim()
+        val hashIdx = linkUri.indexOf('#')
+        val fragmentName = if (hashIdx >= 0) LinkCodec.decodeFully(linkUri.substring(hashIdx + 1)).trim() else ""
+
+        if (rawScheme == "dnst") {
+            val resolved = resolveDnstTarget(linkUri)
+            if (resolved != null) {
+                protocolType = resolved.first
+                PluginManager.findByProtocolOrNull(protocolType)?.let { pluginPackage = it.packageName }
+                if (server.isEmpty() && resolved.second.isNotEmpty()) server = resolved.second
+                if (name.isEmpty()) {
+                    name = fragmentName.ifEmpty {
+                        resolved.third.ifEmpty { SUPPORTED_LABELS[protocolType] ?: protocolType.uppercase() }
+                    }
+                }
+                return true
+            }
+        }
+
         if (protocolType.isEmpty()) {
             protocolType = rawScheme
         }
@@ -46,9 +91,19 @@ class PluginOutbound : Outbound("plugin") {
             super.parseFromLink(url)
             if (server.isNotEmpty()) return linkUri.isNotEmpty()
         }
+
+        // Opaque base64 mieru://<ClientConfig> links carry no '@' before '#'.
+        if (rawScheme == "mieru" && !linkUri.substringBefore('#').contains('@') && linkUri.length > 8) {
+            if (name.isEmpty()) name = fragmentName.ifEmpty { "Mieru" }
+            return true
+        }
+
+        val canonical = PluginProtocolSchema.canonicalProtocolType(protocolType)
         val lowerProto = protocolType.trim().lowercase()
-        if (lowerProto in LOCAL_DAEMON_PROTOCOLS && linkUri.isNotEmpty()) {
-            if (name.isEmpty()) name = SUPPORTED_LABELS[lowerProto] ?: lowerProto.uppercase()
+        if ((lowerProto in LOCAL_DAEMON_PROTOCOLS || canonical in LOCAL_DAEMON_PROTOCOLS) && linkUri.isNotEmpty()) {
+            if (name.isEmpty()) {
+                name = fragmentName.ifEmpty { SUPPORTED_LABELS[lowerProto] ?: SUPPORTED_LABELS[canonical] ?: lowerProto.uppercase() }
+            }
             return true
         }
         return false
@@ -88,7 +143,14 @@ class PluginOutbound : Outbound("plugin") {
             "server" to LOOPBACK_HOST,
             "server_port" to port,
         )
-        if (PluginProtocolSchema.canonicalProtocolType(protocolType) == "tor") {
+        val proto = canonicalProtocol()
+        if (proto == "dnstt" || proto == "slipnet") {
+            val socksUser = extraConfig.string("socks_username").trim()
+            val socksPass = extraConfig.string("socks_password")
+            if (socksUser.isNotEmpty()) obj["username"] = socksUser
+            if (socksPass.isNotEmpty()) obj["password"] = socksPass
+        }
+        if (!supportsUdp()) {
             obj["network"] = "tcp"
             obj["tcp_keep_alive"] = "30s"
             obj["tcp_keep_alive_interval"] = "15s"
@@ -231,6 +293,50 @@ class PluginOutbound : Outbound("plugin") {
         private fun extractScheme(link: String): String {
             val idx = link.indexOf("://")
             return if (idx > 0) link.substring(0, idx).trim().lowercase() else ""
+        }
+
+        internal data class DnstTarget(val first: String, val second: String, val third: String)
+
+        /** Resolves `dnst://` readable or base64-JSON links to (canonicalProtocol, domain, tag). */
+        internal fun resolveDnstTarget(link: String): DnstTarget? {
+            if (!link.startsWith("dnst://", ignoreCase = true)) return null
+            var rest = link.substring(7).trim()
+            val hashIdx = rest.indexOf('#')
+            val fragment = if (hashIdx >= 0) LinkCodec.decodeFully(rest.substring(hashIdx + 1)).trim() else ""
+            if (hashIdx >= 0) rest = rest.substring(0, hashIdx)
+            val qIdx = rest.indexOf('?')
+            if (qIdx >= 0) rest = rest.substring(0, qIdx)
+
+            if (rest.contains('/')) {
+                val parts = rest.split('/')
+                val domain = LinkCodec.decodeFully(parts.getOrElse(0) { "" }).trim()
+                val rawTransport = LinkCodec.decodeFully(parts.getOrElse(1) { "" }).trim().lowercase()
+                val canonical = mapDnstTransport(rawTransport) ?: return null
+                return DnstTarget(canonical, domain, fragment)
+            }
+
+            val b64 = rest.replace('\r', '\n').replace("\n", "").replace("\t", "")
+                .replace(' ', '-').replace('+', '-').replace('/', '_').trimEnd('=')
+            if (b64.isEmpty()) return null
+            val padded = buildString {
+                append(b64)
+                while (length % 4 != 0) append('=')
+            }
+            val bytes = Base64Strict.decode(padded, urlSafe = true) ?: return null
+            val root = JsonInput.parseObjectOrNull(String(bytes, Charsets.UTF_8)) ?: return null
+            val transport = root.obj("transport")
+            val rawTransport = transport.string("type").trim().lowercase()
+            val canonical = mapDnstTransport(rawTransport) ?: return null
+            val domain = transport.string("domain").trim()
+            val tag = root.string("tag").trim().ifEmpty { fragment }
+            return DnstTarget(canonical, domain, tag)
+        }
+
+        private fun mapDnstTransport(rawTransport: String): String? = when (rawTransport) {
+            "dnstt", "vaydns" -> "dnstt"
+            "masterdns", "stormdns" -> "masterdns"
+            "slipstream", "slipnet" -> "slipnet"
+            else -> null
         }
     }
 }

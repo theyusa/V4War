@@ -10,4 +10,16 @@
         <item>sing-box</item>
         <item>xray</item>
     </string-array>
+    <string-array name="tun_stack_entries">
+        <item>@string/tun_stack_auto</item>
+        <item>gVisor</item>
+        <item>Mixed</item>
+        <item>System</item>
+    </string-array>
+    <string-array name="tun_stack_values" translatable="false">
+        <item></item>
+        <item>gvisor</item>
+        <item>mixed</item>
+        <item>system</item>
+    </string-array>
 </resources>

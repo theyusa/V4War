@@ -1,5 +1,8 @@
 package moe.matsuri.nb4a.utils
 
+import io.nekohasekai.sagernet.Key
+import io.nekohasekai.sagernet.database.SettingsRegistry
+import io.nekohasekai.sagernet.database.preference.SettingsStore
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -179,5 +182,23 @@ class AppLogTest {
         val dnsLine = strictRedactor.redact("dns lookup for secret.example.org")
         assertFalse(dnsLine.contains("secret.example.org"))
         assertTrue(dnsLine.contains("<domain>.org"))
+    }
+
+    @Test
+    fun defaultLogLevelAndCacheBypassCoverLogAndDebugApiKeys() {
+        assertEquals("info", SettingsRegistry.LOG_LEVEL.default)
+        assertTrue(SettingsRegistry.logAllows(SettingsRegistry.LOG_LEVEL.default, "info"))
+        for (key in listOf(
+            "log_level",
+            "xray_log_level",
+            "forward_core_logs",
+            "core_logs_verbose",
+            Key.LOG_BUF_SIZE,
+            "debug_api_enabled",
+            "debug_api_port",
+            "debug_api_token",
+        )) {
+            assertTrue("Expected cache bypass for $key", SettingsStore.shouldBypassCache(key))
+        }
     }
 }

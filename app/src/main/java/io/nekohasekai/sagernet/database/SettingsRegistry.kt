@@ -213,6 +213,7 @@ object SettingsRegistry {
 
     /** Default 1500 (matches desktop); the legacy 9000 default is reset once by [migrateVpnMtuDefaultReset]. */
     @JvmField val VPN_MTU = int("vpn_mtu", 1500) { it in 1000..10000 }
+    @JvmField val VPN_TUN_STACK = oneOf("vpn_tun_stack", "", listOf("", "gvisor", "mixed", "system"))
     @JvmField val VPN_IPV6 = bool("vpn_ipv6", false)
     @JvmField val VPN_TUN_IPV4_CIDR = string("vpn_tun_ipv4_cidr", DEFAULT_TUN_IPV4_CIDR) {
         SettingValidators.isCidr(it, ipv6 = false)
@@ -395,8 +396,8 @@ object SettingsRegistry {
 
     // ------------------------------------------------------------------------------------------------ core
 
-    /** Android "warn" (decision D9; desktop "info"). */
-    @JvmField val LOG_LEVEL = oneOf("log_level", "warn", LOG_LEVELS)
+    /** Android "info" so core/plugin/test diagnostics appear immediately (desktop "info"). */
+    @JvmField val LOG_LEVEL = oneOf("log_level", "info", LOG_LEVELS)
     @JvmField val XRAY_LOG_LEVEL = oneOf("xray_log_level", "warning", XRAY_LOG_LEVELS)
     @JvmField val FORWARD_CORE_LOGS = bool("forward_core_logs", true)
     @JvmField val CORE_LOGS_VERBOSE = bool("core_logs_verbose", false)

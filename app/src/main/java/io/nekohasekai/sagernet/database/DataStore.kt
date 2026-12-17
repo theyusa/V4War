@@ -273,6 +273,7 @@ object DataStore : OnPreferenceDataStoreChangeListener {
 
     // tun
     var vpnMtu by SettingsRegistry.VPN_MTU
+    var vpnTunStack by SettingsRegistry.VPN_TUN_STACK
     var vpnIpv6 by SettingsRegistry.VPN_IPV6
     var vpnTunIpv4Cidr by SettingsRegistry.VPN_TUN_IPV4_CIDR
     var vpnTunIpv6Cidr by SettingsRegistry.VPN_TUN_IPV6_CIDR

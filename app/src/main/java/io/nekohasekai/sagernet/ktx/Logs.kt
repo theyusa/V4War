@@ -13,8 +13,9 @@ object Logs {
         return stackTrace[4].className.substringAfterLast(".")
     }
 
-    // Gated at the source by log_level; an unreadable DataStore (JVM tests) lets the line through.
+    // Gated at the source by log_level; coreLogsVerbose unlocks debug+info; an unreadable DataStore (JVM tests) lets the line through.
     private fun enabled(required: String): Boolean {
+        if (CoreLog.coreLogsVerbose) return SettingsRegistry.logAllows("debug", required)
         val level = CoreLog.logLevel ?: return true
         return SettingsRegistry.logAllows(level, required)
     }

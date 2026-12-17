@@ -172,6 +172,16 @@
             android:exported="false"
             android:label="@string/tools_connectivity_test" />
         <activity
+            android:name="io.nekohasekai.sagernet.ui.ResolverScannerActivity"
+            android:configChanges="uiMode"
+            android:exported="false"
+            android:label="@string/tools_resolver_scanner" />
+        <activity
+            android:name="io.nekohasekai.sagernet.ui.WarpEndpointFinderActivity"
+            android:configChanges="uiMode"
+            android:exported="false"
+            android:label="@string/tools_warp_finder" />
+        <activity
             android:name="io.nekohasekai.sagernet.ui.TrafficUsageActivity"
             android:configChanges="uiMode"
             android:exported="false"
@@ -374,6 +384,9 @@
             android:configChanges="uiMode" />
         <activity
             android:name="io.nekohasekai.sagernet.ui.profile.TailscaleSettingsActivity"
+            android:configChanges="uiMode" />
+        <activity
+            android:name="io.nekohasekai.sagernet.ui.profile.IkeV2SettingsActivity"
             android:configChanges="uiMode" />
         <activity
             android:name="io.nekohasekai.sagernet.ui.profile.SnellSettingsActivity"

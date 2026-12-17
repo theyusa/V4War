@@ -189,6 +189,7 @@ class HomeFragment : ToolbarFragment(R.layout.layout_home) {
             ManualProfileOption(R.id.action_new_ssh, R.string.action_ssh, R.drawable.ic_baseline_vpn_key_24, SshSettingsActivity::class.java),
             ManualProfileOption(R.id.action_new_wireguard, R.string.action_wireguard, R.drawable.ic_baseline_vpn_key_24, WireGuardSettingsActivity::class.java),
             ManualProfileOption(R.id.action_new_tailscale, R.string.action_tailscale, R.drawable.ic_baseline_vpn_key_24, io.nekohasekai.sagernet.ui.profile.TailscaleSettingsActivity::class.java),
+            ManualProfileOption(R.id.action_new_ikev2, R.string.action_ikev2, R.drawable.ic_baseline_vpn_key_24, io.nekohasekai.sagernet.ui.profile.IkeV2SettingsActivity::class.java),
             ManualProfileOption(R.id.action_new_snell, R.string.action_snell, R.drawable.ic_baseline_speed_24, SnellSettingsActivity::class.java),
             ManualProfileOption(R.id.action_new_masque, R.string.action_masque, R.drawable.ic_baseline_security_24, MasqueSettingsActivity::class.java),
             ManualProfileOption(R.id.action_new_trusttunnel, R.string.action_trusttunnel, R.drawable.ic_baseline_lock_24, TrustTunnelSettingsActivity::class.java),

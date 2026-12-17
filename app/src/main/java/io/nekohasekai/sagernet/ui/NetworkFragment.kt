@@ -120,6 +120,8 @@ class NetworkFragment : Fragment(R.layout.layout_network) {
             binding.dividerDiagnostics6,
             binding.dividerDiagnostics7,
             binding.dividerDiagnostics8,
+            binding.dividerDiagnostics9,
+            binding.dividerDiagnostics10,
             binding.dividerLookup1,
             binding.dividerNetworkSystem1,
             binding.dividerNetworkSystem2,
@@ -221,6 +223,22 @@ class NetworkFragment : Fragment(R.layout.layout_network) {
                 R.string.tools_port_scanner,
                 R.string.tools_row_port_scanner_summary,
                 PortScannerActivity::class.java.name,
+            ),
+            ToolRowSpec(
+                binding.rowResolverScanner,
+                ToolCategory.DIAGNOSTICS,
+                R.drawable.ic_action_dns,
+                R.string.tools_resolver_scanner,
+                R.string.tools_row_resolver_scanner_summary,
+                ResolverScannerActivity::class.java.name,
+            ),
+            ToolRowSpec(
+                binding.rowWarpFinder,
+                ToolCategory.DIAGNOSTICS,
+                R.drawable.ic_baseline_speed_24,
+                R.string.tools_warp_finder,
+                R.string.tools_row_warp_finder_summary,
+                WarpEndpointFinderActivity::class.java.name,
             ),
             // Lookup
             ToolRowSpec(

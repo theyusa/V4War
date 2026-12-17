@@ -88,6 +88,12 @@
             app:persistent="false"
             app:summary="@string/warp_generate_sum"
             app:title="@string/warp_generate" />
+        <Preference
+            app:icon="@drawable/ic_baseline_speed_24"
+            app:key="warpFindEndpoint"
+            app:persistent="false"
+            app:summary="@string/tools_row_warp_finder_summary"
+            app:title="@string/tools_warp_finder" />
         <io.nekohasekai.sagernet.ui.settings.StringListPreference
             app:icon="@drawable/baseline_public_24"
             app:key="warp_api_hosts"

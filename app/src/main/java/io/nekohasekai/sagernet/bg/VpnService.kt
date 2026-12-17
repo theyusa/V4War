@@ -292,6 +292,10 @@ class VpnService : BaseVpnService(),
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) builder.setMetered(metered)
         val connection = builder.establish() ?: throw NullConnectionException()
         conn = connection
+        Logs.i(
+            "VpnLifecycleTrace stage=tun-open hasActivePlugins=$hasActivePlugins " +
+                "disallowedSelf=${packageName in excludedPackages}"
+        )
         // The core's tunnel has replaced the kill switch's: nothing went out in between.
         releaseBlock()
         return connection.fd

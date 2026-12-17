@@ -10,4 +10,6 @@
     <string name="vless_encryption_label">VLESS Encryption (Xray)</string>
     <string name="plugin_profile_summary">External protocol plugin</string>
     <string name="plugin_required_error">%1$s requires an installable protocol plugin.</string>
+    <string name="tun_stack">TUN Stack</string>
+    <string name="tun_stack_auto">Auto (gVisor for Plugins)</string>
 </resources>

@@ -277,11 +277,26 @@ object DnsServers {
         // AdGuard
         "94.140.14.14" to "https://94.140.14.14/dns-query",
         "94.140.15.15" to "https://94.140.15.15/dns-query",
+        // Well-known hostnames (for quic:// / h3:// upgrade to DoH without losing provider)
+        "dns.adguard-dns.com" to "https://dns.adguard-dns.com/dns-query",
+        "family.adguard-dns.com" to "https://family.adguard-dns.com/dns-query",
+        "unfiltered.adguard-dns.com" to "https://unfiltered.adguard-dns.com/dns-query",
+        "dns.google" to "https://dns.google/dns-query",
+        "cloudflare-dns.com" to "https://cloudflare-dns.com/dns-query",
+        "one.one.one.one" to "https://one.one.one.one/dns-query",
+        "dns.quad9.net" to "https://dns.quad9.net/dns-query",
     )
 
-    /** upgradeUdpDnsToDoH: a known resolver keeps its address, anything else becomes Google's DoH. */
+    /** upgradeUdpDnsToDoH: a known resolver or valid hostname keeps its host over HTTPS, else Google's DoH. */
     @JvmStatic
-    fun upgradeUdpDnsToDoH(server: String): String = KNOWN_DOH[server] ?: "https://8.8.8.8/dns-query"
+    fun upgradeUdpDnsToDoH(server: String): String {
+        val key = server.trim().lowercase()
+        KNOWN_DOH[key]?.let { return it }
+        if (key.isNotEmpty() && !Hosts.isIpAddress(key) && HOSTNAME.matches(Hosts.toAceHost(key))) {
+            return "https://$key/dns-query"
+        }
+        return "https://8.8.8.8/dns-query"
+    }
 }
 
 /** PredefinedDNSEntry (generate.h:72-76). */

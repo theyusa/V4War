@@ -62,6 +62,10 @@
                                 android:icon="@drawable/ic_baseline_check_circle_24"
                                 android:title="@string/service_check" />
                             <item
+                                android:id="@+id/action_test_compound"
+                                android:icon="@drawable/ic_baseline_tune_24"
+                                android:title="@string/profiles_test_compound" />
+                            <item
                                 android:id="@+id/action_test_stop"
                                 android:title="@string/profiles_test_stop"
                                 android:visible="false" />

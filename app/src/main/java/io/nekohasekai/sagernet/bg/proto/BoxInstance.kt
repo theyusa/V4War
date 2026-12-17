@@ -129,7 +129,9 @@ abstract class BoxInstance(
         runCatching { AdBlockController.hotReload(SagerNet.application) }
             .onFailure { Logs.w("adblock hotReload failed: ${it.message}") }
         pluginLease?.close()
-        pluginLease = PluginProcessGuard.acquireForOutbounds(SagerNet.application, collectInvolvedOutbounds())
+        val involvedPlugins = collectInvolvedOutbounds()
+        Logs.i("Starting profile '${profile.displayName()}' (id=${profile.id}, type=${profile.type}, plugins=${involvedPlugins.size})")
+        pluginLease = PluginProcessGuard.acquireForOutbounds(SagerNet.application, involvedPlugins)
         try {
             box.start()
         } catch (error: Throwable) {
@@ -144,6 +146,7 @@ abstract class BoxInstance(
             throw error
         }
         CoreRuntime.attachRunning(box, profile.id, RunningRouteRules(config.routeRuleOrigins, config.outboundNames, routeId))
+        Logs.i("Profile '${profile.displayName()}' started")
         if (deferRuleSets) DeferredRuleSets.afterStart(box, config.coreConfig)
     }
 
@@ -165,6 +168,9 @@ abstract class BoxInstance(
 
     override fun close() {
         try {
+            if (boxOrNull != null) {
+                Logs.i("Stopping profile '${profile.displayName()}' (id=${profile.id})")
+            }
             boxOrNull?.let(CoreRuntime::detachRunning)
             boxOrNull?.close()
         } finally {

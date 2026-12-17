@@ -115,8 +115,9 @@ object PluginManager {
             val idx = line.indexOf("://")
             if (idx <= 0) continue
             val scheme = line.substring(0, idx).trim().lowercase()
-            val catalog = findCatalogByScheme(scheme) ?: continue
-            val byScheme = if (context != null) findByScheme(context, scheme) else findBySchemeOrNull(scheme)
+            val dnstProto = PluginOutbound.resolveDnstTarget(line)?.first
+            val catalog = dnstProto?.let(::findCatalogEntry) ?: findCatalogByScheme(scheme) ?: continue
+            val byScheme = if (context != null) findByScheme(context, line) else findBySchemeOrNull(line)
             val byProto = if (context != null) findByProtocol(context, catalog.protocolType) else findByProtocolOrNull(catalog.protocolType)
             if (byScheme == null && byProto == null) {
                 return MissingPluginMatch(catalog, scheme)
@@ -140,11 +141,12 @@ object PluginManager {
             val idx = line.indexOf("://")
             if (idx <= 0) return null
             val scheme = line.substring(0, idx).trim().lowercase()
-            val catalog = findCatalogByScheme(scheme) ?: return null
+            val dnstProto = PluginOutbound.resolveDnstTarget(line)?.first
+            val catalog = dnstProto?.let(::findCatalogEntry) ?: findCatalogByScheme(scheme) ?: return null
             val installed = if (context != null) {
-                findByScheme(context, scheme) ?: findByProtocol(context, catalog.protocolType)
+                findByScheme(context, line) ?: findByProtocol(context, catalog.protocolType)
             } else {
-                findBySchemeOrNull(scheme) ?: findByProtocolOrNull(catalog.protocolType)
+                findBySchemeOrNull(line) ?: findByProtocolOrNull(catalog.protocolType)
             }
             if (installed != null) return null
             if (firstMatch == null) {
@@ -225,6 +227,9 @@ object PluginManager {
     /** Looks up an installed plugin handling the scheme of [linkOrScheme] (e.g. `hy2://...` or `hy2`). */
     @JvmStatic
     fun findByScheme(context: Context, linkOrScheme: String): ProtocolPlugin? {
+        PluginOutbound.resolveDnstTarget(linkOrScheme)?.first?.let { dnstProto ->
+            return findByProtocol(context, dnstProto)
+        }
         val scheme = extractScheme(linkOrScheme) ?: return null
         return listInstalledPlugins(context).firstOrNull { plugin ->
             plugin.schemes.any { it.equals(scheme, ignoreCase = true) } ||
@@ -235,6 +240,9 @@ object PluginManager {
     /** Null-safe variant usable from parser code that may run outside a live Android [Application] (e.g. JVM tests). */
     @JvmStatic
     fun findBySchemeOrNull(linkOrScheme: String): ProtocolPlugin? {
+        PluginOutbound.resolveDnstTarget(linkOrScheme)?.first?.let { dnstProto ->
+            return findByProtocolOrNull(dnstProto)
+        }
         val scheme = extractScheme(linkOrScheme) ?: return null
         overridePlugins?.let { list ->
             return list.firstOrNull { p ->

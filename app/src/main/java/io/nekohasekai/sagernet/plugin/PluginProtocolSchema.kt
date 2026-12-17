@@ -95,6 +95,11 @@ object PluginProtocolSchema {
                     defaultValue = "1232",
                     isNumber = true,
                 ),
+                PluginFieldSpec.TextField(
+                    key = "pubkey",
+                    titleRes = R.string.plugin_set_pubkey,
+                    iconRes = R.drawable.ic_baseline_security_24,
+                ),
             ),
         ),
         PluginProtocolSpec(
@@ -111,11 +116,51 @@ object PluginProtocolSchema {
                     asLinesArray = true,
                 ),
                 PluginFieldSpec.ChoiceField(
+                    key = "encryption_method",
+                    titleRes = R.string.plugin_set_enc_method,
+                    iconRes = R.drawable.ic_baseline_security_24,
+                    options = listOf(
+                        "xor" to "XOR",
+                        "chacha20" to "ChaCha20",
+                        "aes-128-gcm" to "AES-128-GCM",
+                        "aes-192-gcm" to "AES-192-GCM",
+                        "aes-256-gcm" to "AES-256-GCM",
+                        "none" to "None",
+                    ),
+                    defaultValue = "xor",
+                ),
+                PluginFieldSpec.TextField(
+                    key = "encryption_key",
+                    titleRes = R.string.plugin_set_enc_key,
+                    iconRes = R.drawable.ic_baseline_code_24,
+                ),
+                PluginFieldSpec.ChoiceField(
+                    key = "upload_compression",
+                    titleRes = R.string.plugin_set_upload_comp,
+                    iconRes = R.drawable.ic_baseline_compare_arrows_24,
+                    options = listOf("off" to "Off", "zstd" to "Zstd", "lz4" to "LZ4", "zlib" to "Zlib"),
+                    defaultValue = "off",
+                ),
+                PluginFieldSpec.ChoiceField(
+                    key = "download_compression",
+                    titleRes = R.string.plugin_set_download_comp,
+                    iconRes = R.drawable.ic_baseline_compare_arrows_24,
+                    options = listOf("off" to "Off", "zstd" to "Zstd", "lz4" to "LZ4", "zlib" to "Zlib"),
+                    defaultValue = "off",
+                ),
+                PluginFieldSpec.ChoiceField(
                     key = "strategy",
                     titleRes = R.string.plugin_set_strategy,
                     iconRes = R.drawable.ic_baseline_tune_24,
-                    options = listOf("fastest" to "Fastest", "round-robin" to "Round Robin", "random" to "Random"),
-                    defaultValue = "fastest",
+                    options = listOf(
+                        "lowest_latency" to "Lowest Latency",
+                        "least_loss" to "Least Loss",
+                        "hybrid" to "Hybrid",
+                        "round_robin" to "Round Robin",
+                        "random" to "Random",
+                        "loss_then_latency" to "Loss Then Latency",
+                    ),
+                    defaultValue = "lowest_latency",
                 ),
                 PluginFieldSpec.TextField(
                     key = "workers",
@@ -151,6 +196,25 @@ object PluginProtocolSchema {
                     defaultValue = "15",
                     isNumber = true,
                 ),
+                PluginFieldSpec.ChoiceField(
+                    key = "congestion_control",
+                    titleRes = R.string.plugin_set_congestion,
+                    iconRes = R.drawable.ic_baseline_speed_24,
+                    options = listOf("bbr" to "BBR", "dcubic" to "dCUBIC"),
+                    defaultValue = "bbr",
+                ),
+                PluginFieldSpec.SwitchField(
+                    key = "authoritative",
+                    titleRes = R.string.plugin_set_authoritative,
+                    iconRes = R.drawable.ic_baseline_tune_24,
+                    defaultValue = false,
+                ),
+                PluginFieldSpec.TextField(
+                    key = "cert",
+                    titleRes = R.string.plugin_set_cert,
+                    iconRes = R.drawable.ic_baseline_security_24,
+                    multiline = true,
+                ),
             ),
         ),
         PluginProtocolSpec(
@@ -172,6 +236,16 @@ object PluginProtocolSchema {
                     iconRes = R.drawable.ic_baseline_compare_arrows_24,
                     options = listOf("native" to "Native", "quic" to "QUIC"),
                     defaultValue = "native",
+                ),
+                PluginFieldSpec.TextField(
+                    key = "sni",
+                    titleRes = R.string.plugin_set_sni,
+                    iconRes = R.drawable.baseline_public_24,
+                ),
+                PluginFieldSpec.TextField(
+                    key = "pinned_certchain_sha256",
+                    titleRes = R.string.plugin_set_pinned_sha256,
+                    iconRes = R.drawable.ic_baseline_security_24,
                 ),
                 PluginFieldSpec.SwitchField(
                     key = "allow_insecure",
@@ -201,12 +275,33 @@ object PluginProtocolSchema {
                     options = listOf("LOW" to "Low", "MIDDLE" to "Middle", "HIGH" to "High", "OFF" to "Off"),
                     defaultValue = "LOW",
                 ),
+                PluginFieldSpec.ChoiceField(
+                    key = "handshake_mode",
+                    titleRes = R.string.plugin_set_handshake_mode,
+                    iconRes = R.drawable.ic_baseline_speed_24,
+                    options = listOf(
+                        "" to "Auto",
+                        "HANDSHAKE_STANDARD" to "Standard (1-RTT)",
+                        "HANDSHAKE_NO_WAIT" to "No Wait (0-RTT)",
+                    ),
+                    defaultValue = "",
+                ),
                 PluginFieldSpec.TextField(
                     key = "mtu",
                     titleRes = R.string.plugin_set_mtu,
                     iconRes = R.drawable.ic_baseline_tune_24,
                     defaultValue = "1400",
                     isNumber = true,
+                ),
+                PluginFieldSpec.TextField(
+                    key = "port_bindings",
+                    titleRes = R.string.plugin_set_port_bindings,
+                    iconRes = R.drawable.ic_baseline_layers_24,
+                ),
+                PluginFieldSpec.TextField(
+                    key = "traffic_pattern",
+                    titleRes = R.string.plugin_set_traffic_pattern,
+                    iconRes = R.drawable.ic_baseline_code_24,
                 ),
             ),
         ),
@@ -216,6 +311,11 @@ object PluginProtocolSchema {
             usesDynamicEndpoint = false,
             supportsAutoSelector = true,
             fields = listOf(
+                PluginFieldSpec.TextField(
+                    key = "sni",
+                    titleRes = R.string.plugin_set_sni,
+                    iconRes = R.drawable.baseline_public_24,
+                ),
                 PluginFieldSpec.TextField(
                     key = "concurrency",
                     titleRes = R.string.plugin_set_concurrency,
@@ -227,6 +327,18 @@ object PluginProtocolSchema {
                     key = "extra_headers",
                     titleRes = R.string.plugin_set_extra_headers,
                     iconRes = R.drawable.ic_baseline_code_24,
+                ),
+                PluginFieldSpec.SwitchField(
+                    key = "quic",
+                    titleRes = R.string.plugin_set_quic,
+                    iconRes = R.drawable.ic_baseline_compare_arrows_24,
+                    defaultValue = false,
+                ),
+                PluginFieldSpec.SwitchField(
+                    key = "padding",
+                    titleRes = R.string.plugin_set_padding,
+                    iconRes = R.drawable.ic_baseline_security_24,
+                    defaultValue = true,
                 ),
                 PluginFieldSpec.SwitchField(
                     key = "insecure_concurrency",
@@ -255,6 +367,16 @@ object PluginProtocolSchema {
                     iconRes = R.drawable.ic_baseline_layers_24,
                     multiline = true,
                     asLinesArray = true,
+                ),
+                PluginFieldSpec.TextField(
+                    key = "exit_nodes",
+                    titleRes = R.string.plugin_set_exit_nodes,
+                    iconRes = R.drawable.baseline_public_24,
+                ),
+                PluginFieldSpec.TextField(
+                    key = "exclude_nodes",
+                    titleRes = R.string.plugin_set_exclude_nodes,
+                    iconRes = R.drawable.ic_baseline_tune_24,
                 ),
                 PluginFieldSpec.SwitchField(
                     key = "use_ipv6",

@@ -170,6 +170,26 @@
                     android:id="@+id/row_port_scanner"
                     layout="@layout/item_tools_row" />
 
+                <View
+                    android:id="@+id/divider_diagnostics_9"
+                    android:layout_width="match_parent"
+                    android:layout_height="0.5dp"
+                    android:layout_marginStart="64dp" />
+
+                <include
+                    android:id="@+id/row_resolver_scanner"
+                    layout="@layout/item_tools_row" />
+
+                <View
+                    android:id="@+id/divider_diagnostics_10"
+                    android:layout_width="match_parent"
+                    android:layout_height="0.5dp"
+                    android:layout_marginStart="64dp" />
+
+                <include
+                    android:id="@+id/row_warp_finder"
+                    layout="@layout/item_tools_row" />
+
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
 

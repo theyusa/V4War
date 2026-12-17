@@ -1,0 +1,152 @@
+<PreferenceScreen xmlns:app="http://schemas.android.com/apk/res-auto">
+
+    <EditTextPreference
+        app:icon="@drawable/ic_social_emoji_symbols"
+        app:key="name"
+        app:title="@string/profile_name"
+        app:useSimpleSummaryProvider="true" />
+
+    <PreferenceCategory app:title="@string/proxy_cat">
+        <EditTextPreference
+            app:icon="@drawable/ic_hardware_router"
+            app:key="server"
+            app:title="@string/server_address"
+            app:useSimpleSummaryProvider="true" />
+        <EditTextPreference
+            app:defaultValue="500"
+            app:icon="@drawable/ic_maps_directions_boat"
+            app:key="serverPort"
+            app:title="@string/server_port"
+            app:useSimpleSummaryProvider="true" />
+        <moe.matsuri.nb4a.ui.SimpleMenuPreference
+            app:defaultValue=""
+            app:entries="@array/ikev2_transport_entry"
+            app:entryValues="@array/ikev2_transport_value"
+            app:icon="@drawable/ic_baseline_layers_24"
+            app:key="transport"
+            app:title="@string/ikev2_transport"
+            app:useSimpleSummaryProvider="true" />
+        <EditTextPreference
+            app:defaultValue="0"
+            app:icon="@drawable/ic_baseline_nat_24"
+            app:key="nat_traversal_port"
+            app:title="@string/ikev2_nat_traversal_port"
+            app:useSimpleSummaryProvider="true" />
+        <SwitchPreference
+            app:icon="@drawable/ic_baseline_alt_route_24"
+            app:key="tcp_fallback"
+            app:summary="@string/ikev2_tcp_fallback_sum"
+            app:title="@string/ikev2_tcp_fallback" />
+        <EditTextPreference
+            app:defaultValue="0"
+            app:icon="@drawable/ic_maps_directions_boat"
+            app:key="tcp_fallback_port"
+            app:title="@string/ikev2_tcp_fallback_port"
+            app:useSimpleSummaryProvider="true" />
+        <EditTextPreference
+            app:defaultValue="0"
+            app:icon="@drawable/baseline_public_24"
+            app:key="mtu"
+            app:title="@string/mtu"
+            app:useSimpleSummaryProvider="true" />
+        <SwitchPreference
+            app:icon="@drawable/ic_baseline_timelapse_24"
+            app:key="on_demand"
+            app:summary="@string/ikev2_on_demand_sum"
+            app:title="@string/ikev2_on_demand" />
+    </PreferenceCategory>
+
+    <PreferenceCategory app:title="@string/ikev2_cat_auth">
+        <EditTextPreference
+            app:icon="@drawable/ic_baseline_person_24"
+            app:key="local_id"
+            app:title="@string/ikev2_local_id"
+            app:useSimpleSummaryProvider="true" />
+        <EditTextPreference
+            app:icon="@drawable/ic_baseline_person_24"
+            app:key="remote_id"
+            app:title="@string/ikev2_remote_id"
+            app:useSimpleSummaryProvider="true" />
+        <EditTextPreference
+            app:icon="@drawable/ic_baseline_person_24"
+            app:key="username"
+            app:title="@string/username_opt"
+            app:useSimpleSummaryProvider="true" />
+        <EditTextPreference
+            app:dialogLayout="@layout/layout_password_dialog"
+            app:icon="@drawable/ic_settings_password"
+            app:key="password"
+            app:title="@string/password_opt" />
+        <EditTextPreference
+            app:dialogLayout="@layout/layout_password_dialog"
+            app:icon="@drawable/ic_baseline_vpn_key_24"
+            app:key="pre_shared_key"
+            app:title="@string/ikev2_psk" />
+        <EditTextPreference
+            app:dialogMessage="@string/certificate_pem_hint"
+            app:icon="@drawable/ic_baseline_vpn_key_24"
+            app:key="certificate"
+            app:title="@string/openvpn_ca_certificate"
+            app:useSimpleSummaryProvider="true" />
+        <EditTextPreference
+            app:dialogMessage="@string/certificate_pem_hint"
+            app:icon="@drawable/ic_baseline_vpn_key_24"
+            app:key="client_certificate"
+            app:title="@string/client_certificate"
+            app:useSimpleSummaryProvider="true" />
+        <EditTextPreference
+            app:dialogMessage="@string/certificate_pem_hint"
+            app:icon="@drawable/ic_baseline_vpn_key_24"
+            app:key="client_key"
+            app:title="@string/client_key"
+            app:useSimpleSummaryProvider="true" />
+    </PreferenceCategory>
+
+    <PreferenceCategory app:title="@string/ikev2_cat_crypto">
+        <moe.matsuri.nb4a.ui.SimpleMenuPreference
+            app:defaultValue=""
+            app:entries="@array/ikev2_pq_entry"
+            app:entryValues="@array/ikev2_pq_value"
+            app:icon="@drawable/ic_notification_enhanced_encryption"
+            app:key="post_quantum"
+            app:title="@string/ikev2_post_quantum"
+            app:useSimpleSummaryProvider="true" />
+        <EditTextPreference
+            app:icon="@drawable/ic_baseline_security_24"
+            app:key="ike_proposals"
+            app:title="@string/ikev2_ike_proposals"
+            app:useSimpleSummaryProvider="true" />
+        <EditTextPreference
+            app:icon="@drawable/ic_baseline_security_24"
+            app:key="esp_proposals"
+            app:title="@string/ikev2_esp_proposals"
+            app:useSimpleSummaryProvider="true" />
+        <EditTextPreference
+            app:icon="@drawable/ic_baseline_timelapse_24"
+            app:key="dpd_interval"
+            app:title="@string/ikev2_dpd_interval"
+            app:useSimpleSummaryProvider="true" />
+        <EditTextPreference
+            app:icon="@drawable/ic_baseline_timelapse_24"
+            app:key="ike_lifetime"
+            app:title="@string/ikev2_ike_lifetime"
+            app:useSimpleSummaryProvider="true" />
+        <EditTextPreference
+            app:icon="@drawable/ic_baseline_timelapse_24"
+            app:key="child_lifetime"
+            app:title="@string/ikev2_child_lifetime"
+            app:useSimpleSummaryProvider="true" />
+        <EditTextPreference
+            app:icon="@drawable/ic_baseline_timelapse_24"
+            app:key="udp_timeout"
+            app:title="@string/tailscale_udp_timeout"
+            app:useSimpleSummaryProvider="true" />
+    </PreferenceCategory>
+
+    <moe.matsuri.nb4a.ui.EditConfigPreference
+        app:icon="@drawable/ic_baseline_layers_24"
+        app:key="serverRawJson"
+        app:summary="@string/raw_json_summary"
+        app:title="@string/raw_json" />
+
+</PreferenceScreen>
