@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tools_gps_locator">GPS-locator</string>
+    <string name="tools_gps_locator_summary">Nep-GPS zonder root, kaartpin, GPX/KML-route, joystick en afstemming op VPN-exit.</string>
+    <string name="gps_setup_title">App voor neplocatie niet geselecteerd</string>
+    <string name="gps_setup_subtitle">Selecteer V4War in Opties voor ontwikkelaars -&gt; App voor neplocatie selecteren.</string>
+    <string name="gps_setup_btn">Instellen</string>
+    <string name="gps_tap_waypoints">Tik op de kaart om routepunten toe te voegen</string>
+    <string name="gps_pinned_location">Vastgezette locatie</string>
+    <string name="gps_status_standby">Stand-by</string>
+    <string name="gps_status_mocking">Actief</string>
+    <string name="gps_chip_search">Zoeken</string>
+    <string name="gps_chip_saved">Opgeslagen</string>
+    <string name="gps_chip_route">Route / GPX</string>
+    <string name="gps_chip_joystick">Joystick</string>
+    <string name="gps_chip_bookmark">Bladwijzer</string>
+    <string name="gps_chip_drift">GPS-drift</string>
+    <string name="gps_start_mock">Nep-GPS starten</string>
+    <string name="gps_stop_mock">Nep-GPS stoppen</string>
+    <string name="gps_match_vpn_exit">VPN-exit overnemen</string>
+</resources>

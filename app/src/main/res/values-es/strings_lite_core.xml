@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="core_type">Motor del núcleo</string>
+    <string name="core_type_auto">Auto</string>
+    <string name="core_type_sing_box">sing-box</string>
+    <string name="core_type_xray">Xray-core</string>
+    <string name="transport_xhttp_mode">Modo XHTTP</string>
+    <string name="transport_xhttp_padding">Bytes de relleno XHTTP</string>
+    <string name="transport_xhttp_no_grpc_header">XHTTP sin cabecera gRPC</string>
+    <string name="vless_encryption_label">Cifrado VLESS (Xray)</string>
+    <string name="plugin_profile_summary">Plugin de protocolo externo</string>
+    <string name="plugin_required_error">%1$s requiere un plugin de protocolo instalable.</string>
+    <string name="tun_stack">Pila TUN</string>
+    <string name="tun_stack_auto">Auto (gVisor para plugins)</string>
+</resources>

@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="core_type">核心后端</string>
+    <string name="core_type_auto">自动</string>
+    <string name="core_type_sing_box">sing-box</string>
+    <string name="core_type_xray">Xray-core</string>
+    <string name="transport_xhttp_mode">XHTTP 模式</string>
+    <string name="transport_xhttp_padding">XHTTP 填充字节</string>
+    <string name="transport_xhttp_no_grpc_header">XHTTP 无 gRPC 头</string>
+    <string name="vless_encryption_label">VLESS 加密 (Xray)</string>
+    <string name="plugin_profile_summary">外部协议插件</string>
+    <string name="plugin_required_error">%1$s 需要安装对应的协议插件。</string>
+    <string name="tun_stack">TUN 协议栈</string>
+    <string name="tun_stack_auto">自动（插件使用 gVisor）</string>
+</resources>

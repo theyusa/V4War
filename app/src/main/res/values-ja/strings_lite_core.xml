@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="core_type">コアバックエンド</string>
+    <string name="core_type_auto">自動</string>
+    <string name="core_type_sing_box">sing-box</string>
+    <string name="core_type_xray">Xray-core</string>
+    <string name="transport_xhttp_mode">XHTTP モード</string>
+    <string name="transport_xhttp_padding">XHTTP パディングバイト</string>
+    <string name="transport_xhttp_no_grpc_header">XHTTP gRPC ヘッダーなし</string>
+    <string name="vless_encryption_label">VLESS 暗号化 (Xray)</string>
+    <string name="plugin_profile_summary">外部プロトコルプラグイン</string>
+    <string name="plugin_required_error">%1$s にはインストール可能なプロトコルプラグインが必要です。</string>
+    <string name="tun_stack">TUN スタック</string>
+    <string name="tun_stack_auto">自動（プラグイン時は gVisor）</string>
+</resources>

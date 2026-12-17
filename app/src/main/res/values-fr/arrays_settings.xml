@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string-array name="default_core_entries">
+        <item>@string/default_core_auto</item>
+        <item>sing-box</item>
+        <item>Xray-core</item>
+    </string-array>
+    <string-array name="tun_stack_entries">
+        <item>@string/tun_stack_auto</item>
+        <item>gVisor</item>
+        <item>Mixte</item>
+        <item>Système</item>
+    </string-array>
+</resources>

@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tools_gps_locator">GPS-локатор</string>
+    <string name="tools_gps_locator_summary">Підміна GPS без Root, точка на мапі, маршрут GPX/KML, джойстик і збіг із виходом VPN.</string>
+    <string name="gps_setup_title">Не вибрано додаток для фіктивного розташування</string>
+    <string name="gps_setup_subtitle">Виберіть V4War у розділі «Для розробників» -&gt; «Вибрати програму для імітації геоданих».</string>
+    <string name="gps_setup_btn">Налаштувати</string>
+    <string name="gps_tap_waypoints">Торкніться мапи, щоб додати шляхові точки</string>
+    <string name="gps_pinned_location">Закріплена локація</string>
+    <string name="gps_status_standby">Очікування</string>
+    <string name="gps_status_mocking">Імітація</string>
+    <string name="gps_chip_search">Пошук</string>
+    <string name="gps_chip_saved">Збережені</string>
+    <string name="gps_chip_route">Маршрут / GPX</string>
+    <string name="gps_chip_joystick">Джойстик</string>
+    <string name="gps_chip_bookmark">Закладка</string>
+    <string name="gps_chip_drift">Дрейф GPS</string>
+    <string name="gps_start_mock">Запустити фіктивний GPS</string>
+    <string name="gps_stop_mock">Зупинити фіктивний GPS</string>
+    <string name="gps_match_vpn_exit">Збіг із виходом VPN</string>
+</resources>

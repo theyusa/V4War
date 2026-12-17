@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="core_type">Çekirdek Altyapısı</string>
+    <string name="core_type_auto">Otomatik</string>
+    <string name="core_type_sing_box">sing-box</string>
+    <string name="core_type_xray">Xray-core</string>
+    <string name="transport_xhttp_mode">XHTTP Modu</string>
+    <string name="transport_xhttp_padding">XHTTP Dolgu Baytları</string>
+    <string name="transport_xhttp_no_grpc_header">XHTTP gRPC Başlığı Yok</string>
+    <string name="vless_encryption_label">VLESS Şifreleme (Xray)</string>
+    <string name="plugin_profile_summary">Harici protokol eklentisi</string>
+    <string name="plugin_required_error">%1$s için yüklenebilir bir protokol eklentisi gereklidir.</string>
+    <string name="tun_stack">TUN Yığını</string>
+    <string name="tun_stack_auto">Otomatik (Eklentilerde gVisor)</string>
+</resources>

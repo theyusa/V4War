@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tools_gps_locator">Pelacak GPS</string>
+    <string name="tools_gps_locator_summary">GPS tiruan tanpa root, pin peta, rute GPX/KML, joystick, dan pencocokan keluar VPN.</string>
+    <string name="gps_setup_title">Aplikasi Lokasi Tiruan Belum Dipilih</string>
+    <string name="gps_setup_subtitle">Pilih V4War di Opsi Pengembang -&gt; Pilih aplikasi lokasi tiruan.</string>
+    <string name="gps_setup_btn">Atur</string>
+    <string name="gps_tap_waypoints">Ketuk peta untuk menambah titik jalan</string>
+    <string name="gps_pinned_location">Lokasi Disematkan</string>
+    <string name="gps_status_standby">Siaga</string>
+    <string name="gps_status_mocking">Meniru</string>
+    <string name="gps_chip_search">Cari</string>
+    <string name="gps_chip_saved">Tersimpan</string>
+    <string name="gps_chip_route">Rute / GPX</string>
+    <string name="gps_chip_joystick">Joystick</string>
+    <string name="gps_chip_bookmark">Markah</string>
+    <string name="gps_chip_drift">Drift GPS</string>
+    <string name="gps_start_mock">Mulai GPS Tiruan</string>
+    <string name="gps_stop_mock">Hentikan GPS Tiruan</string>
+    <string name="gps_match_vpn_exit">Cocokkan Keluar VPN</string>
+</resources>

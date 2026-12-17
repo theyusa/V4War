@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="core_type">Moteur principal</string>
+    <string name="core_type_auto">Auto</string>
+    <string name="core_type_sing_box">sing-box</string>
+    <string name="core_type_xray">Xray-core</string>
+    <string name="transport_xhttp_mode">Mode XHTTP</string>
+    <string name="transport_xhttp_padding">Octets de bourrage XHTTP</string>
+    <string name="transport_xhttp_no_grpc_header">XHTTP sans en-tête gRPC</string>
+    <string name="vless_encryption_label">Chiffrement VLESS (Xray)</string>
+    <string name="plugin_profile_summary">Extension de protocole externe</string>
+    <string name="plugin_required_error">%1$s nécessite une extension de protocole installable.</string>
+    <string name="tun_stack">Pile TUN</string>
+    <string name="tun_stack_auto">Auto (gVisor pour extensions)</string>
+</resources>

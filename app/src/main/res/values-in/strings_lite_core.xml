@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="core_type">Backend Core</string>
+    <string name="core_type_auto">Otomatis</string>
+    <string name="core_type_sing_box">sing-box</string>
+    <string name="core_type_xray">Xray-core</string>
+    <string name="transport_xhttp_mode">Mode XHTTP</string>
+    <string name="transport_xhttp_padding">Byte Padding XHTTP</string>
+    <string name="transport_xhttp_no_grpc_header">XHTTP Tanpa Header gRPC</string>
+    <string name="vless_encryption_label">Enkripsi VLESS (Xray)</string>
+    <string name="plugin_profile_summary">Plugin protokol eksternal</string>
+    <string name="plugin_required_error">%1$s memerlukan plugin protokol yang dapat dipasang.</string>
+    <string name="tun_stack">Stack TUN</string>
+    <string name="tun_stack_auto">Otomatis (gVisor untuk Plugin)</string>
+</resources>

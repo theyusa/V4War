@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tools_gps_locator">Localizador GPS</string>
+    <string name="tools_gps_locator_summary">GPS simulado sem Root, marcador no mapa, rota GPX/KML, joystick e correspondência com saída da VPN.</string>
+    <string name="gps_setup_title">App de localização fictícia não selecionado</string>
+    <string name="gps_setup_subtitle">Selecione o V4War em Opções do desenvolvedor -&gt; Selecionar app de local fictício.</string>
+    <string name="gps_setup_btn">Configurar</string>
+    <string name="gps_tap_waypoints">Toque no mapa para adicionar pontos</string>
+    <string name="gps_pinned_location">Localização fixada</string>
+    <string name="gps_status_standby">Em espera</string>
+    <string name="gps_status_mocking">Simulando</string>
+    <string name="gps_chip_search">Buscar</string>
+    <string name="gps_chip_saved">Salvos</string>
+    <string name="gps_chip_route">Rota / GPX</string>
+    <string name="gps_chip_joystick">Joystick</string>
+    <string name="gps_chip_bookmark">Favorito</string>
+    <string name="gps_chip_drift">Deriva GPS</string>
+    <string name="gps_start_mock">Iniciar GPS simulado</string>
+    <string name="gps_stop_mock">Parar GPS simulado</string>
+    <string name="gps_match_vpn_exit">Combinar com saída VPN</string>
+</resources>

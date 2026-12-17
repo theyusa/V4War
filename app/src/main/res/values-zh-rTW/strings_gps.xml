@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tools_gps_locator">GPS 定位器</string>
+    <string name="tools_gps_locator_summary">免 Root 模擬 GPS、地圖圖釘、GPX/KML 路線、搖桿與 VPN 出口位置匹配。</string>
+    <string name="gps_setup_title">尚未選取模擬位置應用程式</string>
+    <string name="gps_setup_subtitle">請在「開發人員選項」-&gt;「選取模擬位置應用程式」中選取 V4War。</string>
+    <string name="gps_setup_btn">設定</string>
+    <string name="gps_tap_waypoints">點擊地圖以新增路徑點</string>
+    <string name="gps_pinned_location">已釘選位置</string>
+    <string name="gps_status_standby">待命中</string>
+    <string name="gps_status_mocking">模擬中</string>
+    <string name="gps_chip_search">搜尋</string>
+    <string name="gps_chip_saved">已儲存</string>
+    <string name="gps_chip_route">路線 / GPX</string>
+    <string name="gps_chip_joystick">搖桿</string>
+    <string name="gps_chip_bookmark">書籤</string>
+    <string name="gps_chip_drift">GPS 飄移</string>
+    <string name="gps_start_mock">開始模擬 GPS</string>
+    <string name="gps_stop_mock">停止模擬 GPS</string>
+    <string name="gps_match_vpn_exit">匹配 VPN 出口</string>
+</resources>

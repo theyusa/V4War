@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tools_gps_locator">Localisateur GPS</string>
+    <string name="tools_gps_locator_summary">GPS fictif sans root, repère sur carte, itinéraire GPX/KML, joystick et correspondance de sortie VPN.</string>
+    <string name="gps_setup_title">Appli de position fictive non sélectionnée</string>
+    <string name="gps_setup_subtitle">Sélectionnez V4War dans Options pour les développeurs -&gt; Sélectionner une application de position fictive.</string>
+    <string name="gps_setup_btn">Configurer</string>
+    <string name="gps_tap_waypoints">Appuyez sur la carte pour ajouter des points</string>
+    <string name="gps_pinned_location">Position épinglée</string>
+    <string name="gps_status_standby">En veille</string>
+    <string name="gps_status_mocking">Simulation active</string>
+    <string name="gps_chip_search">Rechercher</string>
+    <string name="gps_chip_saved">Enregistrées</string>
+    <string name="gps_chip_route">Itinéraire / GPX</string>
+    <string name="gps_chip_joystick">Joystick</string>
+    <string name="gps_chip_bookmark">Favori</string>
+    <string name="gps_chip_drift">Dérive GPS</string>
+    <string name="gps_start_mock">Démarrer le GPS fictif</string>
+    <string name="gps_stop_mock">Arrêter le GPS fictif</string>
+    <string name="gps_match_vpn_exit">Aligner sur la sortie VPN</string>
+</resources>

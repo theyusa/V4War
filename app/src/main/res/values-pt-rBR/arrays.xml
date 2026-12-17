@@ -305,5 +305,178 @@
         <item>@string/xray_vless_xhttp_and_reality</item>
         <item>@string/xray_vless_all</item>
     </string-array>
-
+    <string-array name="night_mode_entries">
+        <item>@string/follow_system</item>
+        <item>@string/night_mode_dark</item>
+        <item>@string/night_mode_light</item>
+        <item>@string/night_mode_amoled</item>
+        <item>@string/night_mode_pure_amoled</item>
+    </string-array>
+    <string-array name="mux_state_entry">
+        <item>@string/tri_state_default</item>
+        <item>@string/tri_state_on</item>
+        <item>@string/tri_state_off</item>
+        <item>@string/mux_state_custom</item>
+    </string-array>
+    <string-array name="core_type_entry">
+        <item>@string/core_type_auto</item>
+        <item>@string/core_type_sing_box</item>
+        <item>@string/core_type_xray</item>
+    </string-array>
+    <string-array name="mux_mode_entry">
+        <item>@string/mux_concurrency</item>
+        <item>@string/mux_max_connections</item>
+    </string-array>
+    <string-array name="xray_mux_udp443_entry">
+        <item>@string/xray_mux_udp443_reject</item>
+        <item>@string/xray_mux_udp443_allow</item>
+        <item>@string/xray_mux_udp443_skip</item>
+    </string-array>
+    <string-array name="hysteria_obfs_type_entry">
+        <item>@string/ssh_auth_type_none</item>
+        <item>salamander</item>
+        <item>gecko</item>
+    </string-array>
+    <string-array name="dnstt_mode_entry">
+        <item>DNSTT</item>
+        <item>VayDNS</item>
+        <item>@string/dnstt_mode_vaydns_compat</item>
+    </string-array>
+    <string-array name="dnstt_strategy_entry">
+        <item>@string/setting_default</item>
+        <item>round_robin</item>
+        <item>failover</item>
+        <item>fanout</item>
+    </string-array>
+    <string-array name="dnstt_backend_entry">
+        <item>@string/dnstt_backend_none</item>
+        <item>SOCKS5</item>
+        <item>Shadowsocks</item>
+        <item>SSH</item>
+    </string-array>
+    <string-array name="masterdns_mode_entry">
+        <item>SOCKS5</item>
+        <item>@string/masterdns_mode_tcp</item>
+    </string-array>
+    <string-array name="masterdns_compression_entry">
+        <item>@string/setting_default</item>
+        <item>@string/tri_state_off</item>
+        <item>zstd</item>
+        <item>lz4</item>
+        <item>zlib</item>
+    </string-array>
+    <string-array name="route_rule_network_type_entries">
+        <item>@string/route_rule_network_type_wifi</item>
+        <item>@string/route_rule_network_type_cellular</item>
+        <item>@string/route_rule_network_type_ethernet</item>
+        <item>@string/route_rule_network_type_other</item>
+    </string-array>
+    <string-array name="haptic_strength_entries">
+        <item>@string/haptic_strength_light</item>
+        <item>@string/haptic_strength_medium</item>
+        <item>@string/haptic_strength_strong</item>
+    </string-array>
+    <string-array name="live_background_entries">
+        <item>@string/live_background_off</item>
+        <item>@string/live_background_wireframe</item>
+        <item>@string/live_background_shapes</item>
+        <item>@string/live_background_aurora</item>
+        <item>@string/live_background_starfield</item>
+    </string-array>
+    <string-array name="tproxy_network_entries">
+        <item>@string/tproxy_network_both</item>
+        <item>TCP</item>
+        <item>UDP</item>
+    </string-array>
+    <string-array name="lx_sniff_guard_tls_method_entries">
+        <item>@string/setting_default</item>
+        <item>@string/lx_sniff_guard_off</item>
+        <item>@string/lx_sniff_guard_record_fragment</item>
+        <item>@string/lx_sniff_guard_fragment</item>
+        <item>@string/lx_sniff_guard_delay</item>
+    </string-array>
+    <string-array name="exit_lookup_provider_entries">
+        <item>@string/exit_lookup_provider_auto</item>
+        <item>ip-api.com</item>
+        <item>ipwho.is</item>
+        <item>ipinfo.io</item>
+        <item>ipapi.co</item>
+        <item>IP2Location.io</item>
+        <item>FreeIPAPI</item>
+        <item>Cloudflare</item>
+    </string-array>
+    <string-array name="utls_fingerprint_entry">
+        <item></item>
+        <item>chrome</item>
+        <item>firefox</item>
+        <item>edge</item>
+        <item>safari</item>
+        <item>360</item>
+        <item>qq</item>
+        <item>ios</item>
+        <item>android</item>
+        <item>random</item>
+        <item>randomized</item>
+        <item>unsafe</item>
+    </string-array>
+    <string-array name="dnstt_record_type_entry">
+        <item>@string/setting_default</item>
+        <item>TXT</item>
+        <item>NULL</item>
+        <item>CNAME</item>
+        <item>A</item>
+        <item>AAAA</item>
+        <item>MX</item>
+        <item>NS</item>
+        <item>SRV</item>
+        <item>CAA</item>
+    </string-array>
+    <string-array name="masterdns_strategy_entry">
+        <item>@string/setting_default</item>
+        <item>round_robin</item>
+        <item>random</item>
+        <item>least_loss</item>
+        <item>lowest_latency</item>
+        <item>hybrid</item>
+        <item>loss_then_latency</item>
+        <item>least_loss_top_random</item>
+        <item>least_loss_top_round_robin</item>
+    </string-array>
+    <string-array name="utls_fingerprint_preset_entries">
+        <item>@string/setting_default</item>
+        <item>chrome</item>
+        <item>firefox</item>
+        <item>edge</item>
+        <item>safari</item>
+        <item>360</item>
+        <item>qq</item>
+        <item>ios</item>
+        <item>android</item>
+        <item>random</item>
+        <item>randomized</item>
+        <item>unsafe</item>
+    </string-array>
+    <string-array name="route_rule_protocol_entries">
+        <item>@string/route_rule_any</item>
+        <item>http</item>
+        <item>tls</item>
+        <item>quic</item>
+        <item>stun</item>
+        <item>dns</item>
+        <item>bittorrent</item>
+        <item>dtls</item>
+        <item>ssh</item>
+        <item>rdp</item>
+        <item>ntp</item>
+    </string-array>
+    <string-array name="autosel_urltest_mode_entries">
+        <item>Mais rápido (Menor latência)</item>
+        <item>Balanceador (Pool Round-Robin)</item>
+        <item>Failover (Primeiro ativo)</item>
+    </string-array>
+    <string-array name="dns_group_mode_entries">
+        <item>Resposta mais rápida</item>
+        <item>Estável (Alvo fixo)</item>
+        <item>Distribuição paralela</item>
+    </string-array>
 </resources>

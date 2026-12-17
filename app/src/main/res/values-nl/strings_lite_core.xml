@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="core_type">Core-backend</string>
+    <string name="core_type_auto">Auto</string>
+    <string name="core_type_sing_box">sing-box</string>
+    <string name="core_type_xray">Xray-core</string>
+    <string name="transport_xhttp_mode">XHTTP-modus</string>
+    <string name="transport_xhttp_padding">XHTTP-paddingbytes</string>
+    <string name="transport_xhttp_no_grpc_header">XHTTP zonder gRPC-header</string>
+    <string name="vless_encryption_label">VLESS-versleuteling (Xray)</string>
+    <string name="plugin_profile_summary">Externe protocolplug-in</string>
+    <string name="plugin_required_error">%1$s vereist een installeerbare protocolplug-in.</string>
+    <string name="tun_stack">TUN-stack</string>
+    <string name="tun_stack_auto">Auto (gVisor voor plug-ins)</string>
+</resources>

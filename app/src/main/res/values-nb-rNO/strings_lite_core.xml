@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="core_type">Kjernebackend</string>
+    <string name="core_type_auto">Auto</string>
+    <string name="core_type_sing_box">sing-box</string>
+    <string name="core_type_xray">Xray-core</string>
+    <string name="transport_xhttp_mode">XHTTP-modus</string>
+    <string name="transport_xhttp_padding">XHTTP-polstringsbyte</string>
+    <string name="transport_xhttp_no_grpc_header">XHTTP uten gRPC-hode</string>
+    <string name="vless_encryption_label">VLESS-kryptering (Xray)</string>
+    <string name="plugin_profile_summary">Eksternt protokollprogramtillegg</string>
+    <string name="plugin_required_error">%1$s krever et installerbart protokollprogramtillegg.</string>
+    <string name="tun_stack">TUN-stabel</string>
+    <string name="tun_stack_auto">Auto (gVisor for programtillegg)</string>
+</resources>

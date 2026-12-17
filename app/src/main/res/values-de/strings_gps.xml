@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tools_gps_locator">GPS-Locator</string>
+    <string name="tools_gps_locator_summary">Rootless Mock-GPS, Kartenpin, GPX/KML-Route, Joystick und VPN-Exit-Abgleich.</string>
+    <string name="gps_setup_title">Mock-Standort-App nicht ausgewählt</string>
+    <string name="gps_setup_subtitle">Wähle V4War unter Entwickleroptionen -&gt; App für simulierte Standorte auswählen.</string>
+    <string name="gps_setup_btn">Einrichten</string>
+    <string name="gps_tap_waypoints">Auf Karte tippen, um Wegpunkte hinzuzufügen</string>
+    <string name="gps_pinned_location">Markierter Standort</string>
+    <string name="gps_status_standby">Bereitschaft</string>
+    <string name="gps_status_mocking">Simuliert</string>
+    <string name="gps_chip_search">Suchen</string>
+    <string name="gps_chip_saved">Gespeichert</string>
+    <string name="gps_chip_route">Route / GPX</string>
+    <string name="gps_chip_joystick">Joystick</string>
+    <string name="gps_chip_bookmark">Lesezeichen</string>
+    <string name="gps_chip_drift">GPS-Drift</string>
+    <string name="gps_start_mock">Mock-GPS starten</string>
+    <string name="gps_stop_mock">Mock-GPS stoppen</string>
+    <string name="gps_match_vpn_exit">An VPN-Exit anpassen</string>
+</resources>

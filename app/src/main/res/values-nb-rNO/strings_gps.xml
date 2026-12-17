@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tools_gps_locator">GPS-lokalisator</string>
+    <string name="tools_gps_locator_summary">Simulert GPS uten root, kartnål, GPX/KML-rute, styrespak og samsvar med VPN-utgang.</string>
+    <string name="gps_setup_title">App for simulert posisjon er ikke valgt</string>
+    <string name="gps_setup_subtitle">Velg V4War i Utvikleralternativer -&gt; Velg app for simulert posisjon.</string>
+    <string name="gps_setup_btn">Oppsett</string>
+    <string name="gps_tap_waypoints">Trykk på kartet for å legge til veipunkter</string>
+    <string name="gps_pinned_location">Festet posisjon</string>
+    <string name="gps_status_standby">Ventemodus</string>
+    <string name="gps_status_mocking">Simulerer</string>
+    <string name="gps_chip_search">Søk</string>
+    <string name="gps_chip_saved">Lagret</string>
+    <string name="gps_chip_route">Rute / GPX</string>
+    <string name="gps_chip_joystick">Styrespak</string>
+    <string name="gps_chip_bookmark">Bokmerke</string>
+    <string name="gps_chip_drift">GPS-drift</string>
+    <string name="gps_start_mock">Start simulert GPS</string>
+    <string name="gps_stop_mock">Stopp simulert GPS</string>
+    <string name="gps_match_vpn_exit">Samsvar med VPN-utgang</string>
+</resources>

@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tools_gps_locator">GPS-лакатар</string>
+    <string name="tools_gps_locator_summary">Падроблены GPS без Root, метка на карце, маршрут GPX/KML, джойсцік і супастаўленне з выхадам VPN.</string>
+    <string name="gps_setup_title">Праграма фіктыўных месцазнаходжанняў не выбрана</string>
+    <string name="gps_setup_subtitle">Выберыце V4War у меню «Для распрацоўшчыкаў» -&gt; «Праграма для фіктыўных месцазнаходжанняў».</string>
+    <string name="gps_setup_btn">Наладзіць</string>
+    <string name="gps_tap_waypoints">Націсніце на карту, каб дадаць пункты</string>
+    <string name="gps_pinned_location">Замацаванае месца</string>
+    <string name="gps_status_standby">Чаканне</string>
+    <string name="gps_status_mocking">Падмена GPS</string>
+    <string name="gps_chip_search">Пошук</string>
+    <string name="gps_chip_saved">Захаванае</string>
+    <string name="gps_chip_route">Маршрут / GPX</string>
+    <string name="gps_chip_joystick">Джойсцік</string>
+    <string name="gps_chip_bookmark">Закладка</string>
+    <string name="gps_chip_drift">Дрэйф GPS</string>
+    <string name="gps_start_mock">Уключыць падмену GPS</string>
+    <string name="gps_stop_mock">Спыніць падмену GPS</string>
+    <string name="gps_match_vpn_exit">Супаставіць з выхадам VPN</string>
+</resources>

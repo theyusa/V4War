@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tools_gps_locator">GPS ロケータ</string>
+    <string name="tools_gps_locator_summary">Root 不要の疑似 GPS、マップピン、GPX/KML ルート、ジョイスティック、VPN 出口連動</string>
+    <string name="gps_setup_title">仮の現在地情報アプリが未選択です</string>
+    <string name="gps_setup_subtitle">開発者向けオプション -&gt; 仮の現在地情報アプリを選択 から V4War を選択してください。</string>
+    <string name="gps_setup_btn">設定</string>
+    <string name="gps_tap_waypoints">マップをタップしてウェイポイントを追加</string>
+    <string name="gps_pinned_location">ピン留めした位置</string>
+    <string name="gps_status_standby">待機中</string>
+    <string name="gps_status_mocking">疑似位置適用中</string>
+    <string name="gps_chip_search">検索</string>
+    <string name="gps_chip_saved">保存済み</string>
+    <string name="gps_chip_route">ルート / GPX</string>
+    <string name="gps_chip_joystick">ジョイスティック</string>
+    <string name="gps_chip_bookmark">ブックマーク</string>
+    <string name="gps_chip_drift">GPS ドリフト</string>
+    <string name="gps_start_mock">疑似 GPS を開始</string>
+    <string name="gps_stop_mock">疑似 GPS を停止</string>
+    <string name="gps_match_vpn_exit">VPN 出口に合わせる</string>
+</resources>

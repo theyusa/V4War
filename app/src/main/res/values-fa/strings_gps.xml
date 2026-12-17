@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tools_gps_locator">موقعیت‌یاب GPS</string>
+    <string name="tools_gps_locator_summary">GPS ساختگی بدون Root، پین نقشه، مسیر GPX/KML، جوی‌استیک و تطبیق با خروجی VPN.</string>
+    <string name="gps_setup_title">برنامه موقعیت ساختگی انتخاب نشده</string>
+    <string name="gps_setup_subtitle">در گزینه‌های توسعه‌دهنده -&gt; انتخاب برنامه موقعیت ساختگی، V4War را انتخاب کنید.</string>
+    <string name="gps_setup_btn">راه‌اندازی</string>
+    <string name="gps_tap_waypoints">برای افزودن نقاط مسیر روی نقشه ضربه بزنید</string>
+    <string name="gps_pinned_location">موقعیت پین‌شده</string>
+    <string name="gps_status_standby">آماده‌باش</string>
+    <string name="gps_status_mocking">در حال شبیه‌سازی</string>
+    <string name="gps_chip_search">جستجو</string>
+    <string name="gps_chip_saved">ذخیره‌شده</string>
+    <string name="gps_chip_route">مسیر / GPX</string>
+    <string name="gps_chip_joystick">جوی‌استیک</string>
+    <string name="gps_chip_bookmark">نشانک</string>
+    <string name="gps_chip_drift">انحراف GPS</string>
+    <string name="gps_start_mock">شروع GPS ساختگی</string>
+    <string name="gps_stop_mock">توقف GPS ساختگی</string>
+    <string name="gps_match_vpn_exit">تطبیق با خروجی VPN</string>
+</resources>

@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tools_gps_locator">محدد موقع GPS</string>
+    <string name="tools_gps_locator_summary">محاكاة GPS بدون Root، تثبيت على الخريطة، مسار GPX/KML، عصا تحكم، ومطابقة مخرج VPN.</string>
+    <string name="gps_setup_title">لم يتم تحديد تطبيق الموقع الوهمي</string>
+    <string name="gps_setup_subtitle">اختر V4War في خيارات المطور -&gt; اختيار تطبيق الموقع الوهمي.</string>
+    <string name="gps_setup_btn">إعداد</string>
+    <string name="gps_tap_waypoints">انقر على الخريطة لإضافة نقاط مسار</string>
+    <string name="gps_pinned_location">الموقع المثبّت</string>
+    <string name="gps_status_standby">في الانتظار</string>
+    <string name="gps_status_mocking">قيد المحاكاة</string>
+    <string name="gps_chip_search">بحث</string>
+    <string name="gps_chip_saved">المحفوظة</string>
+    <string name="gps_chip_route">المسار / GPX</string>
+    <string name="gps_chip_joystick">عصا التحكم</string>
+    <string name="gps_chip_bookmark">إشارة مرجعية</string>
+    <string name="gps_chip_drift">انحراف GPS</string>
+    <string name="gps_start_mock">بدء محاكاة GPS</string>
+    <string name="gps_stop_mock">إيقاف محاكاة GPS</string>
+    <string name="gps_match_vpn_exit">مطابقة مخرج VPN</string>
+</resources>

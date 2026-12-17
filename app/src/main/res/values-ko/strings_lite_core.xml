@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="core_type">코어 백엔드</string>
+    <string name="core_type_auto">자동</string>
+    <string name="core_type_sing_box">sing-box</string>
+    <string name="core_type_xray">Xray-core</string>
+    <string name="transport_xhttp_mode">XHTTP 모드</string>
+    <string name="transport_xhttp_padding">XHTTP 패딩 바이트</string>
+    <string name="transport_xhttp_no_grpc_header">XHTTP gRPC 헤더 사용 안 함</string>
+    <string name="vless_encryption_label">VLESS 암호화 (Xray)</string>
+    <string name="plugin_profile_summary">외부 프로토콜 플러그인</string>
+    <string name="plugin_required_error">%1$s에는 설치 가능한 프로토콜 플러그인이 필요합니다.</string>
+    <string name="tun_stack">TUN 스택</string>
+    <string name="tun_stack_auto">자동 (플러그인용 gVisor)</string>
+</resources>

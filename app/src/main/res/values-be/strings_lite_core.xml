@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="core_type">Рухавік ядра</string>
+    <string name="core_type_auto">Аўта</string>
+    <string name="core_type_sing_box">sing-box</string>
+    <string name="core_type_xray">Xray-core</string>
+    <string name="transport_xhttp_mode">Рэжым XHTTP</string>
+    <string name="transport_xhttp_padding">Байты дапаўнення XHTTP</string>
+    <string name="transport_xhttp_no_grpc_header">XHTTP без загалоўка gRPC</string>
+    <string name="vless_encryption_label">Шыфраванне VLESS (Xray)</string>
+    <string name="plugin_profile_summary">Знешні плагін пратакола</string>
+    <string name="plugin_required_error">%1$s патрабуе ўсталявання плагіна пратакола.</string>
+    <string name="tun_stack">Стэк TUN</string>
+    <string name="tun_stack_auto">Аўта (gVisor для плагінаў)</string>
+</resources>

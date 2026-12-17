@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tools_gps_locator">GPS 위치 시뮬레이터</string>
+    <string name="tools_gps_locator_summary">루팅 없는 모의 GPS, 지도 핀, GPX/KML 경로, 조이스틱 및 VPN 출구 일치.</string>
+    <string name="gps_setup_title">모의 위치 앱이 선택되지 않음</string>
+    <string name="gps_setup_subtitle">개발자 옵션 -&gt; 모의 위치 앱 선택에서 V4War를 선택하세요.</string>
+    <string name="gps_setup_btn">설정</string>
+    <string name="gps_tap_waypoints">지도를 탭하여 경유지 추가</string>
+    <string name="gps_pinned_location">고정된 위치</string>
+    <string name="gps_status_standby">대기</string>
+    <string name="gps_status_mocking">모의 중</string>
+    <string name="gps_chip_search">검색</string>
+    <string name="gps_chip_saved">저장됨</string>
+    <string name="gps_chip_route">경로 / GPX</string>
+    <string name="gps_chip_joystick">조이스틱</string>
+    <string name="gps_chip_bookmark">북마크</string>
+    <string name="gps_chip_drift">GPS 드리프트</string>
+    <string name="gps_start_mock">모의 GPS 시작</string>
+    <string name="gps_stop_mock">모의 GPS 중지</string>
+    <string name="gps_match_vpn_exit">VPN 출구와 일치</string>
+</resources>
