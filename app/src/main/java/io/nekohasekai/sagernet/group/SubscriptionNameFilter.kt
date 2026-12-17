@@ -32,6 +32,8 @@ internal object SubscriptionNameFilter {
         Protocol("trusttunnel", R.string.action_trusttunnel, setOf("trusttunnel")),
         Protocol("openvpn", R.string.action_openvpn, setOf("openvpn")),
         Protocol("openconnect", R.string.action_openconnect, setOf("openconnect")),
+        Protocol("tailscale", R.string.action_tailscale, setOf("tailscale")),
+        Protocol("ikev2", R.string.action_ikev2, setOf("ikev2")),
         Protocol("plugin", R.string.plugin_profile_summary, setOf("plugin")),
         Protocol("custom", R.string.custom_config, setOf("custom")),
     )

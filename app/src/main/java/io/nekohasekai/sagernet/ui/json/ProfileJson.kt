@@ -40,7 +40,7 @@ object ProfileJson {
 
     fun relaxations(outbound: Outbound) = JsonRelaxations(
         extraKeys = TLS_KEYS + (LITE_KEYS[outbound.type] ?: emptyList()),
-        typeAliases = mapOf("openvpn" to "openvpn-client"),
+        typeAliases = mapOf("openvpn" to "openvpn-client", "ikev2" to "ikev2-client"),
         unknownKeysAsWarnings = true,
     )
 }

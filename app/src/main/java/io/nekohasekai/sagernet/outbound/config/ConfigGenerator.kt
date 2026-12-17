@@ -509,7 +509,7 @@ class ConfigGenerator @JvmOverloads constructor(
             for ((tag, id) in build.tagToProfileId) {
                 probes[id]?.let { tagToProbe[tag] = it }
                 val exitType = exitTypes[id]
-                if (exitType == "openvpn" || exitType == "openconnect") vpnEndpointTags.add(tag)
+                if (exitType == "openvpn" || exitType == "openconnect" || exitType == "ikev2") vpnEndpointTags.add(tag)
             }
             return ChainStepBuild("", build, tagToProbe, invalidHops, vpnEndpointTags, hasLanding)
         } finally {

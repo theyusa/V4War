@@ -9,6 +9,9 @@ import io.nekohasekai.sagernet.outbound.json.JsonArray
 import io.nekohasekai.sagernet.outbound.json.JsonObject
 import io.nekohasekai.sagernet.outbound.link.LinkBuilder
 import io.nekohasekai.sagernet.outbound.link.LinkParser
+import io.nekohasekai.sagernet.validation.Issue
+import io.nekohasekai.sagernet.validation.Severity
+import io.nekohasekai.sagernet.validation.addIssue
 
 /** HTTP / HTTPS proxy outbound aligned with v4war-sing-box/option/simple.go (`HTTPOutboundOptions`). */
 class Http : Outbound("http") {
@@ -133,5 +136,12 @@ class Http : Outbound("http") {
         val tlsObj = tls.build(ctx)
         if (tlsObj.isNotEmpty()) obj["tls"] = tlsObj
         return BuildResult(obj)
+    }
+
+    override fun validate(issues: MutableList<Issue>, ctx: BuildContext) {
+        super.validate(issues, ctx)
+        if (password.isNotEmpty() && username.isEmpty()) {
+            issues.addIssue(Severity.Warning, "username", "HTTP password set without username")
+        }
     }
 }

@@ -20,7 +20,7 @@ enum class AutoSelectorSkip(@JvmField val reason: String) {
     FullConfig("full config profile"),
     Malformed("config does not parse"),
     Tailscale("Tailscale profile"),
-    ManagementEndpoint("OpenVPN or OpenConnect profile"),
+    ManagementEndpoint("OpenVPN, OpenConnect or IKEv2 profile"),
     NameFilter("filtered out by name"),
     CountryFilter("filtered out by country"),
     Unavailable("last test failed"),
@@ -400,7 +400,7 @@ class AutoSelectorPlanner @JvmOverloads constructor(
         val type = outbound.type
         if (type == "chain" || type == "autoselector") return AutoSelectorSkip.MetaType
         if (type == "tailscale") return AutoSelectorSkip.Tailscale
-        if (type == "openvpn" || type == "openconnect") return AutoSelectorSkip.ManagementEndpoint
+        if (type == "openvpn" || type == "openconnect" || type == "ikev2") return AutoSelectorSkip.ManagementEndpoint
         if (type == "extracore" || outbound.isExtraCore()) return AutoSelectorSkip.ExtraCore
         if (outbound is PluginOutbound) {
             if (PluginProtocolSchema.canonicalProtocolType(outbound.protocolType) == "tor") {

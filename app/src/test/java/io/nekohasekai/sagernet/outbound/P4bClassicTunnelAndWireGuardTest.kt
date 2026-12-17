@@ -10,6 +10,8 @@ import io.nekohasekai.sagernet.outbound.types.Http
 import io.nekohasekai.sagernet.outbound.types.ShadowTls
 import io.nekohasekai.sagernet.outbound.types.Ssh
 import io.nekohasekai.sagernet.outbound.types.WireGuard
+import io.nekohasekai.sagernet.validation.Issue
+import io.nekohasekai.sagernet.validation.Severity
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -230,5 +232,36 @@ class P4bClassicTunnelAndWireGuardTest {
         assertTrue("WireGuard must be placed in endpoints[]", endpoints.any { (it as? JsonObject)?.string("type") == "wireguard" && it.string("tag") == "proxy" })
         val outbounds = root.array("outbounds")
         assertFalse("WireGuard must not be placed in outbounds[]", outbounds.any { (it as? JsonObject)?.string("type") == "wireguard" })
+    }
+
+    @Test
+    fun httpAndSshValidationWarnOnIncompleteCredentials() {
+        val http = Http().apply {
+            server = "proxy.example.com"
+            serverPort = 8080
+            password = "secret-without-user"
+        }
+        val httpIssues = ArrayList<Issue>()
+        http.validate(httpIssues, BuildContext.DEFAULT)
+        assertTrue(httpIssues.any { it.severity == Severity.Warning && it.field == "username" })
+
+        val sshNoAuth = Ssh().apply {
+            server = "ssh.example.com"
+            serverPort = 22
+            user = "ops"
+        }
+        val sshNoAuthIssues = ArrayList<Issue>()
+        sshNoAuth.validate(sshNoAuthIssues, BuildContext.DEFAULT)
+        assertTrue(sshNoAuthIssues.any { it.severity == Severity.Warning && it.field == "password" })
+
+        val sshWithKey = Ssh().apply {
+            server = "ssh.example.com"
+            serverPort = 22
+            user = "ops"
+            private_key = mutableListOf("-----BEGIN OPENSSH PRIVATE KEY-----")
+        }
+        val sshWithKeyIssues = ArrayList<Issue>()
+        sshWithKey.validate(sshWithKeyIssues, BuildContext.DEFAULT)
+        assertTrue(sshWithKeyIssues.none { it.severity == Severity.Warning && it.field == "password" })
     }
 }

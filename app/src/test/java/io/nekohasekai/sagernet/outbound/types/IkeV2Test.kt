@@ -1,12 +1,20 @@
 package io.nekohasekai.sagernet.outbound.types
 
+import io.nekohasekai.sagernet.database.ProxyEntity
+import io.nekohasekai.sagernet.group.SubscriptionNameFilter
 import io.nekohasekai.sagernet.outbound.BuildContext
 import io.nekohasekai.sagernet.outbound.OutboundFactory
+import io.nekohasekai.sagernet.outbound.config.AutoSelectorPlanner
+import io.nekohasekai.sagernet.outbound.config.AutoSelectorSkip
 import io.nekohasekai.sagernet.outbound.config.ConfigGenerator
 import io.nekohasekai.sagernet.outbound.config.GeneratorSettings
 import io.nekohasekai.sagernet.outbound.config.ProfileProvider
+import io.nekohasekai.sagernet.outbound.config.SelectorGroup
+import io.nekohasekai.sagernet.outbound.config.SelectorMember
+import io.nekohasekai.sagernet.outbound.config.SelectorStore
 import io.nekohasekai.sagernet.outbound.json.JsonInput
 import io.nekohasekai.sagernet.outbound.json.JsonObject
+import io.nekohasekai.sagernet.ui.json.ProfileJson
 import io.nekohasekai.sagernet.validation.Issue
 import io.nekohasekai.sagernet.validation.Severity
 import org.junit.Assert.assertEquals
@@ -130,5 +138,52 @@ class IkeV2Test {
         assertEquals("", valid.pre_shared_key)
         assertEquals("", valid.password)
         assertFalse(valid.eap_tls_client_key.isNotEmpty())
+    }
+
+    @Test
+    fun ikev2IntegratedWithProfileJsonProxyEntityFilterAndAutoSelector() {
+        val ikev2 = IkeV2().apply {
+            server = "vpn.example.com"
+            serverPort = 500
+            pre_shared_key = "psk"
+        }
+        assertEquals("ikev2-client", ProfileJson.relaxations(ikev2).typeAliases["ikev2"])
+        assertTrue(ProxyEntity(type = "ikev2").isVpnProfile())
+
+        val filterIds = SubscriptionNameFilter.PROTOCOLS.map { it.id }.toSet()
+        assertTrue(filterIds.contains("ikev2"))
+        assertTrue(filterIds.contains("tailscale"))
+
+        val socks = Socks().apply {
+            name = "BackupSocks"
+            server = "198.51.100.1"
+            serverPort = 1080
+        }
+        val selector = AutoSelector().apply {
+            name = "Auto"
+            gids = mutableListOf(10L)
+        }
+        val store = SelectorStore { gid ->
+            if (gid == 10L) {
+                SelectorGroup(
+                    id = 10L,
+                    name = "Pool",
+                    landingProxyId = -1L,
+                    frontProxyId = -1L,
+                    landingProxy = null,
+                    frontProxy = null,
+                    members = listOf(
+                        SelectorMember(101L, ikev2, latency = 50, latencyAt = 1000L, testCountry = "DE"),
+                        SelectorMember(102L, socks, latency = 40, latencyAt = 1000L, testCountry = "DE"),
+                    ),
+                )
+            } else {
+                null
+            }
+        }
+        val plan = AutoSelectorPlanner(store).plan(1L, selector)
+        assertTrue(plan.ok)
+        assertEquals(1, plan.eligible)
+        assertTrue(plan.skipped.any { it.first == AutoSelectorSkip.ManagementEndpoint && it.second == 1 })
     }
 }

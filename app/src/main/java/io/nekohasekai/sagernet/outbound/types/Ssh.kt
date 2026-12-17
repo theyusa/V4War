@@ -12,6 +12,9 @@ import io.nekohasekai.sagernet.outbound.json.JsonValues
 import io.nekohasekai.sagernet.outbound.link.Base64Strict
 import io.nekohasekai.sagernet.outbound.link.LinkBuilder
 import io.nekohasekai.sagernet.outbound.link.LinkParser
+import io.nekohasekai.sagernet.validation.Issue
+import io.nekohasekai.sagernet.validation.Severity
+import io.nekohasekai.sagernet.validation.addIssue
 import io.nekohasekai.sagernet.validation.jsonStringList
 
 /** SSH outbound aligned with v4war-sing-box/option/ssh.go (`SSHOutboundOptions`). */
@@ -154,5 +157,12 @@ class Ssh : Outbound("ssh") {
         if (mac.isNotEmpty()) obj["mac"] = JsonValues.stringArray(mac)
         if (kex_algorithm.isNotEmpty()) obj["kex_algorithm"] = JsonValues.stringArray(kex_algorithm)
         return BuildResult(obj)
+    }
+
+    override fun validate(issues: MutableList<Issue>, ctx: BuildContext) {
+        super.validate(issues, ctx)
+        if (password.isEmpty() && private_key.isEmpty() && private_key_path.isEmpty()) {
+            issues.addIssue(Severity.Warning, "password", "SSH profile has no password or private key configured")
+        }
     }
 }
