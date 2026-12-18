@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="24dp" android:height="24dp" android:viewportWidth="97.03" android:viewportHeight="97.03" android:tint="?attr/colorControlNormal">
+    <!-- Same Hysteria mark, with a readable 2 in the open upper-left area. -->
+    <group android:translateY="15.17">
+        <path android:fillColor="#FFFFFFFF" android:pathData="M61.63,50.11 1.45,50.11 0,66.68 91.2,66.68 97.03,0z" />
+    </group>
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#FFFFFFFF"
+        android:strokeWidth="4.5"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M5,9 C5,3 21,3 21,9 C21,14 5,19 5,26 L22,26" />
+</vector>

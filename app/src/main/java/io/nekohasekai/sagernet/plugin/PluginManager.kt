@@ -160,9 +160,12 @@ object PluginManager {
     @JvmStatic
     fun iconResFor(protocolType: String): Int = when (protocolType.trim().lowercase()) {
         "juicity" -> R.drawable.ic_baseline_speed_24
-        "mieru", "tor" -> R.drawable.ic_baseline_security_24
-        "naive" -> R.drawable.baseline_public_24
-        "dnstt", "masterdns", "slipnet" -> R.drawable.ic_action_dns
+        "mieru" -> R.drawable.ic_baseline_stream_24
+        "tor" -> R.drawable.ic_protocol_tor
+        "naive" -> R.drawable.ic_protocol_naive
+        "dnstt" -> R.drawable.ic_action_dns
+        "masterdns" -> R.drawable.ic_hardware_router
+        "slipnet" -> R.drawable.ic_baseline_multiple_stop_24
         else -> R.drawable.ic_baseline_extension_24
     }
 

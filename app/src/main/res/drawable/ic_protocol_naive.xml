@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24" android:tint="?attr/colorControlNormal">
+    <!-- Browser window with a tab bar, address field, and routed connection. -->
+    <path android:fillColor="#FFFFFFFF" android:fillType="evenOdd" android:pathData="M3,3h18a2,2 0,0 1,2 2v14a2,2 0,0 1,-2 2H3a2,2 0,0 1,-2 -2V5a2,2 0,0 1,2 -2zM4,5v14h16V5z" />
+    <path android:fillColor="#FFFFFFFF" android:pathData="M2,8h20v1H2zM4,6a0.8,0.8 0,1 0,1.6 0a0.8,0.8 0,1 0,-1.6 0M7,6a0.8,0.8 0,1 0,1.6 0a0.8,0.8 0,1 0,-1.6 0M10,6a0.8,0.8 0,1 0,1.6 0a0.8,0.8 0,1 0,-1.6 0" />
+    <path android:fillColor="#FFFFFFFF" android:pathData="M4,11h7v2H4zM4,15h5v2H4zM15,11a3,3 0,1 0,0 6a3,3 0,1 0,0 -6zM15,12.2a1.8,1.8 0,1 1,0 3.6a1.8,1.8 0,1 1,0 -3.6zM14.5,11.3h1v5.4h-1z" />
+</vector>

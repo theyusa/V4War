@@ -2,13 +2,17 @@ package io.nekohasekai.sagernet.ui.profiles
 
 import android.content.Context
 import android.content.Intent
+import android.content.res.ColorStateList
 import android.view.Menu
+import android.view.MenuItem
 import android.view.SubMenu
+import androidx.core.view.MenuItemCompat
 import io.nekohasekai.sagernet.R
 import io.nekohasekai.sagernet.plugin.PluginManager
 import io.nekohasekai.sagernet.plugin.ProtocolPlugin
 import io.nekohasekai.sagernet.ui.HomeFragment
 import io.nekohasekai.sagernet.ui.profile.PluginSettingsActivity
+import com.google.android.material.color.MaterialColors
 
 /**
  * Populates the "Manual settings" add-profile submenu dynamically so installed external protocol
@@ -26,7 +30,7 @@ object ManualProfileMenu {
         var order = 0
         for (i in 0 until splitIndex) {
             val opt = allOptions[i]
-            manualSub.add(Menu.NONE, opt.itemId, order++, opt.titleRes).setIcon(opt.iconRes)
+            addIconItem(context, manualSub, opt.itemId, order++, context.getText(opt.titleRes), opt.iconRes)
         }
 
         val dynamicMap = LinkedHashMap<Int, ProtocolPlugin>()
@@ -37,14 +41,13 @@ object ManualProfileMenu {
 
         installed.forEachIndexed { idx, plugin ->
             val itemId = DYNAMIC_PLUGIN_ID_BASE + idx
-            manualSub.add(Menu.NONE, itemId, order++, displayLabel(plugin))
-                .setIcon(PluginManager.iconResFor(plugin.protocolType))
+            addIconItem(context, manualSub, itemId, order++, displayLabel(plugin), PluginManager.iconResFor(plugin.protocolType))
             dynamicMap[itemId] = plugin
         }
 
         for (i in splitIndex until allOptions.size) {
             val opt = allOptions[i]
-            manualSub.add(Menu.NONE, opt.itemId, order++, opt.titleRes).setIcon(opt.iconRes)
+            addIconItem(context, manualSub, opt.itemId, order++, context.getText(opt.titleRes), opt.iconRes)
         }
         return dynamicMap
     }
@@ -60,4 +63,22 @@ object ManualProfileMenu {
     private fun displayLabel(plugin: ProtocolPlugin): String =
         PluginManager.findCatalogEntry(plugin.protocolType)?.displayName
             ?: plugin.label.ifBlank { plugin.protocolType.uppercase() }
+
+    private fun addIconItem(
+        context: Context,
+        menu: Menu,
+        itemId: Int,
+        order: Int,
+        title: CharSequence,
+        iconRes: Int,
+    ): MenuItem {
+        val item = menu.add(Menu.NONE, itemId, order, title).setIcon(iconRes)
+        MenuItemCompat.setIconTintList(
+            item,
+            ColorStateList.valueOf(
+                MaterialColors.getColor(context, com.google.android.material.R.attr.colorOnSurfaceVariant, android.graphics.Color.WHITE),
+            ),
+        )
+        return item
+    }
 }
