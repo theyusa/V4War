@@ -54,6 +54,7 @@ object WarpGenerate {
         tunnelType: String,
         @StringRes failedTitle: Int,
         onPackets: ((Result<List<String>>) -> Unit)? = null,
+        onErrorAction: ((Throwable, MaterialAlertDialogBuilder) -> Unit)? = null,
         onIdentity: (WarpClient.Identity) -> Unit,
     ) = confirmTerms(context) {
         val idle = button.summary
@@ -62,11 +63,12 @@ object WarpGenerate {
         fun fail(e: Throwable) {
             button.summary = idle
             button.isEnabled = true
-            MaterialAlertDialogBuilder(context)
+            val builder = MaterialAlertDialogBuilder(context)
                 .setTitle(failedTitle)
                 .setMessage(e.readableMessage)
                 .setPositiveButton(android.R.string.ok, null)
-                .showExpressive()
+            onErrorAction?.invoke(e, builder)
+            builder.showExpressive()
         }
         owner.lifecycleScope.launch {
             val identity = try {

@@ -21,6 +21,54 @@
             app:key="warp_ep"
             app:title="@string/warp_endpoint"
             app:useSimpleSummaryProvider="true" />
+    </PreferenceCategory>
+
+    <PreferenceCategory
+        app:key="warpMasque"
+        app:summary="@string/warp_masque_note"
+        app:title="@string/warp_mode_masque">
+        <EditTextPreference
+            app:icon="@drawable/ic_hardware_router"
+            app:key="warp_masque_ep"
+            app:title="@string/warp_endpoint"
+            app:useSimpleSummaryProvider="true" />
+        <moe.matsuri.nb4a.ui.SimpleMenuPreference
+            app:entries="@array/warp_masque_http_mode_entries"
+            app:entryValues="@array/int_array_3"
+            app:icon="@drawable/ic_baseline_http_24"
+            app:key="warp_masque_http_mode"
+            app:title="@string/warp_http_version" />
+    </PreferenceCategory>
+
+    <PreferenceCategory app:title="@string/warp_registration">
+        <Preference
+            app:icon="@drawable/ic_baseline_refresh_24"
+            app:key="warpGenerate"
+            app:persistent="false"
+            app:summary="@string/warp_generate_sum"
+            app:title="@string/warp_generate" />
+        <Preference
+            app:icon="@drawable/ic_baseline_speed_24"
+            app:key="warpFindEndpoint"
+            app:persistent="false"
+            app:summary="@string/tools_row_warp_finder_summary"
+            app:title="@string/tools_warp_finder" />
+        <Preference
+            app:icon="@drawable/ic_baseline_check_circle_24"
+            app:key="warpTest"
+            app:persistent="false"
+            app:summary="@string/warp_test_sum"
+            app:title="@string/warp_test" />
+        <io.nekohasekai.sagernet.ui.settings.StringListPreference
+            app:icon="@drawable/baseline_public_24"
+            app:key="warp_api_hosts"
+            app:title="@string/warp_api_hosts" />
+    </PreferenceCategory>
+
+    <PreferenceCategory
+        app:key="warpWireGuardAdvanced"
+        app:summary="@string/warp_advanced_sum"
+        app:title="@string/warp_advanced">
         <EditTextPreference
             app:dialogLayout="@layout/layout_password_dialog"
             app:icon="@drawable/ic_baseline_vpn_key_24"
@@ -44,14 +92,9 @@
     </PreferenceCategory>
 
     <PreferenceCategory
-        app:key="warpMasque"
-        app:summary="@string/warp_masque_note"
-        app:title="@string/warp_mode_masque">
-        <EditTextPreference
-            app:icon="@drawable/ic_hardware_router"
-            app:key="warp_masque_ep"
-            app:title="@string/warp_endpoint"
-            app:useSimpleSummaryProvider="true" />
+        app:key="warpMasqueAdvanced"
+        app:summary="@string/warp_advanced_sum"
+        app:title="@string/warp_advanced">
         <EditTextPreference
             app:dialogLayout="@layout/layout_password_dialog"
             app:icon="@drawable/ic_baseline_vpn_key_24"
@@ -73,31 +116,6 @@
             app:key="warp_masque_sni"
             app:title="@string/sni"
             app:useSimpleSummaryProvider="true" />
-        <moe.matsuri.nb4a.ui.SimpleMenuPreference
-            app:entries="@array/warp_masque_http_mode_entries"
-            app:entryValues="@array/int_array_3"
-            app:icon="@drawable/ic_baseline_http_24"
-            app:key="warp_masque_http_mode"
-            app:title="@string/warp_http_version" />
-    </PreferenceCategory>
-
-    <PreferenceCategory app:title="@string/warp_registration">
-        <Preference
-            app:icon="@drawable/ic_baseline_refresh_24"
-            app:key="warpGenerate"
-            app:persistent="false"
-            app:summary="@string/warp_generate_sum"
-            app:title="@string/warp_generate" />
-        <Preference
-            app:icon="@drawable/ic_baseline_speed_24"
-            app:key="warpFindEndpoint"
-            app:persistent="false"
-            app:summary="@string/tools_row_warp_finder_summary"
-            app:title="@string/tools_warp_finder" />
-        <io.nekohasekai.sagernet.ui.settings.StringListPreference
-            app:icon="@drawable/baseline_public_24"
-            app:key="warp_api_hosts"
-            app:title="@string/warp_api_hosts" />
     </PreferenceCategory>
 
     <PreferenceCategory

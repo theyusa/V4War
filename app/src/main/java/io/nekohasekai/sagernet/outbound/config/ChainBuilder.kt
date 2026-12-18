@@ -112,7 +112,7 @@ internal class ChainBuilder(
     private val profiles: ProfileProvider,
     private val ctx: BuildContext,
     private val state: BuildState,
-    private val warp: Outbound? = null,
+    internal var warp: Outbound? = null,
 ) {
     /** usesXrayCore (generate.cpp:428-431). */
     fun usesXrayCore(outbound: Outbound): Boolean = outbound.isXray(ctx) || outbound.isXrayFullConfig()
@@ -479,9 +479,12 @@ internal class ChainBuilder(
             // Realm reads its STUN resolver off this key only; without it the hosts go through DNS rules (:1356-1358).
             if (TypeAccess.realmActive(hop.outbound)) obj["domain_resolver"] = jsonObjectOf("server" to Tags.DNS_DIRECT)
             val tail = nextTag.isEmpty() && opts.tailDetour.isNotEmpty()
-            if (nextTag.isNotEmpty() && opts.link) obj["detour"] = nextTag
+            val warpBypassIsEmptyDirect = opts.warpWrap && idx == 0 && idx + 1 < hops.size &&
+                hops[idx + 1].outbound.type == "direct" &&
+                hops[idx + 1].outbound.buildChecked(ctx).let { it.ok && it.json.size == 1 && it.json.string("type") == "direct" }
+            if (nextTag.isNotEmpty() && opts.link && !warpBypassIsEmptyDirect) obj["detour"] = nextTag
             if (tail) obj["detour"] = opts.tailDetour
-            if (opts.warpWrap && idx == 0) obj["detour"] = Tags.WARP_BYPASS
+            if (opts.warpWrap && idx == 0 && !warpBypassIsEmptyDirect) obj["detour"] = Tags.WARP_BYPASS
             // A detour gets the server hostname unresolved; endpoints look it up via DNS rules, which end at dns-remote over the proxy.
             val detourResolvesViaDns = if (tail) opts.tailResolvesViaDns
             else nextTag.isNotEmpty() && opts.link && resolvesHostnamesViaDnsRules(hops[idx + 1].outbound)

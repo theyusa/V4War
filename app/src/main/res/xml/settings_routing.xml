@@ -68,13 +68,4 @@
             app:title="@string/xray_geo_geosite_url"
             app:useSimpleSummaryProvider="true" />
     </PreferenceCategory>
-
-    <PreferenceCategory app:title="@string/cag_warp">
-        <io.nekohasekai.sagernet.ui.settings.WarpEntryPreference
-            app:fragment="io.nekohasekai.sagernet.ui.settings.WarpSettingsFragment"
-            app:icon="@drawable/ic_file_cloud_queue"
-            app:key="settingsWarp"
-            app:persistent="false"
-            app:title="@string/warp_settings" />
-    </PreferenceCategory>
 </PreferenceScreen>

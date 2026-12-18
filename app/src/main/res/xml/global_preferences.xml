@@ -13,6 +13,12 @@
             app:key="settingsDns"
             app:summary="@string/settings_dns_sum"
             app:title="@string/settings_dns" />
+        <io.nekohasekai.sagernet.ui.settings.WarpEntryPreference
+            app:fragment="io.nekohasekai.sagernet.ui.settings.WarpSettingsFragment"
+            app:icon="@drawable/ic_file_cloud_queue"
+            app:key="settingsWarp"
+            app:persistent="false"
+            app:title="@string/warp_settings" />
         <Preference
             app:fragment="io.nekohasekai.sagernet.ui.settings.RoutingSettingsFragment"
             app:icon="@drawable/ic_maps_directions"

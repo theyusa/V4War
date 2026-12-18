@@ -895,9 +895,9 @@
 
     <!-- WARP -->
     <string-array name="warp_mode_entries" translatable="false">
-        <item>@string/warp_mode_wireguard</item>
-        <item>@string/warp_mode_amnezia</item>
-        <item>@string/warp_mode_masque</item>
+        <item>@string/warp_mode_wireguard_entry</item>
+        <item>@string/warp_mode_amnezia_entry</item>
+        <item>@string/warp_mode_masque_entry</item>
     </string-array>
     <string-array name="warp_mode_values" translatable="false">
         <item>wireguard</item>

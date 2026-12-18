@@ -134,7 +134,7 @@ private fun tlsPemLines(value: Any?, field: String): MutableList<String> =
     jsonStringList(value, field).flatMapTo(ArrayList()) { item -> item.split('\n').filter { it.isNotEmpty() } }
 
 /** pcsFromCertificateSha256 (TLS.cpp): only values that decode to 32 bytes are written, as lower-case hex. */
-private fun pcsFromCertificateSha256(hashes: List<String>): String {
+internal fun pcsFromCertificateSha256(hashes: List<String>): String {
     val pcs = ArrayList<String>()
     for (hash in hashes) {
         val raw = Base64Strict.decodeLenient(hash.trim())

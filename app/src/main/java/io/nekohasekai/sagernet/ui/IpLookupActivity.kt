@@ -37,6 +37,7 @@ import io.nekohasekai.sagernet.databinding.ActivityIpLookupBinding
 import io.nekohasekai.sagernet.ktx.dp2px
 import io.nekohasekai.sagernet.ktx.getColorAttr
 import io.nekohasekai.sagernet.ui.settings.ExpressiveSettingsHelper
+import io.nekohasekai.sagernet.ui.warp.WarpClient
 import io.nekohasekai.sagernet.utils.Theme
 import io.nekohasekai.sagernet.utils.toolbox.IpCategory
 import io.nekohasekai.sagernet.utils.toolbox.IpGeoInfo
@@ -290,6 +291,18 @@ class IpLookupActivity : ThemedActivity(), SagerConnection.Callback {
                     bindExitBox(proxy, binding.badgeProxyExit, binding.textProxyExitIp, binding.textProxyExitMeta)
                     binding.btnProxyCopy.visibility = View.VISIBLE
                     binding.btnProxyRisk.visibility = if (proxy.category == IpCategory.PUBLIC) View.VISIBLE else View.GONE
+                    if (io.nekohasekai.sagernet.database.DataStore.enableWarp) {
+                        val trace = WarpClient.testTrace()
+                        if (!isDestroyed && IpLookupEngine.isVpnActive(cm)) {
+                            val traceLine = when {
+                                trace.ok -> getString(R.string.ip_lookup_warp_trace_on, trace.warpState, trace.colo.ifEmpty { "-" })
+                                trace.error.isEmpty() -> getString(R.string.ip_lookup_warp_trace_off, trace.warpState)
+                                else -> getString(R.string.ip_lookup_warp_trace_err, trace.error)
+                            }
+                            val existing = binding.textProxyExitMeta.text?.toString().orEmpty()
+                            binding.textProxyExitMeta.text = if (existing.isNotEmpty()) "$existing\n$traceLine" else traceLine
+                        }
+                    }
                 }
                 finishOne()
             }

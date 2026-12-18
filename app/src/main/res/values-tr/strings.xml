@@ -648,8 +648,8 @@
     <string name="settings_inbound_sum">Yerel vekil sunucu portu, LAN erişimi, kimlik doğrulama</string>
     <string name="settings_tun">TUN / VPN</string>
     <string name="settings_tun_sum">Yığın, MTU, IPv6, özel aralıklar, uygulama bazlı vekil sunucu</string>
-    <string name="settings_routing">Yönlendirme ve WARP</string>
-    <string name="settings_routing_sum">Rota profilleri, alan adı stratejileri, kural seti ve WARP</string>
+    <string name="settings_routing">Yönlendirme</string>
+    <string name="settings_routing_sum">Rota profilleri, alan adı stratejileri ve kural seti</string>
     <string name="settings_dns">DNS</string>
     <string name="settings_dns_sum">Uzak/doğrudan DNS, FakeIP, hosts, önbellek ve zaman aşımı</string>
     <string name="settings_presets">Ön ayarlar</string>
@@ -1580,6 +1580,36 @@
     <string name="warp_disable">WARP\'ı devre dışı bırak</string>
     <string name="warp_enabled">WARP etkin</string>
     <string name="warp_disabled">WARP devre dışı</string>
+    <string name="warp_mode_wireguard_entry">WireGuard (UDP)</string>
+    <string name="warp_mode_amnezia_entry">AmneziaWG (UDP · Kamuflaj)</string>
+    <string name="warp_mode_masque_entry">MASQUE (HTTP/2/3 · TCP)</string>
+    <string name="warp_advanced">Gelişmiş</string>
+    <string name="warp_advanced_sum">Anahtarlar, arayüz adresleri ve ayrılmış baytlar</string>
+    <string name="warp_tor_disabled">WARP etkinleştirildiği için Tor otomatik olarak devre dışı bırakıldı.</string>
+    <string name="warp_compat_warning_title">WARP Modu Uyumsuz</string>
+    <string name="warp_compat_warning_message">Seçili profil (%1$s) UDP desteklemiyor, bu yüzden %2$s üzerinden bağlanamaz. MASQUE (HTTP/2) moduna geçilsin mi?</string>
+    <string name="warp_compat_switch_masque">MASQUE (HTTP/2)\'ye Geç</string>
+    <string name="warp_compat_keep">Yine de Koru</string>
+    <string name="warp_test">WARP bağlantısını test et</string>
+    <string name="warp_test_sum">Aktif tünel üzerinden Cloudflare trace (warp=on) doğrulaması yapar</string>
+    <string name="warp_test_running">WARP bağlantısı test ediliyor…</string>
+    <string name="warp_test_not_connected">WARP\'ı test etmek için önce VPN/vekil bağlantısını başlatın.</string>
+    <string name="warp_test_ok">WARP aktif! (warp=%1$s, colo=%2$s, ip=%3$s)</string>
+    <string name="warp_test_not_active">Bağlı, ancak çıkışta WARP aktif değil (warp=%1$s). Yönlendirme kurallarını kontrol edin.</string>
+    <string name="warp_test_failed_udp">WARP testi başarısız: %1$s\n\nUDP engellenmiş veya profiliniz tarafından desteklenmiyor olabilir. MASQUE (HTTP/2) moduna geçmeyi deneyin.</string>
+    <string name="warp_test_failed">WARP testi başarısız: %1$s</string>
+    <string name="warp_err_rate_limit">Cloudflare hız sınırı (429): Lütfen birkaç dakika bekleyip tekrar deneyin.</string>
+    <string name="warp_err_timeout">Bağlantı zaman aşımına uğradı. Aşağıdan TLS parçalamayı açmayı veya vekil sunucu olmadan doğrudan denemeyi deneyin.</string>
+    <string name="warp_err_udp">UDP bağlantısı başarısız. WARP modunu MASQUE (HTTP/2)\'ye geçirin.</string>
+    <string name="warp_finder_unreachable">Ulaşılamıyor (%%100 kayıp · %1$s)</string>
+    <string name="warp_finder_ok_count">%1$s · %2$d uygun</string>
+    <string name="warp_finder_testing_applied">Uygulanan uç nokta %1$s test ediliyor…</string>
+    <string name="ip_lookup_warp_trace_on">WARP trace: %1$s (colo=%2$s)</string>
+    <string name="ip_lookup_warp_trace_off">WARP trace: %1$s (WARP üzerinden değil)</string>
+    <string name="ip_lookup_warp_trace_err">WARP trace başarısız: %1$s</string>
+    <string name="warp_err_btn_enable_fragment">TLS Parçalamayı Aç ve Tekrar Dene</string>
+    <string name="warp_err_btn_open_reg_settings">Kayıt Ayarlarına Git</string>
+    <string name="warp_err_btn_retry">Tekrar Dene</string>
     <string name="preset_keep_default">Varsayılanı koru (%s)</string>
     <string name="preset_default">Varsayılan (ön ayar: %s)</string>
     <string name="preset_zero_default">0 = ön ayar (%s)</string>
@@ -3588,7 +3618,7 @@
     <string name="plugin_set_exclude_nodes">Tor ExcludeNodes (ör. {cn},{ru})</string>
     <string name="socks_use_gateway">Aktif ağ geçidini (Gateway) kullan</string>
     <string name="socks_use_gateway_sum">Sabit sunucu adresi yerine aktif Wi-Fi/hücresel ağ geçidi IP adresine otomatik bağlan</string>
-    <string name="profiles_test_compound">Bileşik Test (URL → Servis → Hız)</string>
+    <string name="profiles_test_compound">Bileşik test</string>
     <string name="tools_resolver_scanner">DNS Tünel Çözen Tarayıcı</string>
     <string name="tools_row_resolver_scanner_summary">DNSTT, SlipNet ve MasterDNS için en hızlı EDNS0 + TXT çözümleyicileri bul</string>
     <string name="resolver_scanner_domain_hint">Test alan adı (ör. cloudflare.com)</string>

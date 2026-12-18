@@ -101,6 +101,9 @@ class ConfigGenerator @JvmOverloads constructor(
 
         calculatePrerequisites(state, chains, reads, profile, route, landing, front, plan)
         if (state.failed) return GeneratedConfig.failure(state.error)
+        if (settings.enableWarp) {
+            chains.warp = WarpHop.outbound(settings, forceMasqueH2 = !state.proxySupportsUdp)
+        }
 
         buildLogSection(state)
         buildLxSection(state)
@@ -174,9 +177,10 @@ class ConfigGenerator @JvmOverloads constructor(
     ) {
         val pre = state.prerequisites
         if (settings.enableWarp && WarpHop.missing(settings)) {
-            state.error = WarpHop.MISSING_ERROR
+            state.error = WarpHop.missingError()
             return
         }
+        state.warpBypassDefault = settings.enableWarp && route.default_outbound_id == OutboundIds.WARP_BYPASS
         pre.outboundMap[OutboundIds.PROXY] = Tags.PROXY
         pre.outboundMap[OutboundIds.DIRECT] = Tags.DIRECT
         pre.outboundMap[OutboundIds.WARP_BYPASS] = if (settings.enableWarp) Tags.WARP_BYPASS else Tags.PROXY
@@ -301,7 +305,8 @@ class ConfigGenerator @JvmOverloads constructor(
         }
         fun hopSupportsUdp(outbound: Outbound): Boolean = when {
             outbound is PluginOutbound -> outbound.supportsUdp()
-            outbound.type == "http" -> false
+            outbound.type == "http" || outbound.type == "byedpi" -> false
+            TypeAccess.asSocks(outbound)?.let { it.version == 4 && !it.socks4a } == true -> false
             else -> true
         }
 
@@ -1241,7 +1246,7 @@ class ConfigGenerator @JvmOverloads constructor(
 
     /** buildWarpInFrontOfSelector (:1779-1792): the group holds warp-bypass, so WARP is `proxy` dialing through it. */
     private fun buildWarpInFrontOfSelector(state: BuildState) {
-        val warp = WarpHop.outbound(settings)
+        val warp = WarpHop.outbound(settings, forceMasqueH2 = !state.proxySupportsUdp)
         val result = warp.buildChecked(buildContext)
         if (!result.ok) {
             state.error += result.error
@@ -1291,6 +1296,15 @@ class ConfigGenerator @JvmOverloads constructor(
             }
             race.members[Tags.DNS_REMOTE] = remoteTags
             val needsTcpDns = state.proxyUsesXray || !state.proxySupportsUdp
+            val warpBypassIsEmptyDirect = state.warpBypassDefault && state.outbounds.any { item ->
+                val obj = item as? JsonObject ?: return@any false
+                obj.string("tag") == Tags.WARP_BYPASS && obj.string("type") == "direct" && obj.size == 2
+            }
+            val remoteDetour = when {
+                warpBypassIsEmptyDirect -> ""
+                state.warpBypassDefault -> Tags.WARP_BYPASS
+                else -> Tags.PROXY
+            }
             for ((i, address) in remoteAddresses.withIndex()) {
                 var remoteDnsObj = DnsServers.buildDnsObj(address)
                 val dnsType = remoteDnsObj.string("type")
@@ -1300,7 +1314,7 @@ class ConfigGenerator @JvmOverloads constructor(
                 }
                 remoteDnsObj["tag"] = remoteTags[i]
                 remoteDnsObj["domain_resolver"] = Tags.DNS_LOCAL
-                remoteDnsObj["detour"] = Tags.PROXY
+                if (remoteDetour.isNotEmpty()) remoteDnsObj["detour"] = remoteDetour
                 servers.add(remoteDnsObj)
             }
             if (useGroup) {
@@ -1330,6 +1344,30 @@ class ConfigGenerator @JvmOverloads constructor(
         }
 
         appFamilyGuard(state)?.let { headRules.add(it) }
+
+        if (!state.forTest && settings.enableWarp) {
+            val warpHosts = LinkedHashSet<String>()
+            val ep = if (settings.warpMode == "masque") settings.warpMasqueEp else settings.warpEp
+            val epHost = WarpHop.splitEndpoint(ep, 443).first.trim()
+            if (epHost.isNotEmpty() && !epHost.contains(':') && epHost.any { it !in '0'..'9' && it != '.' }) {
+                warpHosts.add(epHost)
+            }
+            if (settings.warpMode == "masque") {
+                val sni = settings.warpMasqueSni.trim().ifEmpty { "consumer-masque.cloudflareclient.com" }
+                if (!sni.contains(':') && sni.any { it !in '0'..'9' && it != '.' }) {
+                    warpHosts.add(sni)
+                }
+            }
+            if (warpHosts.isNotEmpty()) {
+                headRules.add(
+                    jsonObjectOf(
+                        "domain" to JsonArray.of(*warpHosts.toTypedArray()),
+                        "action" to "route",
+                        "server" to Tags.DNS_DIRECT,
+                    ),
+                )
+            }
+        }
 
         if (!state.forTest && settings.adblockEnable) {
             servers.add(jsonObjectOf("tag" to "adblock-dns", "type" to "adblock"))

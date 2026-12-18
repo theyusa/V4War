@@ -257,9 +257,9 @@ object WarpEndpointScanner {
         val loss = (((rounds - success) * 100.0) / rounds).toInt().coerceIn(0, 100)
         val avgRtt = if (success > 0) (sumRtt / success).coerceAtLeast(1L) else timeoutMs.toLong()
         return WarpEndpointResult(
-            endpoint = candidate.endpoint,
+            endpoint = "${candidate.ip}:$probePort",
             ip = candidate.ip,
-            port = candidate.port,
+            port = probePort,
             avgRttMs = avgRtt,
             lossPercent = loss,
             reachable = success > 0,

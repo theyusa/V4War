@@ -860,6 +860,25 @@ class ConfigurationFragment : ToolbarFragment(R.layout.layout_group_list),
                 ExitIp.clear()
                 LiveHistory.clear()
                 ProfileManager.postUpdate(last, noTraffic = true)
+                if (DataStore.enableWarp && DataStore.warpMode != io.nekohasekai.sagernet.ui.warp.WarpClient.MODE_MASQUE) {
+                    val (udpOk, profileName) = io.nekohasekai.sagernet.ui.warp.WarpClient.checkProfileUdpCompatibility(id)
+                    if (!udpOk) {
+                        runOnMainDispatcher {
+                            val ctx = context ?: return@runOnMainDispatcher
+                            if (!isAdded) return@runOnMainDispatcher
+                            com.google.android.material.dialog.MaterialAlertDialogBuilder(ctx)
+                                .setTitle(R.string.warp_compat_warning_title)
+                                .setMessage(getString(R.string.warp_compat_warning_message, profileName, io.nekohasekai.sagernet.ui.warp.WarpClient.modeName(DataStore.warpMode)))
+                                .setPositiveButton(R.string.warp_compat_switch_masque) { _, _ ->
+                                    DataStore.warpMode = io.nekohasekai.sagernet.ui.warp.WarpClient.MODE_MASQUE
+                                    DataStore.warpMasqueHttpMode = 2
+                                    if (DataStore.serviceState.canStop) SagerNet.reloadService()
+                                }
+                                .setNegativeButton(R.string.warp_compat_keep, null)
+                                .show()
+                        }
+                    }
+                }
                 if (DataStore.serviceState.canStop) SagerNet.reloadService()
             } else if (toggleOnTv && SagerNet.isTv && previous == id) {
                 if (DataStore.serviceState.started) SagerNet.stopService() else SagerNet.startService()

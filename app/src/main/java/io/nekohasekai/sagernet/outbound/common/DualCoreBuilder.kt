@@ -271,8 +271,21 @@ object DualCoreBuilder {
         else -> ""
     }
 
-    private fun pcsFromSha256List(list: List<String>): String =
-        list.joinToString(",") { it.trim().replace(":", "").lowercase() }.trim(',')
+    private fun pcsFromSha256List(list: List<String>): String {
+        val out = ArrayList<String>()
+        for (raw in list) {
+            val trimmed = raw.trim()
+            if (trimmed.isEmpty()) continue
+            val noColons = trimmed.replace(":", "")
+            if (noColons.length == 64 && noColons.all { it in '0'..'9' || it in 'a'..'f' || it in 'A'..'F' }) {
+                out.add(noColons.lowercase())
+            } else {
+                val converted = pcsFromCertificateSha256(listOf(trimmed))
+                if (converted.isNotEmpty()) out.add(converted)
+            }
+        }
+        return out.joinToString(",")
+    }
 
     private fun durationSeconds(raw: String): Int {
         val t = raw.trim()

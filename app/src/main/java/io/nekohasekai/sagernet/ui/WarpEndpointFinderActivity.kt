@@ -24,11 +24,13 @@ import io.nekohasekai.sagernet.ktx.dp2px
 import io.nekohasekai.sagernet.ktx.getColorAttr
 import io.nekohasekai.sagernet.ktx.needReload
 import io.nekohasekai.sagernet.ui.settings.ExpressiveSettingsHelper
+import io.nekohasekai.sagernet.ui.warp.WarpClient
 import io.nekohasekai.sagernet.utils.toolbox.WarpEndpointResult
 import io.nekohasekai.sagernet.utils.toolbox.WarpEndpointScanner
 import io.nekohasekai.sagernet.utils.toolbox.WarpScanMode
 import io.nekohasekai.sagernet.widget.applyListInsets
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 /**
@@ -238,7 +240,11 @@ class WarpEndpointFinderActivity : ThemedActivity() {
                     if (scanJob?.isActive != true || isDestroyed || mode != scanMode) return@runOnUiThread
                     if (res.reachable) okCount++
                     progressBar.progress = done
-                    statusText.text = "${getString(R.string.resolver_scanner_progress, done, total)} · $okCount ok"
+                    statusText.text = getString(
+                        R.string.warp_finder_ok_count,
+                        getString(R.string.resolver_scanner_progress, done, total),
+                        okCount,
+                    )
                 }
             }
             if (mode != scanMode || isDestroyed) return@launch
@@ -306,7 +312,7 @@ class WarpEndpointFinderActivity : ThemedActivity() {
                         "${item.avgRttMs} ms · ${item.lossPercent}% loss · $methodTag · ${getString(R.string.warp_finder_tap_hint)}"
                     }
                 } else {
-                    "Unreachable (100% loss · $methodTag)"
+                    getString(R.string.warp_finder_unreachable, methodTag)
                 }
                 textSize = 13f
                 setTextColor(if (item.reachable) okColor else mutedColor)
@@ -341,5 +347,18 @@ class WarpEndpointFinderActivity : ThemedActivity() {
         if (results.isNotEmpty()) renderResults(results)
         if (DataStore.enableWarp) needReload()
         Toast.makeText(this, getString(R.string.warp_finder_applied, item.endpoint), Toast.LENGTH_SHORT).show()
+        if (DataStore.enableWarp && DataStore.serviceState.connected) {
+            statusText.text = getString(R.string.warp_finder_testing_applied, item.endpoint)
+            lifecycleScope.launch {
+                delay(1500)
+                val res = WarpClient.testTrace()
+                if (isDestroyed) return@launch
+                statusText.text = when {
+                    res.ok -> getString(R.string.warp_test_ok, res.warpState, res.colo.ifEmpty { "-" }, res.ip.ifEmpty { "-" })
+                    res.error.isEmpty() -> getString(R.string.warp_test_not_active, res.warpState)
+                    else -> getString(R.string.warp_test_failed, res.error)
+                }
+            }
+        }
     }
 }

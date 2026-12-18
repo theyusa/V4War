@@ -1,5 +1,6 @@
 package io.nekohasekai.sagernet.outbound.config
 
+import io.nekohasekai.sagernet.R
 import io.nekohasekai.sagernet.outbound.BuildContext
 import io.nekohasekai.sagernet.outbound.BuildResult
 import io.nekohasekai.sagernet.outbound.Outbound
@@ -10,6 +11,7 @@ import io.nekohasekai.sagernet.outbound.json.JsonArray
 import io.nekohasekai.sagernet.outbound.json.JsonObject
 import io.nekohasekai.sagernet.outbound.json.JsonValues
 import io.nekohasekai.sagernet.outbound.types.Masque
+import io.nekohasekai.sagernet.validation.vtr
 
 /**
  * The built-in WARP hop of generate.cpp: the synthetic profile id (generate.h:98), the WireGuard / AmneziaWG / MASQUE
@@ -21,6 +23,8 @@ object WarpHop {
 
     const val MISSING_ERROR =
         "Warp is enabled but its config has not been generated. Please generate the Warp config first in Routing Settings."
+
+    fun missingError(): String = vtr(R.string.warp_not_generated)
 
     /** Whether the WARP identity is incomplete (:559-567); amnezia also needs its packets. */
     @JvmStatic
@@ -36,7 +40,8 @@ object WarpHop {
 
     /** getWarpProfile (:475-524): named "warp", MTU 1280, WireGuard / AmneziaWG or Cloudflare MASQUE endpoint. */
     @JvmStatic
-    fun outbound(settings: GeneratorSettings): Outbound {
+    @JvmOverloads
+    fun outbound(settings: GeneratorSettings, forceMasqueH2: Boolean = false): Outbound {
         if (settings.warpMode == "masque") {
             val (host, port) = splitEndpoint(settings.warpMasqueEp, 443)
             return Masque().apply {
@@ -44,10 +49,14 @@ object WarpHop {
                 server = host
                 serverPort = port
                 profile = "cloudflare"
-                vhttp = when (settings.warpMasqueHttpMode) {
-                    1 -> "h3"
-                    2 -> "h2"
-                    else -> "auto"
+                vhttp = if (forceMasqueH2 && settings.warpMasqueHttpMode != 1) {
+                    "h2"
+                } else {
+                    when (settings.warpMasqueHttpMode) {
+                        1 -> "h3"
+                        2 -> "h2"
+                        else -> "auto"
+                    }
                 }
                 private_key = settings.warpMasquePrivateKey
                 public_key = settings.warpMasquePeerPublicKey

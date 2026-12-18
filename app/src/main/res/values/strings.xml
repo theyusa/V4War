@@ -768,8 +768,8 @@
     <string name="settings_inbound_sum">Local proxy port, LAN access, authentication</string>
     <string name="settings_tun">TUN / VPN</string>
     <string name="settings_tun_sum">Stack, MTU, IPv6, private ranges, per-app proxy</string>
-    <string name="settings_routing">Routing &amp; WARP</string>
-    <string name="settings_routing_sum">Route profiles, domain strategies, rulesets &amp; WARP</string>
+    <string name="settings_routing">Routing</string>
+    <string name="settings_routing_sum">Route profiles, domain strategies &amp; rulesets</string>
     <string name="settings_dns">DNS</string>
     <string name="settings_dns_sum">Remote &amp; direct DNS, FakeIP, hosts, cache &amp; timeouts</string>
     <string name="settings_presets">Presets</string>
@@ -1816,6 +1816,36 @@
     <string name="warp_mode_wireguard" translatable="false">WireGuard</string>
     <string name="warp_mode_masque" translatable="false">MASQUE</string>
     <string name="warp_mode_amnezia" translatable="false">AmneziaWG</string>
+    <string name="warp_mode_wireguard_entry">WireGuard (UDP)</string>
+    <string name="warp_mode_amnezia_entry">AmneziaWG (UDP · Camouflage)</string>
+    <string name="warp_mode_masque_entry">MASQUE (HTTP/2/3 · TCP)</string>
+    <string name="warp_advanced">Advanced</string>
+    <string name="warp_advanced_sum">Keys, interface addresses, and reserved bytes</string>
+    <string name="warp_tor_disabled">Tor was automatically disabled because WARP was enabled.</string>
+    <string name="warp_compat_warning_title">WARP Mode Incompatible</string>
+    <string name="warp_compat_warning_message">The selected profile (%1$s) does not support UDP, so %2$s cannot connect over it. Switch to MASQUE (HTTP/2)?</string>
+    <string name="warp_compat_switch_masque">Switch to MASQUE (HTTP/2)</string>
+    <string name="warp_compat_keep">Keep anyway</string>
+    <string name="warp_test">Test WARP connection</string>
+    <string name="warp_test_sum">Verifies Cloudflare trace (warp=on) through the active tunnel</string>
+    <string name="warp_test_running">Testing WARP connection…</string>
+    <string name="warp_test_not_connected">Start the VPN/proxy connection first to test WARP.</string>
+    <string name="warp_test_ok">WARP is active! (warp=%1$s, colo=%2$s, ip=%3$s)</string>
+    <string name="warp_test_not_active">Connected, but WARP is not active on egress (warp=%1$s). Check routing rules.</string>
+    <string name="warp_test_failed_udp">WARP test failed: %1$s\n\nUDP may be blocked or unsupported by your profile. Try switching to MASQUE (HTTP/2).</string>
+    <string name="warp_test_failed">WARP test failed: %1$s</string>
+    <string name="warp_err_rate_limit">Cloudflare rate limit (429): Please wait a few minutes and try again.</string>
+    <string name="warp_err_timeout">Connection timed out. Try enabling TLS fragmentation below or connecting directly without a proxy.</string>
+    <string name="warp_err_udp">UDP connection failed. Switch WARP mode to MASQUE (HTTP/2).</string>
+    <string name="warp_finder_unreachable">Unreachable (100%% loss · %1$s)</string>
+    <string name="warp_finder_ok_count">%1$s · %2$d ok</string>
+    <string name="warp_finder_testing_applied">Testing applied endpoint %1$s…</string>
+    <string name="ip_lookup_warp_trace_on">WARP trace: %1$s (colo=%2$s)</string>
+    <string name="ip_lookup_warp_trace_off">WARP trace: %1$s (not via WARP)</string>
+    <string name="ip_lookup_warp_trace_err">WARP trace failed: %1$s</string>
+    <string name="warp_err_btn_enable_fragment">Enable TLS Fragment &amp; Retry</string>
+    <string name="warp_err_btn_open_reg_settings">Open Registration Settings</string>
+    <string name="warp_err_btn_retry">Retry</string>
     <string name="warp_amnezia_generating">Generating the AmneziaWG QUIC signature…</string>
     <string name="warp_amnezia_missing">AmneziaWG has no QUIC signature yet: tap Generate WARP config.</string>
     <string name="warp_wireguard_note">WARP rides on your proxy: WireGuard needs a proxy that forwards UDP.</string>
@@ -3819,7 +3849,7 @@
     <string name="plugin_set_exclude_nodes">Tor ExcludeNodes (e.g. {cn},{ru})</string>
     <string name="socks_use_gateway">Use active network gateway</string>
     <string name="socks_use_gateway_sum">Dial the active Wi-Fi/cellular router gateway IP automatically instead of a fixed host</string>
-    <string name="profiles_test_compound">Compound Test (URL → Service → Speed)</string>
+    <string name="profiles_test_compound">Compound test</string>
     <string name="tools_resolver_scanner">DNS Tunnel Resolver Scanner</string>
     <string name="tools_row_resolver_scanner_summary">Find fastest EDNS0 + TXT recursive resolvers for DNSTT, SlipNet, and MasterDNS</string>
     <string name="resolver_scanner_domain_hint">Probe domain (e.g. cloudflare.com)</string>

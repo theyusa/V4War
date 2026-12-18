@@ -7,6 +7,7 @@ import io.nekohasekai.sagernet.bg.CoreRuntime
 import io.nekohasekai.sagernet.bg.RunningRouteRules
 import io.nekohasekai.sagernet.bg.SingBoxDashboard
 import io.nekohasekai.sagernet.bg.XrayGeoAssets
+import io.nekohasekai.sagernet.bg.test.TestTags
 import io.nekohasekai.sagernet.database.DataStore
 import io.nekohasekai.sagernet.database.ProxyEntity
 import io.nekohasekai.sagernet.database.RouteManager
@@ -85,7 +86,7 @@ abstract class BoxInstance(
         // hop, route or selector that merely uses the managed profile gets null back and starts normally.
         HotspotGatewayManager.beforeCoreConnect(profile.id)?.let { profile = it }
         buildConfig()
-        val outboundTags = if (isCustomFullConfig()) emptyList() else listOf(CoreConfig.TAG_PROXY)
+        val outboundTags = if (isCustomFullConfig()) emptyList() else listOf(TestTags.ofCurrent(config.coreConfig))
         core = CoreConfig.from(config, outboundTags)
         CoreRuntime.applyLogLevel(config.coreConfig)
         ensureXrayAssets()

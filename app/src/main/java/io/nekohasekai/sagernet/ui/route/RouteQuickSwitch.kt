@@ -26,6 +26,8 @@ import io.nekohasekai.sagernet.database.DataStore
 import io.nekohasekai.sagernet.database.RouteManager
 import io.nekohasekai.sagernet.ktx.dp2px
 import io.nekohasekai.sagernet.ktx.getColorAttr
+import io.nekohasekai.sagernet.ktx.readableMessage
+import io.nekohasekai.sagernet.ktx.showExpressive
 import io.nekohasekai.sagernet.ktx.snackbar
 import io.nekohasekai.sagernet.route.OutboundIds
 import io.nekohasekai.sagernet.route.RouteProfile
@@ -33,8 +35,10 @@ import io.nekohasekai.sagernet.ui.MainActivity
 import io.nekohasekai.sagernet.ui.settings.ExpressiveSettingsHelper
 import io.nekohasekai.sagernet.ui.settings.WarpSettingsFragment
 import io.nekohasekai.sagernet.ui.warp.WarpClient
+import io.nekohasekai.sagernet.ui.warp.WarpGenerate
 import io.nekohasekai.sagernet.utils.HapticHelper
 import io.nekohasekai.sagernet.utils.Theme
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -259,22 +263,85 @@ object RouteQuickSwitch {
 
     /**
      * "Enable Warp" (mainwindow_setup.cpp:893-903): saves enable_warp (turning on also turns the desktop's enable_tor
-     * off, as WarpService::Apply does) and reloads a running service.
+     * off, as WarpService::Apply does) and reloads a running service. If config is missing, runs terms -> register ->
+     * enable automatically instead of leaving enable_warp=true with missing config.
      */
     fun setWarpEnabled(fragment: Fragment, enabled: Boolean) {
-        DataStore.enableWarp = enabled
-        if (enabled) DataStore.enableTor = false
-        if (DataStore.serviceState.started) SagerNet.reloadService()
-        val activity = fragment.activity as? MainActivity
-        if (enabled && !WarpClient.isGenerated()) {
-            fragment.snackbar(fragment.getString(R.string.warp_not_generated)).apply {
-                if (activity != null) setAction(R.string.settings) {
-                    val screen = WarpSettingsFragment::class.java.name
-                    activity.openSettingsScreen(screen, activity.getString(R.string.warp_settings))
+        if (!enabled) {
+            DataStore.enableWarp = false
+            if (DataStore.serviceState.started) SagerNet.reloadService()
+            fragment.snackbar(fragment.getString(R.string.warp_disabled)).show()
+            return
+        }
+
+        val context = fragment.context ?: return
+        fun activateWarp() {
+            val wasTor = DataStore.enableTor
+            DataStore.enableWarp = true
+            if (wasTor) DataStore.enableTor = false
+            if (DataStore.serviceState.started) SagerNet.reloadService()
+            val msg = if (wasTor) {
+                fragment.getString(R.string.warp_enabled) + "\n" + fragment.getString(R.string.warp_tor_disabled)
+            } else {
+                fragment.getString(R.string.warp_enabled)
+            }
+            fragment.snackbar(msg).show()
+        }
+
+        fun proceed() {
+            val mode = DataStore.warpMode
+            if (WarpClient.isModeGenerated(mode)) {
+                activateWarp()
+                return
+            }
+            WarpGenerate.confirmTerms(context) {
+                fragment.snackbar(fragment.getString(R.string.generating)).show()
+                fragment.lifecycleScope.launch {
+                    val isMasque = mode == WarpClient.MODE_MASQUE
+                    val tunnelType = if (isMasque) WarpClient.TUNNEL_MASQUE else WarpClient.TUNNEL_WIREGUARD
+                    try {
+                        val identity = WarpClient.register(tunnelType)
+                        if (mode == WarpClient.MODE_AMNEZIA) {
+                            WarpClient.generateCamouflage().getOrThrow().let { DataStore.warpAmneziaPackets = it }
+                        }
+                        WarpClient.saveIdentity(identity, isMasque)
+                        activateWarp()
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (e: Exception) {
+                        MaterialAlertDialogBuilder(context)
+                            .setTitle(R.string.warp_generate_failed)
+                            .setMessage(e.readableMessage)
+                            .setPositiveButton(android.R.string.ok, null)
+                            .showExpressive()
+                    }
                 }
-            }.show()
-        } else {
-            fragment.snackbar(fragment.getString(if (enabled) R.string.warp_enabled else R.string.warp_disabled)).show()
+            }
+        }
+
+        val mode = DataStore.warpMode
+        if (mode == WarpClient.MODE_MASQUE) {
+            proceed()
+            return
+        }
+        fragment.lifecycleScope.launch {
+            val (udpOk, profileName) = WarpClient.checkProfileUdpCompatibility()
+            if (udpOk) {
+                proceed()
+            } else {
+                MaterialAlertDialogBuilder(context)
+                    .setTitle(R.string.warp_compat_warning_title)
+                    .setMessage(context.getString(R.string.warp_compat_warning_message, profileName, WarpClient.modeName(mode)))
+                    .setPositiveButton(R.string.warp_compat_switch_masque) { _, _ ->
+                        DataStore.warpMode = WarpClient.MODE_MASQUE
+                        DataStore.warpMasqueHttpMode = 2
+                        proceed()
+                    }
+                    .setNegativeButton(R.string.warp_compat_keep) { _, _ ->
+                        proceed()
+                    }
+                    .showExpressive()
+            }
         }
     }
 }

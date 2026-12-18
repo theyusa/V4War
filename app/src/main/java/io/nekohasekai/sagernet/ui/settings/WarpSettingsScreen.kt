@@ -8,6 +8,7 @@ import androidx.preference.Preference
 import androidx.preference.PreferenceCategory
 import androidx.preference.PreferenceDataStore
 import androidx.preference.SwitchPreference
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import io.nekohasekai.sagernet.R
 import io.nekohasekai.sagernet.SagerNet
 import io.nekohasekai.sagernet.database.DataStore
@@ -17,10 +18,12 @@ import io.nekohasekai.sagernet.database.preference.OnPreferenceDataStoreChangeLi
 import io.nekohasekai.sagernet.ktx.needReload
 import io.nekohasekai.sagernet.ktx.readableMessage
 import io.nekohasekai.sagernet.ktx.runOnMainDispatcher
+import io.nekohasekai.sagernet.ktx.showExpressive
 import io.nekohasekai.sagernet.ui.profile.ProfileSettingsActivity
 import io.nekohasekai.sagernet.ui.warp.WarpClient
 import io.nekohasekai.sagernet.ui.warp.WarpGenerate
 import io.nekohasekai.sagernet.validation.Validation
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import moe.matsuri.nb4a.ui.SimpleMenuPreference
 
@@ -35,32 +38,170 @@ class WarpSettingsFragment : SettingsScreenFragment(R.xml.settings_warp) {
 
     override fun bind() {
         val enable = pref<SwitchPreference>(SettingsRegistry.ENABLE_WARP.key)
-        enable.setOnPreferenceChangeListener { _, newValue ->
-            val enabled = newValue as Boolean
-            DataStore.enableWarp = enabled
-            // WarpService::Apply: Tor outranks WARP on the desktop, so a backup taken here must not bring it back.
-            if (enabled) DataStore.enableTor = false
-            if (DataStore.serviceState.started) SagerNet.reloadService()
-            if (enabled && !WarpClient.isGenerated()) toast(R.string.warp_not_generated)
-            true
-        }
-
         val wireGuard = pref<PreferenceCategory>(KEY_WIREGUARD)
         val masque = pref<PreferenceCategory>(KEY_MASQUE)
+        val wireGuardAdv = pref<PreferenceCategory>(KEY_WIREGUARD_ADVANCED)
+        val masqueAdv = pref<PreferenceCategory>(KEY_MASQUE_ADVANCED)
         val mode = pref<SimpleMenuPreference>(SettingsRegistry.WARP_MODE.key)
-        mode.summaryProvider = Preference.SummaryProvider<SimpleMenuPreference> {
-            getString(R.string.warp_mode_sum, it.entry ?: "")
-        }
+        val httpMode = pref<SimpleMenuPreference>(SettingsRegistry.WARP_MASQUE_HTTP_MODE.key)
+        val generateBtn = pref<Preference>(KEY_GENERATE)
+        val testBtn = pref<Preference>(KEY_TEST)
+
         fun showMode(value: String?) {
             val isMasque = value == WarpClient.MODE_MASQUE
             masque.isVisible = isMasque
+            masqueAdv.isVisible = isMasque
             wireGuard.isVisible = !isMasque
+            wireGuardAdv.isVisible = !isMasque
             if (value == WarpClient.MODE_AMNEZIA && DataStore.warpAmneziaPackets.isEmpty()) generateAmneziaPackets()
+        }
+
+        fun applyEnableWarp() {
+            val wasTorEnabled = DataStore.enableTor
+            DataStore.enableWarp = true
+            // WarpService::Apply: Tor outranks WARP on the desktop, so a backup taken here must not bring it back.
+            if (wasTorEnabled) {
+                DataStore.enableTor = false
+                toast(R.string.warp_tor_disabled)
+            }
+            enable.isChecked = true
+            if (DataStore.serviceState.started) SagerNet.reloadService()
+        }
+
+        fun startGenerateFlow(activateOnSuccess: Boolean) {
+            val currentMode = mode.value ?: WarpClient.TUNNEL_WIREGUARD
+            val isMasque = currentMode == WarpClient.MODE_MASQUE
+            val tunnelType = if (isMasque) WarpClient.TUNNEL_MASQUE else WarpClient.TUNNEL_WIREGUARD
+            val onPackets = if (currentMode == WarpClient.MODE_AMNEZIA) ::packetsGenerated else null
+            WarpGenerate.generate(
+                this,
+                requireContext(),
+                generateBtn,
+                tunnelType,
+                R.string.warp_generate_failed,
+                onPackets,
+                onErrorAction = { e, dialog ->
+                    val lower = e.readableMessage.lowercase()
+                    when {
+                        "429" in lower || "rate limit" in lower -> {
+                            dialog.setNeutralButton(R.string.warp_err_btn_retry) { _, _ ->
+                                startGenerateFlow(activateOnSuccess)
+                            }
+                        }
+                        "timeout" in lower || "deadline" in lower || "tls" in lower || "eof" in lower || "reset" in lower -> {
+                            if (!DataStore.warpApiTlsFragment) {
+                                dialog.setNeutralButton(R.string.warp_err_btn_enable_fragment) { _, _ ->
+                                    DataStore.warpApiTlsFragment = true
+                                    findPreference<SwitchPreference>(SettingsRegistry.WARP_API_TLS_FRAGMENT.key)?.isChecked = true
+                                    findPreference<EditTextPreference>(SettingsRegistry.WARP_API_TLS_FRAGMENT_FALLBACK_DELAY.key)?.isEnabled = true
+                                    startGenerateFlow(activateOnSuccess)
+                                }
+                            } else {
+                                dialog.setNeutralButton(R.string.warp_err_btn_open_reg_settings) { _, _ ->
+                                    scrollToPreference(SettingsRegistry.WARP_API_HOSTS.key)
+                                }
+                            }
+                        }
+                        "udp" in lower || "closed network connection" in lower -> {
+                            dialog.setNeutralButton(R.string.warp_compat_switch_masque) { _, _ ->
+                                mode.value = WarpClient.MODE_MASQUE
+                                DataStore.warpMasqueHttpMode = 2
+                                httpMode.value = "2"
+                                showMode(WarpClient.MODE_MASQUE)
+                                startGenerateFlow(activateOnSuccess)
+                            }
+                        }
+                        else -> {
+                            dialog.setNeutralButton(R.string.warp_err_btn_open_reg_settings) { _, _ ->
+                                scrollToPreference(SettingsRegistry.WARP_API_HOSTS.key)
+                            }
+                        }
+                    }
+                },
+            ) { identity ->
+                fill(identity, masque = isMasque)
+                if (activateOnSuccess && WarpClient.isModeGenerated(currentMode)) {
+                    applyEnableWarp()
+                }
+            }
+        }
+
+        fun proceedEnablingWarp() {
+            val currentMode = mode.value ?: WarpClient.TUNNEL_WIREGUARD
+            if (WarpClient.isModeGenerated(currentMode)) {
+                applyEnableWarp()
+            } else {
+                startGenerateFlow(activateOnSuccess = true)
+            }
+        }
+
+        fun checkCompatThenEnable() {
+            val currentMode = mode.value ?: WarpClient.TUNNEL_WIREGUARD
+            if (currentMode == WarpClient.MODE_MASQUE) {
+                proceedEnablingWarp()
+                return
+            }
+            lifecycleScope.launch {
+                val (udpOk, profileName) = WarpClient.checkProfileUdpCompatibility()
+                if (udpOk) {
+                    proceedEnablingWarp()
+                } else {
+                    MaterialAlertDialogBuilder(requireContext())
+                        .setTitle(R.string.warp_compat_warning_title)
+                        .setMessage(getString(R.string.warp_compat_warning_message, profileName, WarpClient.modeName(currentMode)))
+                        .setPositiveButton(R.string.warp_compat_switch_masque) { _, _ ->
+                            mode.value = WarpClient.MODE_MASQUE
+                            DataStore.warpMasqueHttpMode = 2
+                            httpMode.value = "2"
+                            showMode(WarpClient.MODE_MASQUE)
+                            proceedEnablingWarp()
+                        }
+                        .setNegativeButton(R.string.warp_compat_keep) { _, _ ->
+                            proceedEnablingWarp()
+                        }
+                        .showExpressive()
+                }
+            }
+        }
+
+        enable.setOnPreferenceChangeListener { _, newValue ->
+            val enabled = newValue as Boolean
+            if (!enabled) {
+                DataStore.enableWarp = false
+                if (DataStore.serviceState.started) SagerNet.reloadService()
+                return@setOnPreferenceChangeListener true
+            }
+            checkCompatThenEnable()
+            false
+        }
+
+        mode.summaryProvider = Preference.SummaryProvider<SimpleMenuPreference> {
+            getString(R.string.warp_mode_sum, it.entry ?: "")
         }
         showMode(mode.value)
         mode.setOnPreferenceChangeListener { _, newValue ->
-            showMode(newValue as String)
+            val nextMode = newValue as String
+            showMode(nextMode)
             reloadIfEnabled()
+            if (enable.isChecked && nextMode != WarpClient.MODE_MASQUE) {
+                lifecycleScope.launch {
+                    val (udpOk, profileName) = WarpClient.checkProfileUdpCompatibility()
+                    if (!udpOk && isAdded) {
+                        MaterialAlertDialogBuilder(requireContext())
+                            .setTitle(R.string.warp_compat_warning_title)
+                            .setMessage(getString(R.string.warp_compat_warning_message, profileName, WarpClient.modeName(nextMode)))
+                            .setPositiveButton(R.string.warp_compat_switch_masque) { _, _ ->
+                                mode.value = WarpClient.MODE_MASQUE
+                                DataStore.warpMasqueHttpMode = 2
+                                httpMode.value = "2"
+                                showMode(WarpClient.MODE_MASQUE)
+                                reloadIfEnabled()
+                            }
+                            .setNegativeButton(R.string.warp_compat_keep, null)
+                            .showExpressive()
+                    }
+                }
+            }
             true
         }
         validation.addRule(listOf(enable.key, mode.key), label = mode.title?.toString()) {
@@ -84,7 +225,6 @@ class WarpSettingsFragment : SettingsScreenFragment(R.xml.settings_warp) {
             SettingsRegistry.WARP_IFC_ADDRS, SettingsRegistry.WARP_RESERVED, SettingsRegistry.WARP_MASQUE_IFC_ADDRS,
         )) itemList(setting.key)
 
-        val httpMode = pref<SimpleMenuPreference>(SettingsRegistry.WARP_MASQUE_HTTP_MODE.key)
         httpMode.summaryProvider = Preference.SummaryProvider<SimpleMenuPreference> {
             getString(R.string.warp_http_version_sum, it.entry ?: "")
         }
@@ -93,26 +233,59 @@ class WarpSettingsFragment : SettingsScreenFragment(R.xml.settings_warp) {
             true
         }
 
-        pref<Preference>(KEY_GENERATE).setOnPreferenceClickListener { button ->
-            val isMasque = mode.value == WarpClient.MODE_MASQUE
-            val tunnelType = if (isMasque) WarpClient.TUNNEL_MASQUE else WarpClient.TUNNEL_WIREGUARD
-            val onPackets = if (mode.value == WarpClient.MODE_AMNEZIA) ::packetsGenerated else null
-            WarpGenerate.generate(
-                this, requireContext(), button, tunnelType, R.string.warp_generate_failed, onPackets,
-            ) { fill(it, masque = isMasque) }
+        generateBtn.setOnPreferenceClickListener {
+            startGenerateFlow(activateOnSuccess = false)
             true
         }
         pref<Preference>(KEY_FIND_ENDPOINT).setOnPreferenceClickListener {
             startActivity(android.content.Intent(requireContext(), io.nekohasekai.sagernet.ui.WarpEndpointFinderActivity::class.java))
             true
         }
+        testBtn.setOnPreferenceClickListener { button ->
+            val idleSummary = button.summary
+            button.isEnabled = false
+            button.summary = getString(R.string.warp_test_running)
+            lifecycleScope.launch {
+                val res = WarpClient.testTrace()
+                if (!isAdded) return@launch
+                button.isEnabled = true
+                val message = when {
+                    res.ok -> getString(R.string.warp_test_ok, res.warpState, res.colo.ifEmpty { "-" }, res.ip.ifEmpty { "-" })
+                    res.error.isEmpty() -> getString(R.string.warp_test_not_active, res.warpState)
+                    DataStore.warpMode != WarpClient.MODE_MASQUE -> getString(R.string.warp_test_failed_udp, res.error)
+                    else -> getString(R.string.warp_test_failed, res.error)
+                }
+                button.summary = message
+                val dialog = MaterialAlertDialogBuilder(requireContext())
+                    .setTitle(R.string.warp_test)
+                    .setMessage(message)
+                    .setPositiveButton(android.R.string.ok, null)
+                if (!res.ok && res.error.isNotEmpty() && DataStore.warpMode != WarpClient.MODE_MASQUE) {
+                    dialog.setNeutralButton(R.string.warp_compat_switch_masque) { _, _ ->
+                        mode.value = WarpClient.MODE_MASQUE
+                        DataStore.warpMasqueHttpMode = 2
+                        httpMode.value = "2"
+                        showMode(WarpClient.MODE_MASQUE)
+                        if (!WarpClient.isModeGenerated(WarpClient.MODE_MASQUE)) {
+                            startGenerateFlow(activateOnSuccess = enable.isChecked)
+                        } else {
+                            reloadIfEnabled()
+                        }
+                    }
+                }
+                dialog.showExpressive()
+                delay(8000)
+                if (isAdded && button.summary == message) button.summary = idleSummary
+            }
+            true
+        }
 
-        // editWarpApiHosts (dialog_manage_routes.cpp:51-81): shows the default host while empty, saves normalised.
+        // editWarpApiHosts (dialog_manage_routes.cpp:51-81): shows the default hosts while empty, saves normalised.
         val hosts = pref<StringListPreference>(SettingsRegistry.WARP_API_HOSTS.key)
-        hosts.dialogMessage = getString(R.string.warp_api_hosts_message, WarpClient.DEFAULT_API_HOST)
+        hosts.dialogMessage = getString(R.string.warp_api_hosts_message, WarpClient.DEFAULT_API_HOSTS_DISPLAY)
         hosts.summaryProvider = Preference.SummaryProvider<StringListPreference> {
             if (it.text.isNullOrBlank()) {
-                getString(R.string.setting_default_value, WarpClient.DEFAULT_API_HOST)
+                getString(R.string.setting_default_value, WarpClient.DEFAULT_API_HOSTS_DISPLAY)
             } else {
                 LinesSummaryProvider(maxLines = 3).provideSummary(it)
             }
@@ -233,9 +406,12 @@ class WarpSettingsFragment : SettingsScreenFragment(R.xml.settings_warp) {
 
     private companion object {
         const val KEY_WIREGUARD = "warpWireGuard"
+        const val KEY_WIREGUARD_ADVANCED = "warpWireGuardAdvanced"
         const val KEY_MASQUE = "warpMasque"
+        const val KEY_MASQUE_ADVANCED = "warpMasqueAdvanced"
         const val KEY_GENERATE = "warpGenerate"
         const val KEY_FIND_ENDPOINT = "warpFindEndpoint"
+        const val KEY_TEST = "warpTest"
     }
 }
 

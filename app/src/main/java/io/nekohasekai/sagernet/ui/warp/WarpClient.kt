@@ -3,14 +3,20 @@ package io.nekohasekai.sagernet.ui.warp
 import io.nekohasekai.sagernet.R
 import io.nekohasekai.sagernet.bg.CoreServiceClient
 import io.nekohasekai.sagernet.database.DataStore
+import io.nekohasekai.sagernet.database.ProfileManager
+import io.nekohasekai.sagernet.ktx.HttpGetOptions
 import io.nekohasekai.sagernet.ktx.LOCALHOST
 import io.nekohasekai.sagernet.ktx.Logs
 import io.nekohasekai.sagernet.ktx.app
 import io.nekohasekai.sagernet.ktx.appRequestsNeedProxy
 import io.nekohasekai.sagernet.ktx.appRequestsViaProxy
+import io.nekohasekai.sagernet.ktx.httpGet
 import io.nekohasekai.sagernet.ktx.noProfileRequestError
+import io.nekohasekai.sagernet.outbound.Outbound
+import io.nekohasekai.sagernet.outbound.config.TypeAccess
 import io.nekohasekai.sagernet.outbound.json.JsonInput
 import io.nekohasekai.sagernet.outbound.link.LinkCodec
+import io.nekohasekai.sagernet.plugin.PluginOutbound
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -24,7 +30,101 @@ object WarpClient {
     /** The warp_mode that runs the WireGuard identity as AmneziaWG; it registers as [TUNNEL_WIREGUARD]. */
     const val MODE_AMNEZIA = "amnezia"
     const val DEFAULT_API_HOST = "api.cloudflareclient.com"
+    const val DEFAULT_API_HOSTS_DISPLAY = "api.cloudflareclient.com, api.devices.cloudflare.com"
     const val TERMS_URL = "https://www.cloudflare.com/application/terms/"
+    const val TRACE_URL = "https://www.cloudflare.com/cdn-cgi/trace"
+
+    data class TraceResult(
+        val ok: Boolean,
+        val warpState: String = "",
+        val colo: String = "",
+        val ip: String = "",
+        val error: String = "",
+    )
+
+    fun isModeGenerated(mode: String): Boolean {
+        if (mode == MODE_MASQUE) {
+            return DataStore.warpMasquePrivateKey.isNotEmpty() && DataStore.warpMasquePeerPublicKey.isNotEmpty() &&
+                DataStore.warpMasqueEp.isNotEmpty() && DataStore.warpMasqueIfcAddrs.isNotEmpty()
+        }
+        return DataStore.warpPrivateKey.isNotEmpty() && DataStore.warpPublicKey.isNotEmpty() &&
+            DataStore.warpEp.isNotEmpty() && DataStore.warpIfcAddrs.isNotEmpty() &&
+            (mode != MODE_AMNEZIA || DataStore.warpAmneziaPackets.isNotEmpty())
+    }
+
+    fun saveIdentity(identity: Identity, masque: Boolean) {
+        if (masque) {
+            DataStore.warpMasquePrivateKey = identity.privateKey
+            DataStore.warpMasquePeerPublicKey = identity.peerPublicKey
+            DataStore.warpMasqueEp = identity.endpoint
+            DataStore.warpMasqueIfcAddrs = identity.addresses
+        } else {
+            DataStore.warpPrivateKey = identity.privateKey
+            DataStore.warpPublicKey = identity.peerPublicKey
+            DataStore.warpEp = identity.endpoint
+            DataStore.warpIfcAddrs = identity.addresses
+            DataStore.warpReserved = identity.reserved
+        }
+    }
+
+    fun formatRegisterError(raw: String): String {
+        val lower = raw.lowercase()
+        val hint = when {
+            "429" in lower || "rate limit" in lower || "too many requests" in lower ->
+                app.getString(R.string.warp_err_rate_limit)
+            "timeout" in lower || "deadline exceeded" in lower || "timed out" in lower ->
+                app.getString(R.string.warp_err_timeout)
+            "udp" in lower || "use of closed network connection" in lower ->
+                app.getString(R.string.warp_err_udp)
+            else -> ""
+        }
+        return if (hint.isNotEmpty()) "$hint\n\n($raw)" else raw
+    }
+
+    private fun outboundSupportsUdp(outbound: Outbound): Boolean = when {
+        outbound is PluginOutbound -> outbound.supportsUdp()
+        outbound.type == "http" || outbound.type == "byedpi" -> false
+        TypeAccess.asSocks(outbound)?.let { it.version == 4 && !it.socks4a } == true -> false
+        outbound.type == "chain" -> TypeAccess.chainHops(outbound).all { hopId ->
+            val hop = ProfileManager.getProfile(hopId)?.outbound
+            hop == null || outboundSupportsUdp(hop)
+        }
+        else -> true
+    }
+
+    /** Returns (udpSupported, profileDisplayName) for the given or currently selected profile. */
+    suspend fun checkProfileUdpCompatibility(profileId: Long = DataStore.selectedProxy): Pair<Boolean, String> =
+        withContext(Dispatchers.IO) {
+            if (profileId <= 0L) return@withContext true to ""
+            val entity = ProfileManager.getProfile(profileId) ?: return@withContext true to ""
+            val outbound = entity.outbound ?: return@withContext true to entity.displayName()
+            outboundSupportsUdp(outbound) to entity.displayName()
+        }
+
+    /** Verifies WARP egress by fetching Cloudflare cdn-cgi/trace over the active proxy/VPN tunnel. */
+    suspend fun testTrace(): TraceResult = withContext(Dispatchers.IO) {
+        if (!DataStore.serviceState.connected) {
+            return@withContext TraceResult(ok = false, error = app.getString(R.string.warp_test_not_connected))
+        }
+        val resp = httpGet(TRACE_URL, HttpGetOptions(useProxy = true))
+        if (resp.error.isNotEmpty()) {
+            return@withContext TraceResult(ok = false, error = resp.error)
+        }
+        val fields = HashMap<String, String>()
+        for (line in resp.data.decodeToString().lineSequence()) {
+            val eq = line.indexOf('=')
+            if (eq > 0) fields[line.substring(0, eq).trim()] = line.substring(eq + 1).trim()
+        }
+        val warpState = fields["warp"].orEmpty()
+        val colo = fields["colo"].orEmpty()
+        val ip = fields["ip"].orEmpty()
+        TraceResult(
+            ok = warpState.equals("on", ignoreCase = true) || warpState.equals("plus", ignoreCase = true),
+            warpState = warpState.ifEmpty { "unknown" },
+            colo = colo,
+            ip = ip,
+        )
+    }
 
     /** One registration of the requested tunnel type; device id, token and license are not stored (as on the desktop). */
     class Identity(
@@ -131,7 +231,7 @@ object WarpClient {
         val result = raw?.let { JsonInput.parseObjectOrNull(it) }
             ?: error(app.getString(R.string.warp_core_unreachable))
         val coreError = result.string("error")
-        if (coreError.isNotEmpty()) error(coreError)
+        if (coreError.isNotEmpty()) error(formatRegisterError(coreError))
         Identity(
             deviceId = result.string("device_id"),
             token = result.string("token"),

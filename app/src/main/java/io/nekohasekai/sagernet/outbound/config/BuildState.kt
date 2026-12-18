@@ -129,6 +129,7 @@ internal class BuildState(val forTest: Boolean, val ports: PortLease) {
     var usesExternalPlugin = false
     var proxySupportsUdp = true
     var usesTorPlugin = false
+    var warpBypassDefault = false
     val prerequisites = Prerequisites()
 
     var error = ""

@@ -46,6 +46,8 @@ internal object TestTags {
     /** The tag a test of the running instance built from [coreConfig] reports (prepareTestEnv's testCurrent). */
     fun ofCurrent(coreConfig: String): String {
         val config = JsonInput.parseObject(coreConfig)
+        val routeFinal = config.obj("route").string("final")
+        if (routeFinal == "warp-bypass") return routeFinal
         val hasProxy = listOf("outbounds", "endpoints").any { key ->
             config.array(key).any { (it as? JsonObject)?.string("tag") == CoreConfig.TAG_PROXY }
         }

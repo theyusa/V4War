@@ -6,6 +6,7 @@ import io.nekohasekai.sagernet.database.ProxyGroup
 import io.nekohasekai.sagernet.database.RouteManager
 import io.nekohasekai.sagernet.database.SagerDatabase
 import io.nekohasekai.sagernet.database.SettingsMapper
+import io.nekohasekai.sagernet.ktx.Logs
 import io.nekohasekai.sagernet.outbound.Outbound
 import io.nekohasekai.sagernet.outbound.config.ChainStepBuild
 import io.nekohasekai.sagernet.outbound.config.ConfigGenerator
@@ -16,6 +17,7 @@ import io.nekohasekai.sagernet.outbound.config.ProfileGroup
 import io.nekohasekai.sagernet.outbound.config.ProfileProvider
 import io.nekohasekai.sagernet.outbound.config.RoutingInput
 import io.nekohasekai.sagernet.outbound.config.TestCandidate
+import io.nekohasekai.sagernet.outbound.config.WarpHop
 import io.nekohasekai.sagernet.route.RouteDns
 import io.nekohasekai.sagernet.route.RouteProfile
 
@@ -64,7 +66,12 @@ object CoreConfigs {
         val (landing, front, groupName) = groupProxies(profile.groupId)
         val routing = SettingsMapper.routingInput(route)
         val dns = routing.profile?.activeDns()
-        val settings = SettingsMapper.generatorSettings(dns).copy(deferRuleSets = deferRuleSets)
+        var settings = SettingsMapper.generatorSettings(dns).copy(deferRuleSets = deferRuleSets)
+        if (settings.enableWarp && WarpHop.missing(settings)) {
+            Logs.w("WARP is enabled but its config has not been generated; disabling WARP for this start")
+            DataStore.enableWarp = false
+            settings = settings.copy(enableWarp = false)
+        }
         val generated = generator(routing, settings, dns).build(profile.id, landing, front, ports, groupName)
         if (!generated.ok) error(generated.error ?: "config generation failed")
         return generated
