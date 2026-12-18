@@ -3576,6 +3576,7 @@
     <string name="socks_use_gateway">使用目前網絡網關</string>
     <string name="socks_use_gateway_sum">自動撥號至目前 Wi-Fi/流動路由器網關 IP，而非固定主機</string>
     <string name="profiles_test_compound">綜合測試（網址 → 服務 → 速度）</string>
+    <string name="profiles_test_compound_menu">綜合測試</string>
     <string name="tools_resolver_scanner">DNS 隧道解析器掃描器</string>
     <string name="tools_row_resolver_scanner_summary">為 DNSTT、SlipNet 及 MasterDNS 尋找最快的 EDNS0 + TXT 遞迴解析器</string>
     <string name="resolver_scanner_domain_hint">探測域名（例如 cloudflare.com）</string>

@@ -3621,6 +3621,7 @@
     <string name="socks_use_gateway">Usar puerta de enlace de red activa</string>
     <string name="socks_use_gateway_sum">Marcar automáticamente la IP de la puerta de enlace Wi-Fi/móvil activa en lugar de un host fijo</string>
     <string name="profiles_test_compound">Prueba compuesta (URL → Servicio → Velocidad)</string>
+    <string name="profiles_test_compound_menu">Prueba compuesta</string>
     <string name="tools_resolver_scanner">Escáner de resolutores de túnel DNS</string>
     <string name="tools_row_resolver_scanner_summary">Encuentra los resolutores recursivos EDNS0 + TXT más rápidos para DNSTT, SlipNet y MasterDNS</string>
     <string name="resolver_scanner_domain_hint">Dominio de sondeo (ej. cloudflare.com)</string>

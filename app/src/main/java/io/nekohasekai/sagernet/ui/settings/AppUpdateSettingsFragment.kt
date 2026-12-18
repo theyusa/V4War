@@ -161,7 +161,11 @@ internal class AppUpdatePreferenceBinder(private val fragment: SettingsScreenFra
             context.getString(R.string.app_update_github_token_set, suffix)
         }
 
-        val canInstall = Build.VERSION.SDK_INT < 26 || context.packageManager.canRequestPackageInstalls()
+        val canInstall = Build.VERSION.SDK_INT < 26 || try {
+            context.packageManager.canRequestPackageInstalls()
+        } catch (_: SecurityException) {
+            false
+        }
         allowInstallPref.summary = context.getString(
             if (canInstall) R.string.app_update_allow_install_granted
             else R.string.app_update_allow_install_denied

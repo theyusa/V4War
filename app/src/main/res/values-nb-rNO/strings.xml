@@ -3614,6 +3614,7 @@
     <string name="socks_use_gateway">Bruk aktiv nettverksgateway</string>
     <string name="socks_use_gateway_sum">Ring opp aktiv Wi-Fi-/mobilruter-gateway-IP automatisk i stedet for en fast vert</string>
     <string name="profiles_test_compound">Sammensatt test (URL → Tjeneste → Hastighet)</string>
+    <string name="profiles_test_compound_menu">Sammensatt test</string>
     <string name="tools_resolver_scanner">Skanner for DNS-tunnelnavneløsere</string>
     <string name="tools_row_resolver_scanner_summary">Finn raskeste rekursive EDNS0 + TXT-navneløsere for DNSTT, SlipNet og MasterDNS</string>
     <string name="resolver_scanner_domain_hint">Testdomene (f.eks. cloudflare.com)</string>

@@ -80,7 +80,6 @@ class ResolverScannerActivity : ThemedActivity() {
 
         domainInput = TextInputEditText(this).apply {
             setText("cloudflare.com")
-            hint = getString(R.string.resolver_scanner_domain_hint)
             isSingleLine = true
         }
         controlsInner.addView(TextInputLayout(this).apply {
@@ -89,7 +88,6 @@ class ResolverScannerActivity : ThemedActivity() {
         })
 
         customInput = TextInputEditText(this).apply {
-            hint = getString(R.string.resolver_scanner_custom_hint)
             inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_MULTI_LINE
             minLines = 2
             maxLines = 4

@@ -3575,6 +3575,7 @@
     <string name="socks_use_gateway">활성 네트워크 게이트웨이 사용</string>
     <string name="socks_use_gateway_sum">고정 호스트 대신 활성 Wi-Fi/모바일 라우터 게이트웨이 IP로 자동 연결</string>
     <string name="profiles_test_compound">복합 테스트 (URL → 서비스 → 속도)</string>
+    <string name="profiles_test_compound_menu">복합 테스트</string>
     <string name="tools_resolver_scanner">DNS 터널 리졸버 스캐너</string>
     <string name="tools_row_resolver_scanner_summary">DNSTT, SlipNet 및 MasterDNS용 가장 빠른 EDNS0 + TXT 재귀 리졸버 찾기</string>
     <string name="resolver_scanner_domain_hint">프로브 도메인 (예: cloudflare.com)</string>

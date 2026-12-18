@@ -1252,7 +1252,8 @@ object ExpressiveSettingsHelper {
         view.elevation = 4f * density
 
         view.findViewById<TextView>(com.google.android.material.R.id.snackbar_text)?.apply {
-            maxLines = 10
+            maxLines = 4
+            ellipsize = TextUtils.TruncateAt.END
             setTextColor(textColor)
         }
 

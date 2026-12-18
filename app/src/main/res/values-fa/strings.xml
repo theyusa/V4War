@@ -3634,6 +3634,7 @@
     <string name="socks_use_gateway">استفاده از دروازه شبکه فعال</string>
     <string name="socks_use_gateway_sum">اتصال خودکار به نشانی IP دروازه روتر Wi-Fi/داده همراه به جای میزبان ثابت</string>
     <string name="profiles_test_compound">آزمایش ترکیبی (URL ← سرویس ← سرعت)</string>
+    <string name="profiles_test_compound_menu">آزمایش ترکیبی</string>
     <string name="tools_resolver_scanner">اسکنر تفکیک‌کننده تونل DNS</string>
     <string name="tools_row_resolver_scanner_summary">یافتن سریع‌ترین تفکیک‌کننده‌های بازگشتی EDNS0 + TXT برای DNSTT، SlipNet و MasterDNS</string>
     <string name="resolver_scanner_domain_hint">دامنه آزمایش (مثلاً cloudflare.com)</string>

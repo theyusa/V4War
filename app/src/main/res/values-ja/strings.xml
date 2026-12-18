@@ -3576,6 +3576,7 @@
     <string name="socks_use_gateway">アクティブなネットワークゲートウェイを使用</string>
     <string name="socks_use_gateway_sum">固定ホストの代わりに、有効な Wi-Fi / モバイルルーターのゲートウェイ IP へ自動的に接続します</string>
     <string name="profiles_test_compound">複合テスト (URL → サービス → 速度)</string>
+    <string name="profiles_test_compound_menu">複合テスト</string>
     <string name="tools_resolver_scanner">DNS トンネルリゾルバスキャナ</string>
     <string name="tools_row_resolver_scanner_summary">DNSTT、SlipNet、MasterDNS 向けに最速の EDNS0 + TXT 再帰リゾルバを探索</string>
     <string name="resolver_scanner_domain_hint">テストドメイン（例: cloudflare.com）</string>

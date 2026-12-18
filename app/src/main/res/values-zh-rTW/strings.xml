@@ -3588,6 +3588,7 @@
     <string name="socks_use_gateway">使用作用中的網路閘道</string>
     <string name="socks_use_gateway_sum">自動撥號連線至目前 Wi-Fi / 行動網路路由器的閘道 IP，而非固定主機</string>
     <string name="profiles_test_compound">複合測試（網址 → 服務 → 速度）</string>
+    <string name="profiles_test_compound_menu">複合測試</string>
     <string name="tools_resolver_scanner">DNS 通道解析器掃描器</string>
     <string name="tools_row_resolver_scanner_summary">尋找適用於 DNSTT、SlipNet 與 MasterDNS 的最快 EDNS0 + TXT 遞迴解析器</string>
     <string name="resolver_scanner_domain_hint">探測網域（例如 cloudflare.com）</string>

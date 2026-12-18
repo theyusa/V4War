@@ -3690,6 +3690,7 @@
     <string name="socks_use_gateway">Использовать активный шлюз сети</string>
     <string name="socks_use_gateway_sum">Автоматически подключаться к IP шлюза активного Wi-Fi/мобильного роутера вместо фиксированного хоста</string>
     <string name="profiles_test_compound">Комплексный тест (URL → Сервисы → Скорость)</string>
+    <string name="profiles_test_compound_menu">Комплексный тест</string>
     <string name="tools_resolver_scanner">Сканер резолверов DNS-туннеля</string>
     <string name="tools_row_resolver_scanner_summary">Поиск самых быстрых рекурсивных резолверов EDNS0 + TXT для DNSTT, SlipNet и MasterDNS</string>
     <string name="resolver_scanner_domain_hint">Тестовый домен (напр. cloudflare.com)</string>

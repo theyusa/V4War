@@ -3591,6 +3591,7 @@
     <string name="socks_use_gateway">使用活跃网络网关</string>
     <string name="socks_use_gateway_sum">自动拨号当前 Wi-Fi/蜂窝路由器网关 IP，而非固定主机</string>
     <string name="profiles_test_compound">综合测试 (URL → 服务 → 测速)</string>
+    <string name="profiles_test_compound_menu">综合测试</string>
     <string name="tools_resolver_scanner">DNS 隧道解析器扫描器</string>
     <string name="tools_row_resolver_scanner_summary">为 DNSTT、SlipNet 和 MasterDNS 寻找最快的 EDNS0 + TXT 递归解析器</string>
     <string name="resolver_scanner_domain_hint">探测域名（如 cloudflare.com）</string>

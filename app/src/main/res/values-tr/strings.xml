@@ -3618,7 +3618,8 @@
     <string name="plugin_set_exclude_nodes">Tor ExcludeNodes (ör. {cn},{ru})</string>
     <string name="socks_use_gateway">Aktif ağ geçidini (Gateway) kullan</string>
     <string name="socks_use_gateway_sum">Sabit sunucu adresi yerine aktif Wi-Fi/hücresel ağ geçidi IP adresine otomatik bağlan</string>
-    <string name="profiles_test_compound">Bileşik test</string>
+    <string name="profiles_test_compound">Bileşik Test (URL → Servis → Hız)</string>
+    <string name="profiles_test_compound_menu">Bileşik test</string>
     <string name="tools_resolver_scanner">DNS Tünel Çözen Tarayıcı</string>
     <string name="tools_row_resolver_scanner_summary">DNSTT, SlipNet ve MasterDNS için en hızlı EDNS0 + TXT çözümleyicileri bul</string>
     <string name="resolver_scanner_domain_hint">Test alan adı (ör. cloudflare.com)</string>

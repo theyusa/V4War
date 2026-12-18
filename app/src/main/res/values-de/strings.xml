@@ -3610,6 +3610,7 @@
     <string name="socks_use_gateway">Aktives Netzwerk-Gateway verwenden</string>
     <string name="socks_use_gateway_sum">Aktive WLAN-/Mobilfunk-Router-Gateway-IP automatisch statt eines festen Hosts anwählen</string>
     <string name="profiles_test_compound">Verbundtest (URL → Dienst → Tempo)</string>
+    <string name="profiles_test_compound_menu">Verbundtest</string>
     <string name="tools_resolver_scanner">DNS-Tunnel-Resolver-Scanner</string>
     <string name="tools_row_resolver_scanner_summary">Schnellste rekursive EDNS0 + TXT-Resolver für DNSTT, SlipNet und MasterDNS finden</string>
     <string name="resolver_scanner_domain_hint">Test-Domain (z. B. cloudflare.com)</string>

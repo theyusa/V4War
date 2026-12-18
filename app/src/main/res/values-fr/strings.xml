@@ -3621,6 +3621,7 @@
     <string name="socks_use_gateway">Utiliser la passerelle réseau active</string>
     <string name="socks_use_gateway_sum">Composer automatiquement l\'IP de la passerelle Wi-Fi/cellulaire active au lieu d\'un hôte fixe</string>
     <string name="profiles_test_compound">Test composé (URL → Service → Débit)</string>
+    <string name="profiles_test_compound_menu">Test composé</string>
     <string name="tools_resolver_scanner">Scanner de résolveurs tunnel DNS</string>
     <string name="tools_row_resolver_scanner_summary">Trouver les résolveurs récursifs EDNS0 + TXT les plus rapides pour DNSTT, SlipNet et MasterDNS</string>
     <string name="resolver_scanner_domain_hint">Domaine de test (ex. cloudflare.com)</string>

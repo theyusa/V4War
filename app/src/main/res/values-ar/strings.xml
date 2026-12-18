@@ -3769,6 +3769,7 @@
     <string name="socks_use_gateway">استخدام بوابة الشبكة النشطة</string>
     <string name="socks_use_gateway_sum">الاتصال تلقائيًا بعنوان IP لبوابة موجه Wi-Fi/الشبكة الخلوية النشط بدلًا من مضيف ثابت</string>
     <string name="profiles_test_compound">اختبار مركّب (URL ← خدمة ← سرعة)</string>
+    <string name="profiles_test_compound_menu">اختبار مركّب</string>
     <string name="tools_resolver_scanner">فاحص محلّلات نفق DNS</string>
     <string name="tools_row_resolver_scanner_summary">اكتشف أسرع محلّلات EDNS0 + TXT التكرارية لـ DNSTT وSlipNet وMasterDNS</string>
     <string name="resolver_scanner_domain_hint">نطاق الفحص (مثال: cloudflare.com)</string>
