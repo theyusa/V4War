@@ -70,7 +70,9 @@ class BaseService {
     interface ExpectedException
 
     class Data internal constructor(internal val service: Interface) {
+        @Volatile
         var state = State.Stopped
+        @Volatile
         var proxy: ProxyInstance? = null
         var notification: ServiceNotification? = null
         var wifiMonitor: WifiStateAccess.Monitor? = null
@@ -155,12 +157,15 @@ class BaseService {
         var closeReceiverRegistered = false
 
         val binder = Binder(this)
+        @Volatile
         var connectingJob: Job? = null
 
         /** A plain stop asked for while a restart was stopping the old core: the restart ends stopped instead. */
+        @Volatile
         var stopRequested = false
 
         /** A start asked for while stopping, the later of it and [stopRequested] winning: the stop ends in a start. */
+        @Volatile
         var startRequested = false
 
         fun changeState(s: State, msg: String? = null) {
@@ -583,6 +588,8 @@ class BaseService {
 
                 try {
                     data.connectingJob?.cancelAndJoin() // ensure stop connecting first
+                } catch (error: CancellationException) {
+                    throw error
                 } catch (error: Throwable) {
                     recordCleanupFailure("connecting-job-cancel", error)
                 } finally {

@@ -23,7 +23,9 @@ import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /**
  * Speed tests (runSpeedTests / runSpeedProbe, TestRunner.cpp:408-649): one profile per test build and probe, strictly
@@ -142,14 +144,14 @@ internal class SpeedTestRunner(private val session: TestSession) {
         streamer?.join()
         if (failure != null) {
             Logs.w(failure)
-            traffic.flush()
+            withContext(NonCancellable) { traffic.flush() }
             profileIds.forEach {
                 session.reportSpeedUnmeasured(it, session.startFailure(names[it].orEmpty(), failure.readableMessage))
             }
             return@coroutineScope
         }
         for (result in results) report(result, profileOf, names, reported)
-        traffic.flush()
+        withContext(NonCancellable) { traffic.flush() }
         for (id in profileIds) {
             if (id !in reported) session.reportSpeedUnmeasured(id, if (session.cancelled) ERROR_ABORTED else ERROR_NO_RESULT)
         }
@@ -263,6 +265,8 @@ internal class SpeedTestRunner(private val session: TestSession) {
             for ((id, delta) in batch) {
                 try {
                     ProfileManager.addTraffic(id, delta[1], delta[0])
+                } catch (e: CancellationException) {
+                    throw e
                 } catch (e: Exception) {
                     Logs.w(e)
                 }

@@ -51,12 +51,19 @@ class QuickToggleShortcut : Activity(), SagerConnection.Callback {
                     .setShortLabel(getString(R.string.quick_toggle))
                     .build()))
             finish()
-        } else {
-            profileId = intent.getLongExtra("profile", -1L)
+        } else if (intent.action == Intent.ACTION_MAIN || intent.action == null) {
+            val requestedProfile = intent.getLongExtra("profile", -1L)
+            if (requestedProfile != -1L && requestedProfile <= 0L) {
+                finish()
+                return
+            }
+            profileId = requestedProfile
             connection.connect(this, this)
             if (Build.VERSION.SDK_INT >= 25) {
                 getSystemService<ShortcutManager>()!!.reportShortcutUsed(if (profileId >= 0) "shortcut-profile-$profileId" else "toggle")
             }
+        } else {
+            finish()
         }
     }
 

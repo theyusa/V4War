@@ -487,9 +487,10 @@ internal class ChainBuilder(
             val warpBypassIsEmptyDirect = opts.warpWrap && idx == 0 && idx + 1 < hops.size &&
                 hops[idx + 1].outbound.type == "direct" &&
                 hops[idx + 1].outbound.buildChecked(ctx).let { it.ok && it.json.size == 1 && it.json.string("type") == "direct" }
-            if (nextTag.isNotEmpty() && opts.link && !warpBypassIsEmptyDirect) obj["detour"] = nextTag
-            if (tail) obj["detour"] = opts.tailDetour
-            if (opts.warpWrap && idx == 0 && !warpBypassIsEmptyDirect) obj["detour"] = Tags.WARP_BYPASS
+            val isDirectHop = hop.outbound.type == "direct"
+            if (!isDirectHop && nextTag.isNotEmpty() && opts.link && !warpBypassIsEmptyDirect) obj["detour"] = nextTag
+            if (!isDirectHop && tail) obj["detour"] = opts.tailDetour
+            if (!isDirectHop && opts.warpWrap && idx == 0 && !warpBypassIsEmptyDirect) obj["detour"] = Tags.WARP_BYPASS
             // A detour gets the server hostname unresolved; endpoints look it up via DNS rules, which end at dns-remote over the proxy.
             val detourResolvesViaDns = if (tail) opts.tailResolvesViaDns
             else nextTag.isNotEmpty() && opts.link && resolvesHostnamesViaDnsRules(hops[idx + 1].outbound)

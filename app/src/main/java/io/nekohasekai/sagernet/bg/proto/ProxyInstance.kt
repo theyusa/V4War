@@ -11,6 +11,7 @@ import io.nekohasekai.sagernet.outbound.config.AutoSelectorBuild
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeoutOrNull
 
 class ProxyInstance(profile: ProxyEntity, var service: BaseService.Interface? = null) :
     BoxInstance(profile) {
@@ -76,7 +77,18 @@ class ProxyInstance(profile: ProxyEntity, var service: BaseService.Interface? = 
             closeError = error
         }
         try {
-            super.close()
+            val activeLooper = looper
+            looper = null
+            if (activeLooper != null) {
+                runBlocking {
+                    val stopped = withTimeoutOrNull(LOOPER_STOP_TIMEOUT_MS) {
+                        activeLooper.stop()
+                    }
+                    if (stopped == null) {
+                        Logs.w("TrafficLooper stop timed out after ${LOOPER_STOP_TIMEOUT_MS}ms")
+                    }
+                }
+            }
         } catch (error: Throwable) {
             if (closeError == null) {
                 closeError = error
@@ -85,10 +97,7 @@ class ProxyInstance(profile: ProxyEntity, var service: BaseService.Interface? = 
             }
         }
         try {
-            runBlocking {
-                looper?.stop()
-                looper = null
-            }
+            super.close()
         } catch (error: Throwable) {
             if (closeError == null) {
                 closeError = error
@@ -97,5 +106,9 @@ class ProxyInstance(profile: ProxyEntity, var service: BaseService.Interface? = 
             }
         }
         closeError?.let { throw it }
+    }
+
+    private companion object {
+        const val LOOPER_STOP_TIMEOUT_MS = 2_000L
     }
 }

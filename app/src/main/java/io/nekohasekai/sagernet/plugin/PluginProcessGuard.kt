@@ -351,8 +351,10 @@ object PluginProcessGuard {
     }
 
     internal fun supportsConfigOnlySecrets(plugin: ProtocolPlugin): Boolean =
-        plugin.packageName.startsWith("tr.theyusa.v4war.plugin.") ||
-            plugin.packageName.startsWith("io.v4war.lite.plugin.")
+        plugin.trustedSigner && (
+            plugin.packageName.startsWith("tr.theyusa.v4war.plugin.") ||
+                plugin.packageName.startsWith("io.v4war.lite.plugin.")
+            )
 
     internal fun buildProcessInvocation(
         plugin: ProtocolPlugin,

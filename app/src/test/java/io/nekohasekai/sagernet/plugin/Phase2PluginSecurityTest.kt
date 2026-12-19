@@ -1,4 +1,4 @@
-package io.nekohasekai.sagernet.plugin
+﻿package io.nekohasekai.sagernet.plugin
 
 import io.nekohasekai.sagernet.R
 import io.nekohasekai.sagernet.outbound.BuildContext
@@ -207,6 +207,7 @@ class Phase2PluginSecurityTest {
                 schemes = listOf("juicity"),
                 binaryName = "libjuicity.so",
                 versionName = "1.0.0",
+                trustedSigner = true,
             )
             val (v4Cmd, v4Env) = PluginProcessGuard.buildProcessInvocation(
                 plugin = v4warPlugin,

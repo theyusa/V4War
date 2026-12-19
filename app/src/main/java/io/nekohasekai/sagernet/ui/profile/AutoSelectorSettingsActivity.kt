@@ -198,7 +198,7 @@ class AutoSelectorSettingsActivity : BindingSettingsActivity<AutoSelector>() {
         }
         normalize()
         // The pool is a ranking, so a filter change can leave entries that no longer qualify.
-        val eligible = AutoSelectorPlanner(SettingsMapper.selectorStore()).rankingCandidates(id, this).toHashSet()
+        val eligible = AutoSelectorPlanner(SettingsMapper.selectorStore(), buildContext = SettingsMapper.buildContext()).rankingCandidates(id, this).toHashSet()
         pool = pool.filterTo(ArrayList()) { it in eligible }
     }
 
@@ -648,7 +648,7 @@ class AutoSelectorSettingsActivity : BindingSettingsActivity<AutoSelector>() {
         planJob = lifecycleScope.launch {
             delay(150)
             val plan = withContext(Dispatchers.IO) {
-                runCatching { AutoSelectorPlanner(SettingsMapper.selectorStore()).plan(selectorId, preview) }
+                runCatching { AutoSelectorPlanner(SettingsMapper.selectorStore(), buildContext = SettingsMapper.buildContext()).plan(selectorId, preview) }
                     .onFailure { Logs.w(it) }.getOrNull()
             } ?: return@launch
             row.summary = describe(plan)

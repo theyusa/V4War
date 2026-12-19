@@ -9,6 +9,7 @@ import io.nekohasekai.sagernet.outbound.json.JsonObject
 import io.nekohasekai.sagernet.outbound.link.Base64Strict
 import io.nekohasekai.sagernet.outbound.link.LinkParser
 import io.nekohasekai.sagernet.outbound.link.LinkQuery
+import io.nekohasekai.sagernet.outbound.types.Custom
 import io.nekohasekai.sagernet.outbound.types.Shadowsocks
 import io.nekohasekai.sagernet.outbound.types.Socks
 import io.nekohasekai.sagernet.plugin.PluginOutbound
@@ -230,6 +231,11 @@ object OutboundFactory {
     fun fromJson(data: JsonObject): Outbound? {
         val isXrayProtocol = data.contains("protocol")
         val proto = if (isXrayProtocol) data.string("protocol").lowercase() else ""
+        if (isXrayProtocol && proto != "vless" && !data.contains("server") &&
+            (data.contains("settings") || data.contains("streamSettings"))
+        ) {
+            return Custom.fromXrayOutbound(data)
+        }
         val outbound = if (isXrayProtocol) {
             newByType(proto)
         } else {

@@ -85,7 +85,7 @@ object AutoSelectorProfiles {
      */
     fun demoteLastBuilt(id: Long): Boolean {
         val selector = load(id) ?: return false
-        val plan = AutoSelectorPlanner(SettingsMapper.selectorStore()).plan(id, selector)
+        val plan = AutoSelectorPlanner(SettingsMapper.selectorStore(), buildContext = SettingsMapper.buildContext()).plan(id, selector)
         if (!plan.ok || plan.pool.size <= plan.build.size) return false
         val demoted = selector.lastBuilt.toHashSet()
         val (tail, pool) = plan.pool.partition { it in demoted }
@@ -123,7 +123,7 @@ object AutoSelectorProfiles {
     /** profile_start (mainwindow_profile_lifecycle.cpp:206-221): the plan succeeds and wants measurements first. */
     fun needsRanking(id: Long): Boolean {
         val selector = load(id) ?: return false
-        val plan = AutoSelectorPlanner(SettingsMapper.selectorStore()).plan(id, selector)
+        val plan = AutoSelectorPlanner(SettingsMapper.selectorStore(), buildContext = SettingsMapper.buildContext()).plan(id, selector)
         return plan.ok && plan.needsRanking
     }
 
@@ -144,7 +144,7 @@ object AutoSelectorProfiles {
         val sweep = withContext(Dispatchers.IO) {
             val selector = load(id) ?: return@withContext null
             // Stale members do not count as working until this sweep re-measures them.
-            val (needed, working) = AutoSelectorPlanner(SettingsMapper.selectorStore()).unmeasuredCandidates(id, selector, stale)
+            val (needed, working) = AutoSelectorPlanner(SettingsMapper.selectorStore(), buildContext = SettingsMapper.buildContext()).unmeasuredCandidates(id, selector, stale)
             Sweep(selector, needed, working, if (startEarly != null) AutoSelectorPlanner.startQuorum(selector) else 0)
         } ?: return false
         if (sweep.needed.isEmpty()) {
@@ -186,7 +186,7 @@ object AutoSelectorProfiles {
     fun rerank(id: Long, untrusted: Collection<Long> = emptyList()): List<Long>? {
         // Re-read: the selector may have been saved while the tests ran, and the store must see the new results.
         val selector = load(id) ?: return null
-        val ranked = AutoSelectorPlanner(SettingsMapper.selectorStore()).rerank(id, selector, untrusted)
+        val ranked = AutoSelectorPlanner(SettingsMapper.selectorStore(), buildContext = SettingsMapper.buildContext()).rerank(id, selector, untrusted)
         save(id, selector)
         return ranked
     }
@@ -198,7 +198,7 @@ object AutoSelectorProfiles {
      */
     fun rerankChanges(id: Long, built: Collection<Long>?): Boolean {
         val selector = load(id) ?: return false
-        val planner = AutoSelectorPlanner(SettingsMapper.selectorStore())
+        val planner = AutoSelectorPlanner(SettingsMapper.selectorStore(), buildContext = SettingsMapper.buildContext())
         val ranked = planner.rerank(id, selector)
         save(id, selector)
         Logs.i("[Auto selector] Ranked ${ranked.size} profiles.")

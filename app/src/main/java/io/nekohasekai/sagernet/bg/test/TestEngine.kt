@@ -5,6 +5,7 @@ import io.nekohasekai.sagernet.database.ProxyEntity
 import io.v4war.mobile.Mobile
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
@@ -25,6 +26,9 @@ object TestEngine {
     private val session = Mutex()
     private val sessionIds = AtomicInteger()
 
+    private val stateLock = Any()
+    private val stopTimers = HashMap<Int, Job>()
+
     @Volatile
     private var current: TestSession? = null
 
@@ -32,7 +36,7 @@ object TestEngine {
     fun start(spec: TestSpec, callback: ITestSessionCallback): Int {
         if (!session.tryLock()) return -1
         val test = TestSession(sessionIds.incrementAndGet(), spec, callback)
-        current = test
+        synchronized(stateLock) { current = test }
         test.job = scope.launch {
             try {
                 test.run()
@@ -53,12 +57,12 @@ object TestEngine {
      */
     fun startExclusive(onStop: () -> Unit, block: suspend () -> Unit): Boolean {
         if (!session.tryLock()) return false
-        exclusiveStop = onStop
+        synchronized(stateLock) { exclusiveStop = onStop }
         scope.launch {
             try {
                 block()
             } finally {
-                exclusiveStop = null
+                synchronized(stateLock) { exclusiveStop = null }
                 session.unlock()
             }
         }
@@ -67,35 +71,43 @@ object TestEngine {
 
     /** Stops the run of [startExclusive] in progress, if any; a session is left alone. */
     fun stopExclusive() {
-        val onStop = exclusiveStop ?: return
+        val onStop = synchronized(stateLock) { exclusiveStop } ?: return
         onStop()
         Mobile.stopTests()
     }
 
     /** TestRunner::stop: the core aborts what runs, the session starts nothing new and ends with onDone(cancelled). */
     fun stop() {
-        val test = current
+        val (test, onStop) = synchronized(stateLock) { current to exclusiveStop }
         if (test == null) {
-            exclusiveStop?.invoke()
+            onStop?.invoke()
             Mobile.stopTests()
         } else stop(test)
     }
 
     /** profile_stop (mainwindow_profile_lifecycle.cpp:419-423): a test of the running box ends with the box. */
     fun onRunningClosed() {
-        current?.takeIf { it.spec.testCurrent }?.let { stop(it) }
+        synchronized(stateLock) { current }?.takeIf { it.spec.testCurrent }?.let { stop(it) }
     }
 
     private fun stop(test: TestSession) {
         test.stop()
-        scope.launch {
+        val timer = scope.launch {
             delay(STOP_GRACE_MS)
             test.job?.cancel()
+        }
+        val previous = synchronized(stateLock) {
+            if (current === test) stopTimers.put(test.id, timer) else null
+        }
+        if (previous != null) {
+            previous.cancel()
+        } else if (synchronized(stateLock) { current !== test }) {
+            timer.cancel()
         }
     }
 
     /** The running session id, 0 when idle. */
-    fun runningSession(): Int = current?.id ?: 0
+    fun runningSession(): Int = synchronized(stateLock) { current?.id ?: 0 }
 
     /**
      * Waits for a running session to finish, then URL-tests [ids] and persists the results (desktop queueUrlTests);
@@ -106,7 +118,7 @@ object TestEngine {
         if (ids.isEmpty()) return
         session.lock()
         val test = TestSession(sessionIds.incrementAndGet(), TestSpec(TestSpec.KIND_URL, ids.toLongArray()), null, onResult)
-        current = test
+        synchronized(stateLock) { current = test }
         try {
             coroutineScope {
                 val job = launch(Dispatchers.IO) { test.run() }
@@ -119,7 +131,11 @@ object TestEngine {
     }
 
     private fun finish(test: TestSession) {
-        if (current === test) current = null
+        val timer = synchronized(stateLock) {
+            if (current === test) current = null
+            stopTimers.remove(test.id)
+        }
+        timer?.cancel()
         session.unlock()
     }
 }

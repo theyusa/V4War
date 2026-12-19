@@ -92,8 +92,8 @@ class ConfigGenerator @JvmOverloads constructor(
         // selector's, or that of a chain's selector hop.
         val selectorHop = if (profile.type == "chain") chains.selectorHop(profile) else null
         val plan = when {
-            profile is AutoSelector -> AutoSelectorPlanner(routing.selectors, clock).plan(profileId, profile)
-            selectorHop != null -> AutoSelectorPlanner(routing.selectors, clock).plan(selectorHop.first, selectorHop.second)
+            profile is AutoSelector -> AutoSelectorPlanner(routing.selectors, clock, buildContext).plan(profileId, profile)
+            selectorHop != null -> AutoSelectorPlanner(routing.selectors, clock, buildContext).plan(selectorHop.first, selectorHop.second)
             else -> null
         }
         val landing = if (profile is AutoSelector) -1L else landingProxyId
@@ -590,6 +590,7 @@ class ConfigGenerator @JvmOverloads constructor(
                 }
                 if (!state.isXrayNeeded || state.xrayConfig.isEmpty()) {
                     skipped[id] = "Custom Xray full config produced no Xray config"
+                    mark.rollback()
                     continue
                 }
                 xrayFullConfigs.add(state.xrayConfig.toCompact())

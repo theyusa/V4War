@@ -21,6 +21,7 @@
 package io.nekohasekai.sagernet.ui
 
 import android.app.Activity
+import android.content.Intent
 import android.content.pm.ShortcutManager
 import android.os.Build
 import android.os.Bundle
@@ -35,6 +36,10 @@ class QuickDisableShortcut : Activity(), SagerConnection.Callback {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        if (intent.action != Intent.ACTION_MAIN && intent.action != null) {
+            finish()
+            return
+        }
         connection.connect(this, this)
         if (Build.VERSION.SDK_INT >= 25) {
             getSystemService<ShortcutManager>()!!.reportShortcutUsed("disable")

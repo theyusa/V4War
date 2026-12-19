@@ -305,7 +305,14 @@ abstract class Outbound(@JvmField var type: String) {
     }
 
     /** StripForeignState (Outbound.h): called on every import before [validate]; drops state that only means something on another installation or would run a program. */
-    open fun stripForeignState(issues: MutableList<Issue>) {}
+    open fun stripForeignState(issues: MutableList<Issue>) {
+        if (hasTls()) {
+            val tls = getTls()
+            tls.certificate_path = ""
+            tls.client_certificate_path = ""
+            tls.client_key_path = ""
+        }
+    }
 
     /**
      * The build errors the desktop's shared blocks return (outbound::Build's fragment settings, Reality::Build's short

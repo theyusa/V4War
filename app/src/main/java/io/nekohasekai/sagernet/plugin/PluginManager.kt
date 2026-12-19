@@ -8,6 +8,7 @@ import android.os.Build
 import android.os.Bundle
 import androidx.core.content.pm.PackageInfoCompat
 import io.nekohasekai.sagernet.R
+import java.security.MessageDigest
 import io.nekohasekai.sagernet.SagerNet
 
 /**
@@ -44,6 +45,8 @@ data class ProtocolPlugin(
     val nativeLibraryDir: String = "",
     val versionCode: Long = 0L,
     val settingsActivity: String? = null,
+    val signerSha256: Set<String> = emptySet(),
+    val trustedSigner: Boolean = false,
 )
 
 /**
@@ -192,9 +195,11 @@ object PluginManager {
         overridePlugins?.let { return it }
         val pm = context.packageManager ?: return emptyList()
 
-        val seen = HashSet<Pair<String, String>>()
+        val hostSigners = signerDigests(pm, context.packageName)
+        val signerCache = HashMap<String, Set<String>>()
+        val seen = HashMap<Pair<String, String>, Int>()
         val result = ArrayList<ProtocolPlugin>()
-        for (action in QUERY_ACTIONS) {
+        for ((actionIndex, action) in QUERY_ACTIONS.withIndex()) {
             val intent = Intent(action)
             val candidates = queryServices(pm, intent) + queryActivities(pm, intent) + queryProviders(pm, intent)
             for (info in candidates) {
@@ -202,6 +207,8 @@ object PluginManager {
                 val appInfo = compInfo.applicationInfo ?: continue
                 val pkg = compInfo.packageName ?: continue
                 val (versionName, versionCode) = resolveVersionInfo(pm, pkg)
+                val pluginSigners = signerCache.getOrPut(pkg) { signerDigests(pm, pkg) }
+                val trusted = hostSigners.isNotEmpty() && pluginSigners.isNotEmpty() && pluginSigners == hostSigners
                 val plugin = parsePlugin(
                     packageName = pkg,
                     label = info.loadLabel(pm).toString().ifBlank { pkg },
@@ -210,13 +217,19 @@ object PluginManager {
                     nativeLibraryDir = appInfo.nativeLibraryDir.orEmpty(),
                     versionCode = versionCode,
                     settingsActivity = resolveSettingsActivity(pm, pkg),
+                    signerSha256 = pluginSigners,
+                    trustedSigner = trusted,
                 ) ?: continue
-                if (seen.add(plugin.packageName to plugin.protocolType)) {
+                val key = plugin.packageName to plugin.protocolType
+                if (key !in seen) {
+                    seen[key] = actionIndex
                     result.add(plugin)
+                } else if (actionIndex < (seen[key] ?: Int.MAX_VALUE)) {
+                    seen[key] = actionIndex
                 }
             }
         }
-        return result
+        return sortPlugins(result, seen)
     }
 
     /** Looks up an installed plugin handling [protocolType] (case-insensitive). */
@@ -276,13 +289,18 @@ object PluginManager {
         nativeLibraryDir: String,
         versionCode: Long = 0L,
         settingsActivity: String? = null,
+        signerSha256: Set<String> = emptySet(),
+        trustedSigner: Boolean = false,
     ): ProtocolPlugin? {
         if (meta == null) return null
         val values = HashMap<String, String?>(12)
         for (key in METADATA_KEYS) {
             meta.getString(key)?.let { values[key] = it }
         }
-        return parsePluginMetadata(packageName, label, values, versionName, nativeLibraryDir, versionCode, settingsActivity)
+        return parsePluginMetadata(
+            packageName, label, values, versionName, nativeLibraryDir, versionCode, settingsActivity,
+            signerSha256, trustedSigner,
+        )
     }
 
     @JvmStatic
@@ -294,6 +312,8 @@ object PluginManager {
         nativeLibraryDir: String = "",
         versionCode: Long = 0L,
         settingsActivity: String? = null,
+        signerSha256: Set<String> = emptySet(),
+        trustedSigner: Boolean = false,
     ): ProtocolPlugin? {
         val rawProtocol = (
             values[META_V4WAR_PROTOCOL_TYPE]
@@ -333,8 +353,24 @@ object PluginManager {
             nativeLibraryDir = nativeLibraryDir,
             versionCode = versionCode,
             settingsActivity = settingsActivity,
+            signerSha256 = signerSha256,
+            trustedSigner = trustedSigner,
         )
     }
+
+    /**
+     * Deterministic plugin ordering: verified trusted signer first, then higher-priority intent action,
+     * then higher versionCode, then lexicographical packageName.
+     */
+    internal fun sortPlugins(
+        plugins: List<ProtocolPlugin>,
+        actionPriority: Map<Pair<String, String>, Int> = emptyMap(),
+    ): List<ProtocolPlugin> = plugins.sortedWith(
+        compareByDescending<ProtocolPlugin> { it.trustedSigner }
+            .thenBy { actionPriority[it.packageName to it.protocolType] ?: Int.MAX_VALUE }
+            .thenByDescending { it.versionCode }
+            .thenBy { it.packageName }
+    )
 
     private val METADATA_KEYS = listOf(
         META_V4WAR_PROTOCOL_TYPE,
@@ -400,6 +436,24 @@ object PluginManager {
         }
         info.versionName.orEmpty() to PackageInfoCompat.getLongVersionCode(info)
     }.getOrDefault("" to 0L)
+
+    @Suppress("DEPRECATION")
+    private fun signerDigests(pm: PackageManager, packageName: String): Set<String> = runCatching {
+        val flags = if (Build.VERSION.SDK_INT >= 28) {
+            PackageManager.GET_SIGNING_CERTIFICATES
+        } else {
+            PackageManager.GET_SIGNATURES
+        }
+        val info = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            pm.getPackageInfo(packageName, PackageManager.PackageInfoFlags.of(flags.toLong()))
+        } else {
+            pm.getPackageInfo(packageName, flags)
+        }
+        val signatures = if (Build.VERSION.SDK_INT >= 28) info.signingInfo?.apkContentsSigners else info.signatures
+        signatures?.mapTo(HashSet()) { sig ->
+            MessageDigest.getInstance("SHA-256").digest(sig.toByteArray()).joinToString("") { "%02x".format(it) }
+        } ?: emptySet()
+    }.getOrDefault(emptySet())
 
     @Suppress("DEPRECATION")
     private fun resolveSettingsActivity(pm: PackageManager, packageName: String): String? = runCatching {

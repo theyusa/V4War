@@ -914,8 +914,18 @@ private fun stripXrayOutbound(outbound: JsonObject, at: String, issues: MutableL
     val reverse = editObjectNamed(outbound, "settings", at) { settings, settingsAt ->
         stripNamed(settings, "reverse", settingsAt, xrayReverseMessage(), false, issues)
     }
-    val keyLog = editObjectNamed(outbound, "streamSettings", at) { stream, streamAt -> stripXrayKeyLog(stream, streamAt, issues) }
-    return reverse || keyLog
+    val stream = editObjectNamed(outbound, "streamSettings", at) { s, streamAt ->
+        val keyLog = stripXrayKeyLog(s, streamAt, issues)
+        val certPaths = editObjectNamed(s, "tlsSettings", streamAt) { tls, tlsAt ->
+            editListNamed(tls, "certificates", tlsAt) { cert, certAt ->
+                val c = stripXrayFilePath(cert, "certificateFile", certAt, issues)
+                val k = stripXrayFilePath(cert, "keyFile", certAt, issues)
+                c || k
+            }
+        }
+        keyLog || certPaths
+    }
+    return reverse || stream
 }
 
 private fun stripXrayExposure(root: JsonObject, issues: MutableList<Issue>): Boolean {
