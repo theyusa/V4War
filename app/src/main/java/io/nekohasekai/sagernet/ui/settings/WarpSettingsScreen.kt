@@ -175,8 +175,12 @@ class WarpSettingsFragment : SettingsScreenFragment(R.xml.settings_warp) {
             false
         }
 
-        mode.summaryProvider = Preference.SummaryProvider<SimpleMenuPreference> {
-            getString(R.string.warp_mode_sum, it.entry ?: "")
+        mode.apply {
+            summaryProvider = Preference.SummaryProvider<SimpleMenuPreference> {
+                it.entry?.toString()?.takeIf(String::isNotBlank)
+                    ?: getString(androidx.preference.R.string.not_set)
+            }
+            setExpressiveHelpText(getString(R.string.warp_mode_sum, "").substringAfter('\n'))
         }
         showMode(mode.value)
         mode.setOnPreferenceChangeListener { _, newValue ->
@@ -225,8 +229,12 @@ class WarpSettingsFragment : SettingsScreenFragment(R.xml.settings_warp) {
             SettingsRegistry.WARP_IFC_ADDRS, SettingsRegistry.WARP_RESERVED, SettingsRegistry.WARP_MASQUE_IFC_ADDRS,
         )) itemList(setting.key)
 
-        httpMode.summaryProvider = Preference.SummaryProvider<SimpleMenuPreference> {
-            getString(R.string.warp_http_version_sum, it.entry ?: "")
+        httpMode.apply {
+            summaryProvider = Preference.SummaryProvider<SimpleMenuPreference> {
+                it.entry?.toString()?.takeIf(String::isNotBlank)
+                    ?: getString(androidx.preference.R.string.not_set)
+            }
+            setExpressiveHelpText(getString(R.string.warp_http_version_sum, "").substringAfter('\n'))
         }
         httpMode.setOnPreferenceChangeListener { _, _ ->
             reloadIfEnabled()

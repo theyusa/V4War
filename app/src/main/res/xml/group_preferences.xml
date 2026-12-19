@@ -39,6 +39,7 @@
         <SwitchPreference
             app:icon="@drawable/baseline_delete_sweep_24"
             app:key="groupAutoClearUnavailable"
+            app:summary="@string/grp_auto_clear_unavailable_sum"
             app:title="@string/grp_auto_clear_unavailable" />
 
     </PreferenceCategory>
@@ -56,19 +57,20 @@
         <SwitchPreference
             app:icon="@drawable/ic_baseline_update_24"
             app:key="groupSkipAutoUpdate"
+            app:summary="@string/grp_skip_auto_update_sum"
             app:title="@string/grp_skip_auto_update" />
 
         <SwitchPreference
             app:icon="@drawable/ic_baseline_download_24"
             app:key="groupImportSubRoute"
-            app:summary="@string/grp_import_sub_route_tip"
+            app:summary="@string/grp_import_sub_route_sum"
             app:title="@string/grp_import_sub_route" />
 
         <SwitchPreference
             app:defaultValue="true"
             app:icon="@drawable/ic_device_data_usage"
             app:key="groupSubShowInfoCard"
-            app:summary="@string/grp_show_info_card_tip"
+            app:summary="@string/grp_show_info_card_sum"
             app:title="@string/grp_show_info_card" />
 
         <EditTextPreference

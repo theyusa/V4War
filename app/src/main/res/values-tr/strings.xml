@@ -1033,9 +1033,15 @@
     <string name="grp_route_profile_from_subscription">%1$s (bu abonelikten)</string>
     <string name="grp_route_profile_tip">Bu gruptaki profillerin bağlanırken kullandığı rota profili. \"Varsayılan\", \"Rota\" menüsünde seçilen rota profilini izler.</string>
     <string name="grp_auto_clear_unavailable">Kullanılamayan profilleri otomatik temizle</string>
+    <string name="grp_auto_clear_unavailable_sum">Bağlantı testlerinde kullanılamayan profilleri kaldır</string>
+    <string name="grp_auto_clear_unavailable_tip">Açıldığında bağlantı testlerinden geçemeyen grup profilleri test sonrasında silinir.</string>
     <string name="grp_url">URL</string>
+    <string name="grp_subscription_url_help">Abonelik bağlantısı girin veya cihazdan yerel bir abonelik dosyası seçin.</string>
     <string name="grp_skip_auto_update">Otomatik güncellemeyi atla</string>
+    <string name="grp_skip_auto_update_sum">Bu grubu otomatik güncellemelerin dışında tut</string>
+    <string name="grp_skip_auto_update_tip">Zamanlanmış abonelik güncellemeleri bu grubu atlar. Grubu yine de elle güncelleyebilirsiniz.</string>
     <string name="grp_import_sub_route">Aboneliğin rota profilini kullan</string>
+    <string name="grp_import_sub_route_sum">Aboneliğin sağladığı rota profilini uygula</string>
     <string name="grp_import_sub_route_tip">Her güncelleme, aboneliğin sağladığı rota profilini (Happ biçiminde) bu grubun kendi rota profili olarak kaydeder. Abonelikteki DNS ayarları hiçbir zaman kullanılmaz.</string>
     <string name="grp_custom_sni">Özel / Otomatik SNI</string>
     <string name="grp_custom_sni_tip">Her güncellemede bu gruptaki tüm TLS proxy\'lerinin SNI / Sunucu Adını geçersiz kılar ve bu değeri atar.</string>
@@ -1967,6 +1973,7 @@
     <string name="subs_filtered_all_aborted">%1$s filtreleri aboneliğin %2$d profilinin tamamını kaldırıyor, bu yüzden grup değiştirilmedi.</string>
     <string name="subs_filter_ignored">Geçersiz ad filtresi %1$s yok sayıldı: %2$s</string>
     <string name="grp_show_info_card">Abonelik bilgi kartı</string>
+    <string name="grp_show_info_card_sum">Abonelik kullanımı, süresi ve sağlayıcı bilgilerini göster</string>
     <string name="grp_show_info_card_tip">Profillerin üzerinde trafiği, bitiş tarihini, sağlayıcının bağlantılarını ve duyurusunu göster</string>
     <string name="subs_announcement_from">%1$s duyurusu: %2$s</string>
     <string name="subinfo_portal">Portal</string>

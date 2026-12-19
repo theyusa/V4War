@@ -38,6 +38,7 @@ import io.nekohasekai.sagernet.ui.profile.multilineInput
 import io.nekohasekai.sagernet.ui.profile.portInput
 import io.nekohasekai.sagernet.ui.profile.setVisible
 import io.nekohasekai.sagernet.ui.settings.LinesSummaryProvider
+import io.nekohasekai.sagernet.ui.settings.setExpressiveHelpText
 import io.nekohasekai.sagernet.utils.PackageCache
 import io.nekohasekai.sagernet.utils.WifiStateAccess
 import io.nekohasekai.sagernet.validation.Severity
@@ -465,13 +466,13 @@ class RouteRuleActivity : ThemedActivity(R.layout.layout_config_settings), OnPre
         /** The Wi-Fi fields say when location access is missing; setting the provider re-renders the summary. */
         private fun refreshWifiHint() {
             val missing = WifiStateAccess.status(requireContext()) != WifiStateAccess.Status.OK
-            val lines = LinesSummaryProvider(maxLines = 3)
             for (key in listOf("wifi_ssid", "wifi_bssid")) {
-                findPreference<EditTextPreference>(key)?.summaryProvider =
-                    Preference.SummaryProvider<EditTextPreference> { p ->
-                        val summary = lines.provideSummary(p)
-                        if (missing) "$summary\n${getString(R.string.wifi_rule_needs_location)}" else summary
-                    }
+                findPreference<EditTextPreference>(key)?.apply {
+                    summaryProvider = LinesSummaryProvider(maxLines = 2)
+                    setExpressiveHelpText(
+                        if (missing) getString(R.string.wifi_rule_needs_location) else null,
+                    )
+                }
             }
         }
 

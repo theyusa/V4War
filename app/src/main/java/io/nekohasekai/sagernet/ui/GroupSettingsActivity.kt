@@ -46,6 +46,7 @@ import io.nekohasekai.sagernet.ktx.FixedLinearLayoutManager
 import io.nekohasekai.sagernet.ktx.confirmAction
 import io.nekohasekai.sagernet.ui.settings.DefaultSummaryProvider
 import io.nekohasekai.sagernet.ui.settings.applyExpressiveSettingsStyle
+import io.nekohasekai.sagernet.ui.settings.setExpressiveHelpText
 import io.nekohasekai.sagernet.ui.settings.SettingChecks
 import io.nekohasekai.sagernet.validation.Empty
 import io.nekohasekai.sagernet.validation.Severity
@@ -138,7 +139,7 @@ class GroupSettingsActivity : ThemedActivity(R.layout.layout_config_settings), O
             return if (text.isNullOrBlank()) {
                 preference.context.getString(androidx.preference.R.string.not_set)
             } else {
-                "•".repeat(text.length)
+                "••••••••"
             }
         }
     }
@@ -545,8 +546,25 @@ class GroupSettingsActivity : ThemedActivity(R.layout.layout_config_settings), O
                 entryValues = host.routeChoices.map { it.first }.toTypedArray()
                 value = value?.takeIf { v -> host.routeChoices.any { it.first == v } } ?: "-1"
                 summaryProvider = Preference.SummaryProvider<SimpleMenuPreference> {
-                    (it.entry ?: "").toString() + "\n" + getString(R.string.grp_route_profile_tip)
+                    it.entry?.toString()?.takeIf(String::isNotBlank)
+                        ?: getString(androidx.preference.R.string.not_set)
                 }
+                setExpressiveHelpText(getString(R.string.grp_route_profile_tip))
+            }
+            findPreference<Preference>(KEY_AUTO_CLEAR)?.apply {
+                setExpressiveHelpText(getString(R.string.grp_auto_clear_unavailable_tip))
+            }
+            findPreference<Preference>(KEY_SKIP_AUTO_UPDATE)?.apply {
+                setExpressiveHelpText(getString(R.string.grp_skip_auto_update_tip))
+            }
+            findPreference<Preference>(Key.SUBSCRIPTION_LINK)?.apply {
+                setExpressiveHelpText(getString(R.string.grp_subscription_url_help))
+            }
+            findPreference<Preference>(KEY_IMPORT_ROUTE)?.apply {
+                setExpressiveHelpText(getString(R.string.grp_import_sub_route_tip))
+            }
+            findPreference<Preference>(KEY_SHOW_INFO_CARD)?.apply {
+                setExpressiveHelpText(getString(R.string.grp_show_info_card_tip))
             }
 
             findPreference<EditTextPreference>(KEY_USER_AGENT)!!.placeholder(host.defaultUserAgent)
@@ -561,8 +579,10 @@ class GroupSettingsActivity : ThemedActivity(R.layout.layout_config_settings), O
                 entries = arrayOf(getString(R.string.grp_keep_default_state, state), getString(R.string.on), getString(R.string.off))
                 if (value !in listOf("0", "1", "2")) value = SendHwid.KEEP_DEFAULT.value.toString()
                 summaryProvider = Preference.SummaryProvider<SimpleMenuPreference> {
-                    (it.entry ?: "").toString() + "\n" + getString(R.string.grp_send_hwid_tip)
+                    it.entry?.toString()?.takeIf(String::isNotBlank)
+                        ?: getString(androidx.preference.R.string.not_set)
                 }
+                setExpressiveHelpText(getString(R.string.grp_send_hwid_tip))
             }
 
             overrideMenu(
@@ -677,8 +697,10 @@ class GroupSettingsActivity : ThemedActivity(R.layout.layout_config_settings), O
                 preference.value = "0"
             }
             preference.summaryProvider = Preference.SummaryProvider<SimpleMenuPreference> {
-                (it.entry ?: "").toString() + "\n" + tip
+                it.entry?.toString()?.takeIf(String::isNotBlank)
+                    ?: getString(androidx.preference.R.string.not_set)
             }
+            preference.setExpressiveHelpText(tip)
         }
 
         /** Empty or 0 is "Keep default" (sub_auto_update, or off); the form refuses 1-29. */
@@ -693,8 +715,9 @@ class GroupSettingsActivity : ThemedActivity(R.layout.layout_config_settings), O
             preference.summaryProvider = Preference.SummaryProvider<EditTextPreference> {
                 val minutes = it.text?.trim()?.toIntOrNull()?.takeIf { m -> m > 0 }
                 val shown = if (minutes == null) keep else getString(R.string.auto_update_interval_sum, minutes)
-                shown + "\n" + getString(R.string.grp_update_interval_tip)
+                shown
             }
+            preference.setExpressiveHelpText(getString(R.string.grp_update_interval_tip))
             preference.setOnBindEditTextListener {
                 EditTextPreferenceModifiers.Number.onBindEditText(it)
                 it.hint = keep
@@ -724,8 +747,9 @@ class GroupSettingsActivity : ThemedActivity(R.layout.layout_config_settings), O
             preference.summaryProvider = Preference.SummaryProvider<MultiSelectListPreference> {
                 val ticked = it.values
                 val shown = ids.indices.filter { i -> ids[i] in ticked }.joinToString(", ") { i -> labels[i] }
-                shown.ifEmpty { getString(R.string.grp_filter_exclude_empty) } + "\n" + getString(R.string.grp_filter_type_exclude_tip)
+                shown.ifEmpty { getString(R.string.grp_filter_exclude_empty) }
             }
+            preference.setExpressiveHelpText(getString(R.string.grp_filter_type_exclude_tip))
         }
 
         private fun proxyText(id: Long): String = when {

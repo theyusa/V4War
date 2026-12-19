@@ -39,6 +39,7 @@ import io.nekohasekai.sagernet.outbound.types.AutoSelector
 import io.nekohasekai.sagernet.outbound.types.AutoSelectorChecks
 import io.nekohasekai.sagernet.ui.FormIssue
 import io.nekohasekai.sagernet.ui.ValidationForm
+import io.nekohasekai.sagernet.ui.settings.setExpressiveHelpText
 import io.nekohasekai.sagernet.validation.Severity
 import io.nekohasekai.sagernet.validation.Validation
 import java.util.Collections
@@ -274,10 +275,17 @@ class AutoSelectorSettingsActivity : BindingSettingsActivity<AutoSelector>() {
         setupGroups()
         setupTexts()
         for (field in intFields) setupInt(field)
-        findPreference<ListPreference>(KEY_STRATEGY)?.summaryProvider = Preference.SummaryProvider<ListPreference> {
-            getString(
-                if (it.value == AutoSelector.STRATEGY_PRIORITY) R.string.autosel_strategy_priority_tip
-                else R.string.autosel_strategy_latency_tip
+        findPreference<ListPreference>(KEY_STRATEGY)?.apply {
+            summaryProvider = Preference.SummaryProvider<ListPreference> {
+                it.entry?.toString()?.takeIf(String::isNotBlank)
+                    ?: it.value?.takeIf(String::isNotBlank)
+                    ?: getString(androidx.preference.R.string.not_set)
+            }
+            setExpressiveHelpText(
+                getString(
+                    if (value == AutoSelector.STRATEGY_PRIORITY) R.string.autosel_strategy_priority_tip
+                    else R.string.autosel_strategy_latency_tip,
+                ),
             )
         }
         findPreference<Preference>(KEY_TIERS)?.setOnPreferenceClickListener {
@@ -295,6 +303,12 @@ class AutoSelectorSettingsActivity : BindingSettingsActivity<AutoSelector>() {
         }
         onMenu(KEY_STRATEGY) {
             strategy = it
+            findPreference<ListPreference>(KEY_STRATEGY)?.setExpressiveHelpText(
+                getString(
+                    if (it == AutoSelector.STRATEGY_PRIORITY) R.string.autosel_strategy_priority_tip
+                    else R.string.autosel_strategy_latency_tip,
+                ),
+            )
             refreshStrategy()
             refreshBalance()
         }

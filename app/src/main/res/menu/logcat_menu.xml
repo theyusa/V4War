@@ -18,24 +18,29 @@
         app:showAsAction="ifRoom" />
     <item
         android:id="@+id/action_copy_logs"
+        android:icon="@drawable/ic_content_copy"
         android:title="@string/log_copy_visible"
         app:showAsAction="never" />
     <item
         android:id="@+id/action_save_logs"
+        android:icon="@drawable/ic_baseline_download_24"
         android:title="@string/log_save"
         app:showAsAction="never" />
     <item
         android:id="@+id/action_diagnostics_settings"
+        android:icon="@drawable/ic_action_settings"
         android:title="@string/log_diagnostics_settings"
         app:showAsAction="never" />
     <item
         android:id="@+id/action_hide_sensitive"
         android:checkable="true"
+        android:icon="@drawable/ic_baseline_security_24"
         android:title="@string/log_hide_sensitive"
         app:showAsAction="never" />
     <item
         android:id="@+id/action_hide_destinations"
         android:checkable="true"
+        android:icon="@drawable/baseline_public_24"
         android:title="@string/log_hide_destinations"
         app:showAsAction="never" />
 </menu>

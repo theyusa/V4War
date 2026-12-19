@@ -34,8 +34,13 @@ class SubscriptionSettingsFragment : SettingsScreenFragment(R.xml.settings_subsc
             SettingsRegistry.SUB_TLS_VERSION.key to R.string.sub_tls_version_tip,
             SettingsRegistry.SUB_HTTP_VERSION.key to R.string.sub_http_version_tip,
         )) {
-            pref<SimpleMenuPreference>(key).summaryProvider =
-                Preference.SummaryProvider<SimpleMenuPreference> { "${it.entry}\n${getString(tip)}" }
+            pref<SimpleMenuPreference>(key).apply {
+                summaryProvider = Preference.SummaryProvider<SimpleMenuPreference> {
+                    it.entry?.toString()?.takeIf(String::isNotBlank)
+                        ?: getString(androidx.preference.R.string.not_set)
+                }
+                setExpressiveHelpText(getString(tip))
+            }
         }
         pref<SwitchPreference>(SettingsRegistry.SUB_RESPECT_SERVER_INTERVAL.key).setOnPreferenceChangeListener { _, newValue ->
             DataStore.subRespectServerInterval = newValue as Boolean

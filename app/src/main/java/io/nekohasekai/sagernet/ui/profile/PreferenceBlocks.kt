@@ -26,6 +26,7 @@ import io.nekohasekai.sagernet.outbound.common.splitCipherSuites
 import io.nekohasekai.sagernet.outbound.common.xrayXudpProxyUDP443Modes
 import io.nekohasekai.sagernet.outbound.config.DnsServers
 import io.nekohasekai.sagernet.ui.ValidationForm
+import io.nekohasekai.sagernet.ui.settings.setExpressiveHelpText
 import io.nekohasekai.sagernet.validation.Empty
 import io.nekohasekai.sagernet.validation.Validation
 import io.nekohasekai.sagernet.validation.vtr
@@ -427,10 +428,20 @@ object MuxBlock {
         }
     }
 
-    /** The mode menu's summary explains the selected mode (the desktop's mode tooltip). */
+    /** Keep the selected mode in the summary and put mode details behind the shared help button. */
     fun modeSummary(pf: PreferenceFragmentCompat, key: String) {
-        pf.findPreference<ListPreference>(key)?.summaryProvider = Preference.SummaryProvider<ListPreference> {
-            it.context.getString(if (it.value == MODE_CONNECTIONS) R.string.mux_mode_max_connections_sum else R.string.mux_mode_max_streams_sum)
+        pf.findPreference<ListPreference>(key)?.apply {
+            summaryProvider = Preference.SummaryProvider<ListPreference> {
+                it.entry?.toString()?.takeIf(String::isNotBlank)
+                    ?: it.value?.takeIf(String::isNotBlank)
+                    ?: it.context.getString(androidx.preference.R.string.not_set)
+            }
+            setExpressiveHelpText(
+                listOf(
+                    context.getString(R.string.mux_mode_max_streams_sum),
+                    context.getString(R.string.mux_mode_max_connections_sum),
+                ).joinToString("\n"),
+            )
         }
     }
 
@@ -504,14 +515,19 @@ object XrayMuxBlock {
             val text = it.text?.trim().orEmpty()
             if (text.isEmpty() || text == "0") it.context.getString(R.string.xray_mux_no_limit) else text
         }
-        // The menu's summary explains the selected mode (the desktop's UDP/443 tooltip).
-        findPreference<ListPreference>(key("xudpProxyUDP443"))?.summaryProvider = Preference.SummaryProvider<ListPreference> {
-            it.context.getString(
-                when (it.value) {
-                    "allow" -> R.string.xray_mux_udp443_allow_sum
-                    "skip" -> R.string.xray_mux_udp443_skip_sum
-                    else -> R.string.xray_mux_udp443_reject_sum
-                },
+        // Keep the selected mode in the summary and put the explanations behind the shared help button.
+        findPreference<ListPreference>(key("xudpProxyUDP443"))?.apply {
+            summaryProvider = Preference.SummaryProvider<ListPreference> {
+                it.entry?.toString()?.takeIf(String::isNotBlank)
+                    ?: it.value?.takeIf(String::isNotBlank)
+                    ?: it.context.getString(androidx.preference.R.string.not_set)
+            }
+            setExpressiveHelpText(
+                listOf(
+                    R.string.xray_mux_udp443_allow_sum,
+                    R.string.xray_mux_udp443_skip_sum,
+                    R.string.xray_mux_udp443_reject_sum,
+                ).joinToString("\n") { context.getString(it) },
             )
         }
     }

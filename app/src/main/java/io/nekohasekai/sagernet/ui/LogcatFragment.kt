@@ -12,6 +12,7 @@ import android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
 import android.text.style.BackgroundColorSpan
 import android.text.style.ForegroundColorSpan
 import android.view.LayoutInflater
+import android.view.Menu
 import android.view.MenuItem
 import android.view.View
 import android.view.ViewGroup
@@ -162,6 +163,7 @@ class LogcatFragment : ToolbarFragment(R.layout.layout_logcat),
         binding = LayoutLogcatBinding.bind(view)
         toolbar?.setTitle(R.string.menu_log)
         toolbar?.inflateMenu(R.menu.logcat_menu)
+        toolbar?.menu?.let(::enableLogMenuIcons)
         toolbar?.setOnMenuItemClickListener(this)
         toolbar?.menu?.findItem(R.id.action_hide_sensitive)?.isChecked = DataStore.logExportRedact
         toolbar?.menu?.findItem(R.id.action_hide_destinations)?.isChecked = hideDestinations
@@ -795,6 +797,17 @@ class LogcatFragment : ToolbarFragment(R.layout.layout_logcat),
             else -> return false
         }
         return true
+    }
+
+    private fun enableLogMenuIcons(menu: Menu) {
+        runCatching {
+            val method = menu.javaClass.getMethod("setOptionalIconsVisible", Boolean::class.javaPrimitiveType)
+            method.isAccessible = true
+            method.invoke(menu, true)
+        }
+        for (index in 0 until menu.size()) {
+            menu.getItem(index).subMenu?.let(::enableLogMenuIcons)
+        }
     }
 
     private class UnifiedLogAdapter(

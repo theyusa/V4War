@@ -1241,9 +1241,15 @@
     <string name="grp_route_profile_from_subscription">%1$s (from this subscription)</string>
     <string name="grp_route_profile_tip">The routing profile this group\'s profiles connect with. Default follows the routing profile chosen in the Routing menu.</string>
     <string name="grp_auto_clear_unavailable">Auto clear unavailable profiles</string>
+    <string name="grp_auto_clear_unavailable_sum">Remove profiles marked unavailable by connection tests</string>
+    <string name="grp_auto_clear_unavailable_tip">When enabled, profiles in this group that fail availability tests are removed after testing.</string>
     <string name="grp_url">URL</string>
+    <string name="grp_subscription_url_help">Enter a subscription link or select a local subscription file.</string>
     <string name="grp_skip_auto_update">Skip automatic update</string>
+    <string name="grp_skip_auto_update_sum">Exclude this group from automatic updates</string>
+    <string name="grp_skip_auto_update_tip">Scheduled subscription updates skip this group. You can still update it manually.</string>
     <string name="grp_import_sub_route">Use the subscription\'s routing profile</string>
+    <string name="grp_import_sub_route_sum">Apply the routing profile supplied by this subscription</string>
     <string name="grp_import_sub_route_tip">Each update saves the routing profile the subscription provides (Happ format) as this group\'s own routing profile. DNS settings from the subscription are never used.</string>
     <string name="grp_custom_sni">Custom / Auto SNI</string>
     <string name="grp_custom_sni_tip">Overrides the SNI / Server Name of all TLS proxies in this group on each update.</string>
@@ -2257,6 +2263,7 @@
     <string name="subs_filter_ignored">Ignored the invalid name filter %1$s: %2$s</string>
 
     <string name="grp_show_info_card">Subscription info card</string>
+    <string name="grp_show_info_card_sum">Show subscription usage, expiry and provider details</string>
     <string name="grp_show_info_card_tip">Show the traffic, the expiry, the provider\'s links and its announcement above the profiles</string>
     <string name="subs_announcement_from">Announcement from %1$s: %2$s</string>
     <string name="subinfo_portal">Portal</string>

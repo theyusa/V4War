@@ -51,8 +51,12 @@ class PresetSettingsFragment : SettingsScreenFragment(R.xml.settings_presets) {
         bindXrayMux()
 
         val implementation = pref<SimpleMenuPreference>(SettingsRegistry.FRAGMENT_IMPLEMENTATION.key)
-        implementation.summaryProvider = Preference.SummaryProvider<SimpleMenuPreference> {
-            getString(R.string.preset_fragment_implementation_sum, it.entry ?: it.value.orEmpty())
+        implementation.apply {
+            summaryProvider = Preference.SummaryProvider<SimpleMenuPreference> {
+                it.entry?.toString()?.takeIf(String::isNotBlank)
+                    ?: getString(androidx.preference.R.string.not_set)
+            }
+            setExpressiveHelpText(getString(R.string.preset_fragment_implementation_sum, "").substringAfter('\n'))
         }
         val size = pref<EditTextPreference>(SettingsRegistry.FRAGMENT_SIZE.key)
         val sleep = pref<EditTextPreference>(SettingsRegistry.FRAGMENT_SLEEP.key)

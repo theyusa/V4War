@@ -55,8 +55,13 @@ class RoutingSettingsFragment : SettingsScreenFragment(R.xml.settings_routing) {
             SettingsRegistry.OUTBOUND_DOMAIN_STRATEGY.key to R.string.outbound_domain_strategy_sum,
             SettingsRegistry.DOMAIN_STRATEGY.key to R.string.resolve_domain_strategy_sum,
         )) {
-            pref<SimpleMenuPreference>(key).summaryProvider =
-                Preference.SummaryProvider<SimpleMenuPreference> { "${it.entry}\n${getString(note)}" }
+            pref<SimpleMenuPreference>(key).apply {
+                summaryProvider = Preference.SummaryProvider<SimpleMenuPreference> {
+                    it.entry?.toString()?.takeIf(String::isNotBlank)
+                        ?: getString(androidx.preference.R.string.not_set)
+                }
+                setExpressiveHelpText(getString(note))
+            }
         }
 
         bindSignEncodedMinutes(

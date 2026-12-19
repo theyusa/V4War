@@ -484,7 +484,7 @@ abstract class ProfileSettingsActivity<T : Outbound>(
             return if (text.isNullOrBlank()) {
                 preference.context.getString(androidx.preference.R.string.not_set)
             } else {
-                "•".repeat(text.length)
+                "••••••••"
             }
         }
 

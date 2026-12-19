@@ -14,7 +14,7 @@
             app:persistent="false"
             app:title="@string/live_background" />
         <SwitchPreference
-            app:defaultValue="false"
+            app:defaultValue="true"
             app:icon="@drawable/ic_baseline_color_lens_24"
             app:key="tintPreferenceIcons"
             app:summary="@string/tint_preference_icons_summary"

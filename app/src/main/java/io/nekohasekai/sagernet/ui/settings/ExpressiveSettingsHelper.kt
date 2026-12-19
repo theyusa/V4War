@@ -35,6 +35,10 @@ import androidx.core.content.res.ResourcesCompat
 import androidx.core.graphics.ColorUtils
 import androidx.core.graphics.drawable.DrawableCompat
 import androidx.preference.Preference
+import androidx.preference.DialogPreference
+import androidx.preference.EditTextPreference
+import androidx.preference.ListPreference
+import androidx.preference.MultiSelectListPreference
 import androidx.preference.PreferenceFragmentCompat
 import androidx.preference.PreferenceGroup
 import androidx.preference.SwitchPreference
@@ -327,6 +331,51 @@ object ExpressiveSettingsHelper {
         }
 
         return containerColor to iconColor
+    }
+
+    internal enum class PreferenceAccent {
+        PRIMARY,
+        SECONDARY,
+        TERTIARY,
+    }
+
+    /** Resolves the same semantic M3 palettes used by the Tools categories for Settings icon badges. */
+    internal fun resolvePreferenceBadgeColors(
+        context: Context,
+        isDark: Boolean,
+        isAmoled: Boolean,
+        accent: PreferenceAccent,
+    ): Pair<Int, Int> {
+        if (!DataStore.tintPreferenceIcons || (isAmoled && Theme.isMonochromeBlack(context))) {
+            return resolveBadgeColors(context, isDark, isAmoled)
+        }
+
+        if (Theme.isMaterialTheme(Theme.activeThemeId())) {
+            val (containerAttr, iconAttr) = when (accent) {
+                PreferenceAccent.PRIMARY ->
+                    com.google.android.material.R.attr.colorPrimaryContainer to
+                        com.google.android.material.R.attr.colorOnPrimaryContainer
+                PreferenceAccent.SECONDARY ->
+                    com.google.android.material.R.attr.colorSecondaryContainer to
+                        com.google.android.material.R.attr.colorOnSecondaryContainer
+                PreferenceAccent.TERTIARY ->
+                    com.google.android.material.R.attr.colorTertiaryContainer to
+                        com.google.android.material.R.attr.colorOnTertiaryContainer
+            }
+            val container = context.getColorAttr(containerAttr)
+            val icon = context.getColorAttr(iconAttr)
+            if (container != 0 && icon != 0) return container to icon
+        }
+
+        if (accent == PreferenceAccent.PRIMARY) return resolveBadgeColors(context, isDark, isAmoled)
+
+        val accentColor = when (accent) {
+            PreferenceAccent.PRIMARY -> resolveAccentColor(context)
+            PreferenceAccent.SECONDARY -> if (isDark) 0xFF60A5FA.toInt() else 0xFF2563EB.toInt()
+            PreferenceAccent.TERTIARY -> if (isDark) 0xFF2DD4BF.toInt() else 0xFF0D9488.toInt()
+        }
+        val alpha = if (isDark) 42 else 28
+        return ColorUtils.setAlphaComponent(accentColor, alpha) to accentColor
     }
 
     fun applyDrawerMaskedIcons(navigation: NavigationView, context: Context) {
@@ -1411,12 +1460,11 @@ object ExpressiveSettingsHelper {
 
 fun Preference.applyMaskedIconBadges(
     context: Context,
-    containerColor: Int,
-    iconColor: Int,
+    resolveColors: (Preference) -> Pair<Int, Int>,
 ) {
     if (this is PreferenceGroup) {
         for (i in 0 until preferenceCount) {
-            getPreference(i).applyMaskedIconBadges(context, containerColor, iconColor)
+            getPreference(i).applyMaskedIconBadges(context, resolveColors)
         }
         return
     }
@@ -1424,6 +1472,7 @@ fun Preference.applyMaskedIconBadges(
         widgetLayoutResource = R.layout.preference_widget_expressive_switch
     }
     icon?.let { d ->
+        val (containerColor, iconColor) = resolveColors(this)
         icon = ExpressiveSettingsHelper.createMaskedIcon(
             context,
             d,
@@ -1478,10 +1527,164 @@ fun PreferenceFragmentCompat.applyExpressiveSettingsStyle() {
         list.addItemDecoration(ExpressivePreferenceDecoration())
     }
 
-    val (containerColor, iconColor) = ExpressiveSettingsHelper.resolveBadgeColors(ctx, isNight, isAmoled)
-    preferenceScreen?.applyMaskedIconBadges(ctx, containerColor, iconColor)
+    preferenceScreen?.applyMaskedIconBadges(ctx) { preference ->
+        val accent = resolveSettingsIconAccent(preference)
+        ExpressiveSettingsHelper.resolvePreferenceBadgeColors(ctx, isNight, isAmoled, accent)
+    }
+
+    preferenceScreen?.prepareExpressivePreferenceSummaries()
 
     attachPreferenceInfoHelper(list)
+}
+
+private fun PreferenceFragmentCompat.resolveSettingsIconAccent(
+    preference: Preference,
+): ExpressiveSettingsHelper.PreferenceAccent {
+    val screenName = javaClass.simpleName
+    if (screenName == "SettingsPreferenceFragment") {
+        return when (preference.key) {
+            "settingsDns", "settingsCore", "settingsTesting", "settingsPlugins" ->
+                ExpressiveSettingsHelper.PreferenceAccent.TERTIARY
+            "settingsWarp", "settingsPresets", "settingsSubscriptions", "settingsAppUpdate", "settingsPluginsBackup" ->
+                ExpressiveSettingsHelper.PreferenceAccent.SECONDARY
+            else -> ExpressiveSettingsHelper.PreferenceAccent.PRIMARY
+        }
+    }
+    return when {
+        screenName.contains("Dns", ignoreCase = true) ||
+            screenName.contains("Core", ignoreCase = true) ||
+            screenName.contains("Testing", ignoreCase = true) ->
+            ExpressiveSettingsHelper.PreferenceAccent.TERTIARY
+        screenName.contains("Warp", ignoreCase = true) ||
+            screenName.contains("Subscription", ignoreCase = true) ||
+            screenName.contains("Plugin", ignoreCase = true) ||
+            screenName.contains("Preset", ignoreCase = true) ->
+            ExpressiveSettingsHelper.PreferenceAccent.SECONDARY
+        else -> ExpressiveSettingsHelper.PreferenceAccent.PRIMARY
+    }
+}
+
+private const val EXTRA_EXPRESSIVE_HELP_TEXT = "io.nekohasekai.sagernet.preference.help_text"
+
+/** Associates detailed help with a preference while leaving its summary available for the current value. */
+fun Preference.setExpressiveHelpText(text: CharSequence?) {
+    extras.putCharSequence(EXTRA_EXPRESSIVE_HELP_TEXT, text?.takeIf { it.isNotBlank() })
+    // setSummary() throws when a SummaryProvider is installed; this setter safely rebinds the row.
+    setSummaryProvider(summaryProvider)
+}
+
+private fun Preference.expressiveHelpText(): CharSequence? =
+    extras.getCharSequence(EXTRA_EXPRESSIVE_HELP_TEXT)?.takeIf { it.isNotBlank() }
+
+private fun PreferenceGroup.prepareExpressivePreferenceSummaries() {
+    for (index in 0 until preferenceCount) {
+        val preference = getPreference(index)
+        if (preference is PreferenceGroup) {
+            preference.prepareExpressivePreferenceSummaries()
+            continue
+        }
+
+        if (preference is DialogPreference) {
+            preference.dialogMessage?.takeIf { it.isNotBlank() }?.let { message ->
+                if (preference.expressiveHelpText() == null) preference.setExpressiveHelpText(message)
+            }
+        }
+
+        val sensitive = preference.isSensitivePreference()
+        when (preference) {
+            is EditTextPreference -> {
+                if (preference.summaryProvider == null && !preference.summary.isNullOrBlank() &&
+                    preference.expressiveHelpText() == null
+                ) preference.setExpressiveHelpText(preference.summary)
+
+                @Suppress("UNCHECKED_CAST")
+                val current = preference.summaryProvider as? Preference.SummaryProvider<EditTextPreference>
+                val base = (current as? ExpressiveEditTextSummaryProvider)?.baseProvider ?: current
+                if (current !is ExpressiveEditTextSummaryProvider || current.sensitive != sensitive) {
+                    preference.summaryProvider = ExpressiveEditTextSummaryProvider(base, sensitive)
+                }
+            }
+            is MultiSelectListPreference -> {
+                if (preference.summaryProvider == null && !preference.summary.isNullOrBlank() &&
+                    preference.expressiveHelpText() == null
+                ) preference.setExpressiveHelpText(preference.summary)
+
+                @Suppress("UNCHECKED_CAST")
+                val current = preference.summaryProvider as? Preference.SummaryProvider<MultiSelectListPreference>
+                val base = (current as? ExpressiveMultiSelectSummaryProvider)?.baseProvider ?: current
+                if (current !is ExpressiveMultiSelectSummaryProvider || current.sensitive != sensitive) {
+                    preference.summaryProvider = ExpressiveMultiSelectSummaryProvider(base, sensitive)
+                }
+            }
+            is ListPreference -> {
+                if (preference.summaryProvider == null && !preference.summary.isNullOrBlank() &&
+                    preference.expressiveHelpText() == null
+                ) preference.setExpressiveHelpText(preference.summary)
+
+                @Suppress("UNCHECKED_CAST")
+                val current = preference.summaryProvider as? Preference.SummaryProvider<ListPreference>
+                val base = (current as? ExpressiveListSummaryProvider)?.baseProvider ?: current
+                if (current !is ExpressiveListSummaryProvider || current.sensitive != sensitive) {
+                    preference.summaryProvider = ExpressiveListSummaryProvider(base, sensitive)
+                }
+            }
+        }
+    }
+}
+
+private fun Preference.isSensitivePreference(): Boolean {
+    val identity = (key.orEmpty() + " " + title?.toString().orEmpty()).lowercase().filter { it.isLetterOrDigit() }
+    return listOf(
+        "password", "passwd", "token", "secret", "uuid", "privatekey", "hwid", "credential",
+        "apikey", "accesskey", "clientsecret", "authkey",
+    )
+        .any(identity::contains)
+}
+
+private fun Preference.notSetSummary(): String = context.getString(androidx.preference.R.string.not_set)
+
+private class ExpressiveEditTextSummaryProvider(
+    val baseProvider: Preference.SummaryProvider<EditTextPreference>?,
+    val sensitive: Boolean,
+) : Preference.SummaryProvider<EditTextPreference> {
+    override fun provideSummary(preference: EditTextPreference): CharSequence {
+        val value = preference.text?.trim().orEmpty()
+        if (sensitive) return if (value.isEmpty()) preference.notSetSummary() else "••••••••"
+        return baseProvider?.provideSummary(preference)?.toString()?.trim()?.takeIf(String::isNotEmpty)
+            ?: value.takeIf(String::isNotEmpty)
+            ?: preference.notSetSummary()
+    }
+}
+
+private class ExpressiveListSummaryProvider(
+    val baseProvider: Preference.SummaryProvider<ListPreference>?,
+    val sensitive: Boolean,
+) : Preference.SummaryProvider<ListPreference> {
+    override fun provideSummary(preference: ListPreference): CharSequence {
+        val value = preference.value.orEmpty()
+        if (sensitive) return if (value.isEmpty()) preference.notSetSummary() else "••••••••"
+        val entry = preference.entry?.toString()?.trim().orEmpty()
+        return baseProvider?.provideSummary(preference)?.toString()?.trim()?.takeIf(String::isNotEmpty)
+            ?: entry.takeIf(String::isNotEmpty)
+            ?: preference.notSetSummary()
+    }
+}
+
+private class ExpressiveMultiSelectSummaryProvider(
+    val baseProvider: Preference.SummaryProvider<MultiSelectListPreference>?,
+    val sensitive: Boolean,
+) : Preference.SummaryProvider<MultiSelectListPreference> {
+    override fun provideSummary(preference: MultiSelectListPreference): CharSequence {
+        val values = preference.values
+        if (sensitive) return if (values.isEmpty()) preference.notSetSummary() else "••••••••"
+        val selected = preference.entryValues.indices
+            .filter { preference.entryValues[it].toString() in values }
+            .map { preference.entries[it].toString() }
+            .joinToString(", ")
+        return baseProvider?.provideSummary(preference)?.toString()?.trim()?.takeIf(String::isNotEmpty)
+            ?: selected.takeIf(String::isNotEmpty)
+            ?: preference.notSetSummary()
+    }
 }
 
 private const val TAG_INFO_LISTENER_ATTACHED = 0x56415701
@@ -1518,31 +1721,45 @@ private fun attachPreferenceInfoHelper(list: androidx.recyclerview.widget.Recycl
             return
         }
 
-        val rawSummary = when (pref) {
+        val dynamicValue = pref is EditTextPreference || pref is ListPreference || pref is MultiSelectListPreference
+        val isSensitiveValue = dynamicValue && pref.isSensitivePreference()
+        val renderedSummary = if (isSensitiveValue) {
+            val hasValue = when (pref) {
+                is EditTextPreference -> !pref.text.isNullOrBlank()
+                is ListPreference -> !pref.value.isNullOrBlank()
+                is MultiSelectListPreference -> pref.values.isNotEmpty()
+                else -> false
+            }
+            (if (hasValue) "••••••••" else pref.notSetSummary()).also { summaryView.text = it }
+        } else {
+            summaryView.text?.toString()?.trim().orEmpty()
+        }
+        val summary = when (pref) {
             is androidx.preference.TwoStatePreference -> {
                 val stateSummary = if (pref.isChecked) pref.summaryOn else pref.summaryOff
-                if (!stateSummary.isNullOrEmpty()) stateSummary else pref.summary
+                stateSummary?.takeIf { it.isNotBlank() }?.toString()?.trim() ?: renderedSummary
             }
-            else -> pref.summary
+            else -> renderedSummary
         }
-        val fullSummary = rawSummary?.toString()?.trim().orEmpty()
-        if (fullSummary.isEmpty()) {
-            existingBtn?.visibility = View.GONE
-            summaryView.text = null
-            summaryView.visibility = View.GONE
-            return
+        val explicitHelp = pref.expressiveHelpText()?.toString()?.trim().orEmpty()
+        val dialogHelp = (pref as? DialogPreference)?.dialogMessage?.toString()?.trim().orEmpty()
+        val inlineDescriptionIsLong = !dynamicValue && (summary.length > 90 || summary.contains('\n'))
+        val helpMessage = explicitHelp.ifEmpty { dialogHelp.ifEmpty { if (inlineDescriptionIsLong) summary else "" } }
+
+        val isUrl = pref.key.orEmpty().contains("url", ignoreCase = true) ||
+            pref.title?.toString()?.equals("URL", ignoreCase = true) == true
+        summaryView.visibility = if (summary.isEmpty()) View.GONE else View.VISIBLE
+        summaryView.maxLines = if (isUrl) 1 else 2
+        summaryView.ellipsize = if (isUrl) {
+            TextUtils.TruncateAt.MIDDLE
+        } else {
+            TextUtils.TruncateAt.END
         }
 
-        val isLong = fullSummary.length > 90 || fullSummary.contains('\n')
-        if (!isLong) {
+        if (helpMessage.isEmpty()) {
             existingBtn?.visibility = View.GONE
-            summaryView.visibility = View.VISIBLE
-            summaryView.maxLines = 4
             return
         }
-
-        // Hide long inline description so the card stays clean & minimal; expose via '?' button
-        summaryView.visibility = View.GONE
 
         val ctx = view.context
         val infoBtn = (existingBtn as? android.widget.ImageButton) ?: android.widget.ImageButton(ctx).apply {
@@ -1578,13 +1795,23 @@ private fun attachPreferenceInfoHelper(list: androidx.recyclerview.widget.Recycl
         }
 
         infoBtn.visibility = View.VISIBLE
+        infoBtn.contentDescription = titleView?.text?.toString() ?: "Info"
         infoBtn.setOnClickListener {
             HapticHelper.perform(ctx, infoBtn, HapticHelper.HapticKind.TAP)
             val titleText = pref?.title ?: titleView?.text ?: ""
+            val currentSummary = summaryView.text?.toString()?.trim().orEmpty()
+            val currentHelp = pref?.expressiveHelpText()?.toString()?.trim().orEmpty()
+                .ifEmpty { (pref as? DialogPreference)?.dialogMessage?.toString()?.trim().orEmpty() }
+                .ifEmpty {
+                    val isValue = pref is EditTextPreference || pref is ListPreference ||
+                        pref is MultiSelectListPreference
+                    if (!isValue && (currentSummary.length > 90 || currentSummary.contains('\n'))) currentSummary else ""
+                }
+            if (currentHelp.isEmpty()) return@setOnClickListener
             ExpressiveSettingsHelper.showExpressiveInfoDialog(
                 context = ctx,
                 title = titleText,
-                message = fullSummary,
+                message = currentHelp,
                 iconDrawable = pref?.icon,
             )
         }
@@ -1597,4 +1824,16 @@ private fun attachPreferenceInfoHelper(list: androidx.recyclerview.widget.Recycl
 
         override fun onChildViewDetachedFromWindow(view: View) = Unit
     })
+
+    fun refreshAttachedRows() {
+        list.post {
+            for (index in 0 until list.childCount) updateRowInfoButton(list.getChildAt(index))
+        }
+    }
+    list.adapter?.registerAdapterDataObserver(object : androidx.recyclerview.widget.RecyclerView.AdapterDataObserver() {
+        override fun onChanged() = refreshAttachedRows()
+        override fun onItemRangeChanged(positionStart: Int, itemCount: Int) = refreshAttachedRows()
+        override fun onItemRangeChanged(positionStart: Int, itemCount: Int, payload: Any?) = refreshAttachedRows()
+    })
+    refreshAttachedRows()
 }
