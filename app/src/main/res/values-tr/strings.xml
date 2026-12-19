@@ -182,6 +182,8 @@
     <string name="stopping">Kapatılıyor…</string>
     <string name="stop">Durdur</string>
     <string name="service_failed">Başarısız:</string>
+    <string name="vpn_app_list_no_installed">VPN uygulama listesinde yüklü bir uygulama bulunamadı.</string>
+    <string name="vpn_app_lists_conflict">VPN app include ve exclude listeleri birlikte kullanılamaz.</string>
     <string name="local_dns_failed">Bağlanılamadı: Ağ DNS\'i (%1$s) yanıt vermedi. Çalışan bir direkt DNS ayarlayın.</string>
     <string name="local_dns_failed_system">Bağlanılamadı: Sistem DNS\'i yanıt vermedi. Çalışan bir direkt DNS ayarlayın.</string>
     <string name="invalid_server">Geçersiz sunucu adı</string>

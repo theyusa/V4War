@@ -150,6 +150,14 @@ class PluginOutbound : Outbound("plugin") {
         return obj
     }
 
+    private fun socksCredentials(): Pair<String, String>? {
+        val proto = canonicalProtocol()
+        if (proto != "dnstt" && proto != "slipnet") return null
+        val merged = mergedExtraWithDefaults(proto)
+        val user = merged.string("socks_username").trim()
+        return if (user.isEmpty()) null else user to merged.string("socks_password")
+    }
+
     override fun build(ctx: BuildContext): BuildResult {
         val pluginError = missingPluginError()
         if (pluginError.isNotEmpty()) return BuildResult(JsonObject(), pluginError)
@@ -159,13 +167,9 @@ class PluginOutbound : Outbound("plugin") {
             "server" to LOOPBACK_HOST,
             "server_port" to port,
         )
-        val proto = canonicalProtocol()
-        if (proto == "dnstt" || proto == "slipnet") {
-            val merged = mergedExtraWithDefaults(proto)
-            val socksUser = merged.string("socks_username").trim()
-            val socksPass = merged.string("socks_password")
-            if (socksUser.isNotEmpty()) obj["username"] = socksUser
-            if (socksPass.isNotEmpty()) obj["password"] = socksPass
+        socksCredentials()?.let { (user, pass) ->
+            obj["username"] = user
+            if (pass.isNotEmpty()) obj["password"] = pass
         }
         if (!supportsUdp()) {
             obj["network"] = "tcp"
@@ -179,11 +183,11 @@ class PluginOutbound : Outbound("plugin") {
         val pluginError = missingPluginError()
         if (pluginError.isNotEmpty()) return BuildResult(JsonObject(), pluginError)
         val port = resolvedListenPort()
-        val settings = jsonObjectOf(
-            "servers" to JsonArray.of(
-                jsonObjectOf("address" to LOOPBACK_HOST, "port" to port),
-            ),
-        )
+        val server = jsonObjectOf("address" to LOOPBACK_HOST, "port" to port)
+        socksCredentials()?.let { (user, pass) ->
+            server["users"] = JsonArray.of(jsonObjectOf("user" to user, "pass" to pass))
+        }
+        val settings = jsonObjectOf("servers" to JsonArray.of(server))
         return DualCoreBuilder.buildOutbound("socks", settings, null, null, null, dial, ctx)
     }
 

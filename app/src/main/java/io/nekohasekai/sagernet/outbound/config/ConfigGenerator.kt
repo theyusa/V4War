@@ -112,6 +112,7 @@ class ConfigGenerator @JvmOverloads constructor(
         buildNtpSection(state)
         buildCertificateSection(state)
         buildInboundSection(state)
+        if (state.failed) return GeneratedConfig.failure(state.error)
         val origin = HopOrigin(profile, listOf(ChainGroup(groupName, landing, front)))
         buildOutboundsSection(state, chains, reads, profile, profileId, landing, front, plan, selectorHop, origin)
         if (state.failed) return GeneratedConfig.failure(state.error)
@@ -844,7 +845,13 @@ class ConfigGenerator @JvmOverloads constructor(
                 )
             )
         }
-        if (settings.vpnMode) inbounds.add(buildTunInbound(state))
+        if (settings.vpnMode) {
+            if (settings.perAppEnabled && !settings.perAppBypass && settings.perAppPackages.none { it.isNotBlank() }) {
+                state.error = vtr(R.string.vpn_app_list_no_installed)
+                return
+            }
+            inbounds.add(buildTunInbound(state))
+        }
         for (item in JsonInput.parseObject(settings.customInboundJson).array("inbounds")) inbounds.add(item)
         state.coreConfig["inbounds"] = inbounds
     }

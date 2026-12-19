@@ -10,6 +10,11 @@
 * Refresh settings, menus, logs, and native/plugin protocol icons; restore neutral settings icon styling
 * Complete native localizations for all 19 project languages
 * Fix DNS detour generation for empty direct profiles
+* Stop VPN startup with a clear error if no selected app is available or if both include and exclude lists are set
+* Keep full connection configurations and their credentials out of app and core debug logs
+* Pass SOCKS credentials to Xray for DNSTT and SlipNet
+* Keep plugins on the port configured by the core and prevent older sessions from stopping a new plugin process
+* Apply VPN exclusions for active plugins only, so reserving a port no longer changes app routing
 
 #### 3.0.1
 

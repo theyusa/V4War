@@ -234,30 +234,37 @@ class VpnService : BaseVpnService(),
         // so plugin child processes can reach the underlying network directly without looping back into TUN.
         val hasActivePlugins = io.nekohasekai.sagernet.plugin.PluginProcessGuard.hasActivePlugins()
         val keepSelf = DataStore.mixedInboundDisabled
-        val included = options.getIncludePackage().toList()
-        var allowlistApplied = false
-        if (included.isNotEmpty()) {
-            val added = included.count {
-                if (hasActivePlugins && it == packageName) return@count false
+        val policy = VpnPackagePolicy.decide(
+            include = options.getIncludePackage().toList(),
+            exclude = options.getExcludePackage().toList(),
+        )
+        if (policy is VpnPackagePolicy.Decision.Rejected) {
+            throw IllegalStateException(policyErrorMessage(policy.reason))
+        }
+
+        if (policy is VpnPackagePolicy.Decision.Include) {
+            val packages = VpnPackagePolicy.packagesForBuilder(policy, packageName, hasActivePlugins)
+            val added = packages.count { pkg ->
                 try {
-                    builder.addAllowedApplication(it)
+                    // Builder can accept an unknown name on API 37, leaving the VPN with no UIDs.
+                    packageManager.getPackageUid(pkg, 0)
+                    builder.addAllowedApplication(pkg)
                     true
                 } catch (_: PackageManager.NameNotFoundException) {
                     false
                 }
             }
-            allowlistApplied = added > 0
-            // None of the chosen apps is installed: an empty allow list would capture every app instead of none.
-            // Never allowlist packageName while plugins are active, or plugin child processes would loop into TUN.
-            if (!hasActivePlugins && (added == 0 || keepSelf)) {
+            VpnPackagePolicy.includeRejectReason(added)?.let { reason ->
+                throw IllegalStateException(policyErrorMessage(reason))
+            }
+            if (VpnPackagePolicy.shouldIncludeOwnPackage(policy, packageName, hasActivePlugins, keepSelf)) {
                 builder.addAllowedApplication(packageName)
-                allowlistApplied = true
             }
         }
-        val excludePackage = options.getExcludePackage()
+
         val excludedPackages = LinkedHashSet<String>()
-        if (excludePackage.hasNext()) {
-            excludePackage.toList().forEach { pkg ->
+        if (policy is VpnPackagePolicy.Decision.Exclude) {
+            policy.packages.forEach { pkg ->
                 if (keepSelf && !hasActivePlugins && pkg == packageName) return@forEach
                 if (excludedPackages.add(pkg)) {
                     try {
@@ -267,11 +274,11 @@ class VpnService : BaseVpnService(),
                 }
             }
         }
-        if (hasActivePlugins && (included.isEmpty() || !allowlistApplied) && excludedPackages.add(packageName)) {
-            runCatching { builder.addDisallowedApplication(packageName) }
+        if (VpnPackagePolicy.shouldExcludeOwnPackage(policy, hasActivePlugins) && excludedPackages.add(packageName)) {
+            builder.addDisallowedApplication(packageName)
         }
         // Per-app AdBlock bypass: exclude bypassed apps from TUN capture when not using allowlist mode.
-        if (included.isEmpty() && DataStore.adblockEnable) {
+        if (policy !is VpnPackagePolicy.Decision.Include && DataStore.adblockEnable) {
             for (pkg in DataStore.adblockBypassApps) {
                 if (pkg.isBlank() || pkg == packageName || !excludedPackages.add(pkg)) continue
                 try {
@@ -306,6 +313,13 @@ class VpnService : BaseVpnService(),
         releaseBlock()
         return connection.fd
     }
+
+    private fun policyErrorMessage(reason: VpnPackagePolicy.RejectReason): String = getString(
+        when (reason) {
+            VpnPackagePolicy.RejectReason.NO_USABLE_INCLUDED_PACKAGE -> R.string.vpn_app_list_no_installed
+            VpnPackagePolicy.RejectReason.CONFLICTING_LISTS -> R.string.vpn_app_lists_conflict
+        }
+    )
 
     fun updateUnderlyingNetwork(builder: Builder? = null) {
         val networks = SagerNet.underlyingNetwork?.let { arrayOf(it) }

@@ -2,7 +2,6 @@ package io.nekohasekai.sagernet.bg
 
 import android.app.Application
 import go.Seq
-import io.nekohasekai.sagernet.BuildConfig
 import io.nekohasekai.sagernet.adblock.AdBlockController
 import io.nekohasekai.sagernet.adblock.AdBlockEngineBridge
 import io.nekohasekai.sagernet.bg.test.TestEngine
@@ -76,7 +75,8 @@ object CoreRuntime {
             workingPath = File(app.filesDir, WORKING_DIR).absolutePath
             tempPath = app.cacheDir.absolutePath
             logMaxLines = LOG_QUEUE_LINES
-            debug = BuildConfig.DEBUG
+            // The mobile core's debug switch dumps complete startup configs, including credentials.
+            debug = false
         })
         val coreSummary = coreVersionsSummary()
         CoreLog.write("[Info] core: $coreSummary")

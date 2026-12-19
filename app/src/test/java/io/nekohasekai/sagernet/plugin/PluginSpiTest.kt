@@ -84,6 +84,7 @@ class PluginSpiTest {
         val server0 = xray.json.obj("settings").array("servers")[0] as io.nekohasekai.sagernet.outbound.json.JsonObject
         assertEquals("127.0.0.1", server0.string("address"))
         assertEquals(41234, server0.int("port"))
+        assertFalse(server0.contains("users"))
     }
 
     @Test
@@ -440,6 +441,7 @@ class PluginSpiTest {
         assertNotEquals(port1, port2)
         assertEquals(port1, first.resolvedListenPort())
         assertEquals(port2, second.resolvedListenPort())
+        assertFalse(PluginProcessGuard.hasActivePlugins())
     }
 
     @Test
@@ -784,6 +786,12 @@ class PluginSpiTest {
         assertEquals("tcp", dProxy.getString("network"))
         assertEquals("u1", dProxy.getString("username"))
         assertEquals("p1", dProxy.getString("password"))
+        val dXray = dnstt.buildXray(BuildContext.DEFAULT)
+        assertTrue(dXray.ok)
+        val dServer = dXray.json.obj("settings").array("servers")[0] as JsonObject
+        val dUser = dServer.array("users")[0] as JsonObject
+        assertEquals("u1", dUser.string("user"))
+        assertEquals("p1", dUser.string("pass"))
         val dRemote = findTag(dRoot.getJSONObject("dns").getJSONArray("servers"), "dns-remote")!!
         assertEquals("https", dRemote.getString("type"))
         assertEquals("1.1.1.1", dRemote.getString("server"))

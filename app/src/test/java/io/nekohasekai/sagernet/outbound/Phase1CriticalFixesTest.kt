@@ -217,4 +217,54 @@ class Phase1CriticalFixesTest {
         assertEquals(8443, h3Remote.int("server_port"))
         assertEquals("/custom-dns", h3Remote.string("path"))
     }
+
+    @Test
+    fun configGeneratorEmitsExactlyOnePerAppPackageList() {
+        val trojan = Trojan().apply {
+            name = "TunNode"
+            server = "tun.example.com"
+            serverPort = 443
+            password = "secret"
+            tls.enabled = true
+        }
+        val provider = ProfileProvider { id -> if (id == 1L) trojan else null }
+
+        fun tunInbound(settings: GeneratorSettings): JsonObject {
+            val generated = makeGenerator(provider, settings).build(1L)
+            assertTrue("VPN config generation failed: ${generated.error}", generated.ok)
+            return JsonInput.parseObject(generated.coreConfig)
+                .array("inbounds")
+                .mapNotNull { it as? JsonObject }
+                .first { it.string("tag") == "tun-in" }
+        }
+
+        val include = tunInbound(
+            GeneratorSettings(
+                vpnMode = true,
+                perAppEnabled = true,
+                perAppBypass = false,
+                perAppPackages = listOf(" com.example.browser "),
+            )
+        )
+        assertTrue(include.contains("include_package"))
+        assertFalse(include.contains("exclude_package"))
+        assertEquals(listOf("com.example.browser"), include.array("include_package").strings())
+
+        val exclude = tunInbound(
+            GeneratorSettings(
+                vpnMode = true,
+                perAppEnabled = true,
+                perAppBypass = true,
+                perAppPackages = listOf("com.example.browser"),
+            )
+        )
+        assertTrue(exclude.contains("exclude_package"))
+        assertFalse(exclude.contains("include_package"))
+        assertEquals(listOf("com.example.browser"), exclude.array("exclude_package").strings())
+
+        val emptySelection = GeneratorSettings(vpnMode = true, perAppEnabled = true, perAppBypass = false)
+        assertFalse(makeGenerator(provider, emptySelection).build(1L).ok)
+        assertFalse(makeGenerator(provider, emptySelection.copy(perAppPackages = listOf(" "))).build(1L).ok)
+        assertFalse(tunInbound(emptySelection.copy(perAppBypass = true)).contains("exclude_package"))
+    }
 }

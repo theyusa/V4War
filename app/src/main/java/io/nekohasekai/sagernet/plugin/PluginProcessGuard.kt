@@ -83,7 +83,7 @@ object PluginProcessGuard {
         val pluginOutbounds = outbounds.filterIsInstance<PluginOutbound>()
         if (pluginOutbounds.isEmpty()) return AutoCloseable {}
 
-        val acquiredKeys = ArrayList<String>(pluginOutbounds.size)
+        val acquired = ArrayList<RunningPlugin>(pluginOutbounds.size)
         val cacheDir = File(context.cacheDir, "plugins").apply { mkdirs() }
         val persistentDataDir = File(context.noBackupFilesDir, "plugin-data").apply { mkdirs() }
         sweepStaleConfigFiles(cacheDir)
@@ -91,95 +91,85 @@ object PluginProcessGuard {
             for (outbound in pluginOutbounds) {
                 val key = keyFor(outbound)
                 val existing = processes[key]
-                if (existing != null && existing.process.isAlive) {
+                if (existing != null) {
+                    check(existing.process.isAlive) { "Plugin ${existing.label} is restarting" }
                     existing.refCount++
-                    acquiredKeys.add(key)
+                    acquired.add(existing)
                     continue
                 }
 
                 val plugin = PluginManager.findByProtocol(context, outbound.protocolType)
                     ?: throw IllegalStateException("${outbound.protocolType.ifEmpty { "Plugin" }} requires an installed protocol plugin.")
                 val binary = resolveBinary(plugin)
-                var port = outbound.resolvedListenPort()
+                val port = outbound.resolvedListenPort()
                 val mergedExtra = mergedExtraConfig(outbound)
                 val timeoutMs = PluginPreferences.startupTimeoutMs(outbound.protocolType)
 
-                var lastError: Throwable? = null
-                var startedEntry: RunningPlugin? = null
-                for (attempt in 0 until 2) {
-                    if (attempt > 0) {
-                        val fallbackPort = allocateFreePortExcluding(portAssignments.values + port)
-                        portAssignments[key] = fallbackPort
-                        port = fallbackPort
-                    }
-                    val configFile = writePluginConfigFile(cacheDir, outbound, port, mergedExtra)
-                    val (cmd, extraEnv) = buildProcessInvocation(
-                        plugin = plugin,
-                        binary = binary,
-                        outbound = outbound,
-                        port = port,
-                        configFile = configFile,
-                        persistentDataDir = persistentDataDir,
-                        mergedExtra = mergedExtra,
-                    )
-                    val pb = ProcessBuilder(cmd).redirectErrorStream(true)
-                    pb.environment().putAll(extraEnv)
-
-                    val proc = try {
-                        pb.start()
-                    } catch (e: IOException) {
-                        runCatching { configFile.delete() }
-                        throw IllegalStateException("Failed to start plugin ${plugin.label}: ${e.message}", e)
-                    }
-                    drainAsync(plugin.protocolType, proc)
-                    val entry = RunningPlugin(
-                        key = key,
-                        port = port,
-                        process = proc,
-                        configFile = configFile,
-                        cmd = cmd,
-                        env = extraEnv,
-                        label = plugin.label,
-                        protocolType = outbound.protocolType,
-                        timeoutMs = timeoutMs,
-                        refCount = 1,
-                    )
-                    try {
-                        waitForListener(plugin.label, port, proc, timeoutMs)
-                        startedEntry = entry
-                        break
-                    } catch (err: Throwable) {
-                        lastError = err
-                        destroyEntry(entry)
-                        if (attempt == 0 && !isLoopbackPortAvailable(port)) {
-                            Logs.w("plugin[${outbound.protocolType}]: port $port conflicted during bind; retrying with ephemeral port")
-                            continue
-                        }
-                        throw err
-                    }
+                if (!isLoopbackPortAvailable(port)) {
+                    portAssignments.remove(key)
+                    error("Plugin ${plugin.label} port $port is already in use")
                 }
-                val entry = startedEntry ?: throw (lastError ?: IllegalStateException("Failed to start plugin ${plugin.label}"))
+                val configFile = writePluginConfigFile(cacheDir, outbound, port, mergedExtra)
+                val (cmd, extraEnv) = buildProcessInvocation(
+                    plugin = plugin,
+                    binary = binary,
+                    outbound = outbound,
+                    port = port,
+                    configFile = configFile,
+                    persistentDataDir = persistentDataDir,
+                    mergedExtra = mergedExtra,
+                )
+                val pb = ProcessBuilder(cmd).redirectErrorStream(true)
+                pb.environment().putAll(extraEnv)
+
+                val proc = try {
+                    pb.start()
+                } catch (e: IOException) {
+                    runCatching { configFile.delete() }
+                    throw IllegalStateException("Failed to start plugin ${plugin.label}: ${e.message}", e)
+                }
+                drainAsync(plugin.protocolType, proc)
+                val entry = RunningPlugin(
+                    key = key,
+                    port = port,
+                    process = proc,
+                    configFile = configFile,
+                    cmd = cmd,
+                    env = extraEnv,
+                    label = plugin.label,
+                    protocolType = outbound.protocolType,
+                    timeoutMs = timeoutMs,
+                    refCount = 1,
+                )
+                try {
+                    waitForListener(plugin.label, port, proc, timeoutMs)
+                } catch (err: Throwable) {
+                    destroyEntry(entry)
+                    portAssignments.remove(key)
+                    throw err
+                }
                 processes[key] = entry
-                acquiredKeys.add(key)
+                acquired.add(entry)
                 watchProcess(entry)
             }
         } catch (t: Throwable) {
-            releaseKeys(acquiredKeys)
+            releaseEntries(acquired)
             throw t
         }
 
         val closed = AtomicBoolean(false)
         return AutoCloseable {
             if (closed.compareAndSet(false, true)) {
-                releaseKeys(acquiredKeys)
+                releaseEntries(acquired)
             }
         }
     }
 
     @Synchronized
-    private fun releaseKeys(keys: List<String>) {
-        for (key in keys) {
-            val entry = processes[key] ?: continue
+    private fun releaseEntries(entries: List<RunningPlugin>) {
+        for (entry in entries) {
+            val key = entry.key
+            if (processes[key] !== entry) continue
             entry.refCount = (entry.refCount - 1).coerceAtLeast(0)
             if (entry.refCount == 0) {
                 processes.remove(key)
@@ -444,7 +434,7 @@ object PluginProcessGuard {
     fun activeCount(): Int = processes.values.count { it.process.isAlive }
 
     @JvmStatic
-    fun hasActivePlugins(): Boolean = processes.isNotEmpty() || portAssignments.isNotEmpty()
+    fun hasActivePlugins(): Boolean = processes.isNotEmpty()
 
     @JvmStatic
     fun binaryFileOrNull(plugin: ProtocolPlugin): File? {
