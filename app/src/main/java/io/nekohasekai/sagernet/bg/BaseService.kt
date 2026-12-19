@@ -670,6 +670,9 @@ class BaseService {
                 if (!finishRestart) {
                     DeferredRuleSets.serviceStopped()
                     AutoSelectorRuntime.serviceStopped()
+                    if (!startInPlace) {
+                        runCatching { PluginProcessGuard.stopAll() }
+                    }
                 }
 
                 try {

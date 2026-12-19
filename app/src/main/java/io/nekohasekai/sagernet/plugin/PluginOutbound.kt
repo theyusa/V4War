@@ -47,16 +47,32 @@ class PluginOutbound : Outbound("plugin") {
      * TCP-only plugins (`tor`, `dnstt`, `masterdns`, `slipnet`, and `naive` without `uot`) must declare
      * `"network": "tcp"` so sing-box does not dial UDP or send UDP DNS through them (`code=7`).
      */
+    private fun mergedExtraWithDefaults(proto: String): JsonObject {
+        val merged = JsonObject()
+        val defaultRaw = PluginPreferences.defaultExtraConfig(proto)
+        if (defaultRaw.isNotBlank()) {
+            JsonInput.parseObjectOrNull(defaultRaw)?.let { merged.merge(it) }
+        }
+        if (extraConfig.isNotEmpty()) {
+            merged.merge(extraConfig)
+        }
+        return merged
+    }
+
     fun supportsUdp(): Boolean = when (canonicalProtocol()) {
         "juicity", "mieru" -> true
         "naive" -> {
             if (extraConfig.contains("uot")) {
                 extraConfig.bool("uot")
-            } else if (linkUri.isNotEmpty()) {
-                val v = LinkParser.parse(linkUri).query.value("uot")
-                v == "1" || v.equals("true", ignoreCase = true)
             } else {
-                false
+                val query = if (linkUri.isNotEmpty()) LinkParser.parse(linkUri).query else null
+                if (query != null && query.has("uot")) {
+                    val v = query.value("uot")
+                    v == "1" || v.equals("true", ignoreCase = true)
+                } else {
+                    val merged = mergedExtraWithDefaults("naive")
+                    merged.contains("uot") && merged.bool("uot")
+                }
             }
         }
         else -> false
@@ -145,8 +161,9 @@ class PluginOutbound : Outbound("plugin") {
         )
         val proto = canonicalProtocol()
         if (proto == "dnstt" || proto == "slipnet") {
-            val socksUser = extraConfig.string("socks_username").trim()
-            val socksPass = extraConfig.string("socks_password")
+            val merged = mergedExtraWithDefaults(proto)
+            val socksUser = merged.string("socks_username").trim()
+            val socksPass = merged.string("socks_password")
             if (socksUser.isNotEmpty()) obj["username"] = socksUser
             if (socksPass.isNotEmpty()) obj["password"] = socksPass
         }

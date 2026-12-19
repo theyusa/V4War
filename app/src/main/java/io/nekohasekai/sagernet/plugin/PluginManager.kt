@@ -311,7 +311,7 @@ object PluginManager {
             )?.trim().orEmpty().ifEmpty {
             if (values[META_SAGERNET_ID] != null) "lib$rawProtocol.so" else ""
         }
-        if (binaryName.isEmpty()) return null
+        if (!isSafeBinaryName(binaryName)) return null
 
         val rawSchemes = (
             values[META_V4WAR_SCHEMES]
@@ -349,6 +349,16 @@ object PluginManager {
         META_SAGERNET_ID,
         META_SAGERNET_EXECUTABLE,
     )
+
+    @JvmStatic
+    fun isSafeBinaryName(binaryName: String): Boolean {
+        val trimmed = binaryName.trim()
+        if (trimmed.isEmpty() || trimmed == "." || trimmed == "..") return false
+        if (trimmed.contains('/') || trimmed.contains('\\') || trimmed.contains("..") || trimmed.contains(' ')) {
+            return false
+        }
+        return true
+    }
 
     internal fun extractScheme(linkOrScheme: String): String? {
         val idx = linkOrScheme.indexOf("://")

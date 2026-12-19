@@ -162,8 +162,10 @@ object PluginUpdateChecker {
             val match = TAG_VERSION_REGEX.matchEntire(tag) ?: continue
             val proto = match.groupValues[1].lowercase()
             val ver = match.groupValues[2]
-            val downloadUrl = pickBestAssetUrl(assets) ?: htmlUrl
-            recordIfNewer(result, PluginRemoteRelease(proto, ver, downloadUrl))
+            val bestAsset = pickBestAsset(assets)
+            val downloadUrl = bestAsset?.first ?: htmlUrl
+            val assetSize = bestAsset?.second ?: 0L
+            recordIfNewer(result, PluginRemoteRelease(proto, ver, downloadUrl, size = assetSize))
         }
         return result
     }
@@ -221,23 +223,24 @@ object PluginUpdateChecker {
         }
     }
 
-    private fun pickBestAssetUrl(assets: JSONArray?): String? {
+    private fun pickBestAsset(assets: JSONArray?): Pair<String, Long>? {
         if (assets == null || assets.length() == 0) return null
-        val apks = ArrayList<Pair<String, String>>()
+        val apks = ArrayList<Triple<String, String, Long>>()
         for (i in 0 until assets.length()) {
             val asset = assets.optJSONObject(i) ?: continue
             val name = asset.optString("name")
             val url = asset.optString("browser_download_url")
+            val size = asset.optLong("size", 0L).coerceAtLeast(0L)
             if (name.endsWith(".apk", ignoreCase = true) && url.isNotBlank()) {
-                apks.add(name to url)
+                apks.add(Triple(name, url, size))
             }
         }
         if (apks.isEmpty()) return null
         val abis = runCatching { Build.SUPPORTED_ABIS.toList() }.getOrDefault(emptyList())
         for (abi in abis) {
-            apks.firstOrNull { (name, _) -> name.contains(abi, ignoreCase = true) }?.let { return it.second }
+            apks.firstOrNull { (name, _, _) -> name.contains(abi, ignoreCase = true) }?.let { return it.second to it.third }
         }
-        return apks.firstOrNull { (name, _) -> name.contains("universal", ignoreCase = true) }?.second
-            ?: apks.first().second
+        return (apks.firstOrNull { (name, _, _) -> name.contains("universal", ignoreCase = true) } ?: apks.first())
+            .let { it.second to it.third }
     }
 }

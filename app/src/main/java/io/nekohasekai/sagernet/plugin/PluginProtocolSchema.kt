@@ -100,6 +100,16 @@ object PluginProtocolSchema {
                     titleRes = R.string.plugin_set_pubkey,
                     iconRes = R.drawable.ic_baseline_security_24,
                 ),
+                PluginFieldSpec.TextField(
+                    key = "socks_username",
+                    titleRes = R.string.username_opt,
+                    iconRes = R.drawable.ic_baseline_security_24,
+                ),
+                PluginFieldSpec.TextField(
+                    key = "socks_password",
+                    titleRes = R.string.password_opt,
+                    iconRes = R.drawable.ic_baseline_security_24,
+                ),
             ),
         ),
         PluginProtocolSpec(
@@ -214,6 +224,16 @@ object PluginProtocolSchema {
                     titleRes = R.string.plugin_set_cert,
                     iconRes = R.drawable.ic_baseline_security_24,
                     multiline = true,
+                ),
+                PluginFieldSpec.TextField(
+                    key = "socks_username",
+                    titleRes = R.string.username_opt,
+                    iconRes = R.drawable.ic_baseline_security_24,
+                ),
+                PluginFieldSpec.TextField(
+                    key = "socks_password",
+                    titleRes = R.string.password_opt,
+                    iconRes = R.drawable.ic_baseline_security_24,
                 ),
             ),
         ),
@@ -344,6 +364,12 @@ object PluginProtocolSchema {
                     key = "insecure_concurrency",
                     titleRes = R.string.plugin_set_insecure_concurrency,
                     iconRes = R.drawable.ic_baseline_security_24,
+                    defaultValue = false,
+                ),
+                PluginFieldSpec.SwitchField(
+                    key = "uot",
+                    titleRes = R.string.hotspot_gateway_uot,
+                    iconRes = R.drawable.ic_baseline_compare_arrows_24,
                     defaultValue = false,
                 ),
             ),

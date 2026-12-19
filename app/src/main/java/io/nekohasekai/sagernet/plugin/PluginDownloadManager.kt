@@ -1,7 +1,9 @@
 package io.nekohasekai.sagernet.plugin
 
+import android.annotation.SuppressLint
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageInfo
 import android.content.pm.PackageInstaller
 import android.content.pm.PackageManager
 import android.os.Build
@@ -32,6 +34,7 @@ import okhttp3.Request
 import java.io.File
 import java.io.IOException
 import java.net.URI
+import java.security.MessageDigest
 import kotlin.coroutines.coroutineContext
 
 /**
@@ -61,6 +64,8 @@ object PluginDownloadManager {
         val busy: Boolean
             get() = this is Downloading || this is Verifying || this is Installing
     }
+
+    private val SHA256_HEX_REGEX = Regex("^[0-9a-fA-F]{64}$")
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val _state = MutableStateFlow<State>(State.Idle)
@@ -164,6 +169,14 @@ object PluginDownloadManager {
             return target
         }
 
+        if (!hasRequiredIntegrityMetadata(request)) {
+            throw UpdateVerifier.Rejected(
+                app.getString(
+                    if (request.expectedSize <= 0L) R.string.update_error_size else R.string.update_error_sha256,
+                ),
+            )
+        }
+
         val part = File(dir, target.name + ".part")
         part.delete()
         val httpReq = Request.Builder()
@@ -174,75 +187,175 @@ object PluginDownloadManager {
         call = httpCall
         val downloadJob = coroutineContext[Job]
 
-        withImmediateCancel(onCancel = { httpCall.cancel() }) {
-            httpCall.execute().use { response ->
-                if (!response.isSuccessful) throw IOException("HTTP ${response.code}")
-                val body = response.body ?: throw IOException("empty response")
-                val expectedTotal = if (request.expectedSize > 0L) {
-                    request.expectedSize
-                } else {
-                    body.contentLength().coerceAtLeast(0L)
-                }
-                val input = body.byteStream()
-                part.outputStream().use { out ->
-                    val buffer = ByteArray(64 * 1024)
-                    var done = 0L
-                    var reported = 0L
-                    while (true) {
-                        downloadJob?.ensureActive()
-                        val n = input.read(buffer)
-                        if (n < 0) break
-                        out.write(buffer, 0, n)
-                        done += n
-                        if (request.expectedSize > 0L && done > request.expectedSize) {
-                            throw IOException(app.getString(R.string.update_error_size))
-                        }
-                        val now = System.currentTimeMillis()
-                        if (now - reported >= 250 || (expectedTotal > 0L && done == expectedTotal)) {
-                            reported = now
-                            _state.value = State.Downloading(request, done, expectedTotal)
+        try {
+            withImmediateCancel(onCancel = { httpCall.cancel() }) {
+                httpCall.execute().use { response ->
+                    if (!response.isSuccessful) throw IOException("HTTP ${response.code}")
+                    val body = response.body ?: throw IOException("empty response")
+                    val expectedTotal = request.expectedSize
+                    val input = body.byteStream()
+                    part.outputStream().use { out ->
+                        val buffer = ByteArray(64 * 1024)
+                        var done = 0L
+                        var reported = 0L
+                        while (true) {
+                            downloadJob?.ensureActive()
+                            val n = input.read(buffer)
+                            if (n < 0) break
+                            out.write(buffer, 0, n)
+                            done += n
+                            if (done > request.expectedSize) {
+                                throw IOException(app.getString(R.string.update_error_size))
+                            }
+                            val now = System.currentTimeMillis()
+                            if (now - reported >= 250 || done == expectedTotal) {
+                                reported = now
+                                _state.value = State.Downloading(request, done, expectedTotal)
+                            }
                         }
                     }
                 }
             }
+            replaceFileSafely(part, target)
+            return target
+        } catch (t: Throwable) {
+            runCatching { part.delete() }
+            throw t
+        } finally {
+            if (part.exists()) runCatching { part.delete() }
         }
-        target.delete()
-        if (!part.renameTo(target)) throw IOException("cannot rename ${part.name}")
-        return target
+    }
+
+    internal fun hasRequiredIntegrityMetadata(request: InstallRequest): Boolean =
+        request.expectedSize > 0L && SHA256_HEX_REGEX.matches(request.expectedSha256.trim())
+
+    internal fun replaceFileSafely(part: File, target: File) {
+        if (!part.isFile) throw IOException("missing download file ${part.name}")
+        if (target.exists()) {
+            val backup = File(target.parentFile, "${target.name}.bak")
+            backup.delete()
+            if (!target.renameTo(backup)) {
+                throw IOException("cannot stage backup for ${target.name}")
+            }
+            if (!part.renameTo(target)) {
+                backup.renameTo(target)
+                throw IOException("cannot rename ${part.name}")
+            }
+            backup.delete()
+        } else {
+            if (!part.renameTo(target)) {
+                throw IOException("cannot rename ${part.name}")
+            }
+        }
     }
 
     private fun isCachedValid(file: File, request: InstallRequest): Boolean {
-        if (request.expectedSize > 0L && file.length() != request.expectedSize) return false
-        if (request.expectedSha256.isNotBlank() &&
-            !UpdateVerifier.sha256(file).equals(request.expectedSha256.trim(), ignoreCase = true)
-        ) {
-            return false
+        if (!hasRequiredIntegrityMetadata(request)) return false
+        if (file.length() != request.expectedSize) return false
+        return UpdateVerifier.sha256(file).equals(request.expectedSha256.trim(), ignoreCase = true)
+    }
+
+    internal fun verifyFileIntegrity(file: File, request: InstallRequest): Int? {
+        if (request.expectedSize <= 0L || file.length() != request.expectedSize) {
+            return R.string.update_error_size
         }
-        return request.expectedSize > 0L || request.expectedSha256.isNotBlank()
+        val expectedSha = request.expectedSha256.trim()
+        if (!SHA256_HEX_REGEX.matches(expectedSha) ||
+            !UpdateVerifier.sha256(file).equals(expectedSha, ignoreCase = true)
+        ) {
+            return R.string.update_error_sha256
+        }
+        return null
+    }
+
+    /**
+     * Validates archive signing certificate SHA-256 digests against the pinned release signer,
+     * any already-installed plugin signer, or the host app's signer (failing closed if none exist).
+     * Returns null when valid, or an `R.string.*` error resource ID on rejection.
+     */
+    internal fun verifySignerDigests(
+        archiveSigners: Set<String>?,
+        expectedPin: String,
+        installedPluginSigners: Set<String>?,
+        hostAppSigners: Set<String>?,
+    ): Int? {
+        if (archiveSigners.isNullOrEmpty()) return R.string.update_error_parse
+        val normalizedArchive = archiveSigners.mapTo(HashSet()) { it.trim().lowercase() }
+        val pin = expectedPin.trim().lowercase()
+        if (pin.isNotEmpty() && normalizedArchive != setOf(pin)) {
+            return R.string.update_error_pin
+        }
+        if (installedPluginSigners != null) {
+            val normalizedInstalled = installedPluginSigners.mapTo(HashSet()) { it.trim().lowercase() }
+            if (normalizedInstalled.isEmpty() || normalizedArchive != normalizedInstalled) {
+                return R.string.update_error_signature
+            }
+        }
+        if (pin.isEmpty() && installedPluginSigners == null) {
+            val normalizedHost = hostAppSigners?.mapTo(HashSet()) { it.trim().lowercase() }
+            if (normalizedHost.isNullOrEmpty() || normalizedArchive != normalizedHost) {
+                return R.string.update_error_signature
+            }
+        }
+        return null
+    }
+
+    private val signatureFlags
+        @SuppressLint("InlinedApi")
+        @Suppress("DEPRECATION")
+        get() = if (Build.VERSION.SDK_INT >= 28) PackageManager.GET_SIGNING_CERTIFICATES else PackageManager.GET_SIGNATURES
+
+    @Suppress("DEPRECATION")
+    private fun archiveInfo(pm: PackageManager, file: File): PackageInfo? =
+        if (Build.VERSION.SDK_INT >= 33) {
+            pm.getPackageArchiveInfo(file.path, PackageManager.PackageInfoFlags.of(signatureFlags.toLong()))
+        } else {
+            pm.getPackageArchiveInfo(file.path, signatureFlags)
+        }
+
+    @Suppress("DEPRECATION")
+    private fun installedInfoOrNull(pm: PackageManager, packageName: String): PackageInfo? = runCatching {
+        if (Build.VERSION.SDK_INT >= 33) {
+            pm.getPackageInfo(packageName, PackageManager.PackageInfoFlags.of(signatureFlags.toLong()))
+        } else {
+            pm.getPackageInfo(packageName, signatureFlags)
+        }
+    }.getOrNull()
+
+    @Suppress("DEPRECATION")
+    private fun extractSigners(info: PackageInfo): Set<String>? {
+        val signatures = if (Build.VERSION.SDK_INT >= 28) info.signingInfo?.apkContentsSigners else info.signatures
+        return signatures?.mapTo(HashSet()) { sig ->
+            MessageDigest.getInstance("SHA-256").digest(sig.toByteArray()).joinToString("") { "%02x".format(it) }
+        }?.takeIf { it.isNotEmpty() }
     }
 
     @Suppress("DEPRECATION")
     private fun verify(context: Context, file: File, request: InstallRequest): String {
-        if (request.expectedSize > 0L && file.length() != request.expectedSize) {
-            throw UpdateVerifier.Rejected(context.getString(R.string.update_error_size))
-        }
-        if (request.expectedSha256.isNotBlank() &&
-            !UpdateVerifier.sha256(file).equals(request.expectedSha256.trim(), ignoreCase = true)
-        ) {
-            throw UpdateVerifier.Rejected(context.getString(R.string.update_error_sha256))
+        verifyFileIntegrity(file, request)?.let { errRes ->
+            throw UpdateVerifier.Rejected(context.getString(errRes))
         }
         val pm = context.packageManager
-        val archive = if (Build.VERSION.SDK_INT >= 33) {
-            pm.getPackageArchiveInfo(file.path, PackageManager.PackageInfoFlags.of(0L))
-        } else {
-            pm.getPackageArchiveInfo(file.path, 0)
-        } ?: throw UpdateVerifier.Rejected(context.getString(R.string.update_error_parse))
+        val archive = archiveInfo(pm, file)
+            ?: throw UpdateVerifier.Rejected(context.getString(R.string.update_error_parse))
 
         val pkg = archive.packageName.orEmpty()
         if (pkg.isBlank() ||
             (request.expectedPackageName.isNotBlank() && pkg != request.expectedPackageName)
         ) {
             throw UpdateVerifier.Rejected(context.getString(R.string.update_error_package))
+        }
+
+        val archiveSigners = extractSigners(archive)
+        val installedPluginSigners = installedInfoOrNull(pm, pkg)?.let(::extractSigners)
+        val hostAppSigners = installedInfoOrNull(pm, context.packageName)?.let(::extractSigners)
+        verifySignerDigests(
+            archiveSigners = archiveSigners,
+            expectedPin = BuildConfig.UPDATE_SIGNER_SHA256,
+            installedPluginSigners = installedPluginSigners,
+            hostAppSigners = hostAppSigners,
+        )?.let { errRes ->
+            throw UpdateVerifier.Rejected(context.getString(errRes))
         }
         return pkg
     }
