@@ -1,3 +1,16 @@
+#### 3.0.2
+
+* Bump release version to `3.0.2` (`VERSION_CODE=134`)
+* Update V4WarCore to current main (`311fe93`) with the native ByeDPI outbound
+* Add native IKEv2 VPN support and profile editing; filter subscription names and validate HTTP/SSH endpoints
+* Add TCP keep-alive dial options and `chain` / `front` / `landing` routing support for native ByeDPI
+* Add the DNS resolver scanner and QUIC WARP endpoint finder
+* Harden Room I/O, compound test locking, resolver scanner and IDN handling, IKEv2 link checks, and RootRules
+* Harden WARP setup and detours, DNS handling, scanner and traceroute tests, and Xray certificate pinning
+* Refresh settings, menus, logs, and native/plugin protocol icons; restore neutral settings icon styling
+* Complete native localizations for all 19 project languages
+* Fix DNS detour generation for empty direct profiles
+
 #### 3.0.1
 
 * Bump release version to `3.0.1` (`VERSION_CODE=133`)

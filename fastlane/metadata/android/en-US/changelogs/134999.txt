@@ -1,0 +1,5 @@
+- Add native IKEv2 and ByeDPI; support TCP keep-alive and chain/front/landing routing.
+- Add a DNS resolver scanner, QUIC WARP endpoint finder, and subscription name filters.
+- Improve HTTP/SSH validation, WARP/DNS routing, Room/test reliability, and Xray cert pinning.
+- Refresh settings, logs, and protocol icons; fix DNS detours for empty direct profiles.
+- Complete translations for all 19 languages; use current V4WarCore (311fe93) with ByeDPI.

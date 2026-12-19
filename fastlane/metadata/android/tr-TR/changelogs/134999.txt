@@ -1,0 +1,5 @@
+- Yerleşik IKEv2 ve ByeDPI; TCP keep-alive ile chain/front/landing yönlendirme desteği eklendi.
+- DNS tarayıcı, QUIC WARP bulucu ve abonelik filtreleri eklendi.
+- HTTP/SSH doğrulama, WARP/DNS yönlendirme, Room/test kararlılığı ve Xray sertifika sabitlemesi iyileştirildi.
+- Ayarlar, günlükler ve protokol ikonları yenilendi; boş Direct DNS hatası düzeltildi.
+- 19 dil tamamlandı; ByeDPI destekli güncel V4WarCore (311fe93) kullanıldı.
