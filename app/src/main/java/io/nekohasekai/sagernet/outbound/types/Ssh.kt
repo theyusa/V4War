@@ -100,6 +100,11 @@ class Ssh : Outbound("ssh") {
         return true
     }
 
+    override fun stripForeignState(issues: MutableList<Issue>) {
+        super.stripForeignState(issues)
+        private_key_path = ""
+    }
+
     override fun exportToLink(): String {
         val url = LinkBuilder("ssh")
         url.host = server

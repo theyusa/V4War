@@ -69,7 +69,6 @@ object CoreConfigs {
         var settings = SettingsMapper.generatorSettings(dns).copy(deferRuleSets = deferRuleSets)
         if (settings.enableWarp && WarpHop.missing(settings)) {
             Logs.w("WARP is enabled but its config has not been generated; disabling WARP for this start")
-            DataStore.enableWarp = false
             settings = settings.copy(enableWarp = false)
         }
         val generated = generator(routing, settings, dns).build(profile.id, landing, front, ports, groupName)

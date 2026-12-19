@@ -2,6 +2,8 @@ package io.nekohasekai.sagernet.outbound.import
 
 import io.nekohasekai.sagernet.outbound.Outbound
 import io.nekohasekai.sagernet.outbound.common.Transport
+import io.nekohasekai.sagernet.outbound.common.normalizeXrayNetwork
+import io.nekohasekai.sagernet.outbound.common.xrayNetworks
 import io.nekohasekai.sagernet.outbound.json.JsonObject
 import io.nekohasekai.sagernet.outbound.types.Custom
 
@@ -32,10 +34,8 @@ internal object CoreSupport {
         "trojan", "dns",
     )
 
-    /** TransportProtocol.Build: unified 6 transports for Xray (plaintext http maps to raw+HTTP header). */
-    private val XRAY_NETWORKS = setOf(
-        "raw", "tcp", "xhttp", "splithttp", "grpc", "ws", "websocket", "httpupgrade", "http",
-    )
+    /** TransportProtocol.Build: canonical Xray transports from [xrayNetworks] plus plaintext `http` (raw+HTTP header). */
+    private val XRAY_NETWORKS = xrayNetworks.toSet() + setOf("http")
 
     /** StreamConfig.Build: REALITY only over RAW, XHTTP and gRPC. */
     private val XRAY_REALITY_NETWORKS = setOf("raw", "tcp", "xhttp", "splithttp", "grpc")
@@ -90,9 +90,10 @@ internal object CoreSupport {
         if (protocol.lowercase() !in XRAY_PROTOCOLS) return "Xray has no \"$protocol\" outbound"
         val stream = out.obj("streamSettings")
         // `method` overrides `network`
-        val network = (if (stream.contains("method")) stream.string("method") else stream.string("network"))
+        val rawNetwork = (if (stream.contains("method")) stream.string("method") else stream.string("network"))
             .lowercase().ifEmpty { "raw" }
-        if (network !in XRAY_NETWORKS) return "Xray has no \"$network\" transport"
+        val network = normalizeXrayNetwork(rawNetwork)
+        if (network !in XRAY_NETWORKS) return "Xray has no \"$rawNetwork\" transport"
         return xraySecurityProblem(stream.string("security"), network)
     }
 

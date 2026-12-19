@@ -128,6 +128,12 @@ class Tailscale : Outbound("tailscale") {
         return true
     }
 
+    override fun stripForeignState(issues: MutableList<Issue>) {
+        super.stripForeignState(issues)
+        state_directory = ""
+        taildrop_directory = ""
+    }
+
     override fun exportToLink(): String {
         val url = LinkBuilder("tailscale")
         if (auth_key.isNotEmpty()) url.setUserName(auth_key)

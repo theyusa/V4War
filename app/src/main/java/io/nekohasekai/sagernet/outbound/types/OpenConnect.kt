@@ -906,9 +906,16 @@ class OpenConnect : Outbound("openconnect") {
         for (cert in tncc.certificates) cert.certificate_path = ""
     }
 
-    /** openconnect::StripForeignState: the authenticator binding belongs to another installation, and each wrapper is an executable the core starts during authentication. */
+    /** openconnect::StripForeignState: local paths, the authenticator binding, and executable wrappers belong to another installation. */
     override fun stripForeignState(issues: MutableList<Issue>) {
         super.stripForeignState(issues)
+        tls.certificate_authority_path = ""
+        tls.client_certificate_path = ""
+        tls.client_key_path = ""
+        tls.mca_certificate_path = ""
+        tls.mca_key_path = ""
+        token.secret_path = ""
+        for (cert in tncc.certificates) cert.certificate_path = ""
         if (otp_profile_id >= 0) {
             otp_profile_id = -1
             issues.add(Issue(Severity.Warning, "otp_profile_id", vtr(R.string.validation_oc_otp_removed)))

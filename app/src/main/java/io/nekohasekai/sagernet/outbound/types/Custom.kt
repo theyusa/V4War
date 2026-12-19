@@ -198,8 +198,8 @@ class Custom : Outbound("custom") {
     }
 
     /**
-     * Custom::StripForeignState (custom.cpp): what would expose this device, write files where the sender chose or start
-     * a program. Tailscale's SSH server and Taildrop folder are not stripped: Tailscale is not on Android.
+     * Custom::StripForeignState (custom.cpp): what would expose this device, read/write local file paths where the
+     * sender chose (including Tailscale directories, SSH/TLS/IKEv2/OpenVPN/OpenConnect paths) or start a program.
      */
     override fun stripForeignState(issues: MutableList<Issue>) {
         val root = strictConfigObject()
@@ -653,7 +653,11 @@ private fun stripLaunchers(o: JsonObject, at: String, issues: MutableList<Issue>
             o.remove(key)
         }
     }
-    when (o.string("type")) {
+    fun stripPath(name: String) {
+        strip(name, writesFileMessage(), true)
+    }
+
+    when (JsonValues.toStringValue(customValueNamed(o, "type")).lowercase()) {
         "tor" -> {
             strip("executable_path", vtr(R.string.validation_custom_tor_executable), true)
             strip("extra_args", vtr(R.string.validation_custom_tor_args), false)
@@ -673,17 +677,72 @@ private fun stripLaunchers(o: JsonObject, at: String, issues: MutableList<Issue>
             }
         }
 
-        "openconnect" -> for (section in listOf("csd", "hip", "tncc")) {
-            for (sectionKey in keysNamed(o, section)) {
-                val wrapper = o[sectionKey] as? JsonObject ?: continue
-                for (key in keysNamed(wrapper, "wrapper_path")) {
-                    if (isBlank(wrapper[key])) continue
-                    report("$sectionKey.$key", vtr(R.string.validation_custom_wrapper_path, section.uppercase()), JsonValues.toStringValue(wrapper[key]))
-                    wrapper.remove(key)
-                }
+        "tailscale" -> {
+            stripPath("state_directory")
+            stripPath("taildrop_directory")
+        }
+
+        "ssh" -> {
+            stripPath("private_key_path")
+        }
+
+        "ikev2", "ikev2-client" -> {
+            for (field in listOf(
+                "certificate_path",
+                "client_certificate_path",
+                "client_key_path",
+                "eap_tls_certificate_path",
+                "eap_tls_client_certificate_path",
+                "eap_tls_client_key_path",
+            )) {
+                stripPath(field)
             }
         }
+
+        "openvpn", "openvpn-client" -> {
+            stripPath("static_key_path")
+        }
+
+        "openconnect" -> {
+            for (section in listOf("csd", "hip", "tncc")) {
+                for (sectionKey in keysNamed(o, section)) {
+                    val wrapper = o[sectionKey] as? JsonObject ?: continue
+                    for (key in keysNamed(wrapper, "wrapper_path")) {
+                        if (isBlank(wrapper[key])) continue
+                        report("$sectionKey.$key", vtr(R.string.validation_custom_wrapper_path, section.uppercase()), JsonValues.toStringValue(wrapper[key]))
+                        wrapper.remove(key)
+                    }
+                    if (section == "tncc") {
+                        removed = editListNamed(wrapper, "certificates", "$at$sectionKey.") { cert, certAt ->
+                            stripNamed(cert, "certificate_path", certAt, writesFileMessage(), true, issues)
+                        } or removed
+                    }
+                }
+            }
+            removed = editObjectNamed(o, "token", at) { token, tokenAt ->
+                stripNamed(token, "secret_path", tokenAt, writesFileMessage(), true, issues)
+            } or removed
+        }
     }
+    removed = editObjectNamed(o, "tls", at) { tls, tlsAt ->
+        var changed = false
+        for (field in listOf(
+            "certificate_path",
+            "client_certificate_path",
+            "client_key_path",
+            "key_path",
+            "certificate_authority_path",
+            "mca_certificate_path",
+            "mca_key_path",
+            "crl_path",
+        )) {
+            changed = stripNamed(tls, field, tlsAt, writesFileMessage(), true, issues) or changed
+        }
+        changed = editObjectNamed(tls, "control_wrap", tlsAt) { wrap, wrapAt ->
+            stripNamed(wrap, "key_path", wrapAt, writesFileMessage(), true, issues)
+        } or changed
+        changed
+    } or removed
     return removed
 }
 

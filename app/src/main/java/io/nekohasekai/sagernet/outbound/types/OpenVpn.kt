@@ -998,11 +998,19 @@ class OpenVpn : Outbound("openvpn") {
 
     override fun serverAddressOptional(): Boolean = servers.isNotEmpty()
 
-    /** openvpn::StripForeignState (openvpn.cpp): the one-time password entry belongs to another installation. */
+    /** openvpn::StripForeignState (openvpn.cpp): local paths and the one-time password entry belong to another installation. */
     override fun stripForeignState(issues: MutableList<Issue>) {
-        if (otp_profile_id < 0) return
-        otp_profile_id = -1
-        issues.addIssue(Severity.Warning, "otp_profile_id", vtr(R.string.validation_ovpn_otp_removed))
+        super.stripForeignState(issues)
+        static_key_path = ""
+        tls.certificate_path = ""
+        tls.client_certificate_path = ""
+        tls.client_key_path = ""
+        tls.crl_path = ""
+        tls.control_wrap.key_path = ""
+        if (otp_profile_id >= 0) {
+            otp_profile_id = -1
+            issues.addIssue(Severity.Warning, "otp_profile_id", vtr(R.string.validation_ovpn_otp_removed))
+        }
     }
 
     /** openvpn::Validate (openvpn.cpp), without the `{otp}` placeholder reminders: Android never substitutes it. */

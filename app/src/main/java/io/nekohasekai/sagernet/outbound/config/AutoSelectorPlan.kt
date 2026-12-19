@@ -1,5 +1,6 @@
 package io.nekohasekai.sagernet.outbound.config
 
+import io.nekohasekai.sagernet.outbound.BuildContext
 import io.nekohasekai.sagernet.outbound.Outbound
 import io.nekohasekai.sagernet.outbound.OutboundFactory
 import io.nekohasekai.sagernet.outbound.types.AutoSelector
@@ -198,6 +199,7 @@ class AutoSelectorPlan internal constructor() {
 class AutoSelectorPlanner @JvmOverloads constructor(
     private val store: SelectorStore,
     private val clock: () -> Long = { System.currentTimeMillis() / 1000 },
+    private val buildContext: BuildContext = BuildContext.DEFAULT,
 ) {
 
     /**
@@ -465,11 +467,11 @@ class AutoSelectorPlanner @JvmOverloads constructor(
                 continue
             }
             if (outbound.isXrayFullConfig()) {
-                if (!xrayFullConfigFitsChain(group.landingProxy, group.frontProxy)) {
+                if (!xrayFullConfigFitsChain(group.landingProxy, group.frontProxy, buildContext)) {
                     skips.merge(AutoSelectorSkip.XrayFullChained, 1, Int::plus)
                     continue
                 }
-            } else if (coreTransitions(group.landingProxy, outbound, group.frontProxy) > 2) {
+            } else if (coreTransitions(group.landingProxy, outbound, group.frontProxy, buildContext) > 2) {
                 skips.merge(AutoSelectorSkip.CoreTransitions, 1, Int::plus)
                 continue
             }
@@ -606,12 +608,17 @@ class AutoSelectorPlanner @JvmOverloads constructor(
         }
 
         // coreTransitions (cpp:84-98): a chain may hand off sing-box <-> Xray at most twice.
-        private fun coreTransitions(landing: Outbound?, member: Outbound, front: Outbound?): Int {
+        private fun coreTransitions(
+            landing: Outbound?,
+            member: Outbound,
+            front: Outbound?,
+            ctx: BuildContext = BuildContext.DEFAULT,
+        ): Int {
             var transitions = 0
             var inXray = false
             for (hop in listOf(landing, member, front)) {
                 if (hop == null) continue
-                val xray = hop.isXray()
+                val xray = hop.isXray(ctx)
                 if (xray != inXray) transitions++
                 inXray = xray
             }
@@ -619,10 +626,14 @@ class AutoSelectorPlanner @JvmOverloads constructor(
         }
 
         // xrayFullConfigFitsChain (cpp:100-108): chainScanError's rules for a full-config member.
-        private fun xrayFullConfigFitsChain(landing: Outbound?, front: Outbound?): Boolean {
+        private fun xrayFullConfigFitsChain(
+            landing: Outbound?,
+            front: Outbound?,
+            ctx: BuildContext = BuildContext.DEFAULT,
+        ): Boolean {
             if (front != null) return false
             if (landing == null) return true
-            return !landing.isXray() && !landing.isXrayFullConfig() && !landing.isExtraCore()
+            return !landing.isXray(ctx) && !landing.isXrayFullConfig() && !landing.isExtraCore()
         }
     }
 }

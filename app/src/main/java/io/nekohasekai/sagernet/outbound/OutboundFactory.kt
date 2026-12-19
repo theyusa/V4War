@@ -228,14 +228,23 @@ object OutboundFactory {
      */
     @JvmStatic
     fun fromJson(data: JsonObject): Outbound? {
-        val outbound = if (data.contains("protocol")) {
-            val proto = data.string("protocol").lowercase()
-            if (proto == "vless") newByType("vless") else newByType("xray$proto")
+        val isXrayProtocol = data.contains("protocol")
+        val proto = if (isXrayProtocol) data.string("protocol").lowercase() else ""
+        val outbound = if (isXrayProtocol) {
+            newByType(proto)
         } else {
             newByType(data.string("type"))
         }
         if (outbound.invalid) return null
-        outbound.parseFromJson(data)
+        val input = if (isXrayProtocol && !data.contains("type")) {
+            data.copy().apply { this["type"] = proto }
+        } else {
+            data
+        }
+        outbound.parseFromJson(input)
+        if (isXrayProtocol && !data.contains("core_type")) {
+            outbound.coreType = CoreType.XRAY.value
+        }
         return outbound
     }
 
