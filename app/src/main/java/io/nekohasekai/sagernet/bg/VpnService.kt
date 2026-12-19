@@ -234,9 +234,10 @@ class VpnService : BaseVpnService(),
         // so plugin child processes can reach the underlying network directly without looping back into TUN.
         val hasActivePlugins = io.nekohasekai.sagernet.plugin.PluginProcessGuard.hasActivePlugins()
         val keepSelf = DataStore.mixedInboundDisabled
-        val includePackage = options.getIncludePackage()
-        if (includePackage.hasNext()) {
-            val added = includePackage.toList().count {
+        val included = options.getIncludePackage().toList()
+        var allowlistApplied = false
+        if (included.isNotEmpty()) {
+            val added = included.count {
                 if (hasActivePlugins && it == packageName) return@count false
                 try {
                     builder.addAllowedApplication(it)
@@ -245,8 +246,13 @@ class VpnService : BaseVpnService(),
                     false
                 }
             }
+            allowlistApplied = added > 0
             // None of the chosen apps is installed: an empty allow list would capture every app instead of none.
-            if (added == 0 || (keepSelf && !hasActivePlugins)) builder.addAllowedApplication(packageName)
+            // Never allowlist packageName while plugins are active, or plugin child processes would loop into TUN.
+            if (!hasActivePlugins && (added == 0 || keepSelf)) {
+                builder.addAllowedApplication(packageName)
+                allowlistApplied = true
+            }
         }
         val excludePackage = options.getExcludePackage()
         val excludedPackages = LinkedHashSet<String>()
@@ -261,11 +267,11 @@ class VpnService : BaseVpnService(),
                 }
             }
         }
-        if (hasActivePlugins && !includePackage.hasNext() && excludedPackages.add(packageName)) {
+        if (hasActivePlugins && (included.isEmpty() || !allowlistApplied) && excludedPackages.add(packageName)) {
             runCatching { builder.addDisallowedApplication(packageName) }
         }
         // Per-app AdBlock bypass: exclude bypassed apps from TUN capture when not using allowlist mode.
-        if (!includePackage.hasNext() && DataStore.adblockEnable) {
+        if (included.isEmpty() && DataStore.adblockEnable) {
             for (pkg in DataStore.adblockBypassApps) {
                 if (pkg.isBlank() || pkg == packageName || !excludedPackages.add(pkg)) continue
                 try {

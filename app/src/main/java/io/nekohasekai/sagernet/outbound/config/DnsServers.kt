@@ -287,13 +287,38 @@ object DnsServers {
         "dns.quad9.net" to "https://dns.quad9.net/dns-query",
     )
 
-    /** upgradeUdpDnsToDoH: a known resolver or valid hostname keeps its host over HTTPS, else Google's DoH. */
+    /**
+     * upgradeUdpDnsToDoH: upgrades UDP/QUIC/H3 DNS servers to TCP-capable transport (DoH or DNS-over-TCP) without
+     * dropping QUIC/H3 port/path or silently redirecting unknown IP literals to a third-party public resolver.
+     */
     @JvmStatic
-    fun upgradeUdpDnsToDoH(server: String): String {
+    @JvmOverloads
+    fun upgradeUdpDnsToDoH(
+        server: String,
+        port: Int = 0,
+        path: String = "",
+        scheme: String = "udp",
+    ): String {
         val key = server.trim().lowercase()
-        KNOWN_DOH[key]?.let { return it }
-        if (key.isNotEmpty() && !Hosts.isIpAddress(key) && HOSTNAME.matches(Hosts.toAceHost(key))) {
-            return "https://$key/dns-query"
+        if (key.isEmpty()) return "https://8.8.8.8/dns-query"
+        val isQuicOrH3 = scheme.equals("quic", ignoreCase = true) || scheme.equals("h3", ignoreCase = true)
+        val formattedHost = if (key.contains(':') && !key.startsWith('[')) "[$key]" else key
+        val portSuffix = if (port in 1..65535) ":$port" else ""
+        if (isQuicOrH3) {
+            if (port <= 0 && path.isEmpty()) {
+                KNOWN_DOH[key]?.let { return it }
+            }
+            val effectivePath = path.ifEmpty { "/dns-query" }
+            return "https://$formattedHost$portSuffix$effectivePath"
+        }
+        if (port <= 0 || port == 53) {
+            KNOWN_DOH[key]?.let { return it }
+        }
+        if (!Hosts.isIpAddress(key) && HOSTNAME.matches(Hosts.toAceHost(key))) {
+            return "https://$formattedHost${if (port > 0 && port != 53) portSuffix else ""}/dns-query"
+        }
+        if (Hosts.isIpAddress(key)) {
+            return "tcp://$formattedHost$portSuffix"
         }
         return "https://8.8.8.8/dns-query"
     }

@@ -122,15 +122,20 @@ internal class ChainBuilder(
      * any member of its build does ([selectorBuild], the plan's build list of the started or the hop selector),
      * otherwise the profile itself.
      */
-    fun proxyPathUsesXray(outbound: Outbound, selectorBuild: List<Long> = emptyList()): Boolean {
+    fun proxyPathUsesXray(
+        outbound: Outbound,
+        selectorBuild: List<Long> = emptyList(),
+        visited: MutableSet<Long> = HashSet(),
+    ): Boolean {
         val ids = when (outbound.type) {
             "chain" -> TypeAccess.chainHops(outbound)
             "autoselector" -> selectorBuild
             else -> return usesXrayCore(outbound)
         }
         for (id in ids) {
+            if (!visited.add(id)) continue
             val hop = profiles.get(id) ?: continue
-            if (if (hop.type == "autoselector") proxyPathUsesXray(hop, selectorBuild) else usesXrayCore(hop)) return true
+            if (if (hop.type == "autoselector") proxyPathUsesXray(hop, selectorBuild, visited) else usesXrayCore(hop)) return true
         }
         return false
     }

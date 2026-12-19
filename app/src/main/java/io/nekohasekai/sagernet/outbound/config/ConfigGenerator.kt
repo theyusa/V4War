@@ -956,8 +956,7 @@ class ConfigGenerator @JvmOverloads constructor(
             val hopIds = ArrayList<Long>()
             if (landingProxyId > 0) hopIds.add(landingProxyId)
             if (profile.type == "chain") {
-                val validHops = TypeAccess.chainHops(profile).filter { reads.get(it) != null }
-                hopIds.addAll(validHops.asReversed())
+                hopIds.addAll(TypeAccess.chainHops(profile).asReversed())
             } else hopIds.add(profileId)
             if (frontProxyId > 0) hopIds.add(frontProxyId)
             if (hopIds.isEmpty()) {
@@ -1314,7 +1313,14 @@ class ConfigGenerator @JvmOverloads constructor(
                 val dnsType = remoteDnsObj.string("type")
                 // Xray and TCP-only exits (Tor, DNSTT, MasterDNS, SlipNet, Naive without UoT) cannot carry UDP/QUIC/H3 DNS.
                 if (needsTcpDns && (dnsType == "udp" || dnsType == "quic" || dnsType == "h3")) {
-                    remoteDnsObj = DnsServers.buildDnsObj(DnsServers.upgradeUdpDnsToDoH(remoteDnsObj.string("server")))
+                    remoteDnsObj = DnsServers.buildDnsObj(
+                        DnsServers.upgradeUdpDnsToDoH(
+                            server = remoteDnsObj.string("server"),
+                            port = remoteDnsObj.int("server_port"),
+                            path = remoteDnsObj.string("path"),
+                            scheme = dnsType,
+                        ),
+                    )
                 }
                 remoteDnsObj["tag"] = remoteTags[i]
                 remoteDnsObj["domain_resolver"] = Tags.DNS_LOCAL

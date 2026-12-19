@@ -217,9 +217,12 @@ abstract class Outbound(@JvmField var type: String) {
                 return when {
                     tls.reality.enabled -> SecurityInfo("Reality", transport, SecurityLevel.Secure)
                     // The core checks a pinned certificate or key in place of the CA chain, insecure or not.
-                    tls.certificate_sha256.isNotEmpty() || tls.certificate_public_key_sha256.isNotEmpty() ->
+                    // v4war-sing-box only enforces certificate_public_key_sha256; certificate_sha256 is Xray-only.
+                    tls.certificate_public_key_sha256.isNotEmpty() || (isXray() && tls.certificate_sha256.isNotEmpty()) ->
                         SecurityInfo("TLS", transport, SecurityLevel.Secure)
                     tls.insecure -> SecurityInfo("Insecure TLS", transport, SecurityLevel.Weak)
+                    tls.certificate_sha256.isNotEmpty() ->
+                        SecurityInfo("TLS (Unpinned)", transport, SecurityLevel.Weak, caVerified = true)
                     else -> SecurityInfo("TLS", transport, SecurityLevel.Secure, caVerified = true)
                 }
             }
@@ -311,6 +314,16 @@ abstract class Outbound(@JvmField var type: String) {
     fun sharedBuildError(ctx: BuildContext): String {
         if (OutboundChecks.customFragmentApplies(this, ctx)) {
             OutboundChecks.fragmentSettingsError(ctx).let { if (it.isNotEmpty()) return it }
+        }
+        if (hasTls() && !isXray(ctx)) {
+            val tls = getTls()
+            if ((tls.enabled || mustTls()) &&
+                tls.certificate_sha256.isNotEmpty() &&
+                tls.certificate_public_key_sha256.isEmpty() &&
+                (tls.insecure || ctx.skipCert)
+            ) {
+                return "sing-box does not support certificate_sha256 pinning; refusing to emit unpinned insecure TLS (use certificate_public_key_sha256 or disable insecure)"
+            }
         }
         if (hasTls() && this !is Masque && !limitedTls()) {
             val tls = getTls()

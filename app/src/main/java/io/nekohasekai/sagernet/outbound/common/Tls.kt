@@ -995,7 +995,9 @@ class Tls {
         obj["enabled"] = enabled
         if (disable_sni) obj["disable_sni"] = disable_sni
         if (server_name.isNotEmpty()) obj["server_name"] = Hosts.toAceHost(server_name)
-        if (insecure || ctx.skipCert) obj["insecure"] = true
+        // Never emit unpinned insecure: true when full-cert certificate_sha256 is stripped for sing-box.
+        val hasUnsupportedFullCertPinOnly = certificate_sha256.isNotEmpty() && certificate_public_key_sha256.isEmpty()
+        if ((insecure || ctx.skipCert) && !hasUnsupportedFullCertPinOnly) obj["insecure"] = true
         if (alpn.isNotEmpty()) obj["alpn"] = JsonValues.stringArray(alpn)
         if (min_version.isNotEmpty()) obj["min_version"] = min_version
         if (max_version.isNotEmpty()) obj["max_version"] = max_version
