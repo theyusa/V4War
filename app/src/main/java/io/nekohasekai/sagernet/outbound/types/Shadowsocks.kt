@@ -312,19 +312,21 @@ class Shadowsocks : Outbound("shadowsocks") {
         return obj
     }
 
-    /** shadowsocks::Build (shadowsocks.cpp): a "name;opts" plugin is split into the two fields first (mutating the profile). */
+    /** shadowsocks::Build: splits a "name;opts" plugin into local variables without mutating the profile. */
     override fun build(ctx: BuildContext): BuildResult {
-        if (plugin.contains(";")) {
-            plugin_opts = QtStrings.substrAfter(plugin, ";")
-            plugin = QtStrings.substrBefore(plugin, ";")
+        var pluginName = plugin
+        var pluginOpts = plugin_opts
+        if (pluginName.contains(";")) {
+            pluginOpts = QtStrings.substrAfter(pluginName, ";")
+            pluginName = QtStrings.substrBefore(pluginName, ";")
         }
         val obj = JsonObject()
         obj["type"] = "shadowsocks"
         obj.merge(baseBuild(ctx))
         if (method.isNotEmpty()) obj["method"] = method
         if (password.isNotEmpty()) obj["password"] = password
-        if (plugin.isNotEmpty()) obj["plugin"] = plugin
-        if (plugin_opts.isNotEmpty()) obj["plugin_opts"] = plugin_opts
+        if (pluginName.isNotEmpty()) obj["plugin"] = pluginName
+        if (pluginOpts.isNotEmpty()) obj["plugin_opts"] = pluginOpts
         if (uot) obj["udp_over_tcp"] = uot
         val muxObj = multiplex.build(ctx)
         if (muxObj.isNotEmpty()) obj["multiplex"] = muxObj

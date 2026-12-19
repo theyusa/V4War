@@ -1,5 +1,11 @@
-﻿package io.nekohasekai.sagernet.outbound
+package io.nekohasekai.sagernet.outbound
 
+import android.content.Intent
+import io.nekohasekai.sagernet.BootReceiver
+import io.nekohasekai.sagernet.QuickShortcutCallerPolicy
+import io.nekohasekai.sagernet.bg.BaseService
+import io.nekohasekai.sagernet.bg.test.SpeedTestRunner
+import io.nekohasekai.sagernet.bg.test.TestEngine
 import io.nekohasekai.sagernet.outbound.config.ConfigGenerator
 import io.nekohasekai.sagernet.outbound.config.GeneratorSettings
 import io.nekohasekai.sagernet.outbound.config.ProfileProvider
@@ -26,7 +32,18 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.runBlocking
+import org.junit.Assert.fail
 import org.junit.Test
+import java.io.File
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.Executors
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicInteger
+import javax.xml.parsers.DocumentBuilderFactory
 
 /**
  * Regression tests for Phase 4 hardening fixes:
@@ -372,5 +389,313 @@ class Phase4HardeningTest {
                 )
             }
         }
+    }
+
+    // -------------------------------------------------------------------------
+    // 4. Phase 4 Remaining: Manifest shortcuts, AutoSelector UI/JSON matrix,
+    //    BootReceiver, SpeedTestRunner.TrafficCredit, TestEngine.stop, BaseService
+    // -------------------------------------------------------------------------
+
+    @Test
+    fun quickShortcutCallerAndManifestPermissionsAreEnforced() {
+        assertTrue(QuickShortcutCallerPolicy.isAllowed(null, "tr.theyusa.v4war"))
+        assertTrue(QuickShortcutCallerPolicy.isAllowed("tr.theyusa.v4war", "tr.theyusa.v4war"))
+        assertFalse(QuickShortcutCallerPolicy.isAllowed("com.evil.app", "tr.theyusa.v4war"))
+
+        val manifest = resolveRepoFile("app/src/main/AndroidManifest.xml")
+        if (manifest != null) {
+            val xml = manifest.readText()
+            val expectedActivities = listOf(
+                ".QuickToggleShortcut",
+                "io.nekohasekai.sagernet.ui.QuickEnableShortcut",
+                "io.nekohasekai.sagernet.ui.QuickDisableShortcut",
+            )
+            val doc = DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(manifest)
+            val activities = doc.getElementsByTagName("activity")
+            for (target in expectedActivities) {
+                var matched = false
+                for (i in 0 until activities.length) {
+                    val attrs = activities.item(i).attributes
+                    val name = attrs.getNamedItem("android:name")?.nodeValue
+                    if (name == target) {
+                        matched = true
+                        val perm = attrs.getNamedItem("android:permission")?.nodeValue
+                        assertEquals(
+                            "Shortcut activity $target must require signature SERVICE permission",
+                            "\${applicationId}.SERVICE",
+                            perm,
+                        )
+                    }
+                }
+                assertTrue("Expected activity $target in AndroidManifest.xml (len=${xml.length})", matched)
+            }
+        }
+    }
+
+    @Test
+    fun bootReceiverIgnoresNonBootCompletedActions() {
+        assertTrue(BootReceiver.isSupportedBootAction(Intent.ACTION_BOOT_COMPLETED))
+        assertFalse(BootReceiver.isSupportedBootAction(Intent.ACTION_LOCKED_BOOT_COMPLETED))
+        assertFalse(BootReceiver.isSupportedBootAction(Intent.ACTION_MY_PACKAGE_REPLACED))
+        assertFalse(BootReceiver.isSupportedBootAction("android.intent.action.MAIN"))
+        assertFalse(BootReceiver.isSupportedBootAction("com.example.FAKE_BOOT"))
+        assertFalse(BootReceiver.isSupportedBootAction(null))
+    }
+
+    @Test
+    fun autoSelectorVisibleUiPreferencesMapOneToOneWithPlannerAndSingBoxJson() {
+        val prefsFile = resolveRepoFile("app/src/main/res/xml/autoselector_preferences.xml")
+        if (prefsFile != null) {
+            val doc = DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(prefsFile)
+            val allNodes = doc.getElementsByTagName("*")
+            val visibleKeys = LinkedHashSet<String>()
+            val hiddenUnsupported = setOf(
+                "balance", "expected", "activeSize", "benchIntervalSec", "watchIntervalSec",
+                "sampling", "maxRTTms", "dialRetries", "failbackChecks", "failbackDelaySec",
+                "failbackInterrupt", "passive", "siteMemoryMins", "balanceMode",
+                "balanceIntervalSec", "connectivityURL",
+            )
+            for (i in 0 until allNodes.length) {
+                val attrs = allNodes.item(i).attributes ?: continue
+                val key = attrs.getNamedItem("app:key")?.nodeValue ?: continue
+                val vis = attrs.getNamedItem("app:isPreferenceVisible")?.nodeValue
+                if (vis != "false") visibleKeys.add(key)
+            }
+            for (unsupported in hiddenUnsupported) {
+                assertFalse(
+                    "Unsupported AutoSelector UI key '$unsupported' must be hidden",
+                    unsupported in visibleKeys,
+                )
+            }
+            assertTrue("balancerStickyHash UI row must be visible", "balancerStickyHash" in visibleKeys)
+        }
+
+        // Verify every runtime-emitted AutoSelector UI field appears in sing-box JSON (fastest + balancer modes)
+        val memberA = Socks().apply { name = "NodeA"; server = "198.51.100.1"; serverPort = 1080 }
+        val memberB = Socks().apply { name = "NodeB"; server = "198.51.100.2"; serverPort = 1080 }
+
+        fun buildWith(configure: AutoSelector.() -> Unit): Pair<JsonObject, JsonObject> {
+            val selector = AutoSelector().apply {
+                name = "Matrix"
+                gids = mutableListOf(10L)
+                intervalSec = 180
+                testURL = "https://cp.cloudflare.com/generate_204"
+                interruptOnSwitch = false
+                pinnedID = 101L
+                configure()
+            }
+            val provider = ProfileProvider { id ->
+                when (id) {
+                    1L -> selector
+                    101L -> memberA
+                    102L -> memberB
+                    else -> null
+                }
+            }
+            val store = SelectorStore { gid ->
+                if (gid == 10L) {
+                    SelectorGroup(id = 10L, name = "Pool", landingProxyId = -1L, frontProxyId = -1L, landingProxy = null, frontProxy = null, members = listOf(
+                            SelectorMember(101L, memberA, latency = 25, latencyAt = 1000L, testCountry = "DE"),
+                            SelectorMember(102L, memberB, latency = 45, latencyAt = 1000L, testCountry = "NL"),
+                        ),
+                    )
+                } else null
+            }
+            val cfg = ConfigGenerator(
+                profiles = provider,
+                settings = GeneratorSettings(vpnMode = false),
+                buildContext = BuildContext.DEFAULT,
+                routing = RoutingInput(RouteProfile.defaultProfile(), RuleSetCatalog(emptyList()), store),
+                clock = { 1010L },
+            ).build(profileId = 1L)
+            assertTrue("Config build failed: ${cfg.error}", cfg.ok)
+            val outbounds = JsonInput.parseObject(cfg.coreConfig).array("outbounds")
+                .mapNotNull { it as? JsonObject }
+            val urltest = outbounds.first { it.string("type") == "urltest" }
+            val group = outbounds.first { it.string("type") == "selector" }
+            return urltest to group
+        }
+
+        // 1) fastest mode with numeric toleranceMs
+        val (fastestUrltest, fastestSelector) = buildWith {
+            urltestMode = "fastest"
+            toleranceHold = false
+            toleranceMs = 120
+        }
+        assertEquals("https://cp.cloudflare.com/generate_204", fastestUrltest.string("url"))
+        assertEquals("180s", fastestUrltest.string("interval"))
+        assertEquals(false, fastestUrltest.bool("interrupt_exist_connections"))
+        assertEquals("fastest", fastestUrltest.string("mode"))
+        assertEquals(120, fastestUrltest.int("tolerance"))
+        assertEquals(false, fastestSelector.bool("interrupt_exist_connections"))
+        assertTrue(fastestSelector.string("default").isNotEmpty())
+
+        // 2) fastest mode with toleranceHold = true -> tolerance = false
+        val (holdUrltest, _) = buildWith {
+            urltestMode = "fastest"
+            toleranceHold = true
+            toleranceMs = 120
+        }
+        assertEquals(false, holdUrltest["tolerance"])
+
+        // 3) balancer mode with balancerPool, balancerPoolToleranceMs, balancerStickyHash
+        val (balancerUrltest, _) = buildWith {
+            urltestMode = "balancer"
+            balancerPool = 3
+            balancerPoolToleranceMs = 250
+            balancerStickyHash = mutableListOf("dst_host", " dst_ip ", "")
+        }
+        assertEquals("balancer", balancerUrltest.string("mode"))
+        val balancer = balancerUrltest.obj("balancer")
+        assertEquals(3, balancer.int("pool"))
+        assertEquals(250, balancer.int("pool_tolerance"))
+        assertEquals(listOf("dst_host", "dst_ip"), balancer.array("sticky_hash").map { it.toString() })
+    }
+
+    @Test
+    fun speedTestTrafficCreditFlushRethrowsCancellationExceptionAndSwallowsRegularFailure() = runBlocking {
+        // CancellationException must propagate
+        val cancellingCredit = SpeedTestRunner.TrafficCredit(enabled = true) { _, _, _ ->
+            throw CancellationException("cancelled during flush")
+        }
+        cancellingCredit.credit(profileId = 42L, tag = "proxy-0", up = 100L, down = 200L)
+        var rethrown = false
+        try {
+            cancellingCredit.flush()
+            fail("Expected CancellationException to propagate from TrafficCredit.flush()")
+        } catch (_: CancellationException) {
+            rethrown = true
+        }
+        assertTrue(rethrown)
+
+        // Regular exceptions are logged and swallowed
+        val called = AtomicInteger(0)
+        val failingCredit = SpeedTestRunner.TrafficCredit(enabled = true) { _, _, _ ->
+            called.incrementAndGet()
+            throw IllegalStateException("db busy")
+        }
+        failingCredit.credit(profileId = 42L, tag = "proxy-0", up = 50L, down = 75L)
+        failingCredit.flush()
+        assertEquals(1, called.get())
+    }
+
+    @Test
+    fun testEngineStopCancelsGraceTimerOnEarlyCompletionAndSynchronizesExclusiveStop() = runBlocking {
+        val originalStopCore = TestEngine.stopCoreTests
+        val coreStops = AtomicInteger(0)
+        TestEngine.stopCoreTests = { coreStops.incrementAndGet() }
+        try {
+            // 1) 15s grace timer is cancelled and removed immediately upon early completion
+            val timedOut = AtomicBoolean(false)
+            val timerJob = TestEngine.scheduleStopTimer(sessionId = 9001) {
+                timedOut.set(true)
+            }
+            assertTrue(timerJob.isActive)
+            assertEquals(1, TestEngine.activeStopTimerCount())
+
+            val cancelled = TestEngine.cancelStopTimer(sessionId = 9001)
+            assertNotNull(cancelled)
+            assertTrue(timerJob.isCancelled)
+            assertEquals(0, TestEngine.activeStopTimerCount())
+            assertFalse(timedOut.get())
+
+            // 2) Synchronized exclusiveStop invocation and cleanup
+            val started = CompletableDeferred<Unit>()
+            val release = CompletableDeferred<Unit>()
+            val exclusiveStops = AtomicInteger(0)
+
+            val acquired = TestEngine.startExclusive(
+                onStop = {
+                    exclusiveStops.incrementAndGet()
+                    release.complete(Unit)
+                },
+            ) {
+                started.complete(Unit)
+                release.await()
+            }
+            assertTrue(acquired)
+            started.await()
+            assertTrue(TestEngine.hasExclusiveStop())
+
+            TestEngine.stop()
+            release.await()
+            // Wait briefly for finally block to clear exclusiveStop and unlock mutex
+            var waited = 0
+            while (TestEngine.hasExclusiveStop() && waited < 50) {
+                Thread.sleep(10)
+                waited++
+            }
+            assertEquals(1, exclusiveStops.get())
+            assertTrue(coreStops.get() >= 1)
+            assertFalse(TestEngine.hasExclusiveStop())
+        } finally {
+            TestEngine.cancelStopTimer(9001)
+            TestEngine.stopCoreTests = originalStopCore
+        }
+    }
+
+    @Test
+    fun baseServiceConcurrentStartStopTransitionStateRemainsConsistent() {
+        val state = BaseService.StopTransitionState()
+
+        // Sequential semantics
+        state.requestStop()
+        assertTrue(state.isStopRequested())
+        assertFalse(state.isStartRequested())
+        val stopDecision = state.consume(restart = true)
+        assertTrue(stopDecision.stopInstead)
+        assertFalse(stopDecision.startInstead)
+        assertFalse(state.isStopRequested())
+        assertFalse(state.isStartRequested())
+
+        state.requestStop()
+        state.requestStart()
+        assertFalse(state.isStopRequested())
+        assertTrue(state.isStartRequested())
+        val startDecision = state.consume(restart = false)
+        assertFalse(startDecision.stopInstead)
+        assertTrue(startDecision.startInstead)
+
+        // Concurrent stress test: stopInstead and startInstead can never both be true simultaneously
+        val threads = 8
+        val iterations = 500
+        val pool = Executors.newFixedThreadPool(threads)
+        val latch = CountDownLatch(threads)
+        val violations = AtomicInteger(0)
+        try {
+            for (t in 0 until threads) {
+                pool.execute {
+                    try {
+                        for (i in 0 until iterations) {
+                            when ((t + i) % 3) {
+                                0 -> state.requestStart()
+                                1 -> state.requestStop()
+                                else -> {
+                                    val decision = state.consume(restart = true)
+                                    if (decision.stopInstead && decision.startInstead) {
+                                        violations.incrementAndGet()
+                                    }
+                                }
+                            }
+                        }
+                    } finally {
+                        latch.countDown()
+                    }
+                }
+            }
+            assertTrue(latch.await(10, TimeUnit.SECONDS))
+            assertEquals("stopInstead and startInstead must be mutually exclusive", 0, violations.get())
+        } finally {
+            pool.shutdownNow()
+        }
+    }
+
+    private fun resolveRepoFile(relativePath: String): File? {
+        val candidates = listOf(
+            File(relativePath),
+            File("../$relativePath"),
+            File(relativePath.removePrefix("app/")),
+        )
+        return candidates.firstOrNull { it.isFile }
     }
 }

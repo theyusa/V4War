@@ -1,5 +1,7 @@
 package io.nekohasekai.sagernet.outbound.config
 
+import io.nekohasekai.sagernet.outbound.link.Hosts
+
 import io.nekohasekai.sagernet.R
 import io.nekohasekai.sagernet.ktx.Logs
 import io.nekohasekai.sagernet.outbound.BuildContext
@@ -1196,7 +1198,9 @@ class ConfigGenerator @JvmOverloads constructor(
             val balancerObj = jsonObjectOf(
                 "pool" to selector.balancerPool.coerceAtLeast(1),
                 "pool_tolerance" to selector.balancerPoolToleranceMs.coerceAtLeast(0),
-                "sticky_hash" to JsonArray().also { arr -> selector.balancerStickyHash.forEach { arr.add(it) } }
+                "sticky_hash" to JsonArray().also { arr ->
+                    selector.balancerStickyHash.map { it.trim() }.filter { it.isNotEmpty() }.forEach { arr.add(it) }
+                },
             )
             urlTestGroup["balancer"] = balancerObj
         }
@@ -1309,6 +1313,9 @@ class ConfigGenerator @JvmOverloads constructor(
                 state.warpBypassDefault -> Tags.WARP_BYPASS
                 else -> Tags.PROXY
             }
+            var needRemoteBootstrap = false
+            val bootstrapPolicy = settings.remoteDnsBootstrap.trim()
+            val explicitLocalBootstrap = bootstrapPolicy.equals("local", ignoreCase = true)
             for ((i, address) in remoteAddresses.withIndex()) {
                 var remoteDnsObj = DnsServers.buildDnsObj(address)
                 val dnsType = remoteDnsObj.string("type")
@@ -1324,9 +1331,34 @@ class ConfigGenerator @JvmOverloads constructor(
                     )
                 }
                 remoteDnsObj["tag"] = remoteTags[i]
-                remoteDnsObj["domain_resolver"] = Tags.DNS_LOCAL
+                val remoteHost = remoteDnsObj.string("server").trim()
+                val isDomainRemote = remoteHost.isNotEmpty() && !Hosts.isIpAddress(remoteHost)
+                if (remoteDetour.isNotEmpty() && isDomainRemote && !explicitLocalBootstrap) {
+                    needRemoteBootstrap = true
+                    remoteDnsObj["domain_resolver"] = Tags.DNS_REMOTE_BOOTSTRAP
+                } else {
+                    remoteDnsObj["domain_resolver"] = Tags.DNS_LOCAL
+                }
                 if (remoteDetour.isNotEmpty()) remoteDnsObj["detour"] = remoteDetour
                 servers.add(remoteDnsObj)
+            }
+            if (needRemoteBootstrap) {
+                val bootstrapAddress = resolveIpBootstrapAddress(bootstrapPolicy)
+                var bootstrapObj = DnsServers.buildDnsObj(bootstrapAddress)
+                val bType = bootstrapObj.string("type")
+                if (needsTcpDns && (bType == "udp" || bType == "quic" || bType == "h3")) {
+                    bootstrapObj = DnsServers.buildDnsObj(
+                        DnsServers.upgradeUdpDnsToDoH(
+                            server = bootstrapObj.string("server"),
+                            port = bootstrapObj.int("server_port"),
+                            path = bootstrapObj.string("path"),
+                            scheme = bType,
+                        ),
+                    )
+                }
+                bootstrapObj["tag"] = Tags.DNS_REMOTE_BOOTSTRAP
+                bootstrapObj["detour"] = remoteDetour
+                servers.add(bootstrapObj)
             }
             if (useGroup) {
                 val groupMode = settings.dnsGroupMode.ifEmpty { "fastest" }
@@ -1896,6 +1928,25 @@ class ConfigGenerator @JvmOverloads constructor(
     }
 
     companion object {
+        internal const val DEFAULT_REMOTE_DNS_BOOTSTRAP = "https://1.1.1.1/dns-query"
+
+        /**
+         * Returns a guaranteed IP-based DNS bootstrap address so resolving a domain-based remote DNS server
+         * can never loop back through domain resolution or leak to the ISP's local resolver.
+         */
+        internal fun resolveIpBootstrapAddress(configured: String): String {
+            val trimmed = configured.trim()
+            if (trimmed.isNotEmpty()) {
+                val parsed = DnsServers.parseDnsAddress(trimmed).address
+                if (parsed != null && parsed.type != "local" && parsed.type != "mdns" &&
+                    parsed.server.isNotEmpty() && Hosts.isIpAddress(parsed.server)
+                ) {
+                    return trimmed
+                }
+            }
+            return DEFAULT_REMOTE_DNS_BOOTSTRAP
+        }
+
         /**
          * apiDashboardDir (generate.h:10-11), the api service's `dashboard.path` relative to the core's working dir;
          * not the Clash external_ui dir, which holds a different UI.

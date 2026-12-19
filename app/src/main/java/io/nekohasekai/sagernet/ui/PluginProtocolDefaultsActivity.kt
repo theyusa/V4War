@@ -179,7 +179,6 @@ class PluginProtocolDefaultsActivity : ThemedActivity() {
                                 ?: PluginManager.PLUGIN_RELEASES_URL
                             val targetPkg = installed?.packageName?.ifBlank { null }
                                 ?: remote?.packageName?.ifBlank { null }
-                                ?: catalog?.protocolType?.takeIf { it.isNotBlank() }?.let { "tr.theyusa.v4war.plugin.${it.lowercase()}" }
                                 ?: ""
                             val req = PluginDownloadManager.InstallRequest(
                                 protocolType = protocolType,
@@ -549,6 +548,14 @@ class PluginProtocolDefaultsActivity : ThemedActivity() {
         }
 
         private fun openUrl(url: String) {
+            if (!PluginUpdateChecker.isSafeHttpsUrl(url)) {
+                Toast.makeText(
+                    requireContext(),
+                    getString(R.string.plugins_open_link_failed, url),
+                    Toast.LENGTH_SHORT,
+                ).show()
+                return
+            }
             val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url))
             runCatching { startActivity(intent) }.onFailure {
                 Toast.makeText(

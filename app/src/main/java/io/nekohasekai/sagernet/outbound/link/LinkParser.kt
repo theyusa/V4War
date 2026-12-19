@@ -59,6 +59,7 @@ class ParsedLink(
     @JvmField val path: String,
     @JvmField val query: LinkQuery,
     @JvmField val fragment: String?,
+    @JvmField val rawPort: String = "",
 ) {
     /** QUrl::isValid(). */
     val isValid: Boolean get() = !invalidPort && !invalidHost
@@ -111,6 +112,7 @@ object LinkParser {
         var password = ""
         var host = ""
         var port = -1
+        var rawPort = ""
         var invalidPort = false
         var invalidHost = false
         val pathStart: Int
@@ -124,7 +126,7 @@ object LinkParser {
             }
             val auth = link.substring(hierStart + 2, authorityEnd)
             var from = 0
-            val at = auth.indexOf('@')
+            val at = auth.lastIndexOf('@')
             if (at >= 0) {
                 val userInfo = auth.substring(0, at)
                 val delim = userInfo.indexOf(':')
@@ -140,6 +142,7 @@ object LinkParser {
             }
             if (colonIndex >= 0 && colonIndex != rest.length - 1) {
                 val digits = rest.substring(colonIndex + 1)
+                rawPort = digits
                 val value = if (digits.length <= 9 && digits.all { it in '0'..'9' }) digits.toInt() else -1
                 if (value in 0..65535) port = value else invalidPort = true
             }
@@ -153,7 +156,7 @@ object LinkParser {
         val path = LinkCodec.decodeFully(LinkCodec.tolerant(link.substring(pathStart, hierEnd)))
         val query = if (question != -1) parseQuery(link.substring(question + 1, if (hash == -1) len else hash)) else LinkQuery.EMPTY
         val fragment = if (hash != -1) LinkCodec.decodeFully(LinkCodec.tolerant(link.substring(hash + 1))) else null
-        return ParsedLink(scheme, userName, password, host, port, invalidPort, invalidHost, path, query, fragment)
+        return ParsedLink(scheme, userName, password, host, port, invalidPort, invalidHost, path, query, fragment, rawPort)
     }
 
     private fun isValidScheme(link: String, colon: Int): Boolean {

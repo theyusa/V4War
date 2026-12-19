@@ -45,8 +45,9 @@ class Tuic : Outbound("tuic") {
         val url = LinkParser.parse(link)
         if (!url.isValid && !url.invalidPortOnly) return false
         super.parseFromLink(url)
-        uuid = url.userName
-        password = url.password
+        val (parsedUuid, parsedPassword) = url.userInfoPair()
+        uuid = parsedUuid
+        password = parsedPassword
         val q = url.query
         if (q.has("congestion_control")) congestion_control = q.value("congestion_control").trim().lowercase()
         if (q.has("udp_relay_mode")) udp_relay_mode = q.value("udp_relay_mode").trim().lowercase()

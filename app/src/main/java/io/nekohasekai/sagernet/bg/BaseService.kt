@@ -56,6 +56,52 @@ class BaseService {
         private val coreDispatcher = Executors.newSingleThreadExecutor { Thread(it, "CoreLifecycle") }.asCoroutineDispatcher()
     }
 
+    internal data class StopTransitionDecision(val stopInstead: Boolean, val startInstead: Boolean)
+
+    /**
+     * Thread-safe state machine for concurrent stop/start signals arriving while the service is in [State.Stopping].
+     * Guarantees [stopRequested] and [startRequested] are mutually exclusive and consumed atomically.
+     */
+    internal class StopTransitionState {
+        private var stopRequested = false
+        private var startRequested = false
+
+        @Synchronized
+        fun clear() {
+            stopRequested = false
+            startRequested = false
+        }
+
+        @Synchronized
+        fun requestStop() {
+            stopRequested = true
+            startRequested = false
+        }
+
+        @Synchronized
+        fun requestStart() {
+            stopRequested = false
+            startRequested = true
+        }
+
+        @Synchronized
+        fun isStartRequested(): Boolean = startRequested
+
+        @Synchronized
+        fun isStopRequested(): Boolean = stopRequested
+
+        @Synchronized
+        fun consume(restart: Boolean): StopTransitionDecision {
+            val decision = StopTransitionDecision(
+                stopInstead = restart && stopRequested,
+                startInstead = startRequested,
+            )
+            stopRequested = false
+            startRequested = false
+            return decision
+        }
+    }
+
     enum class State(
         val canStop: Boolean = false,
         val started: Boolean = false,
@@ -160,13 +206,8 @@ class BaseService {
         @Volatile
         var connectingJob: Job? = null
 
-        /** A plain stop asked for while a restart was stopping the old core: the restart ends stopped instead. */
-        @Volatile
-        var stopRequested = false
-
-        /** A start asked for while stopping, the later of it and [stopRequested] winning: the stop ends in a start. */
-        @Volatile
-        var startRequested = false
+        /** Synchronized start/stop transition flags while [State.Stopping] is in progress. */
+        internal val stopTransition = StopTransitionState()
 
         fun changeState(s: State, msg: String? = null) {
             if (state == s && msg == null) return
@@ -555,8 +596,7 @@ class BaseService {
             if (data.state == State.Stopping) {
                 // the old core now closes off the main thread, so a Stop can arrive in the middle of a restart
                 if (!restart) {
-                    data.stopRequested = true
-                    data.startRequested = false
+                    data.stopTransition.requestStop()
                 }
                 Logs.i(
                     "ServiceStopTrace serviceId=$serviceId proxyId=$proxyId " +
@@ -566,8 +606,7 @@ class BaseService {
             }
             this as Service
 
-            data.stopRequested = false
-            data.startRequested = false
+            data.stopTransition.clear()
             data.changeState(State.Stopping)
             val originalMessage = msg
 
@@ -598,7 +637,7 @@ class BaseService {
 
                 // A start that already came in keeps the notification too, so it needs no second startForeground; so
                 // does a stop behind the kill switch, whose service stays.
-                val switching = restart || data.startRequested
+                val switching = restart || data.stopTransition.isStartRequested()
                 val keepNotification = (switching || keepsBlock()) && data.notification != null
                 if (keepNotification) {
                     if (switching) try {
@@ -622,10 +661,7 @@ class BaseService {
                     recordCleanupFailure("process-cleanup-boundary", error)
                 }
 
-                val stopInstead = restart && data.stopRequested
-                val startInstead = data.startRequested
-                data.stopRequested = false
-                data.startRequested = false
+                val (stopInstead, startInstead) = data.stopTransition.consume(restart)
                 val finishRestart = restart && !stopInstead
                 // A start asked for meanwhile runs in place: on the kept notification or on the one it put up itself.
                 val startInPlace = startInstead || (finishRestart && data.notification != null)
@@ -804,8 +840,7 @@ class BaseService {
                         val title = SagerDatabase.proxyDao.getById(DataStore.selectedProxy)?.let(ServiceNotification::genTitle) ?: ""
                         data.notification = createNotification(title)
                     }
-                    data.stopRequested = false
-                    data.startRequested = true
+                    data.stopTransition.requestStart()
                 }
                 else -> {}
             }

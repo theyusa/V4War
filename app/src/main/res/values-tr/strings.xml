@@ -3499,6 +3499,9 @@
     <string name="autosel_balancer_pool_tip">Dönüşümlü havuzdaki aktif pozisyon sayısı (varsayılan 3)</string>
     <string name="autosel_balancer_pool_tolerance">Dengeleyici Havuz Toleransı (ms)</string>
     <string name="autosel_balancer_pool_tolerance_tip">Yuva üyesini daha hızlı bir düğümle değiştirmek için ms eşiği (0 = ilk çalışan dolumu)</string>
+    <string name="autosel_balancer_sticky_hash">Dengeleyici Yapışkan Özet</string>
+    <string name="autosel_balancer_sticky_hash_tip">Eşleşen trafiği aynı havuz düğümünde tutmak için virgülle ayrılmış anahtarlar (örn. dst_host, dst_ip, src_ip)</string>
+    <string name="autosel_balancer_sticky_hash_empty">Varsayılan (yapışkan özet yok)</string>
 
     <string name="dns_group_enable">Yedekli DNS Grubunu Etkinleştir</string>
     <string name="dns_group_enable_sum">Birden fazla DNS sunucusunu esnek bir seçim grubunda birleştirir</string>

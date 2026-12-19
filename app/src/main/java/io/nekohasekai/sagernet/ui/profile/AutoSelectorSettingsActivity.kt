@@ -65,12 +65,13 @@ class AutoSelectorSettingsActivity : BindingSettingsActivity<AutoSelector>() {
         const val KEY_ADVANCED = "autoselAdvanced"
         const val KEY_BALANCE_HINT = "autoselBalanceHint"
         const val KEY_STRATEGY = "strategy"
+        const val KEY_BALANCER_STICKY_HASH = "balancerStickyHash"
 
         /** The "Add tier" row; the cache holds the edited tiers under it as `{"tiers":[…]}` ([AutoSelector.tiers] is not a binding). */
         const val KEY_TIERS = "tiers"
         const val STATE_ADVANCED = "autoselAdvancedExpanded"
         val ADVANCED_CATEGORIES =
-            listOf("autoselMembership", "autoselHealth", "autoselSwitching", "autoselBalancing", "autoselEndpoints")
+            listOf("autoselMembership", "autoselHealth", "autoselSwitching", "autoselEndpoints")
         val FAILBACK_KEYS = listOf("failbackChecks", "failbackDelaySec", "failbackInterrupt")
 
         /** The fields refreshPlanSummary reads. */
@@ -175,6 +176,7 @@ class AutoSelectorSettingsActivity : BindingSettingsActivity<AutoSelector>() {
     override fun AutoSelector.init() {
         pbm.writeToCacheAll(this)
         DataStore.profileCacheStore.putStringSet(KEY_GIDS, gids.mapTo(LinkedHashSet()) { it.toString() })
+        DataStore.profileCacheStore.putString(KEY_BALANCER_STICKY_HASH, balancerStickyHash.joinToString(", "))
         putTiers(tiers)
     }
 
@@ -182,6 +184,7 @@ class AutoSelectorSettingsActivity : BindingSettingsActivity<AutoSelector>() {
         pbm.fromCacheAll(this)
         gids = checkedGroups(gids)
         tiers = cachedTiers()
+        balancerStickyHash = parseStickyHash(DataStore.profileCacheStore.getString(KEY_BALANCER_STICKY_HASH).orEmpty())
         nameFilter = nameFilter.trim()
         countryFilter = countryFilter.trim()
         testURL = testURL.trim()
@@ -209,6 +212,7 @@ class AutoSelectorSettingsActivity : BindingSettingsActivity<AutoSelector>() {
         pbm.fromCacheAll(copy)
         copy.gids = checkedGroups(copy.gids)
         copy.tiers = cachedTiers()
+        copy.balancerStickyHash = parseStickyHash(DataStore.profileCacheStore.getString(KEY_BALANCER_STICKY_HASH).orEmpty())
         copy.nameFilter = copy.nameFilter.trim()
         copy.countryFilter = copy.countryFilter.trim()
         copy.testURL = copy.testURL.trim()
@@ -231,19 +235,8 @@ class AutoSelectorSettingsActivity : BindingSettingsActivity<AutoSelector>() {
         addIssueSource {
             fun value(key: String) = DataStore.profileCacheStore.getString(key)?.trim()?.toIntOrNull() ?: 0
             val buildLimit = value("buildLimit")
-            val interval = value("intervalSec")
-            val activeSize = value("activeSize")
             listOfNotNull(
                 crossIssue("buildLimit", "poolCap", AutoSelectorChecks.autoSelectorBuildLimit(buildLimit, value("poolCap"))),
-                crossIssue("benchIntervalSec", "intervalSec", AutoSelectorChecks.autoSelectorBenchInterval(value("benchIntervalSec"), interval)),
-                crossIssue("watchIntervalSec", "intervalSec", AutoSelectorChecks.autoSelectorWatchInterval(value("watchIntervalSec"), interval)),
-                crossIssue("activeSize", "expected", AutoSelectorChecks.autoSelectorReadyCount(activeSize, value("expected"))),
-                crossIssue("activeSize", "buildLimit", AutoSelectorChecks.autoSelectorCloseCount(activeSize, buildLimit)),
-                // Sampling stays checkable in latency mode, where failback is not used.
-                if (!prioritySelected) null else crossIssue(
-                    "failbackChecks", "sampling",
-                    AutoSelectorChecks.autoSelectorFailbackChecks(value("failbackChecks"), value("sampling")),
-                ),
             )
         }
         revealer = { key ->
@@ -377,6 +370,9 @@ class AutoSelectorSettingsActivity : BindingSettingsActivity<AutoSelector>() {
         }
     }
 
+    private fun parseStickyHash(raw: String): MutableList<String> =
+        raw.split(',').map { it.trim() }.filterTo(ArrayList()) { it.isNotEmpty() }
+
     /** The ids checked in "Servers from". */
     private fun checkedIds(): Set<Long> = DataStore.profileCacheStore.getStringSet(KEY_GIDS).orEmpty()
         .mapNotNullTo(HashSet()) { text -> text.trim().toLongOrNull()?.takeIf { it >= 0 } }
@@ -398,6 +394,7 @@ class AutoSelectorSettingsActivity : BindingSettingsActivity<AutoSelector>() {
         }
         summary("nameFilter") { getString(R.string.autosel_name_filter_empty) }
         summary("countryFilter") { getString(R.string.autosel_country_filter_empty) }
+        summary(KEY_BALANCER_STICKY_HASH) { getString(R.string.autosel_balancer_sticky_hash_empty) }
         summary("testURL") { getString(R.string.autosel_test_url_empty, DataStore.testUrl) }
         summary("connectivityURL") {
             val direct = DataStore.directTestUrl

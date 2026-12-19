@@ -96,7 +96,7 @@ object UpdateChecker {
         }
     }
 
-    private fun Request.Builder.applyGithubAuth(): Request.Builder {
+    internal fun Request.Builder.applyGithubAuth(): Request.Builder {
         val token = DataStore.updateGithubToken.trim()
         if (token.isNotEmpty()) {
             header("Authorization", "Bearer $token")
@@ -277,7 +277,10 @@ object UpdateChecker {
         }
     }
 
-    private fun readLimited(input: InputStream, max: Int): ByteArray {
+    internal fun isGithubRateLimited(code: Int, remainingHeader: String?): Boolean =
+        code == 429 || (code == 403 && remainingHeader?.trim() == "0")
+
+    internal fun readLimited(input: InputStream, max: Int): ByteArray {
         val out = java.io.ByteArrayOutputStream()
         val buffer = ByteArray(8192)
         while (true) {

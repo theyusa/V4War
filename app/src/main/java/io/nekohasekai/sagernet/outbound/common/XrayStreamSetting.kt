@@ -1576,7 +1576,6 @@ class XrayXhttp {
         if (obj.contains("scMaxEachPostBytes")) scMaxEachPostBytes = obj.range("scMaxEachPostBytes")
         if (obj.contains("scMinPostsIntervalMs")) scMinPostsIntervalMs = obj.range("scMinPostsIntervalMs")
         if (obj.contains("scMaxBufferedPosts")) scMaxBufferedPosts = obj.variantLong("scMaxBufferedPosts")
-        if (obj.contains("sc_max_concurrent_posts")) scMaxBufferedPosts = obj.variantLong("sc_max_concurrent_posts")
         if (obj.contains("scStreamUpServerSecs")) scStreamUpServerSecs = obj.range("scStreamUpServerSecs")
         if (obj.contains("serverMaxHeaderBytes")) serverMaxHeaderBytes = obj.variantInt("serverMaxHeaderBytes")
         if (obj.contains("downloadSettings")) {
@@ -1825,12 +1824,9 @@ class XrayWs {
     fun parseFromJson(obj: JsonObject): Boolean {
         if (obj.isEmpty()) return false
         if (obj.contains("path")) {
-            path = obj.string("path")
-            if (path.contains("?ed=")) {
-                val spl = path.split("?ed=")
-                path = spl[0]
-                ed = QtStrings.toInt(spl[1])
-            }
+            val (cleanPath, parsedEd) = splitEarlyDataFromPath(obj.string("path"))
+            path = cleanPath
+            if (parsedEd != null) ed = parsedEd
         }
         if (obj.contains("host")) host = obj.string("host")
         if (obj.contains("headers") && obj.isObject("headers")) headers = JsonValues.objectToPairList(obj.obj("headers"))
@@ -1864,7 +1860,7 @@ class XrayWs {
         val obj = JsonObject()
         if (path.isNotEmpty()) {
             var fullPath = path
-            if (ed > 0) fullPath += "?ed=$ed"
+            if (ed > 0) fullPath += if (fullPath.contains('?')) "&ed=$ed" else "?ed=$ed"
             obj["path"] = fullPath
         }
         if (host.isNotEmpty()) obj["host"] = Hosts.toAceHost(host)
@@ -1901,12 +1897,9 @@ class XrayHttpUpgrade {
     fun parseFromJson(obj: JsonObject): Boolean {
         if (obj.isEmpty()) return false
         if (obj.contains("path")) {
-            path = obj.string("path")
-            if (path.contains("?ed=")) {
-                val spl = path.split("?ed=")
-                path = spl[0]
-                ed = QtStrings.toInt(spl[1])
-            }
+            val (cleanPath, parsedEd) = splitEarlyDataFromPath(obj.string("path"))
+            path = cleanPath
+            if (parsedEd != null) ed = parsedEd
         }
         if (obj.contains("host")) host = obj.string("host")
         if (obj.contains("headers") && obj.isObject("headers")) headers = JsonValues.objectToPairList(obj.obj("headers"))
@@ -1938,7 +1931,7 @@ class XrayHttpUpgrade {
         val obj = JsonObject()
         if (path.isNotEmpty()) {
             var fullPath = path
-            if (ed > 0) fullPath += "?ed=$ed"
+            if (ed > 0) fullPath += if (fullPath.contains('?')) "&ed=$ed" else "?ed=$ed"
             obj["path"] = fullPath
         }
         if (host.isNotEmpty()) obj["host"] = Hosts.toAceHost(host)
@@ -2586,13 +2579,9 @@ private class ClashWsOptions(proxy: ClashProxy) {
         val ws = proxy.obj("ws-opts")
         val wsPath = ws.string("path")
         if (wsPath.isNotEmpty()) {
-            if (wsPath.contains("?ed=")) {
-                val parts = wsPath.split("?ed=")
-                path = parts[0]
-                ed = QtStrings.toInt(parts[1])
-            } else {
-                path = wsPath
-            }
+            val (cleanPath, parsedEd) = splitEarlyDataFromPath(wsPath)
+            path = cleanPath
+            if (parsedEd != null) ed = parsedEd
         }
         // clashWsHeaders: Host goes to the host field (Xray httpupgrade refuses it inside headers, ws deprecates it
         // there); mihomo sends it as the HTTP Host and uses servername only for the SNI.
@@ -2742,4 +2731,26 @@ private fun clashDownloadSettings(proxy: ClashProxy, extra: JsonObject): JsonObj
     if (extra.isNotEmpty()) xhttp["extra"] = extra
     obj["xhttpSettings"] = xhttp
     return obj
+}
+
+internal fun splitEarlyDataFromPath(rawPath: String): Pair<String, Int?> {
+    val qIndex = rawPath.indexOf('?')
+    if (qIndex < 0) return rawPath to null
+    val base = rawPath.substring(0, qIndex)
+    val rawQuery = rawPath.substring(qIndex + 1)
+    if (rawQuery.isEmpty()) return rawPath to null
+    val kept = ArrayList<String>()
+    var edValue: Int? = null
+    for (part in rawQuery.split('&')) {
+        if (part.isEmpty()) continue
+        val eq = part.indexOf('=')
+        val key = if (eq >= 0) part.substring(0, eq) else part
+        if (key == "ed" && eq >= 0 && edValue == null) {
+            edValue = QtStrings.toInt(part.substring(eq + 1))
+        } else {
+            kept.add(part)
+        }
+    }
+    val cleanPath = if (kept.isEmpty()) base else "$base?${kept.joinToString("&")}"
+    return cleanPath to edValue
 }

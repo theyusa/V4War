@@ -5,6 +5,7 @@ import io.nekohasekai.sagernet.outbound.BuildContext
 import io.nekohasekai.sagernet.outbound.BuildResult
 import io.nekohasekai.sagernet.outbound.Outbound
 import io.nekohasekai.sagernet.outbound.SecurityInfo
+import io.nekohasekai.sagernet.outbound.common.TLS_UNSAFE_FINGERPRINT
 import io.nekohasekai.sagernet.outbound.common.Tls
 import io.nekohasekai.sagernet.outbound.json.JsonObject
 import io.nekohasekai.sagernet.outbound.json.jsonObjectOf
@@ -210,10 +211,11 @@ class TrustTunnel : Outbound("trusttunnel") {
         writeFields(obj, canonicalCongestion(congestion_control))
         tls.enabled = true
         val tlsObject = tls.build(ctx)
+        val unsafeFingerprint = tls.utls.fingerPrint.trim().equals(TLS_UNSAFE_FINGERPRINT, ignoreCase = true)
         if (quic) {
             tlsObject.remove("utls")
             tlsObject.remove("reality")
-        } else if (!tlsObject.contains("utls")) {
+        } else if (!tlsObject.contains("utls") && !unsafeFingerprint) {
             tlsObject["utls"] = jsonObjectOf("enabled" to true, "fingerprint" to "chrome")
         }
         obj["tls"] = tlsObject
@@ -245,7 +247,7 @@ class TrustTunnel : Outbound("trusttunnel") {
             issues.addIssue(
                 Severity.Error,
                 "quic_congestion_control",
-                Validation.oneOf(canonicalCongestion(congestion_control), trustTunnelCongestionControls),
+                Validation.oneOf(congestion_control.trim().lowercase(), trustTunnelCongestionControls),
                 congestion_control,
             )
         }

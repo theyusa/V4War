@@ -13,6 +13,7 @@ internal object Tags {
     const val WARP_BYPASS = "warp-bypass"
 
     const val DNS_REMOTE = "dns-remote"
+    const val DNS_REMOTE_BOOTSTRAP = "dns-remote-bootstrap"
     const val DNS_DIRECT = "dns-direct"
     const val DNS_LOCAL = "dns-local"
     const val DNS_FAKE = "dns-fake"

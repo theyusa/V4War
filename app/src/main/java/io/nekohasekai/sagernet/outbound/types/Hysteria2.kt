@@ -74,7 +74,14 @@ class Hysteria2 : Outbound("hysteria2") {
         if (q.has("downmbps")) down_mbps = Hysteria.parseMbps(q.value("downmbps"))
         else if (q.has("down")) down_mbps = Hysteria.parseMbps(q.value("down"))
         val rawPorts = q.value("mport").ifEmpty { q.value("ports") }
-        if (rawPorts.isNotEmpty()) server_ports = Hysteria.parsePortList(rawPorts)
+        if (rawPorts.isNotEmpty()) {
+            server_ports = Hysteria.parsePortList(rawPorts)
+        } else if (url.invalidPortOnly && url.rawPort.isNotEmpty()) {
+            val parsedRanges = Hysteria.parseAuthorityPortRanges(url.rawPort)
+            if (parsedRanges.isNotEmpty()) {
+                server_ports = parsedRanges
+            }
+        }
         if (q.has("hop_interval")) hop_interval = q.value("hop_interval").trim()
         if (q.has("hop_interval_max")) hop_interval_max = q.value("hop_interval_max").trim()
         if (q.has("bbr_profile")) bbr_profile = q.value("bbr_profile").trim().lowercase()

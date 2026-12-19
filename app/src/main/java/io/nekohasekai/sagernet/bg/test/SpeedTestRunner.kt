@@ -239,7 +239,12 @@ internal class SpeedTestRunner(private val session: TestSession) {
      * creditTraffic (TestRunner.cpp:481-498): probes dial around the core's tracker, so the bytes a speed test moves are
      * added to the tested profile here, diffed per tag (the running profile's counters are the traffic looper's).
      */
-    private class TrafficCredit(private val enabled: Boolean) {
+    internal class TrafficCredit(
+        private val enabled: Boolean,
+        private val persist: suspend (Long, Long, Long) -> Unit = { id, down, up ->
+            ProfileManager.addTraffic(id, down, up)
+        },
+    ) {
         private val base = HashMap<String, LongArray>()
         private val pending = HashMap<Long, LongArray>()
 
@@ -264,7 +269,7 @@ internal class SpeedTestRunner(private val session: TestSession) {
             val batch = synchronized(this) { HashMap(pending).also { pending.clear() } }
             for ((id, delta) in batch) {
                 try {
-                    ProfileManager.addTraffic(id, delta[1], delta[0])
+                    persist(id, delta[1], delta[0])
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: Exception) {

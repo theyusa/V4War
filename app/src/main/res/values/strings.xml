@@ -3730,6 +3730,9 @@
     <string name="autosel_balancer_pool_tip">Number of active slot positions in rotation pool (default 3)</string>
     <string name="autosel_balancer_pool_tolerance">Balancer Pool Tolerance (ms)</string>
     <string name="autosel_balancer_pool_tolerance_tip">Threshold in ms to replace slot member with a faster node (0 = first live fill)</string>
+    <string name="autosel_balancer_sticky_hash">Balancer Sticky Hash</string>
+    <string name="autosel_balancer_sticky_hash_tip">Comma-separated hash keys (e.g. dst_host, dst_ip, src_ip) to keep matching traffic on the same pool node</string>
+    <string name="autosel_balancer_sticky_hash_empty">Default (no sticky hash)</string>
 
     <string name="dns_group_enable">Enable Redundant DNS Group</string>
     <string name="dns_group_enable_sum">Combine multiple DNS servers into a resilient selection group</string>

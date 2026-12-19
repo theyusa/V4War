@@ -279,6 +279,7 @@ class AutoSelector : Outbound("autoselector") {
         if (urltestMode !in listOf("fastest", "balancer", "failover")) urltestMode = "fastest"
         if (balancerPool < 1) balancerPool = 1
         if (balancerPoolToleranceMs < 0) balancerPoolToleranceMs = 0
+        balancerStickyHash = balancerStickyHash.map { it.trim() }.filterTo(ArrayList()) { it.isNotEmpty() }
         if (poolCap < 1) poolCap = 1
         if (poolCap > MAX_POOL_CAP) poolCap = MAX_POOL_CAP
         if (buildLimit < 1) buildLimit = 1

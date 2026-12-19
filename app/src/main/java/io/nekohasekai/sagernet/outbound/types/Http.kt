@@ -33,6 +33,21 @@ class Http : Outbound("http") {
         username = url.userName
         password = url.password
         if (url.path.isNotEmpty() && url.path != "/") path = url.path
+        val rawHeaders = url.query.valueFully("headers")
+        if (rawHeaders.isNotEmpty()) {
+            val parsed = ArrayList<String>()
+            for (line in rawHeaders.split('\n')) {
+                val sep = line.indexOf(':')
+                if (sep <= 0) continue
+                val k = line.substring(0, sep).trim()
+                val v = line.substring(sep + 1).trim()
+                if (k.isNotEmpty()) {
+                    parsed.add(k)
+                    parsed.add(v)
+                }
+            }
+            if (parsed.isNotEmpty()) headers = parsed
+        }
         val isHttps = url.scheme.equals("https", ignoreCase = true)
         tls.parseFromLink(url)
         if (isHttps) tls.enabled = true
@@ -93,6 +108,18 @@ class Http : Outbound("http") {
         if (name.isNotEmpty()) url.fragment = name
         if (username.isNotEmpty()) url.setUserName(username)
         if (password.isNotEmpty()) url.setPassword(password)
+        if (path.isNotEmpty() && path != "/") url.path = path
+        if (headers.isNotEmpty()) {
+            val headerLines = ArrayList<String>()
+            var i = 0
+            while (i + 1 < headers.size) {
+                val k = headers[i].trim()
+                val v = headers[i + 1].trim()
+                if (k.isNotEmpty()) headerLines.add("$k: $v")
+                i += 2
+            }
+            if (headerLines.isNotEmpty()) url.addQueryItem("headers", headerLines.joinToString("\n"))
+        }
         if (tls.enabled) url.addQueryItems(tls.exportToLink())
         url.addQueryItems(baseLinkQuery())
         return url.build()

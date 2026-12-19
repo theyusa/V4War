@@ -1,5 +1,7 @@
 package io.nekohasekai.sagernet.outbound.types
 
+import io.nekohasekai.sagernet.validation.Empty
+
 import io.nekohasekai.sagernet.R
 import io.nekohasekai.sagernet.outbound.BuildContext
 import io.nekohasekai.sagernet.outbound.BuildResult
@@ -366,12 +368,51 @@ class WireGuard : Outbound("wireguard") {
         super.validate(issues, ctx)
         if (private_key.isBlank()) {
             issues.addIssue(Severity.Error, "private_key", vtr(R.string.validation_import_wg_no_private_key))
+        } else {
+            issues.addIssue(
+                Severity.Error,
+                "private_key",
+                Validation.base64Key(private_key, 32, urlAlphabet = false, padded = true, empty = Empty.Required),
+                private_key,
+            )
         }
         if (peer_public_key.isBlank()) {
             issues.addIssue(Severity.Error, "peer_public_key", vtr(R.string.validation_import_wg_no_public_key))
+        } else {
+            issues.addIssue(
+                Severity.Error,
+                "peer_public_key",
+                Validation.base64Key(peer_public_key, 32, urlAlphabet = false, padded = true, empty = Empty.Required),
+                peer_public_key,
+            )
+        }
+        if (pre_shared_key.isNotBlank()) {
+            issues.addIssue(
+                Severity.Error,
+                "pre_shared_key",
+                Validation.base64Key(pre_shared_key, 32, urlAlphabet = false, padded = true, empty = Empty.Allowed),
+                pre_shared_key,
+            )
         }
         if (address.isEmpty()) {
             issues.addIssue(Severity.Error, "address", vtr(R.string.validation_wg_address_required))
+        } else {
+            for (addr in address) {
+                issues.addIssue(
+                    Severity.Error,
+                    "address",
+                    Validation.cidr(addr, empty = Empty.Required),
+                    addr,
+                )
+            }
+        }
+        if (mtu != 0) {
+            issues.addIssue(
+                Severity.Error,
+                "mtu",
+                Validation.int(mtu.toString(), 576, 65535, empty = Empty.Required),
+                mtu.toString(),
+            )
         }
         if (reserved.isNotBlank() && parseReservedBytes(reserved).size != 3) {
             issues.addIssue(Severity.Error, "reserved", vtr(R.string.validation_wg_reserved), reserved)

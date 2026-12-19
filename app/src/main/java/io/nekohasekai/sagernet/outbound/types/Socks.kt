@@ -71,8 +71,9 @@ class Socks : Outbound("socks") {
             socks4a = url.scheme == "socks4a"
         }
         if (url.password.isNotEmpty() || url.userName.isNotEmpty()) {
-            username = url.userName
-            password = url.password
+            val (parsedUser, parsedPass) = url.userInfoPair()
+            username = parsedUser
+            password = parsedPass
             // v2rayN base64-encodes "user:pass" into the username; a plain name like "user" is valid base64 too
             if (password.isEmpty() && username.isNotEmpty()) {
                 val decoded = Base64Strict.decodeToString(username)

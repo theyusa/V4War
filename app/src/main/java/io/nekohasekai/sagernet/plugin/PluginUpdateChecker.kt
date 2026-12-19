@@ -1,6 +1,8 @@
 package io.nekohasekai.sagernet.plugin
 
 import android.os.Build
+import io.nekohasekai.sagernet.ktx.Logs
+import io.nekohasekai.sagernet.ktx.USER_AGENT
 import io.nekohasekai.sagernet.update.Semver
 import io.nekohasekai.sagernet.update.UpdateChecker
 import kotlinx.coroutines.Dispatchers
@@ -8,7 +10,8 @@ import kotlinx.coroutines.withContext
 import okhttp3.Request
 import org.json.JSONArray
 import org.json.JSONObject
-import java.util.concurrent.ConcurrentHashMap
+import java.io.InputStream
+import java.net.URI
 
 enum class PluginInstallState {
     NOT_INSTALLED,
@@ -44,11 +47,26 @@ object PluginUpdateChecker {
     private const val RELEASES_API = "https://api.github.com/repos/theyusa/v4war-plugins/releases?per_page=30"
     private const val CACHE_TTL_MS = 5 * 60 * 1000L
     private const val MANIFEST_NAME = "plugins-manifest.json"
+    internal const val MAX_MANIFEST_BYTES = 256 * 1024
+    internal const val MAX_API_BYTES = 2 * 1024 * 1024
     private val TAG_VERSION_REGEX = Regex("""^([a-z0-9_-]+?)[-_]v([0-9]+\.[0-9]+(?:\.[0-9]+)?(?:[-+][a-zA-Z0-9.-]+)?)$""", RegexOption.IGNORE_CASE)
 
     @Volatile
     private var cachedAtMs: Long = 0L
-    private val cachedReleases = ConcurrentHashMap<String, PluginRemoteRelease>()
+
+    @Volatile
+    private var cachedReleases: Map<String, PluginRemoteRelease> = emptyMap()
+
+    @Volatile
+    internal var releaseFetcher: () -> Map<String, PluginRemoteRelease> = { queryGithubReleases() }
+
+    @JvmStatic
+    fun isSafeHttpsUrl(url: String): Boolean {
+        val trimmed = url.trim()
+        if (trimmed.isEmpty() || trimmed.any { it.isWhitespace() || it.code < 0x20 }) return false
+        val uri = runCatching { URI(trimmed) }.getOrNull() ?: return false
+        return uri.scheme.equals("https", ignoreCase = true) && !uri.host.isNullOrBlank()
+    }
 
     @JvmStatic
     fun resolveStatus(
@@ -57,11 +75,10 @@ object PluginUpdateChecker {
         remote: PluginRemoteRelease? = null,
     ): PluginResolvedStatus {
         val targetVersion = remote?.latestVersion?.takeIf { it.isNotBlank() }
-        val downloadUrl = remote?.downloadUrl?.takeIf { it.isNotBlank() }
+        val downloadUrl = remote?.downloadUrl?.takeIf { isSafeHttpsUrl(it) }
             ?: PluginManager.PLUGIN_RELEASES_URL
         val pkgName = installed?.packageName?.ifBlank { null }
             ?: remote?.packageName?.ifBlank { null }
-            ?: entry?.protocolType?.takeIf { it.isNotBlank() }?.let { "tr.theyusa.v4war.plugin.${it.lowercase()}" }
             ?: ""
         val apkSize = remote?.size ?: 0L
         val apkSha256 = remote?.sha256.orEmpty()
@@ -109,31 +126,51 @@ object PluginUpdateChecker {
      */
     suspend fun fetchLatestReleases(forceRefresh: Boolean = false): Map<String, PluginRemoteRelease> {
         val now = System.currentTimeMillis()
-        if (!forceRefresh && cachedReleases.isNotEmpty() && now - cachedAtMs < CACHE_TTL_MS) {
-            return cachedReleases.toMap()
+        val snapshot = cachedReleases
+        if (!forceRefresh && snapshot.isNotEmpty() && now - cachedAtMs < CACHE_TTL_MS) {
+            return snapshot.toMap()
         }
         val fresh = withContext(Dispatchers.IO) {
-            runCatching { queryGithubReleases() }.getOrDefault(emptyMap())
+            runCatching { releaseFetcher() }.getOrDefault(emptyMap())
         }
         if (fresh.isNotEmpty()) {
-            cachedReleases.clear()
-            cachedReleases.putAll(fresh)
+            val immutable = fresh.toMap()
+            cachedReleases = immutable
             cachedAtMs = System.currentTimeMillis()
-        } else if (forceRefresh) {
-            cachedAtMs = System.currentTimeMillis()
+            return immutable.toMap()
         }
-        return if (fresh.isNotEmpty()) fresh else cachedReleases.toMap()
+        return cachedReleases.toMap()
     }
+
+    internal fun resetCacheForTest(releases: Map<String, PluginRemoteRelease>, atMs: Long) {
+        cachedReleases = releases.toMap()
+        cachedAtMs = atMs
+    }
+
+    internal fun cachedAtMsForTest(): Long = cachedAtMs
+
+    internal fun readManifestStream(input: InputStream): String =
+        String(UpdateChecker.readLimited(input, MAX_MANIFEST_BYTES), Charsets.UTF_8)
+
+    internal fun readApiStream(input: InputStream): String =
+        String(UpdateChecker.readLimited(input, MAX_API_BYTES), Charsets.UTF_8)
 
     private fun queryGithubReleases(): Map<String, PluginRemoteRelease> {
         val client = UpdateChecker.httpClient(timeoutSeconds = 8)
-        val req = Request.Builder()
+        val reqBuilder = Request.Builder()
             .url(RELEASES_API)
             .header("Accept", "application/vnd.github+json")
-            .build()
+            .header("User-Agent", USER_AGENT)
+        UpdateChecker.run { reqBuilder.applyGithubAuth() }
+        val req = reqBuilder.build()
         val bodyText = client.newCall(req).execute().use { resp ->
+            if (UpdateChecker.isGithubRateLimited(resp.code, resp.header("X-RateLimit-Remaining"))) {
+                Logs.w("PluginUpdateChecker: GitHub API rate limit exceeded (HTTP ${resp.code})")
+                return emptyMap()
+            }
             if (!resp.isSuccessful) return emptyMap()
-            resp.body?.string().orEmpty()
+            val stream = resp.body?.byteStream() ?: return emptyMap()
+            readApiStream(stream)
         }
         if (bodyText.isBlank()) return emptyMap()
 
@@ -143,7 +180,8 @@ object PluginUpdateChecker {
             val rel = releases.optJSONObject(i) ?: continue
             if (rel.optBoolean("draft", false)) continue
             val tag = rel.optString("tag_name").trim()
-            val htmlUrl = rel.optString("html_url").ifBlank { PluginManager.PLUGIN_RELEASES_URL }
+            val htmlUrl = rel.optString("html_url").takeIf { isSafeHttpsUrl(it) }
+                ?: PluginManager.PLUGIN_RELEASES_URL
             val assets = rel.optJSONArray("assets")
 
             // Optional manifest inside a release asset overrides individual tag guesses.
@@ -152,7 +190,7 @@ object PluginUpdateChecker {
                     val asset = assets.optJSONObject(j) ?: continue
                     if (asset.optString("name") == MANIFEST_NAME) {
                         val manifestUrl = asset.optString("browser_download_url")
-                        if (manifestUrl.isNotBlank()) {
+                        if (isSafeHttpsUrl(manifestUrl)) {
                             parseManifestInto(client, manifestUrl, result)
                         }
                     }
@@ -163,7 +201,7 @@ object PluginUpdateChecker {
             val proto = match.groupValues[1].lowercase()
             val ver = match.groupValues[2]
             val bestAsset = pickBestAsset(assets)
-            val downloadUrl = bestAsset?.first ?: htmlUrl
+            val downloadUrl = bestAsset?.first?.takeIf { isSafeHttpsUrl(it) } ?: htmlUrl
             val assetSize = bestAsset?.second ?: 0L
             recordIfNewer(result, PluginRemoteRelease(proto, ver, downloadUrl, size = assetSize))
         }
@@ -179,7 +217,8 @@ object PluginUpdateChecker {
             val item = pluginsObj.optJSONObject(protoKey) ?: continue
             val version = item.optString("version").trim()
             if (version.isEmpty()) continue
-            val url = item.optString("downloadUrl").ifBlank { PluginManager.PLUGIN_RELEASES_URL }
+            val url = item.optString("downloadUrl").takeIf { isSafeHttpsUrl(it) }
+                ?: PluginManager.PLUGIN_RELEASES_URL
             val pkg = item.optString("package").trim()
             val size = item.optLong("size", 0L).coerceAtLeast(0L)
             val sha256 = item.optString("sha256").trim().lowercase()
@@ -203,9 +242,14 @@ object PluginUpdateChecker {
         manifestUrl: String,
         into: MutableMap<String, PluginRemoteRelease>,
     ) {
+        if (!isSafeHttpsUrl(manifestUrl)) return
         runCatching {
-            val body = client.newCall(Request.Builder().url(manifestUrl).build()).execute().use { r ->
-                if (!r.isSuccessful) "" else r.body?.string().orEmpty()
+            val req = Request.Builder()
+                .url(manifestUrl)
+                .header("User-Agent", USER_AGENT)
+                .build()
+            val body = client.newCall(req).execute().use { r ->
+                if (!r.isSuccessful) "" else r.body?.byteStream()?.let { readManifestStream(it) }.orEmpty()
             }
             for ((_, release) in parseManifestJson(body)) {
                 recordIfNewer(into, release)
@@ -231,7 +275,7 @@ object PluginUpdateChecker {
             val name = asset.optString("name")
             val url = asset.optString("browser_download_url")
             val size = asset.optLong("size", 0L).coerceAtLeast(0L)
-            if (name.endsWith(".apk", ignoreCase = true) && url.isNotBlank()) {
+            if (name.endsWith(".apk", ignoreCase = true) && isSafeHttpsUrl(url)) {
                 apks.add(Triple(name, url, size))
             }
         }

@@ -47,6 +47,10 @@ object TestEngine {
         return test.id
     }
 
+    /** Core test abort hook; overridden in unit tests to avoid JNI calls. */
+    @Volatile
+    internal var stopCoreTests: () -> Unit = { Mobile.stopTests() }
+
     /** How [stop] reaches the run of [startExclusive] in progress. */
     @Volatile
     private var exclusiveStop: (() -> Unit)? = null
@@ -73,7 +77,7 @@ object TestEngine {
     fun stopExclusive() {
         val onStop = synchronized(stateLock) { exclusiveStop } ?: return
         onStop()
-        Mobile.stopTests()
+        stopCoreTests()
     }
 
     /** TestRunner::stop: the core aborts what runs, the session starts nothing new and ends with onDone(cancelled). */
@@ -81,7 +85,7 @@ object TestEngine {
         val (test, onStop) = synchronized(stateLock) { current to exclusiveStop }
         if (test == null) {
             onStop?.invoke()
-            Mobile.stopTests()
+            stopCoreTests()
         } else stop(test)
     }
 
@@ -92,18 +96,35 @@ object TestEngine {
 
     private fun stop(test: TestSession) {
         test.stop()
-        val timer = scope.launch {
-            delay(STOP_GRACE_MS)
+        scheduleStopTimer(test.id, stillActive = { current === test }) {
             test.job?.cancel()
         }
+    }
+
+    internal fun scheduleStopTimer(
+        sessionId: Int,
+        stillActive: () -> Boolean = { true },
+        onTimeout: () -> Unit,
+    ): Job {
+        val timer = scope.launch {
+            delay(STOP_GRACE_MS)
+            onTimeout()
+        }
         val previous = synchronized(stateLock) {
-            if (current === test) stopTimers.put(test.id, timer) else null
+            if (stillActive()) stopTimers.put(sessionId, timer) else null
         }
         if (previous != null) {
             previous.cancel()
-        } else if (synchronized(stateLock) { current !== test }) {
+        } else if (synchronized(stateLock) { !stillActive() }) {
             timer.cancel()
         }
+        return timer
+    }
+
+    internal fun cancelStopTimer(sessionId: Int): Job? {
+        val timer = synchronized(stateLock) { stopTimers.remove(sessionId) }
+        timer?.cancel()
+        return timer
     }
 
     /** The running session id, 0 when idle. */
@@ -138,4 +159,8 @@ object TestEngine {
         timer?.cancel()
         session.unlock()
     }
+
+    /** Unit-test helpers for verifying stop-timer cancellation and exclusiveStop synchronization. */
+    internal fun activeStopTimerCount(): Int = synchronized(stateLock) { stopTimers.size }
+    internal fun hasExclusiveStop(): Boolean = synchronized(stateLock) { exclusiveStop != null }
 }

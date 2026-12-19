@@ -451,6 +451,7 @@
             android:exported="true"
             android:label="@string/quick_toggle"
             android:launchMode="singleTask"
+            android:permission="${applicationId}.SERVICE"
             android:process=":bg"
             android:taskAffinity=""
             android:theme="@android:style/Theme.Translucent.NoTitleBar">
@@ -464,6 +465,7 @@
             android:exported="true"
             android:label="@string/quick_enable"
             android:launchMode="singleTask"
+            android:permission="${applicationId}.SERVICE"
             android:process=":bg"
             android:taskAffinity=""
             android:theme="@android:style/Theme.Translucent.NoTitleBar" />
@@ -473,6 +475,7 @@
             android:exported="true"
             android:label="@string/quick_disable"
             android:launchMode="singleTask"
+            android:permission="${applicationId}.SERVICE"
             android:process=":bg"
             android:taskAffinity=""
             android:theme="@android:style/Theme.Translucent.NoTitleBar" />
@@ -611,7 +614,6 @@
             android:process=":bg">
             <intent-filter>
                 <action android:name="android.intent.action.BOOT_COMPLETED" />
-                <action android:name="android.intent.action.LOCKED_BOOT_COMPLETED" />
             </intent-filter>
         </receiver>
 

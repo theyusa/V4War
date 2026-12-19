@@ -33,6 +33,7 @@ import io.nekohasekai.sagernet.aidl.ISagerNetService
 import io.nekohasekai.sagernet.bg.BaseService
 import io.nekohasekai.sagernet.bg.SagerConnection
 import io.nekohasekai.sagernet.database.DataStore
+import io.nekohasekai.sagernet.database.ProfileManager
 
 @Suppress("DEPRECATION")
 class QuickToggleShortcut : Activity(), SagerConnection.Callback {
@@ -41,7 +42,8 @@ class QuickToggleShortcut : Activity(), SagerConnection.Callback {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        if (intent.action == Intent.ACTION_CREATE_SHORTCUT) {
+        val action = intent?.action
+        if (action == Intent.ACTION_CREATE_SHORTCUT) {
             setResult(RESULT_OK, ShortcutManagerCompat.createShortcutResultIntent(this,
                 ShortcutInfoCompat.Builder(this, "toggle")
                     .setIntent(Intent(this,
@@ -51,7 +53,7 @@ class QuickToggleShortcut : Activity(), SagerConnection.Callback {
                     .setShortLabel(getString(R.string.quick_toggle))
                     .build()))
             finish()
-        } else if (intent.action == Intent.ACTION_MAIN || intent.action == null) {
+        } else if (action == Intent.ACTION_MAIN && QuickShortcutCallerPolicy.isAllowed(callingPackage, packageName)) {
             val requestedProfile = intent.getLongExtra("profile", -1L)
             if (requestedProfile != -1L && requestedProfile <= 0L) {
                 finish()
@@ -68,6 +70,10 @@ class QuickToggleShortcut : Activity(), SagerConnection.Callback {
     }
 
     override fun onServiceConnected(service: ISagerNetService) {
+        if (profileId >= 0L && ProfileManager.getProfile(profileId) == null) {
+            finish()
+            return
+        }
         val state = BaseService.State.values()[service.state]
         when {
             state.canStop -> {

@@ -26,6 +26,7 @@ import android.content.pm.ShortcutManager
 import android.os.Build
 import android.os.Bundle
 import androidx.core.content.getSystemService
+import io.nekohasekai.sagernet.QuickShortcutCallerPolicy
 import io.nekohasekai.sagernet.SagerNet
 import io.nekohasekai.sagernet.aidl.ISagerNetService
 import io.nekohasekai.sagernet.bg.BaseService
@@ -36,7 +37,7 @@ class QuickEnableShortcut : Activity(), SagerConnection.Callback {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        if (intent.action != Intent.ACTION_MAIN && intent.action != null) {
+        if (intent?.action != Intent.ACTION_MAIN || !QuickShortcutCallerPolicy.isAllowed(callingPackage, packageName)) {
             finish()
             return
         }

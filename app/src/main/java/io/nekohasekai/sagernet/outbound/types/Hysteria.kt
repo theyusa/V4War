@@ -77,6 +77,11 @@ class Hysteria : Outbound("hysteria") {
         val rawPorts = q.value("mport").ifEmpty { q.value("ports") }
         if (rawPorts.isNotEmpty()) {
             server_ports = parsePortList(rawPorts)
+        } else if (url.invalidPortOnly && url.rawPort.isNotEmpty()) {
+            val parsedRanges = parseAuthorityPortRanges(url.rawPort)
+            if (parsedRanges.isNotEmpty()) {
+                server_ports = parsedRanges
+            }
         }
         if (q.has("hop_interval")) hop_interval = q.value("hop_interval").trim()
         if (q.has("network")) network = q.value("network").trim()
@@ -250,6 +255,26 @@ class Hysteria : Outbound("hysteria") {
                 val t = token.trim()
                 if (t.isEmpty()) continue
                 out.add(t.replace('-', ':'))
+            }
+            return out
+        }
+
+        internal fun parseAuthorityPortRanges(raw: String): MutableList<String> {
+            val out = ArrayList<String>()
+            for (token in raw.split(',')) {
+                val t = token.trim()
+                if (t.isEmpty()) return ArrayList()
+                val dash = t.indexOf('-')
+                if (dash >= 0) {
+                    val start = t.substring(0, dash).toIntOrNull() ?: return ArrayList()
+                    val end = t.substring(dash + 1).toIntOrNull() ?: return ArrayList()
+                    if (start !in 1..65535 || end !in 1..65535 || start > end) return ArrayList()
+                    out.add("$start:$end")
+                } else {
+                    val single = t.toIntOrNull() ?: return ArrayList()
+                    if (single !in 1..65535) return ArrayList()
+                    out.add("$single:$single")
+                }
             }
             return out
         }

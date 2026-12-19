@@ -210,6 +210,7 @@ object PluginProcessGuard {
      * reloads circuits cleanly (`SIGHUP`) and stalled processes are logged immediately. Non-blocking.
      */
     @JvmStatic
+    @Synchronized
     fun onNetworkChanged() {
         if (processes.isEmpty()) return
         for (entry in processes.values) {
@@ -222,9 +223,11 @@ object PluginProcessGuard {
                 val pid = processPidOrNull(entry.process)
                 if (pid != null && pid > 0) {
                     runCatching {
-                        android.os.Process.sendSignal(pid, 1) // SIGHUP reloads Tor circuits / nework state
+                        android.os.Process.sendSignal(pid, 1) // SIGHUP reloads Tor circuits / network state
                     }.onSuccess {
                         Logs.d("plugin[tor]: sent SIGHUP to pid=$pid on network change")
+                    }.onFailure { err ->
+                        Logs.w("plugin[tor]: failed to send SIGHUP to pid=$pid on network change", err)
                     }
                 }
             }
@@ -321,7 +324,13 @@ object PluginProcessGuard {
                 }
                 if (nextProc == null) break
                 drainAsync(entry.protocolType, nextProc)
-                runCatching { waitForListener(entry.label, entry.port, nextProc, entry.timeoutMs) }
+                try {
+                    awaitListenerOrCleanup(entry.label, entry.port, nextProc, entry.timeoutMs)
+                } catch (err: Exception) {
+                    Logs.w("plugin[${entry.protocolType}]: restarted process did not become ready: ${err.message}")
+                    cleanupAbandonedEntry(entry)
+                    break
+                }
             }
         }, "v4war-plugin-watch-${entry.protocolType}").apply { isDaemon = true }.start()
     }
@@ -460,7 +469,7 @@ object PluginProcessGuard {
             ?: throw IllegalStateException("Plugin binary ${plugin.binaryName} not found in ${plugin.nativeLibraryDir}")
     }
 
-    private fun waitForListener(label: String, port: Int, process: Process, timeoutMs: Long) {
+    internal fun waitForListener(label: String, port: Int, process: Process, timeoutMs: Long) {
         val deadline = System.currentTimeMillis() + timeoutMs
         while (System.currentTimeMillis() < deadline) {
             if (!process.isAlive) {
@@ -469,12 +478,21 @@ object PluginProcessGuard {
             if (isLoopbackListening(port)) return
             try {
                 Thread.sleep(POLL_INTERVAL_MS)
-            } catch (_: InterruptedException) {
+            } catch (e: InterruptedException) {
                 Thread.currentThread().interrupt()
-                break
+                throw IllegalStateException("Interrupted while waiting for plugin $label on 127.0.0.1:$port", e)
             }
         }
-        Logs.w("plugin $label did not bind 127.0.0.1:$port within ${timeoutMs}ms; continuing anyway")
+        throw IllegalStateException("Plugin $label did not bind 127.0.0.1:$port within ${timeoutMs}ms.")
+    }
+
+    internal fun awaitListenerOrCleanup(label: String, port: Int, process: Process, timeoutMs: Long) {
+        try {
+            waitForListener(label, port, process, timeoutMs)
+        } catch (t: Throwable) {
+            runCatching { process.destroyForcibly() }
+            throw t
+        }
     }
 
     private fun isLoopbackListening(port: Int): Boolean = try {

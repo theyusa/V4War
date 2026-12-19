@@ -9,6 +9,7 @@ object LinkCodec {
     private const val HEX = "0123456789ABCDEF"
     private const val USER_RAW = "!$&'()*+,-.;=_~"
     private const val PASSWORD_RAW = "!$&'()*+,-.:;=_~"
+    private const val PATH_RAW = "!$&'()*+,-./:;=@_~"
     private const val QUERY_RAW = "!$'()*+,-./:;?@[]_~"
     private const val FRAGMENT_RAW = "!$&'()*+,-./:;=?@[]_~"
     private const val UNRESERVED_RAW = "-._~"
@@ -19,6 +20,7 @@ object LinkCodec {
 
     @JvmStatic fun encodeUserName(s: String): String = encode(s, USER_RAW)
     @JvmStatic fun encodePassword(s: String): String = encode(s, PASSWORD_RAW)
+    @JvmStatic fun encodePath(s: String): String = encode(s, PATH_RAW)
     @JvmStatic fun encodeQueryPart(s: String): String = encode(s, QUERY_RAW)
     @JvmStatic fun encodeFragment(s: String): String = encode(s, FRAGMENT_RAW)
 

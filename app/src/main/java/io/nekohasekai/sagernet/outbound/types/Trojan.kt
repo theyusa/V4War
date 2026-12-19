@@ -45,7 +45,7 @@ class Trojan : Outbound("trojan") {
         val url = LinkParser.parse(link)
         if (!url.isValid) return false
         super.parseFromLink(url)
-        password = url.userName
+        password = if (url.password.isNotEmpty()) "${url.userName}:${url.password}" else url.userName
         if (serverPort == 0) serverPort = 443
         tls.parseFromLink(url)
         if (!tls.enabled && url.query.value("security").trim().isEmpty()) {

@@ -80,6 +80,13 @@ data class GeneratorSettings(
     // ---- dns (SettingsRepo.h:179-197, :296); the RouteDns members come from RouteDns::Current
     /** remote_dns: comma-separated addresses in the desktop syntax (DnsServers.splitDnsAddresses, buildDnsObj). */
     val remoteDns: String = "https://8.8.8.8/dns-query",
+    /**
+     * Bootstrap resolver for domain-based [remoteDns] servers when routed through a proxy detour:
+     * - "" (auto): uses an IP-based DoH bootstrap (`https://1.1.1.1/dns-query`) over the remote detour to prevent ISP DNS leaks.
+     * - "local": explicitly uses `dns-local` (legacy behavior).
+     * - An IP-based DNS address (e.g. `https://8.8.8.8/dns-query`, `tls://9.9.9.9`, `1.1.1.1`): uses that IP-based resolver over the remote detour.
+     */
+    val remoteDnsBootstrap: String = "",
     /** remote_dns_disable_ipv6. */
     val remoteDnsDisableIpv6: Boolean = false,
     /** direct_dns, the same syntax. */

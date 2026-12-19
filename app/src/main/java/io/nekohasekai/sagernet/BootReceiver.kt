@@ -18,20 +18,20 @@ class BootReceiver : BroadcastReceiver() {
                 componentName, if (value) PackageManager.COMPONENT_ENABLED_STATE_ENABLED
                 else PackageManager.COMPONENT_ENABLED_STATE_DISABLED, PackageManager.DONT_KILL_APP
             )
+
+        internal fun isSupportedBootAction(action: String?): Boolean =
+            action == Intent.ACTION_BOOT_COMPLETED
     }
 
     override fun onReceive(context: Context, intent: Intent) {
-        val action = intent.action
-        if (action != Intent.ACTION_BOOT_COMPLETED && action != Intent.ACTION_LOCKED_BOOT_COMPLETED) return
+        if (!isSupportedBootAction(intent.action)) return
         if (!DataStore.rememberEnable) {   // sanity check
             enabled = false
             return
         }
 
-        val doStart = when (intent.action) {
-            Intent.ACTION_LOCKED_BOOT_COMPLETED -> false // DataStore.directBootAware
-            else -> Build.VERSION.SDK_INT < 24 || SagerNet.user.isUserUnlocked
-        } && DataStore.selectedProxy > 0
+        val doStart = (Build.VERSION.SDK_INT < 24 || SagerNet.user.isUserUnlocked) &&
+            DataStore.selectedProxy > 0
 
         if (doStart) SagerNet.startService()
     }

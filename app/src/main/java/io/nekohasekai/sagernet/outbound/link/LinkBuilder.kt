@@ -8,6 +8,7 @@ package io.nekohasekai.sagernet.outbound.link
 class LinkBuilder(@JvmField val scheme: String) {
     @JvmField var host: String = ""
     @JvmField var port: Int = -1
+    @JvmField var path: String = ""
     @JvmField var fragment: String? = null
 
     /** setQuery(query.toString(QUrl::FullyEncoded).replace('+', "%2B"), QUrl::TolerantMode) (xrayVless.cpp:82). */
@@ -64,6 +65,10 @@ class LinkBuilder(@JvmField val scheme: String) {
         }
         sb.append(Hosts.formatForUrl(hostEncoded))
         if (port >= 0) sb.append(':').append(port)
+        if (path.isNotEmpty()) {
+            val normalizedPath = if (path.startsWith('/')) path else "/$path"
+            sb.append(LinkCodec.encodePath(normalizedPath))
+        }
         if (query.isNotEmpty()) {
             val q = StringBuilder()
             for (item in query) {
