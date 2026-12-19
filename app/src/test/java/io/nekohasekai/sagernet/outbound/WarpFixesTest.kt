@@ -126,6 +126,29 @@ class WarpFixesTest {
     }
 
     @Test
+    fun directEmptyProfileOmitsDnsRemoteDetour() {
+        val emptyDirect = Direct().apply { name = "Empty" }
+        val settings = GeneratorSettings(
+            remoteDns = "1.1.1.1",
+            directDns = "8.8.8.8",
+        )
+        val gen = ConfigGenerator(
+            MapProfiles(mapOf(1L to emptyDirect)),
+            settings,
+            BuildContext.DEFAULT,
+            RoutingInput(RouteProfile().apply { default_outbound_id = OutboundIds.PROXY }, RoutingInput.DEFAULT.catalog),
+        )
+        val built = gen.build(1L)
+        assertTrue(built.error.orEmpty(), built.ok)
+        val cfg = JsonInput.parseObject(built.coreConfig)
+        val proxy = cfg.array("outbounds").mapNotNull { it as? JsonObject }.first { it.string("tag") == "proxy" }
+        assertEquals("direct", proxy.string("type"))
+        assertEquals(2, proxy.size)
+        val remoteDns = cfg.obj("dns").array("servers").mapNotNull { it as? JsonObject }.first { it.string("tag") == "dns-remote" }
+        assertFalse(remoteDns.contains("detour"))
+    }
+
+    @Test
     fun xrayPinnedPeerCertSha256ConvertsBase64ToHex() {
         val base64Pin = "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="
         val vless = Vless().apply {

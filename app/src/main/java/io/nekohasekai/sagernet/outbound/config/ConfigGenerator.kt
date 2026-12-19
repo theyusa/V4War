@@ -1296,12 +1296,16 @@ class ConfigGenerator @JvmOverloads constructor(
             }
             race.members[Tags.DNS_REMOTE] = remoteTags
             val needsTcpDns = state.proxyUsesXray || !state.proxySupportsUdp
+            val proxyIsEmptyDirect = state.outbounds.any { item ->
+                val obj = item as? JsonObject ?: return@any false
+                obj.string("tag") == Tags.PROXY && obj.string("type") == "direct" && obj.size == 2
+            }
             val warpBypassIsEmptyDirect = state.warpBypassDefault && state.outbounds.any { item ->
                 val obj = item as? JsonObject ?: return@any false
                 obj.string("tag") == Tags.WARP_BYPASS && obj.string("type") == "direct" && obj.size == 2
             }
             val remoteDetour = when {
-                warpBypassIsEmptyDirect -> ""
+                proxyIsEmptyDirect || warpBypassIsEmptyDirect -> ""
                 state.warpBypassDefault -> Tags.WARP_BYPASS
                 else -> Tags.PROXY
             }
