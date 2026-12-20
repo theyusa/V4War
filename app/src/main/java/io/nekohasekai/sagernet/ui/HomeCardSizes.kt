@@ -12,10 +12,7 @@ import io.nekohasekai.sagernet.ktx.dp2px
 import io.nekohasekai.sagernet.ktx.getColorAttr
 
 /** Reconfigure the same bound views so live updates and click targets survive resizing. */
-internal class HomeCardSizes(container: ViewGroup) {
-    private val speedRate = container.findViewById<TextView>(R.id.home_speed_rate_text)
-    private val header = speedRate.parent as LinearLayout
-    private val speedBody = header.parent as LinearLayout
+internal class HomeCardSizes {
     private val labels = mutableMapOf<Int, TextView>()
 
     private fun label(parent: LinearLayout, key: Int, index: Int, weight: Float = 0f) =
@@ -39,7 +36,11 @@ internal class HomeCardSizes(container: ViewGroup) {
             val inset = dp2px(if (small) 8 else if (wide) 16 else 11)
             content.layoutParams = content.layoutParams.apply { height = -1 }
             content.gravity = Gravity.TOP
-            content.setPadding(inset, dp2px(if (wide) 14 else 12), inset, dp2px(6))
+            val top = when (tile.key) {
+                "network", "route", "apps", "smart" -> 8
+                else -> if (wide) 14 else 12
+            }
+            content.setPadding(inset, dp2px(top), inset, dp2px(6))
             val heading = content.getChildAt(0)
             heading.minimumHeight = dp2px(24)
             card.minimumHeight = 0
@@ -68,21 +69,28 @@ internal class HomeCardSizes(container: ViewGroup) {
             }
             maxLines = if (small) 1 else 2
         }
+        fun TextView.fit(maxSp: Int) {
+            maxLines = 1
+            ellipsize = android.text.TextUtils.TruncateAt.END
+            androidx.core.widget.TextViewCompat.setAutoSizeTextTypeUniformWithConfiguration(
+                this, 10, maxSp, 1, android.util.TypedValue.COMPLEX_UNIT_SP
+            )
+        }
         fun chart(id: Int, readout: Int, panel: Int) {
-            val graph = view(id)
-            val body = graph.parent as LinearLayout
             val number = card.findViewById<TextView>(readout)
-            if (number.parent !== body) {
-                (number.parent as ViewGroup).removeView(number)
-                body.addView(number, 1, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp2px(6) })
+            val row = number.parent as LinearLayout
+            row.isBaselineAligned = false
+            val title = row.getChildAt(row.indexOfChild(number) - 1) as TextView
+            if (readout == R.id.home_conn_value_text) {
+                title.setText(if (small) R.string.home_connections_short else R.string.live_graph_connections)
+                title.contentDescription = card.context.getString(R.string.live_graph_connections)
             }
-            number.setTextAppearance(if (wide) com.google.android.material.R.style.TextAppearance_Material3_HeadlineSmall
-                else com.google.android.material.R.style.TextAppearance_Material3_TitleMedium)
+            title.fit(if (small) 11 else 12)
             number.setTextColor(card.context.getColorAttr(android.R.attr.textColorPrimary))
-            number.textSize = if (wide) 18f else 15f
-            number.setTypeface(android.graphics.Typeface.create("sans-serif-medium", 0))
-            number.maxLines = 1
-            number.setPadding(0, 0, 0, dp2px(3))
+            number.typeface = android.graphics.Typeface.create("sans-serif-medium", 0)
+            number.gravity = Gravity.END or Gravity.CENTER_VERTICAL
+            number.maxWidth = dp2px(when { small -> 57; wide -> 160; else -> 91 })
+            number.fit(if (wide) 20 else if (small) 14 else 16)
             card.findViewById<HomePanel>(panel).apply {
                 isVisible = !small
                 resizeReadings(tile.width)
@@ -95,6 +103,7 @@ internal class HomeCardSizes(container: ViewGroup) {
                 val profile = card.findViewById<TextView>(R.id.home_status_subtitle)
                 val labels = profile.parent as LinearLayout
                 val row = labels.parent as LinearLayout
+                row.setPaddingRelative(dp2px(10), dp2px(if (wide) 10 else 5), dp2px(10), dp2px(if (wide) 8 else 5))
                 row.orientation = if (small) LinearLayout.VERTICAL else LinearLayout.HORIZONTAL
                 row.gravity = if (small) Gravity.CENTER else Gravity.CENTER_VERTICAL
                 labels.updateLayoutParams<LinearLayout.LayoutParams> {
@@ -107,8 +116,23 @@ internal class HomeCardSizes(container: ViewGroup) {
                 profile.textSize = if (small) 12f else 13f
                 profile.maxLines = if (small) 1 else 2
                 val type = view(R.id.home_status_type_chip) as TextView
-                (type.parent as LinearLayout).gravity = if (small) Gravity.CENTER else Gravity.CENTER_VERTICAL
-                type.maxWidth = if (wide) dp2px(110) else dp2px(if (small) 50 else 60)
+                (type.parent as LinearLayout).apply {
+                    gravity = Gravity.CENTER_VERTICAL
+                    updateLayoutParams<LinearLayout.LayoutParams> {
+                        width = -2
+                        gravity = if (small) Gravity.CENTER_HORIZONTAL else Gravity.START
+                    }
+                }
+                type.updateLayoutParams<LinearLayout.LayoutParams> { weight = 1f }
+                type.maxWidth = dp2px(when (tile.width) { 2 -> 88; 3 -> 96; 4 -> 116; else -> 144 })
+                (view(R.id.home_status_mode_tag) as TextView).apply {
+                    ellipsize = android.text.TextUtils.TruncateAt.END
+                    maxWidth = dp2px(if (tile.width <= 3) 56 else 86)
+                }
+                (view(R.id.home_status_test_text) as TextView).apply {
+                    maxLines = if (wide) 1 else 2
+                    textSize = if (wide) 12f else 11f
+                }
                 view(R.id.home_profile_actions).isVisible = tile.width >= 4
                 view(R.id.home_edit_container).isVisible = wide
                 val switch = view(R.id.home_sub_switch_btn) as com.google.android.material.button.MaterialButton
@@ -125,21 +149,6 @@ internal class HomeCardSizes(container: ViewGroup) {
                 }
             }
             "speed" -> {
-                card.findViewById<TextView>(R.id.home_title_network_speed).maxLines = if (small) 2 else 1
-                if (speedRate.parent === header) {
-                    header.removeView(speedRate)
-                    speedBody.addView(speedRate, 1, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp2px(6) })
-                }
-                val legend = header.indexOfChild(view(R.id.home_speed_dot_vpn))
-                for (i in legend until header.childCount) header.getChildAt(i).isVisible = wide
-                speedRate.textSize = if (wide) 16f else if (small) 12f else 14f
-                speedRate.setTag(R.id.home_speed_rate_text, wide)
-                (speedRate.getTag(R.id.home_speed_chart) as? HomeReadout)?.let {
-                    speedRate.showHomeRates(it.down, it.up)
-                }
-                speedRate.setTextColor(card.context.getColorAttr(android.R.attr.textColorPrimary))
-                speedRate.setTypeface(android.graphics.Typeface.create("sans-serif-medium", 0))
-                speedRate.maxLines = 2
                 view(R.id.home_speed_chart).updateLayoutParams<LinearLayout.LayoutParams> {
                     height = 0
                     weight = 1f
@@ -152,14 +161,15 @@ internal class HomeCardSizes(container: ViewGroup) {
                 val ring = view(R.id.home_traffic_ring)
                 val group = ring.parent as LinearLayout
                 group.gravity = Gravity.START or Gravity.CENTER_VERTICAL
-                ring.isVisible = !small
+                val largeText = card.resources.configuration.fontScale > 1.25f
+                ring.isVisible = !small && !(tile.width == 3 && largeText)
                 ring.updateLayoutParams {
-                    width = dp2px(when (tile.width) { 4 -> 64; else -> 44 })
+                    width = dp2px(when { tile.width == 4 && !largeText -> 60; else -> 44 })
                     height = width
                 }
                 val stack = group.getChildAt(1) as LinearLayout
                 stack.updateLayoutParams<LinearLayout.LayoutParams> {
-                    marginStart = dp2px(when { small -> 0; else -> 8 })
+                    marginStart = if (ring.isVisible) dp2px(8) else 0
                     width = 0
                     weight = 1f
                 }
@@ -175,12 +185,12 @@ internal class HomeCardSizes(container: ViewGroup) {
                     val number = card.findViewById<TextView>(id)
                     val line = number.parent as LinearLayout
                     line.gravity = Gravity.START or Gravity.CENTER_VERTICAL
-                    val labeled = tile.width == 4
+                    val labeled = tile.width == 4 && !largeText
                     val size = when (tile.width) { 4 -> 11.5f; else -> 12f }
-                    val pad = dp2px(if (labeled) 4 else 0)
+                    val pad = dp2px(if (labeled) 4 else 2)
                     line.setPaddingRelative(pad, 0, pad, 0)
                     line.minimumHeight = dp2px(20)
-                    line.background = if (labeled) band(if (id == R.id.home_traffic_up_value) 20 else 32) else null
+                    line.background = band(if (id == R.id.home_traffic_up_value) 20 else 32)
                     line.isBaselineAligned = false
                     line.updateLayoutParams<LinearLayout.LayoutParams> {
                         topMargin = if (id == R.id.home_traffic_down_value) dp2px(3) else 0
@@ -189,17 +199,21 @@ internal class HomeCardSizes(container: ViewGroup) {
                     caption.isVisible = labeled
                     caption.ellipsize = android.text.TextUtils.TruncateAt.END
                     val unit = line.getChildAt(line.childCount - 1) as TextView
+                    number.updateLayoutParams<LinearLayout.LayoutParams> {
+                        width = if (labeled) -2 else 0
+                        weight = if (labeled) 0f else 1f
+                    }
                     for (field in listOf(caption, number, unit)) {
                         field.textSize = size
                         field.includeFontPadding = false
-                        field.gravity = Gravity.START or Gravity.CENTER_VERTICAL
+                        field.gravity = (if (field === number) Gravity.END else Gravity.START) or Gravity.CENTER_VERTICAL
                         field.maxLines = 1
                         field.updateLayoutParams<LinearLayout.LayoutParams> { height = -1 }
                     }
                 }
                 card.findViewById<TextView>(R.id.home_traffic_total_text).apply {
-                    textSize = when (tile.width) { 4 -> 13f; else -> 11f }
-                    gravity = Gravity.START
+                    fit(if (tile.width == 4) 13 else 11)
+                    gravity = if (small) Gravity.CENTER else Gravity.START
                     setTypeface(android.graphics.Typeface.create("sans-serif-medium", 0))
                 }
             }
@@ -207,45 +221,61 @@ internal class HomeCardSizes(container: ViewGroup) {
                 val horizontal = tile.width >= 4
                 val title = view(R.id.home_title_network_egress) as TextView
                 title.isVisible = !small
-                title.textSize = 12f
+                title.fit(12)
+                (view(R.id.home_network_latency_text) as TextView).apply {
+                    maxWidth = dp2px(when { small -> 57; wide -> 128; else -> 68 })
+                    ellipsize = android.text.TextUtils.TruncateAt.END
+                    setPaddingRelative(dp2px(4), dp2px(2), dp2px(4), dp2px(2))
+                }
                 (title.parent as LinearLayout).gravity = Gravity.START or Gravity.CENTER_VERTICAL
-                card.findViewById<LinearLayout>(R.id.home_address_row).apply {
+                val address = view(R.id.home_address_row) as LinearLayout
+                address.apply {
                     orientation = if (horizontal) LinearLayout.HORIZONTAL else LinearLayout.VERTICAL
-                    background = if (wide) band(28) else null
-                    val inset = if (wide) dp2px(9) else 0
+                    background = if (horizontal) band(28) else null
+                    val inset = if (horizontal) dp2px(6) else 0
                     setPaddingRelative(inset, inset / 2, inset, inset / 2)
                     isBaselineAligned = false
-                    updateLayoutParams<LinearLayout.LayoutParams> { topMargin = dp2px(if (small) 8 else 4) }
-                }
-                value(R.id.home_network_ip_text).apply {
-                    maxLines = if (small) 2 else 1
-                    gravity = Gravity.START
-                    textSize = if (wide) 15f else if (small) 13f else 14f
                     updateLayoutParams<LinearLayout.LayoutParams> {
-                        topMargin = 0
-                        width = if (horizontal) 0 else -1
-                        weight = if (horizontal) 1f else 0f
+                        topMargin = dp2px(4)
+                        height = if (small) 0 else -2
+                        weight = if (small) 1f else 0f
                     }
                 }
-                footer(R.id.home_network_meta_text, small)
-                card.findViewById<TextView>(R.id.home_network_meta_text).apply {
-                    setTag(R.id.home_network_meta_text, small)
-                    (getTag(R.id.home_network_ip_text) as? String)?.let { showNetworkMeta(it) }
-                    maxLines = 1
-                    textSize = 11.5f
-                    updateLayoutParams<LinearLayout.LayoutParams> {
-                        width = if (horizontal) 0 else -1
-                        weight = if (horizontal) 0.77f else 0f
-                        marginStart = if (horizontal) dp2px(5) else 0
-                        if (!small) topMargin = if (horizontal) 0 else dp2px(2)
+                val ip = view(R.id.home_network_ip_text) as TextView
+                val meta = view(R.id.home_network_meta_text) as TextView
+                meta.setTag(R.id.home_network_meta_text, small)
+                (meta.getTag(R.id.home_network_ip_text) as? String)?.let { meta.showNetworkMeta(it) }
+                for (field in listOf(ip, meta)) {
+                    val primary = field === ip
+                    field.fit(if (primary) (if (small) 13 else 14) else 12)
+                    if (primary) field.ellipsize = android.text.TextUtils.TruncateAt.MIDDLE
+                    field.background = if (horizontal) null else band(if (primary) 38 else 22)
+                    val pad = dp2px(if (horizontal) 0 else 5)
+                    field.setPaddingRelative(pad, 0, pad, 0)
+                    field.minimumHeight = if (tile.width == 3) dp2px(22) else 0
+                    field.gravity = Gravity.CENTER_VERTICAL or when {
+                        !horizontal -> Gravity.CENTER_HORIZONTAL
+                        primary -> Gravity.START
+                        else -> Gravity.END
                     }
-                    gravity = (if (horizontal) Gravity.END else Gravity.START) or Gravity.CENTER_VERTICAL
+                    field.updateLayoutParams<LinearLayout.LayoutParams> {
+                        width = if (horizontal) 0 else -1
+                        height = if (small) 0 else -2
+                        weight = when {
+                            small -> 1f
+                            !horizontal -> 0f
+                            primary -> 1f
+                            else -> 0.77f
+                        }
+                        topMargin = if (!horizontal && !primary) dp2px(4) else 0
+                        marginStart = if (horizontal && !primary) dp2px(5) else 0
+                    }
                 }
                 card.findViewById<HomeDetailRow>(R.id.home_link_detail).apply {
                     isVisible = !small
                     resize(tile.width)
                     updateLayoutParams<LinearLayout.LayoutParams> {
-                        topMargin = dp2px(if (wide) 9 else 5)
+                        topMargin = dp2px(5)
                         height = 0
                         weight = 1f
                     }
@@ -262,59 +292,92 @@ internal class HomeCardSizes(container: ViewGroup) {
                     "apps" -> R.id.home_title_app_proxy
                     else -> R.id.home_smart_connect_title
                 }
-                card.findViewById<TextView>(headingId).textSize = if (small) 11f else 12f
-                value(main).apply {
-                    maxLines = 1
-                    textSize = if (wide) 15f else if (small) 13f else 14f
-                    updateLayoutParams<LinearLayout.LayoutParams> { topMargin = dp2px(if (small) 10 else 4) }
+                val title = view(headingId) as TextView
+                val heading = title.parent as LinearLayout
+                val mode = view(main) as TextView
+                val caption = view(summary) as TextView
+                val panel = view(detail) as HomePanel
+                val badge = view(when (tile.key) {
+                    "route" -> R.id.home_route_mode_badge
+                    "apps" -> R.id.home_app_proxy_badge
+                    else -> R.id.home_smart_connect_badge
+                }) as TextView
+                // Keep the original bound views across span changes and live status updates.
+                val body = (card as ViewGroup).getChildAt(0) as LinearLayout
+                if (heading.parent === body) {
+                    val pair = LinearLayout(card.context).apply { isBaselineAligned = false }
+                    val lead = LinearLayout(card.context).apply { orientation = LinearLayout.VERTICAL }
+                    for (item in listOf(heading, mode, caption)) {
+                        body.removeView(item)
+                        lead.addView(item)
+                    }
+                    body.removeView(panel)
+                    pair.addView(lead)
+                    if (tile.key == "route") {
+                        val ring = view(R.id.home_route_balance)
+                        body.removeView(ring)
+                        pair.addView(ring)
+                    }
+                    pair.addView(panel)
+                    body.addView(pair, 0, LinearLayout.LayoutParams(-1, 0, 1f))
                 }
-                card.findViewById<TextView>(summary).apply {
-                    isVisible = small
+                val lead = heading.parent as LinearLayout
+                val pair = lead.parent as LinearLayout
+                val split = tile.width >= 4
+                val routing = tile.key == "route"
+                if (routing) view(R.id.home_route_balance).isVisible = split
+                pair.orientation = if (split) LinearLayout.HORIZONTAL else LinearLayout.VERTICAL
+                pair.updateLayoutParams<LinearLayout.LayoutParams> { bottomMargin = dp2px(4) }
+                lead.gravity = Gravity.TOP
+                lead.layoutParams = if (split) LinearLayout.LayoutParams(0, -1, if (routing) 0.43f else 0.45f)
+                    else LinearLayout.LayoutParams(-1, if (small) -1 else -2)
+                title.fit(if (small) 11 else 12)
+                if (tile.key == "smart") title.setText(
+                    if (small || split) R.string.smart_connect_short_title else R.string.smart_connect_title
+                )
+                val badgeHost = if (split) lead else heading
+                if (badge.parent !== badgeHost) {
+                    (badge.parent as ViewGroup).removeView(badge)
+                    badgeHost.addView(badge)
+                }
+                badge.isVisible = !routing || !split
+                badge.maxLines = 1
+                badge.ellipsize = android.text.TextUtils.TruncateAt.END
+                badge.maxWidth = dp2px(when { small -> 46; split -> 120; else -> 75 })
+                badge.textSize = if (split) 11f else 9.5f
+                badge.updateLayoutParams<LinearLayout.LayoutParams> {
+                    marginStart = if (split) 0 else dp2px(3)
+                    topMargin = if (split) dp2px(6) else 0
+                }
+                mode.apply {
+                    maxLines = if (split && !routing) 2 else 1
+                    gravity = if (tile.width == 3) Gravity.CENTER else Gravity.START
+                    background = if (tile.width == 3) band(20) else null
+                    textSize = if (small) 13f else 14f
+                    updateLayoutParams<LinearLayout.LayoutParams> { topMargin = dp2px(if (small) 7 else 4) }
+                }
+                caption.isVisible = small || (routing && split)
+                footer(summary, small)
+                caption.apply {
                     textSize = 11f
                     maxLines = 1
-                    updateLayoutParams<LinearLayout.LayoutParams> { topMargin = dp2px(6) }
-                }
-                footer(summary, small)
-                card.findViewById<HomePanel>(detail).apply {
-                    isVisible = !small
-                    resizeReadings(tile.width)
+                    if (split && routing) {
+                        background = band(32)
+                        setPaddingRelative(dp2px(8), dp2px(3), dp2px(8), dp2px(3))
+                    }
                     updateLayoutParams<LinearLayout.LayoutParams> {
+                        width = if (split) -2 else -1
                         topMargin = dp2px(6)
-                        bottomMargin = dp2px(4)
-                        val wrap = wide && tile.key != "route"
-                        height = if (wrap) -2 else 0
-                        weight = if (wrap) 0f else 1f
                     }
                 }
-                if (tile.key == "route") {
-                    val heading = view(headingId).parent as LinearLayout
-                    val body = heading.parent as LinearLayout
-                    val target = if (wide) heading else body
-                    card.findViewById<TextView>(summary).apply {
-                        if (parent !== target) {
-                            (parent as ViewGroup).removeView(this)
-                            target.addView(this, if (wide) -1 else body.indexOfChild(view(main)) + 1)
-                        }
-                        isVisible = wide || small
-                        maxWidth = if (wide) dp2px(154) else Int.MAX_VALUE
-                        if (wide) {
-                            background = band(32)
-                            setPaddingRelative(dp2px(8), dp2px(3), dp2px(8), dp2px(3))
-                        }
-                        updateLayoutParams<LinearLayout.LayoutParams> {
-                            width = if (wide) -2 else -1
-                            topMargin = if (wide) 0 else dp2px(8)
-                        }
-                    }
-                    view(R.id.home_panel_rules).apply {
-                        isVisible = wide
-                        updateLayoutParams<LinearLayout.LayoutParams> { topMargin = 0 }
-                    }
-                    view(R.id.home_route_mode_badge).isVisible = tile.width <= 3
-                } else if (tile.key == "smart") {
-                    card.findViewById<TextView>(R.id.home_smart_connect_title).setText(
-                        if (small) R.string.smart_connect_short_title else R.string.smart_connect_title
-                    )
+                panel.isVisible = !small
+                panel.resizeReadings(tile.width)
+                panel.layoutParams = if (split) LinearLayout.LayoutParams(0, -1, if (routing) 0.57f else 0.55f).apply {
+                    marginStart = dp2px(8)
+                } else LinearLayout.LayoutParams(-1, 0, 1f).apply { topMargin = dp2px(5) }
+                if (routing) view(R.id.home_panel_rules).apply {
+                    isVisible = split
+                    updateLayoutParams<LinearLayout.LayoutParams> { topMargin = 0; bottomMargin = dp2px(2) }
                 }
             }
             "share" -> {
@@ -332,8 +395,7 @@ internal class HomeCardSizes(container: ViewGroup) {
                 icon.updateLayoutParams { width = dp2px(26); height = width }
                 names.updateLayoutParams<LinearLayout.LayoutParams> { marginStart = dp2px(if (small) 3 else 6) }
                 title.setText(if (tile.width <= 3) R.string.home_hotspot_chip_hotspot else R.string.lan_sharing)
-                title.textSize = if (small) 11f else 12f
-                title.maxLines = 1
+                title.fit(if (small) 11 else 12)
                 view(R.id.home_hotspot_chevron).isVisible = true
                 val badge = card.findViewById<TextView>(R.id.home_hotspot_badge)
                 val host = if (small) body else row
@@ -360,14 +422,19 @@ internal class HomeCardSizes(container: ViewGroup) {
                 for (id in listOf(R.id.home_hotspot_chip_mode, R.id.home_hotspot_chip_port, R.id.home_hotspot_chip_lan)) {
                     val chip = view(id) as LinearLayout
                     val pad = dp2px(4)
-                    chip.gravity = Gravity.CENTER_VERTICAL
+                    chip.gravity = Gravity.CENTER
                     chip.updateLayoutParams<LinearLayout.LayoutParams> { height = -1 }
                     chip.setPadding(pad, 0, pad, 0)
                     (chip.getChildAt(0) as TextView).apply {
-                        textSize = 10.5f
+                        gravity = Gravity.CENTER
+                        fit(11)
                         if (id == R.id.home_hotspot_chip_lan) setText(R.string.home_gateway_short)
                     }
-                    (chip.getChildAt(1) as TextView).textSize = 12f
+                    (chip.getChildAt(1) as TextView).apply {
+                        fit(12)
+                        gravity = Gravity.CENTER
+                        typeface = android.graphics.Typeface.create("sans-serif-medium", 0)
+                    }
                 }
             }
             "stun", "dns", "access" -> {
@@ -377,7 +444,6 @@ internal class HomeCardSizes(container: ViewGroup) {
                     else -> R.id.home_diag_conn_value to R.id.home_panel_access
                 }
                 val result = value(id)
-                result.maxLines = 1
                 val meta = when (tile.key) {
                     "stun" -> R.id.home_diag_stun_meta
                     "dns" -> R.id.home_diag_dns_meta
@@ -386,19 +452,8 @@ internal class HomeCardSizes(container: ViewGroup) {
                 val logoGrid = tile.key == "access"
                 view(meta).isVisible = if (logoGrid) !small else small
                 footer(meta, small && !logoGrid)
-                result.updateLayoutParams<LinearLayout.LayoutParams> { topMargin = dp2px(if (small && !logoGrid) 10 else 4) }
-                result.textSize = if (small) 13f else 15f
-                if (tile.key == "stun" && tile.width <= 3) {
-                    result.gravity = Gravity.CENTER
-                    result.background = band(32)
-                    result.minimumHeight = dp2px(23)
-                    result.updateLayoutParams<LinearLayout.LayoutParams> { topMargin = dp2px(4) }
-                    (view(meta) as TextView).gravity = Gravity.CENTER
-                } else if (tile.key == "stun") {
-                    result.gravity = Gravity.CENTER_VERTICAL
-                    result.background = null
-                    result.minimumHeight = 0
-                }
+                result.updateLayoutParams<LinearLayout.LayoutParams> { topMargin = dp2px(4) }
+                result.fit(when (tile.width) { 3 -> 14; 4 -> 12; else -> 13 })
                 val inline = tile.width >= 4
                 val open = view(when (tile.key) {
                     "access" -> R.id.home_diag_conn_open_btn
@@ -434,9 +489,16 @@ internal class HomeCardSizes(container: ViewGroup) {
                     inline -> dp2px(if (logoGrid) 66 else 108)
                     else -> Int.MAX_VALUE
                 }
+                if (!logoGrid) {
+                    result.gravity = Gravity.CENTER
+                    result.background = band(32)
+                    result.minimumHeight = dp2px(23)
+                    result.setPaddingRelative(dp2px(7), 0, dp2px(7), 0)
+                    (view(meta) as TextView).gravity = Gravity.CENTER
+                }
                 if (inline) {
-                    result.textSize = if (wide) 13f else 11.5f
-                    body.setPadding(body.paddingLeft, dp2px(10), body.paddingRight, dp2px(10))
+                    val pad = dp2px(if (tile.key == "dns") 8 else 10)
+                    body.setPadding(body.paddingLeft, pad, body.paddingRight, pad)
                 }
                 card.findViewById<HomePanel>(panel).apply {
                     diagnosticSpan = tile.width
@@ -449,16 +511,6 @@ internal class HomeCardSizes(container: ViewGroup) {
                 }
             }
         }
-    }
-}
-
-private data class HomeReadout(val down: CharSequence, val up: CharSequence)
-
-internal fun TextView.showHomeRates(down: CharSequence, up: CharSequence) {
-    setTag(R.id.home_speed_chart, HomeReadout(down, up))
-    text = android.text.SpannableStringBuilder().apply {
-        append("↓ ").append(down)
-        append(if (getTag(R.id.home_speed_rate_text) == true) "    ↑ " else "\n↑ ").append(up)
     }
 }
 

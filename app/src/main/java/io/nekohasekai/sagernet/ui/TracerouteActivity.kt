@@ -248,6 +248,10 @@ class TracerouteActivity : ThemedActivity() {
                 hops.add(hop)
                 renderHops()
             }
+            val summary = TracerouteEngine.computeSummary(hops)
+            HomeTool.TRACE.record(
+                summary.totalHops.toString(), toolLatency(summary.avgRttMs), summary.respondingHops.toString()
+            )
             binding.progressIndicator.visibility = View.GONE
             binding.btnStartStop.setText(R.string.traceroute_start)
             if (hops.size == 1 && hops[0].reachedTarget && DataStore.serviceState.connected) {

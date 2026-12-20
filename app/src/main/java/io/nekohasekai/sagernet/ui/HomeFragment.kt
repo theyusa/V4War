@@ -223,9 +223,7 @@ class HomeFragment : ToolbarFragment(R.layout.layout_home) {
     private var statusExitCountry: TextView? = null
 
     private var cardNetworkSpeed: MaterialCardView? = null
-    private var speedRateText: TextView? = null
-    private var speedDotVpn: View? = null
-    private var speedDotUp: View? = null
+    private var speedHeader: HomeSpeedHeader? = null
     private var speedChart: LiveChartView? = null
 
     private var cardTrafficUsage: MaterialCardView? = null
@@ -376,7 +374,7 @@ class HomeFragment : ToolbarFragment(R.layout.layout_home) {
             if ((old == 6) != (new == 6)) resetStun()
         }
         resetPanels()
-        val editor = HomeCardEditor(view.findViewById(R.id.home_content_container)) { editing ->
+        val editor = HomeCardEditor(view.findViewById(R.id.home_content_container), ::launchActivity) { editing ->
             if (editing) {
                 (activity as? MainActivity)?.driveBottomBar(1)
             } else {
@@ -473,9 +471,7 @@ class HomeFragment : ToolbarFragment(R.layout.layout_home) {
         statusTestText = null
         statusExitCountry = null
         cardNetworkSpeed = null
-        speedRateText = null
-        speedDotVpn = null
-        speedDotUp = null
+        speedHeader = null
         speedChart = null
         cardTrafficUsage = null
         trafficRing = null
@@ -768,9 +764,7 @@ class HomeFragment : ToolbarFragment(R.layout.layout_home) {
         statusExitCountry = view.findViewById(R.id.home_status_exit_country)
 
         cardNetworkSpeed = view.findViewById(R.id.home_card_network_speed)
-        speedRateText = view.findViewById(R.id.home_speed_rate_text)
-        speedDotVpn = view.findViewById(R.id.home_speed_dot_vpn)
-        speedDotUp = view.findViewById(R.id.home_speed_dot_up)
+        speedHeader = view.findViewById(R.id.home_speed_header)
         speedChart = view.findViewById(R.id.home_speed_chart)
 
         cardTrafficUsage = view.findViewById(R.id.home_card_traffic_usage)
@@ -975,15 +969,7 @@ class HomeFragment : ToolbarFragment(R.layout.layout_home) {
     private fun setupCharts(ctx: Context) {
         val (_, downloadColor, _) = TrafficRingView.resolveSegmentColors(ctx)
         val uploadColor = resolveDistinctDirectColor(ctx, downloadColor)
-        speedDotVpn?.background = GradientDrawable().apply {
-            shape = GradientDrawable.OVAL
-            setColor(downloadColor)
-        }
-        speedDotUp?.background = GradientDrawable().apply {
-            shape = GradientDrawable.OVAL
-            setColor(uploadColor)
-        }
-
+        speedHeader?.setColors(downloadColor, uploadColor)
         speedChart?.let { chart ->
             val rows = listOf(
                 LiveChartView.Row(
@@ -1625,6 +1611,17 @@ class HomeFragment : ToolbarFragment(R.layout.layout_home) {
 
             val activeRules = route.rules.filter { !it.disabled && !it.isEmpty() }
             val activeRuleCount = activeRules.size
+            val disabledCount = route.rules.count { it.disabled }
+            val totalRules = activeRuleCount + disabledCount
+            cardRouting?.findViewById<android.widget.ProgressBar>(R.id.home_route_ring)?.apply {
+                max = totalRules.coerceAtLeast(1)
+                progress = activeRuleCount
+            }
+            cardRouting?.findViewById<TextView>(R.id.home_route_ratio)?.text = when {
+                totalRules == 0 -> "\u2014"
+                totalRules < 1000 -> "$activeRuleCount/$totalRules"
+                else -> java.text.NumberFormat.getPercentInstance().format(activeRuleCount.toDouble() / totalRules)
+            }
             cardRouting?.findViewById<HomePanel>(R.id.home_panel_rules)?.rows(
                 activeRules.take(2).mapIndexed { i, rule ->
                     val action = rule.effectiveAction()
@@ -1642,7 +1639,7 @@ class HomeFragment : ToolbarFragment(R.layout.layout_home) {
             )
             cardRouting?.findViewById<HomePanel>(R.id.home_route_detail)?.readings(listOf(
                 getString(R.string.home_hotspot_active) to activeRuleCount.toString(),
-                getString(R.string.home_status_disabled) to route.rules.count { it.disabled }.toString(),
+                getString(R.string.home_status_disabled) to disabledCount.toString(),
                 getString(R.string.home_fallback) to (outboundLabel + if (warpEnabled) " · WARP" else ""),
             ))
             val ruleSummary = if (activeRuleCount > 0) {
@@ -1727,13 +1724,13 @@ class HomeFragment : ToolbarFragment(R.layout.layout_home) {
                 val flag = TestFormat.flag(exitInfo.countryCode)
                 val exitIpRaw = exitInfo.ip.ifBlank { exitInfo.country }
                 val exitIpStr = if (isNetworkIpMasked && exitInfo.ip.isNotBlank()) MASKED_IP else exitIpRaw
-                networkIpText?.text = if (flag.isEmpty()) exitIpStr else "$flag\u00A0$exitIpStr"
+                networkIpText?.text = exitIpStr
                 val countryName = if (TestFormat.isCountryCode(exitInfo.countryCode)) {
                     TestFormat.countryName(exitInfo.countryCode)
                 } else {
                     exitInfo.country
                 }
-                networkMetaText?.showNetworkMeta(when {
+                networkMetaText?.showNetworkMeta((if (flag.isBlank()) "" else "$flag\u00a0") + when {
                     picked != null && displayLocalIp != null && countryName.isNotEmpty() ->
                         "$countryName · ${picked.first.name} ($displayLocalIp)"
                     countryName.isNotEmpty() -> countryName
@@ -1757,8 +1754,8 @@ class HomeFragment : ToolbarFragment(R.layout.layout_home) {
                     ""
                 }
                 val shownStoredIp = if (isNetworkIpMasked) MASKED_IP else storedIpOut
-                networkIpText?.text = "$flagPrefix$shownStoredIp"
-                networkMetaText?.showNetworkMeta(if (picked != null && displayLocalIp != null) {
+                networkIpText?.text = shownStoredIp
+                networkMetaText?.showNetworkMeta(flagPrefix + if (picked != null && displayLocalIp != null) {
                     "${picked.first.name} · $displayLocalIp"
                 } else {
                     country.ifEmpty { getString(R.string.home_network) }
@@ -2191,7 +2188,7 @@ class HomeFragment : ToolbarFragment(R.layout.layout_home) {
         val downRate = latestSpeed.rxRateProxy.coerceAtLeast(0L) + latestSpeed.rxRateDirect.coerceAtLeast(0L)
         val upStr = ctx.getString(R.string.speed, Formatter.formatFileSize(ctx, upRate))
         val downStr = ctx.getString(R.string.speed, Formatter.formatFileSize(ctx, downRate))
-        speedRateText?.let { it.showHomeRates(withSmallUnit(downStr), withSmallUnit(upStr)) }
+        speedHeader?.showRates(withSmallUnit(downStr), withSmallUnit(upStr))
     }
 
     private fun updateCpuRamUi(running: Boolean) {

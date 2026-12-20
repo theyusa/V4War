@@ -8,8 +8,8 @@ internal object HomeLayout {
     private val optional = setOf("route", "apps", "dns")
     private val compact = listOf(2, 3, 4)
     private val expanded = compact + 6
-    private fun widthsFor(key: String) = when (key) {
-        "usage", "apps", "smart", "share" -> compact
+    private fun widthsFor(key: String) = if (key.startsWith("tool_")) compact else when (key) {
+        "usage", "apps", "smart", "share", "route", "network", "dns" -> compact
         else -> expanded
     }
 
@@ -30,7 +30,7 @@ internal object HomeLayout {
         }
         return result + remaining.map { (key, initial) ->
             val limit = widthsFor(key).last()
-            Tile(key, initial.coerceAtMost(limit), visible = key !in optional)
+            Tile(key, initial.coerceAtMost(limit), visible = key !in optional && !key.startsWith("tool_"))
         }
     }
 

@@ -50,19 +50,26 @@ class HomeDetailRow(context: Context, attrs: AttributeSet) : LinearLayout(contex
         val inline = span == 3
         fields.forEachIndexed { index, (label, value) ->
             val cell = getChildAt(index) as LinearLayout
-            cell.visibility = if (index == 0 || span == 6 || (span == 4 && index == 1)) View.VISIBLE else View.GONE
-            cell.layoutParams = LayoutParams(0, -1, if (span == 6 && index == 2) 0.72f else 1f).apply {
+            cell.visibility = if (index == 0 || span >= 4) View.VISIBLE else View.GONE
+            cell.layoutParams = LayoutParams(0, -1, if (span >= 4 && index == 2) 0.72f else 1f).apply {
                 if (index > 0) marginStart = dp2px(5)
             }
             cell.orientation = if (inline) HORIZONTAL else VERTICAL
-            cell.getChildAt(0).visibility = if (span == 6) View.VISIBLE else View.GONE
+            cell.getChildAt(0).apply {
+                visibility = if (span >= 4) View.VISIBLE else View.GONE
+                layoutParams = LayoutParams(dp2px(13), dp2px(13)).apply { bottomMargin = dp2px(1) }
+            }
+            val pad = dp2px(if (inline) 6 else 2)
+            cell.setPadding(pad, dp2px(2), pad, dp2px(2))
             cell.minimumHeight = 0
             label.gravity = if (inline) Gravity.START else Gravity.CENTER
             value.gravity = if (inline) Gravity.END else Gravity.CENTER
             value.layoutParams = LayoutParams(if (inline) -2 else -1, -2)
             label.layoutParams = if (inline) LayoutParams(0, -2, 1f) else LayoutParams(-1, -2)
             value.maxWidth = if (inline) dp2px(90) else Int.MAX_VALUE
-            value.textSize = if (span == 6) 13f else 12f
+            androidx.core.widget.TextViewCompat.setAutoSizeTextTypeUniformWithConfiguration(
+                value, 10, 12, 1, android.util.TypedValue.COMPLEX_UNIT_SP
+            )
             label.includeFontPadding = false
             value.includeFontPadding = false
         }

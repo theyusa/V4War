@@ -656,11 +656,25 @@ class LiveChartView @JvmOverloads constructor(context: Context, attrs: Attribute
                 drawSeries(canvas)
             } else {
                 val hint = if (running) emptyTitle else stoppedText
-                if (plot.height() >= textHeight(pLabel) + dp(6f) && pLabel.measureText(hint) <= plot.width()) {
-                    drawText(canvas, pLabel, hint, plot.left, plot.centerY(), Paint.Align.LEFT, cMuted)
+                val tint = rows.firstOrNull()?.color ?: cLabel
+                val radius = min(dp(12f), plot.height() / 2)
+                flat.color = withAlpha(tint, 20)
+                canvas.drawRoundRect(plot, radius, radius, flat)
+                val hintWidth = pLabel.measureText(hint)
+                val fits = hintWidth + dp(20f) <= plot.width() && textHeight(pLabel) <= plot.height()
+                val x = plot.centerX() - if (fits) (hintWidth + dp(12f)) / 2 else dp(3f)
+                val y = plot.centerY()
+                flat.color = withAlpha(tint, 190)
+                if (running) {
+                    for (dot in 0..2) canvas.drawCircle(x + dp(3f) * dot, y, dp(1f), flat)
+                } else {
+                    val h = min(dp(4f), radius)
+                    for (bar in 0..1) {
+                        val left = x + dp(4f) * bar
+                        canvas.drawRoundRect(left, y - h, left + dp(2f), y + h, dp(1f), dp(1f), flat)
+                    }
                 }
-                flat.color = withAlpha(rows.firstOrNull()?.color ?: cLabel, 98)
-                canvas.drawRoundRect(plot.left, plot.bottom - dp(2f), plot.right, plot.bottom, dp(1f), dp(1f), flat)
+                if (fits) drawText(canvas, pLabel, hint, x + dp(12f), y, Paint.Align.LEFT, cInk2)
             }
             return
         }

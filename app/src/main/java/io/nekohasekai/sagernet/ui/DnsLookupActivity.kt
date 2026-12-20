@@ -224,6 +224,12 @@ class DnsLookupActivity : ThemedActivity(), SagerConnection.Callback {
             binding.progressIndicator.visibility = View.GONE
             binding.btnQuery.isEnabled = true
             lastReport = report
+            val replies = report.results.filter { it.error.isBlank() }
+            HomeTool.LOOKUP.record(
+                replies.sumOf { it.answers.size }.toString(),
+                toolLatency(replies.minOfOrNull { it.rttMs }?.toDouble()),
+                replies.size.toString() + "/" + report.results.size,
+            )
             binding.btnCopyReport.visibility = if (report.results.isNotEmpty()) View.VISIBLE else View.GONE
             renderReport(report.results)
         }

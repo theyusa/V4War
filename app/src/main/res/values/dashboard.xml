@@ -80,4 +80,23 @@
     <string name="home_gateway_short">Gateway</string>
     <string name="panel_checked">Checked</string>
     <string name="panel_network_short">Network</string>
+    <string name="home_connections_short">Conn.</string>
+    <string name="home_speed_short">Speed</string>
+    <string name="home_tool_benchmark">DNS Benchmark</string>
+    <string name="home_tool_benchmark_short">DNS Test</string>
+    <string name="home_tool_records">Records</string>
+    <string name="home_tool_replies">Replies</string>
+    <string name="home_tool_last">Last test %1$s</string>
+    <string name="home_tool_ping_hint">Measure latency and packet loss</string>
+    <string name="home_tool_trace_hint">Follow the hops to a host</string>
+    <string name="home_tool_lookup_hint">Look up domain records</string>
+    <string name="home_tool_benchmark_hint">Compare DNS response times</string>
+    <string name="home_tool_done">Completed</string>
+    <string name="home_tool_invalid">Enter a valid hostname or IPv4 address</string>
+    <string name="home_tool_ping_options">Host or IPv4 address · 5 TCP probes on port 443</string>
+    <string name="home_tool_trace_options">Host or IPv4 address · up to 20 hops</string>
+    <string name="home_tool_lookup_options">Domain · A and AAAA records via the current resolver</string>
+    <string name="home_tool_benchmark_options">Domain · compare Cloudflare, Google, Quad9 and AdGuard using DNS over HTTPS</string>
+    <string name="home_tool_edit">Edit target</string>
+    <string name="home_tool_report">View results</string>
 </resources>

@@ -313,6 +313,12 @@ class DnsBenchmarkActivity : ThemedActivity() {
                 results.add(result)
                 renderResults()
             }
+            val working = results.filter { it.success }
+            val times = working.mapNotNull { it.rttMs }
+            HomeTool.BENCHMARK.record(
+                toolLatency(times.minOrNull()), working.size.toString() + "/" + results.size,
+                toolLatency(times.average()),
+            )
             binding.progressIndicator.visibility = View.GONE
             binding.btnStartStop.setText(R.string.dns_benchmark_start)
         }

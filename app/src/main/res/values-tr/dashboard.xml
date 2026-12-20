@@ -80,4 +80,23 @@
     <string name="home_gateway_short">Geçit</string>
     <string name="panel_checked">Test edilen</string>
     <string name="panel_network_short">Ağ</string>
+    <string name="home_connections_short">Bağ.</string>
+    <string name="home_speed_short">Hız</string>
+    <string name="home_tool_benchmark">DNS Kıyaslama</string>
+    <string name="home_tool_benchmark_short">DNS Testi</string>
+    <string name="home_tool_records">Kayıt</string>
+    <string name="home_tool_replies">Yanıt</string>
+    <string name="home_tool_last">Son test %1$s</string>
+    <string name="home_tool_ping_hint">Gecikme ve paket kaybını ölç</string>
+    <string name="home_tool_trace_hint">Hedefe giden yolu izle</string>
+    <string name="home_tool_lookup_hint">Alan adı kayıtlarını sorgula</string>
+    <string name="home_tool_benchmark_hint">DNS yanıt sürelerini karşılaştır</string>
+    <string name="home_tool_done">Tamamlandı</string>
+    <string name="home_tool_invalid">Geçerli bir alan adı veya IPv4 adresi girin</string>
+    <string name="home_tool_ping_options">Alan adı veya IPv4 · 443 portuna 5 TCP denemesi</string>
+    <string name="home_tool_trace_options">Alan adı veya IPv4 · en fazla 20 atlama</string>
+    <string name="home_tool_lookup_options">Alan adı · mevcut DNS ile A ve AAAA kayıtları</string>
+    <string name="home_tool_benchmark_options">Alan adı · Cloudflare, Google, Quad9 ve AdGuard sunucularını HTTPS üzerinden DNS ile karşılaştır</string>
+    <string name="home_tool_edit">Hedefi düzenle</string>
+    <string name="home_tool_report">Sonuçları gör</string>
 </resources>

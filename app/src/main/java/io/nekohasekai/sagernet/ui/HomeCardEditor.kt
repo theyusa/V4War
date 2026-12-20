@@ -1,6 +1,8 @@
 package io.nekohasekai.sagernet.ui
 
 import android.graphics.drawable.GradientDrawable
+import android.graphics.drawable.RippleDrawable
+import androidx.core.graphics.ColorUtils
 import android.view.DragEvent
 import android.view.Gravity
 import android.view.MotionEvent
@@ -28,6 +30,7 @@ import io.nekohasekai.sagernet.utils.Theme
 
 internal class HomeCardEditor(
     private val container: LinearLayout,
+    private val launchTool: (View, Class<*>) -> Unit,
     private val onEditingChanged: (Boolean) -> Unit,
 ) {
     private val context = container.context
@@ -50,8 +53,11 @@ internal class HomeCardEditor(
         card("route", R.id.home_card_running_mode, R.string.menu_route, R.drawable.ic_maps_directions),
         card("apps", R.id.home_card_app_proxy, R.string.home_app_proxy_title, R.drawable.ic_navigation_apps),
         card("dns", R.id.home_card_diag_dns_leak, R.string.home_diag_dns_title, R.drawable.ic_action_dns),
-    )
-    private val sizes = HomeCardSizes(container)
+    ) + HomeTool.entries.map { tool ->
+        val tile = HomeToolCard(context, tool) { launchTool(it, tool.destination) }
+        Card(tool.key, tile, tool.title, 3, tool.icon)
+    }
+    private val sizes = HomeCardSizes()
 
     private val accessibility = defaults.associate { it.key to it.view.importantForAccessibility }
 
@@ -168,6 +174,15 @@ internal class HomeCardEditor(
                 insets
             }
         }
+        sheet.addView(View(context).apply {
+            background = GradientDrawable().apply {
+                cornerRadius = dp2px(2).toFloat()
+                setColor(ColorUtils.setAlphaComponent(ink, 80))
+            }
+        }, LinearLayout.LayoutParams(dp2px(36), dp2px(4)).apply {
+            gravity = Gravity.CENTER_HORIZONTAL
+            bottomMargin = dp2px(4)
+        })
         val header = LinearLayout(context).apply { gravity = Gravity.CENTER_VERTICAL }
         header.addView(TextView(context).apply {
             textSize = 21f
@@ -180,7 +195,10 @@ internal class HomeCardEditor(
         }, dp2px(48), dp2px(48))
         sheet.addView(header)
         val list = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
-        sheet.addView(NestedScrollView(context).apply { addView(list) }, LinearLayout.LayoutParams(-1, 0, 1f))
+        sheet.addView(NestedScrollView(context).apply {
+            addView(list)
+            setPadding(0, 0, 0, dp2px(12))
+        }, LinearLayout.LayoutParams(-1, 0, 1f))
         val choices = draft.filter { it.visible }.mapTo(mutableSetOf()) { it.key }
         val applyButton = MaterialButton(context).apply { isAllCaps = false }
         fun updateCount() {
@@ -192,45 +210,73 @@ internal class HomeCardEditor(
             R.string.home_resources to listOf("cpu", "ram", "connections"),
             R.string.home_controls to listOf("route", "apps", "smart", "share"),
             R.string.home_tests to listOf("stun", "dns", "access"),
+            R.string.menu_tools to HomeTool.entries.map { it.key },
         )
+        val config = context.resources.configuration
+        val columns = if (config.screenWidthDp / config.fontScale.coerceAtLeast(1f) >= 350) 2 else 1
         for ((section, keys) in groups) {
-            list.addView(TextView(context).apply {
+            val category = LinearLayout(context).apply {
+                gravity = Gravity.CENTER_VERTICAL
+                setPaddingRelative(dp2px(5), dp2px(12), dp2px(5), dp2px(7))
+            }
+            category.addView(TextView(context).apply {
                 setText(section)
-                setTextColor(accent)
-                textSize = 14f
-                setTypeface(typeface, android.graphics.Typeface.BOLD)
-                setPadding(dp2px(8), dp2px(16), 0, dp2px(6))
+                setTextColor(ink)
+                textSize = 15f
+                typeface = android.graphics.Typeface.create("sans-serif-medium", 0)
                 ViewCompat.setAccessibilityHeading(this, true)
-            })
-            for (key in keys) {
-                val card = defaults.first { it.key == key }
-                val row = CheckedTextView(context).apply {
-                    setText(card.label)
-                    setTextColor(ink)
-                    textSize = 16f
-                    gravity = Gravity.CENTER_VERTICAL
-                    minHeight = dp2px(54)
-                    setPadding(dp2px(14), dp2px(8), dp2px(14), dp2px(8))
-                    compoundDrawablePadding = dp2px(14)
-                    compoundDrawableTintList = android.content.res.ColorStateList.valueOf(accent)
-                    fun showChoice(selected: Boolean) {
-                        isChecked = selected
-                        background = border(selected)
-                        setTextColor(if (selected) accent else ink)
-                        setTypeface(typeface, if (selected) android.graphics.Typeface.BOLD else android.graphics.Typeface.NORMAL)
-                        setCompoundDrawablesRelativeWithIntrinsicBounds(
-                            card.icon, 0, if (selected) 0 else R.drawable.ic_home_plus, 0,
-                        )
+            }, LinearLayout.LayoutParams(0, -2, 1f))
+            val count = TextView(context).apply {
+                textSize = 12f
+                setTextColor(accent)
+                fontFeatureSettings = "tnum"
+            }
+            fun updateSection() {
+                count.text = keys.count { it in choices }.toString() + " / " + keys.size
+            }
+            updateSection()
+            category.addView(count)
+            list.addView(category)
+            for (pair in keys.chunked(columns)) {
+                val line = LinearLayout(context).apply { isBaselineAligned = false }
+                for (key in pair) {
+                    val card = defaults.first { it.key == key }
+                    val option = CheckedTextView(context).apply {
+                        setText(card.label)
+                        textSize = 14f
+                        gravity = Gravity.CENTER_VERTICAL
+                        minHeight = dp2px(if (columns == 2) 62 else 52)
+                        setPaddingRelative(dp2px(11), dp2px(9), dp2px(11), dp2px(9))
+                        compoundDrawablePadding = dp2px(8)
+                        isFocusable = true
+                        fun symbol(id: Int, tint: Int, size: Int) = context.getDrawable(id)?.mutate()?.apply {
+                            setTint(tint)
+                            setBounds(0, 0, dp2px(size), dp2px(size))
+                        }
+                        fun showChoice() {
+                            isChecked = key in choices
+                            background = choiceBackground(isChecked)
+                            setTextColor(ink)
+                            typeface = android.graphics.Typeface.create(
+                                if (isChecked) "sans-serif-medium" else "sans-serif", 0
+                            )
+                            val tint = if (isChecked) accent else ColorUtils.setAlphaComponent(ink, 184)
+                            val state = if (isChecked) R.drawable.ic_baseline_check_circle_24 else R.drawable.ic_home_plus
+                            setCompoundDrawablesRelative(symbol(card.icon, tint, 21), null, symbol(state, tint, 19), null)
+                        }
+                        showChoice()
+                        setOnClickListener {
+                            if (!choices.add(key)) choices.remove(key)
+                            showChoice()
+                            updateSection()
+                            updateCount()
+                        }
                     }
-                    showChoice(key in choices)
-                    isFocusable = true
-                    setOnClickListener {
-                        if (!choices.add(key)) choices.remove(key)
-                        showChoice(key in choices)
-                        updateCount()
-                    }
+                    line.addView(option, LinearLayout.LayoutParams(0, -1, 1f).apply {
+                        if (line.childCount > 0) marginStart = dp2px(6)
+                    })
                 }
-                list.addView(row, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp2px(4) })
+                list.addView(line, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp2px(6) })
             }
         }
         val footer = LinearLayout(context).apply { gravity = Gravity.CENTER_VERTICAL }
@@ -284,7 +330,7 @@ internal class HomeCardEditor(
                 val card = defaults.first { it.key == tile.key }
                 card.view.importantForAccessibility = if (editing) View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
                     else accessibility.getValue(tile.key)
-                sizes.apply(tile, card.view)
+                if (card.view is HomeToolCard) card.view.resize(tile.width) else sizes.apply(tile, card.view)
                 val view = if (editing) editable(tile, card) else card.view
                 val scale = context.resources.configuration.fontScale.coerceAtLeast(1f)
                 val height = if (tile.key == "status" && tile.width == 6) ViewGroup.LayoutParams.WRAP_CONTENT else {
@@ -298,10 +344,15 @@ internal class HomeCardEditor(
         }
     }
 
-    private fun border(active: Boolean) = GradientDrawable().apply {
-        cornerRadius = dp2px(16).toFloat()
-        setColor(Theme.resolveNestedBoxBackground(context))
-        setStroke(dp2px(if (active) 2 else 1), if (active) accent else Theme.resolveCardStrokeColor(context, false))
+    private fun choiceBackground(selected: Boolean): RippleDrawable {
+        val surface = Theme.resolveNestedBoxBackground(context)
+        val shape = GradientDrawable().apply {
+            cornerRadius = dp2px(16).toFloat()
+            setColor(if (selected) ColorUtils.blendARGB(surface, accent, 0.17f) else surface)
+            if (selected) setStroke(dp2px(1), ColorUtils.setAlphaComponent(accent, 135))
+        }
+        val ripple = android.content.res.ColorStateList.valueOf(ColorUtils.setAlphaComponent(accent, 48))
+        return RippleDrawable(ripple, shape, null)
     }
 
     private fun editable(tile: HomeLayout.Tile, card: Card): FrameLayout {
@@ -362,11 +413,13 @@ internal class HomeCardEditor(
             }.apply {
                 val fill = GradientDrawable().apply {
                     shape = GradientDrawable.OVAL
-                    setColor(accent)
+                    setColor(com.google.android.material.color.MaterialColors.getColor(
+                        context, com.google.android.material.R.attr.colorSecondaryContainer, accent,
+                    ))
                 }
-                background = android.graphics.drawable.InsetDrawable(fill, dp2px(9), 0, dp2px(9), dp2px(18))
+                background = android.graphics.drawable.InsetDrawable(fill, dp2px(11), dp2px(2), dp2px(11), dp2px(20))
                 setColorFilter(com.google.android.material.color.MaterialColors.getColor(
-                    this, com.google.android.material.R.attr.colorOnPrimary, ink,
+                    this, com.google.android.material.R.attr.colorOnSecondaryContainer, ink,
                 ))
                 scaleType = android.widget.ImageView.ScaleType.FIT_CENTER
                 setPadding(dp2px(16), dp2px(7), dp2px(16), dp2px(25))

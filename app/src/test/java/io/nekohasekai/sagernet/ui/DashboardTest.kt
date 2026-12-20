@@ -14,7 +14,7 @@ class DashboardTest {
     }
 
     @Test fun restorePreservesOrderWidthAndVisibility() {
-        val saved = listOf(HomeLayout.Tile("status", 6), HomeLayout.Tile("network", 6, false), HomeLayout.Tile("cpu", 3))
+        val saved = listOf(HomeLayout.Tile("status", 6), HomeLayout.Tile("network", 4, false), HomeLayout.Tile("cpu", 3))
         val restored = HomeLayout.decode(HomeLayout.encode(saved), defaults)
         assertEquals(saved, restored)
         assertEquals(listOf("status", "cpu"), HomeLayout.rows(restored).flatten().map { it.key })
@@ -34,7 +34,7 @@ class DashboardTest {
         HomeLayout.move(draft, "cpu", "status")
         assertEquals("cpu", draft.first().key)
         val network = draft.last()
-        for (width in listOf(4, 6, 2, 3)) {
+        for (width in listOf(4, 2, 3)) {
             HomeLayout.resize(network)
             assertEquals(width, network.width)
         }
@@ -50,20 +50,38 @@ class DashboardTest {
     }
 
     @Test fun compactCardsRestoreOldFullWidthsWithoutChangingVisibilityOrOrder() {
-        val keys = listOf("usage", "apps", "smart", "share", "access")
+        val keys = listOf("usage", "apps", "smart", "share", "route", "network", "dns", "access")
         val defaults = keys.associateWith { 6 }
         val saved = keys.joinToString(",") { "$it:6:${it != "apps"}" }
         val tiles = HomeLayout.decode(saved, defaults)
         assertEquals(keys, tiles.map { it.key })
-        assertEquals(listOf(4, 4, 4, 4, 6), tiles.map { it.width })
+        assertEquals(listOf(4, 4, 4, 4, 4, 4, 4, 6), tiles.map { it.width })
         assertTrue(!tiles[1].visible)
-        tiles.take(4).forEach { tile ->
+        tiles.dropLast(1).forEach { tile ->
             for (width in listOf(2, 3, 4)) {
                 HomeLayout.resize(tile)
                 assertEquals(width, tile.width)
             }
         }
         assertEquals(tiles, HomeLayout.decode(HomeLayout.encode(tiles), defaults))
+    }
+
+    @Test fun toolsStartHiddenAndKeepChosenSizeAndOrder() {
+        val defaults = linkedMapOf("status" to 6, "tool_ping" to 3, "tool_lookup" to 3)
+        val tiles = HomeLayout.decode("tool_ping:6:true,status:6:true", defaults)
+        assertEquals(listOf("tool_ping", "status"), tiles.filter { it.visible }.map { it.key })
+        assertEquals(4, tiles.first().width)
+        HomeLayout.resize(tiles.first())
+        assertEquals(2, tiles.first().width)
+        assertEquals(tiles, HomeLayout.decode(HomeLayout.encode(tiles), defaults))
+    }
+
+    @Test fun quickToolTargetsAreSingleHosts() {
+        assertEquals("cloudflare.com", homeToolHost(" cloudflare.com. "))
+        assertEquals("1.1.1.1", homeToolHost("1.1.1.1"))
+        for (input in listOf("", "-c", "host name", "https://example.com/", "1.2.3.999", "host:443", "a..b")) {
+            assertEquals(null, homeToolHost(input))
+        }
     }
 
     @Test fun summarySkipsMissingSamples() {
