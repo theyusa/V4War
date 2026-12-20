@@ -279,6 +279,7 @@ class BackgroundAnimationActivity : ThemedActivity() {
 
     private fun selectStyle(styleId: Int) {
         DataStore.liveBackground = styleId
+        syncLiveBackground(styleId)
         syncSelectionUi(styleId)
     }
 

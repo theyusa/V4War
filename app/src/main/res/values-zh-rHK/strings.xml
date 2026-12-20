@@ -3255,6 +3255,9 @@
     <string name="live_background_space">太空</string>
     <string name="live_background_particles">粒子</string>
     <string name="live_background_constellation">星座</string>
+    <string name="live_bg_cat_digital">數碼</string>
+    <string name="live_background_matrix">數碼雨</string>
+    <string name="live_background_circuits">電路</string>
     <string name="live_background_starfield">星塵粒子</string>
     <string name="smart_connect_title">智能連線</string>
     <string name="smart_connect_card_hint">自動揀選最快且健康的伺服器</string>

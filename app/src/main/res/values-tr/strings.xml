@@ -3299,6 +3299,9 @@
     <string name="live_background_space">Uzay</string>
     <string name="live_background_particles">Parçacıklar</string>
     <string name="live_background_constellation">Takımyıldız</string>
+    <string name="live_bg_cat_digital">Dijital</string>
+    <string name="live_background_matrix">Matrix</string>
+    <string name="live_background_circuits">Devreler</string>
     <string name="live_background_starfield">Yıldız Parçacıkları</string>
     <string name="smart_connect_title">Otomatik seçici</string>
     <string name="smart_connect_card_hint">En hızlı sağlıklı sunucuyu otomatik seç</string>

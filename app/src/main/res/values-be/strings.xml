@@ -3368,6 +3368,9 @@
     <string name="live_background_space">Космас</string>
     <string name="live_background_particles">Часціцы</string>
     <string name="live_background_constellation">Сузор’е</string>
+    <string name="live_bg_cat_digital">Лічбавыя</string>
+    <string name="live_background_matrix">Матрыца</string>
+    <string name="live_background_circuits">Схемы</string>
     <string name="live_background_starfield">Зорнае поле</string>
     <string name="smart_connect_title">Smart Connect</string>
     <string name="smart_connect_card_hint">Аўтавыбар найхутчэйшага спраўнага сервера</string>

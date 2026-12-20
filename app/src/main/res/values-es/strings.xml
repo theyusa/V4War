@@ -3300,6 +3300,9 @@
     <string name="live_background_space">Espacio</string>
     <string name="live_background_particles">Partículas</string>
     <string name="live_background_constellation">Constelación</string>
+    <string name="live_bg_cat_digital">Digital</string>
+    <string name="live_background_matrix">Matrix</string>
+    <string name="live_background_circuits">Circuitos</string>
     <string name="live_background_starfield">Campo estelar</string>
     <string name="smart_connect_title">Conexión inteligente</string>
     <string name="smart_connect_card_hint">Elegir automáticamente el servidor más rápido y estable</string>

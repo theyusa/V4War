@@ -3313,6 +3313,9 @@
     <string name="live_background_space">فضا</string>
     <string name="live_background_particles">ذرات</string>
     <string name="live_background_constellation">صورت فلکی</string>
+    <string name="live_bg_cat_digital">دیجیتال</string>
+    <string name="live_background_matrix">ماتریکس</string>
+    <string name="live_background_circuits">مدارها</string>
     <string name="live_background_starfield">ذرات میدان ستاره‌ای</string>
     <string name="smart_connect_title">اتصال هوشمند</string>
     <string name="smart_connect_card_hint">انتخاب خودکار سریع‌ترین سرور سالم</string>

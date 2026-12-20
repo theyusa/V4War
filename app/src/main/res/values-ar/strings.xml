@@ -3448,6 +3448,9 @@
     <string name="live_background_space">فضاء</string>
     <string name="live_background_particles">جزيئات</string>
     <string name="live_background_constellation">كوكبة</string>
+    <string name="live_bg_cat_digital">رقمية</string>
+    <string name="live_background_matrix">ماتريكس</string>
+    <string name="live_background_circuits">دوائر إلكترونية</string>
     <string name="live_background_starfield">جزيئات النجوم</string>
     <string name="smart_connect_title">الاتصال الذكي</string>
     <string name="smart_connect_card_hint">اختيار أسرع خادم سليم تلقائيًا</string>

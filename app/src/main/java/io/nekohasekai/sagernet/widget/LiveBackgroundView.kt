@@ -9,6 +9,7 @@ import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.RadialGradient
 import android.graphics.Shader
+import android.graphics.Typeface
 import android.util.AttributeSet
 import android.view.View
 import android.view.ViewGroup
@@ -27,7 +28,7 @@ import kotlin.math.min
 import kotlin.math.sin
 
 /**
- * Lightweight, battery-friendly animated background view supporting 14 subtle Material 3 Expressive themes.
+ * Lightweight animated backgrounds for Material 3 Expressive themes.
  * Automatically pauses when detached or hidden, and respects system reduced-motion settings.
  */
 class LiveBackgroundView @JvmOverloads constructor(
@@ -38,6 +39,7 @@ class LiveBackgroundView @JvmOverloads constructor(
 
     enum class Category(@StringRes val titleRes: Int) {
         GEOMETRY(R.string.live_bg_cat_geometry),
+        DIGITAL(R.string.live_bg_cat_digital),
         NATURE(R.string.live_bg_cat_nature),
         SKY(R.string.live_bg_cat_sky),
     }
@@ -64,6 +66,10 @@ class LiveBackgroundView @JvmOverloads constructor(
         const val STYLE_SPACE = 12
         const val STYLE_PARTICLES = 13
         const val STYLE_CONSTELLATION = 14
+        const val STYLE_MATRIX = 15
+        const val STYLE_CIRCUITS = 16
+
+        private const val GLYPHS = "01ABCDEF23789<>+/アイウエカキクケサシスセナニハミラ"
 
         val ALL_STYLES: List<StyleSpec> = listOf(
             StyleSpec(STYLE_CIRCLES, R.string.live_background_circles, Category.GEOMETRY),
@@ -72,6 +78,8 @@ class LiveBackgroundView @JvmOverloads constructor(
             StyleSpec(STYLE_GRID, R.string.live_background_grid, Category.GEOMETRY),
             StyleSpec(STYLE_WIREFRAME, R.string.live_background_wireframe, Category.GEOMETRY),
             StyleSpec(STYLE_AURORA, R.string.live_background_aurora, Category.GEOMETRY),
+            StyleSpec(STYLE_MATRIX, R.string.live_background_matrix, Category.DIGITAL),
+            StyleSpec(STYLE_CIRCUITS, R.string.live_background_circuits, Category.DIGITAL),
             StyleSpec(STYLE_SNOW, R.string.live_background_snow, Category.NATURE),
             StyleSpec(STYLE_RAIN, R.string.live_background_rain, Category.NATURE),
             StyleSpec(STYLE_SAKURA, R.string.live_background_sakura, Category.NATURE),
@@ -206,6 +214,10 @@ class LiveBackgroundView @JvmOverloads constructor(
         style = Paint.Style.FILL
     }
     private val sharedPath = Path()
+    private val glyphPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        typeface = Typeface.MONOSPACE
+        textAlign = Paint.Align.CENTER
+    }
 
     private var phase = 0f
     private var lastTickNs = 0L
@@ -363,6 +375,57 @@ class LiveBackgroundView @JvmOverloads constructor(
             STYLE_SPACE -> drawSpace(canvas)
             STYLE_PARTICLES -> drawParticles(canvas)
             STYLE_CONSTELLATION -> drawConstellation(canvas)
+            STYLE_MATRIX -> drawMatrix(canvas)
+            STYLE_CIRCUITS -> drawCircuits(canvas)
+        }
+    }
+
+    private fun drawMatrix(canvas: Canvas) {
+        val density = resources.displayMetrics.density
+        val columns = (width / (16f * density)).toInt().coerceIn(8, 32)
+        val cell = min(width.toFloat() / columns, 19f * density)
+        val rows = (height / cell).toInt() + 1
+        glyphPaint.textSize = cell * 0.82f
+        for (i in 0 until columns) {
+            val length = min(rows, 5 + i * 7 % 11)
+            val travel = phase * (2.3f + i * 13 % 7 * 0.46f) + i * 17.37f
+            val head = travel % (rows + length)
+            val x = (i + 0.5f) * width / columns
+            for (j in 0 until length) {
+                val y = (head - j) * cell
+                if (y < 0f || y > height + cell) continue
+                val index = (i * 31 + j * 13 + (travel * 0.7f + j * 1.81f).toInt()) % GLYPHS.length
+                glyphPaint.color = if (j == 0) 0x8874FFBA.toInt() else 0x0000CB70
+                if (j > 0) glyphPaint.alpha = 96 * (length - j) / length
+                canvas.drawText(GLYPHS, index, index + 1, x, y, glyphPaint)
+            }
+        }
+    }
+
+    private fun drawCircuits(canvas: Canvas) {
+        val dp = resources.displayMetrics.density
+        val lanes = (height / (32f * dp)).toInt().coerceIn(5, 24)
+        val gap = height.toFloat() / lanes
+        val bend = min(gap * 0.58f, width * 0.12f)
+        strokePaint.strokeWidth = dp
+        strokePaint.color = ColorUtils.setAlphaComponent(primaryColor, 66)
+        for (i in 0 until lanes) {
+            val y = (i + 0.8f) * gap
+            val knee = width * (0.22f + i % 4 * 0.12f)
+            val end = width * (0.75f + (i * 3 % 5) * 0.05f)
+            canvas.save()
+            if (i % 2 != 0) canvas.scale(-1f, 1f, width / 2f, 0f)
+            canvas.drawLine(0f, y, knee, y, strokePaint)
+            canvas.drawLine(knee, y, knee + bend, y - bend, strokePaint)
+            canvas.drawLine(knee + bend, y - bend, end, y - bend, strokePaint)
+            canvas.drawCircle(end + 2.5f * dp, y - bend, 2.5f * dp, strokePaint)
+            val x = (phase * (0.12f + i % 3 * 0.04f) + i * 0.37f) % 1f * end
+            val py = y - (x - knee).coerceIn(0f, bend)
+            fillPaint.color = ColorUtils.setAlphaComponent(primaryColor, 28)
+            canvas.drawCircle(x, py, 5f * dp, fillPaint)
+            fillPaint.alpha = 145
+            canvas.drawCircle(x, py, 2f * dp, fillPaint)
+            canvas.restore()
         }
     }
 

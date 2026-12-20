@@ -3530,6 +3530,9 @@
     <string name="live_background_space">Space</string>
     <string name="live_background_particles">Particles</string>
     <string name="live_background_constellation">Constellation</string>
+    <string name="live_bg_cat_digital">Digital</string>
+    <string name="live_background_matrix">Matrix</string>
+    <string name="live_background_circuits">Circuits</string>
     <string name="live_background_starfield">Starfield Particles</string>
     <string name="smart_connect_title">Smart Connect</string>
     <string name="smart_connect_card_hint">Auto-pick fastest healthy server</string>

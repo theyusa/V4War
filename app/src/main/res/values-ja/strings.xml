@@ -3255,6 +3255,9 @@
     <string name="live_background_space">宇宙</string>
     <string name="live_background_particles">パーティクル</string>
     <string name="live_background_constellation">星座</string>
+    <string name="live_bg_cat_digital">デジタル</string>
+    <string name="live_background_matrix">マトリックス</string>
+    <string name="live_background_circuits">回路</string>
     <string name="live_background_starfield">スターフィールド</string>
     <string name="smart_connect_title">スマート接続</string>
     <string name="smart_connect_card_hint">最速の正常なサーバーを自動選択</string>

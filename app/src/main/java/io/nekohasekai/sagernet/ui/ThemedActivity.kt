@@ -74,10 +74,9 @@ abstract class ThemedActivity : AppCompatActivity {
         syncLiveBackground()
     }
 
-    private fun syncLiveBackground() {
+    protected fun syncLiveBackground(style: Int = io.nekohasekai.sagernet.database.DataStore.liveBackground) {
         if (isDialog) return
         val content = findViewById<android.view.ViewGroup>(android.R.id.content) ?: return
-        val style = io.nekohasekai.sagernet.database.DataStore.liveBackground
         var bgView = content.findViewWithTag<io.nekohasekai.sagernet.widget.LiveBackgroundView>("global_live_bg")
         if (style == io.nekohasekai.sagernet.widget.LiveBackgroundView.STYLE_OFF) {
             if (bgView != null) {
