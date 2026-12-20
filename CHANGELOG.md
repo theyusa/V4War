@@ -1,6 +1,11 @@
 #### 3.0.2
 
 * Bump release version to `3.0.2` (`VERSION_CODE=134`)
+* Choose, resize, and reorder Home cards and run network diagnostics directly from the dashboard
+* Test matching servers in Smart Connect without starting the VPN or removing profiles that fail a check
+* Show the selected profile consistently and add an optional Profiles shortcut with editing, sorting, and filtering controls
+* Add Matrix and Circuits live backgrounds with localized settings
+* Check Netflix web access before reporting that the service is blocked
 * Update V4WarCore to current main (`311fe93`) with the native ByeDPI outbound
 * Add native IKEv2 VPN support and profile editing; filter subscription names and validate HTTP/SSH endpoints
 * Add TCP keep-alive dial options and `chain` / `front` / `landing` routing support for native ByeDPI
@@ -15,6 +20,7 @@
 * Pass SOCKS credentials to Xray for DNSTT and SlipNet
 * Keep plugins on the port configured by the core and prevent older sessions from stopping a new plugin process
 * Apply VPN exclusions for active plugins only, so reserving a port no longer changes app routing
+* Verify plugin signing certificates and clear incompatible settings when switching outbound types
 
 #### 3.0.1
 
