@@ -87,7 +87,7 @@ object ConnectivityChecker {
         ServiceProbeSpec("openrouter", "OpenRouter", ConnectivityCategory.AI, ServiceProbeSpec.ProbeKind.HTTP_GET, "https://openrouter.ai/", iconRes = R.drawable.ic_platform_openrouter),
 
         // Streaming
-        ServiceProbeSpec("netflix", "Netflix", ConnectivityCategory.STREAMING, ServiceProbeSpec.ProbeKind.NETFLIX, "https://www.netflix.com/title/81280792", secondaryUrl = "https://www.netflix.com/title/80018499", iconRes = R.drawable.ic_platform_netflix),
+        ServiceProbeSpec("netflix", "Netflix", ConnectivityCategory.STREAMING, ServiceProbeSpec.ProbeKind.NETFLIX, "https://www.netflix.com/", secondaryUrl = "https://www.netflix.com/login", iconRes = R.drawable.ic_platform_netflix),
         ServiceProbeSpec("youtube", "YouTube", ConnectivityCategory.STREAMING, ServiceProbeSpec.ProbeKind.HTTP_GET, "https://www.youtube.com/premium", iconRes = R.drawable.ic_platform_youtube),
         ServiceProbeSpec("disney", "Disney+", ConnectivityCategory.STREAMING, ServiceProbeSpec.ProbeKind.HTTP_GET, "https://www.disneyplus.com/", iconRes = R.drawable.ic_platform_disney),
         ServiceProbeSpec("prime_video", "Prime Video", ConnectivityCategory.STREAMING, ServiceProbeSpec.ProbeKind.HTTP_GET, "https://www.primevideo.com/", iconRes = R.drawable.ic_service_prime_video, adaptDarkTint = true),
@@ -216,43 +216,43 @@ object ConnectivityChecker {
         }
     }
 
-    private suspend fun probeNetflix(spec: ServiceProbeSpec, client: OkHttpClient, startNs: Long): ServiceProbeResult {
+    // Android title pages redirect to intent:// even when the site is reachable.
+    // Probe the web entry points only. This does not establish playback or catalog rights.
+    internal suspend fun probeNetflix(spec: ServiceProbeSpec, client: OkHttpClient, startNs: Long): ServiceProbeResult {
+        fun elapsed() = ((System.nanoTime() - startNs) / 1_000_000L).coerceAtLeast(1)
+        suspend fun check(url: String): ServiceProbeResult {
+            val request = Request.Builder().url(url)
+                .header("User-Agent", "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Chrome/128.0 Mobile Safari/537.36")
+                .build()
+            return client.newCall(request).executeCancellable { response ->
+                val target = response.request.url
+                if (!target.isHttps || (target.host != "netflix.com" && !target.host.endsWith(".netflix.com"))) {
+                    return@executeCancellable ServiceProbeResult(
+                        spec, ConnectivityStatus.ERROR, "", elapsed(), "Unexpected redirect"
+                    )
+                }
+                val region = Regex("""^/([a-z]{2})(?:-[a-z]{2})?(?:/|$)""", RegexOption.IGNORE_CASE)
+                    .find(target.encodedPath)?.groupValues?.get(1)?.uppercase().orEmpty()
+                val status = when {
+                    response.code == 451 || response.code == 403 -> ConnectivityStatus.BLOCKED
+                    target.encodedPath.contains("unsupportedcountry", ignoreCase = true) -> ConnectivityStatus.PARTIAL
+                    response.isSuccessful -> ConnectivityStatus.AVAILABLE
+                    else -> ConnectivityStatus.ERROR
+                }
+                ServiceProbeResult(spec, status, region, elapsed(), "HTTP ${response.code}")
+            }
+        }
         return try {
-            val req = Request.Builder()
-                .url(spec.url)
-                .header("User-Agent", "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Chrome/128.0 Mobile Safari/537.36")
-                .build()
-            val firstOutcome = client.newCall(req).executeCancellable { resp ->
-                val rtt = ((System.nanoTime() - startNs) / 1_000_000L).coerceAtLeast(1)
-                val finalPath = resp.request.url.encodedPath
-                val region = Regex("""^/([a-z]{2})(?:-[a-z]{2})?/""", RegexOption.IGNORE_CASE)
-                    .find(finalPath)?.groupValues?.getOrNull(1)?.uppercase().orEmpty()
-                when {
-                    resp.code == 200 -> ServiceProbeResult(spec, ConnectivityStatus.AVAILABLE, region, rtt, "Full Library") to region
-                    spec.secondaryUrl == null -> ServiceProbeResult(spec, ConnectivityStatus.BLOCKED, region, rtt, "HTTP ${resp.code}") to region
-                    else -> null to region
-                }
-            }
-            firstOutcome.first?.let { return it }
-            val region = firstOutcome.second
-            val secReq = Request.Builder()
-                .url(spec.secondaryUrl!!)
-                .header("User-Agent", "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Chrome/128.0 Mobile Safari/537.36")
-                .build()
-            client.newCall(secReq).executeCancellable { secResp ->
-                val rtt2 = ((System.nanoTime() - startNs) / 1_000_000L).coerceAtLeast(1)
-                if (secResp.code == 200) {
-                    ServiceProbeResult(spec, ConnectivityStatus.PARTIAL, region, rtt2, "Originals Only")
-                } else {
-                    ServiceProbeResult(spec, ConnectivityStatus.BLOCKED, region, rtt2, "Blocked (HTTP ${secResp.code})")
-                }
-            }
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Throwable) {
+            val first = check(spec.url)
+            val fallback = spec.secondaryUrl
+            if (fallback == null || first.status == ConnectivityStatus.AVAILABLE ||
+                first.status == ConnectivityStatus.PARTIAL) return first
+            val second = check(fallback)
+            // Only report a block if both web endpoints explicitly deny access.
+            if (second.status == ConnectivityStatus.BLOCKED && first.status != ConnectivityStatus.BLOCKED) first else second
+        } catch (e: java.io.IOException) {
             currentCoroutineContext().ensureActive()
-            val rtt = ((System.nanoTime() - startNs) / 1_000_000L).coerceAtLeast(1)
-            ServiceProbeResult(spec, ConnectivityStatus.ERROR, "", rtt, e.message ?: "Connection failed")
+            ServiceProbeResult(spec, ConnectivityStatus.ERROR, "", elapsed(), e.message ?: "Connection failed")
         }
     }
 
