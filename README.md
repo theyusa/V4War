@@ -1,47 +1,51 @@
 <div align="center">
 
-<img src=".github/images/logo.png" alt="V4War Logo" width="132" />
+<img src=".github/images/logo.png" alt="V4War" width="112" />
 
 # V4War for Android
 
-**Next-Generation Android VPN, Dual-Core Proxy & Network Diagnostic Suite · Sing-box & Xray**
+**Android VPN and proxy client powered by sing-box and Xray**
 
-[🇬🇧 English](README.md) · [🇹🇷 Türkçe](README.tr.md)
+[English](README.md) · [Türkçe](README.tr.md)
 
 <p>
-  <a href="https://github.com/theyusa/V4War/actions/workflows/ci.yml"><img alt="CI" src="https://img.shields.io/github/actions/workflow/status/theyusa/V4War/ci.yml?branch=main&style=for-the-badge&logo=githubactions&logoColor=white&label=CI"></a>
-  <a href="https://github.com/theyusa/V4War/releases"><img alt="Latest Release" src="https://img.shields.io/github/v/release/theyusa/V4War?include_prereleases&style=for-the-badge&logo=github&color=2088FF"></a>
-  <a href="https://github.com/theyusa/V4War/releases"><img alt="Downloads" src="https://img.shields.io/github/downloads/theyusa/V4War/total?style=for-the-badge&logo=android&logoColor=white&color=3DDC84"></a>
-  <a href="LICENSE"><img alt="License" src="https://img.shields.io/badge/License-GPL--3.0-blue?logo=gnu&logoColor=white&style=for-the-badge"></a>
+  <a href="https://github.com/theyusa/V4War/releases/latest"><img alt="Download APK" src="https://img.shields.io/badge/Download%20APK-197447?style=for-the-badge&amp;logo=android&amp;logoColor=white" /></a>
+  <a href="https://apps.obtainium.imranr.dev/redirect?r=obtainium://app/%7B%22id%22%3A%22tr.theyusa.v4war%22%2C%22url%22%3A%22https%3A%2F%2Fgithub.com%2Ftheyusa%2FV4War%22%2C%22author%22%3A%22theyusa%22%2C%22name%22%3A%22V4War%22%7D"><img alt="Add to Obtainium" src="https://img.shields.io/badge/Add%20to%20Obtainium-6438B5?style=for-the-badge&amp;logo=github&amp;logoColor=white" /></a>
+  <a href="https://t.me/v4war"><img alt="Telegram" src="https://img.shields.io/badge/Telegram-168AC2?style=for-the-badge&amp;logo=telegram&amp;logoColor=white" /></a>
 </p>
 
-<p>
-  <img alt="Android 7.0+" src="https://img.shields.io/badge/Android-7.0%2B%20(API%2024--35)-3DDC84?logo=android&logoColor=white&style=flat-square">
-  <img alt="Kotlin" src="https://img.shields.io/badge/Kotlin-7F52FF?logo=kotlin&logoColor=white&style=flat-square">
-  <a href="https://github.com/theyusa/v4war-plugins"><img alt="Protocol Plugins" src="https://img.shields.io/badge/Plugins-7%20Multi--ABI%20Engines-8957e5?logo=android&logoColor=white&style=flat-square"></a>
-  <a href="https://github.com/throneproj/ThroneForAndroid"><img alt="Upstream" src="https://img.shields.io/badge/Upstream-throneproj%2FThroneForAndroid-1f6feb?logo=github&logoColor=white&style=flat-square"></a>
-  <a href="#-daily-upstream-sync"><img alt="Daily Sync" src="https://img.shields.io/badge/Upstream%20Sync-Daily-0969da?logo=githubactions&logoColor=white&style=flat-square"></a>
-</p>
+[Documentation](https://v4war.theyusa.tr/) · [Plugins](https://github.com/theyusa/v4war-plugins/releases) · [Changelog](CHANGELOG.md)
 
 <p>
-  <a href="https://v4war.theyusa.tr/">
-    <img alt="Website & Docs" src="https://img.shields.io/badge/Website%20%26%20Docs-v4war.theyusa.tr-BC0000?logo=googlechrome&logoColor=white&style=for-the-badge" />
-  </a>
-  <a href="https://github.com/theyusa/V4War/releases">
-    <img alt="Download APK" src="https://img.shields.io/badge/%E2%AC%87%EF%B8%8F%20Download%20Latest%20APK-GitHub%20Releases-2088FF?logo=github&logoColor=white&style=for-the-badge" />
-  </a>
-  <a href="https://github.com/theyusa/v4war-plugins/releases">
-    <img alt="Protocol Plugins" src="https://img.shields.io/badge/%F0%9F%A7%A9%20Protocol%20Plugins-theyusa%2Fv4war--plugins-8957e5?logo=github&logoColor=white&style=for-the-badge" />
-  </a>
+  <a href="https://github.com/theyusa/V4War/actions/workflows/ci.yml"><img alt="CI" src="https://img.shields.io/github/actions/workflow/status/theyusa/V4War/ci.yml?branch=main&style=flat-square&logo=githubactions&logoColor=white&label=CI"></a>
+  <a href="https://github.com/theyusa/V4War/releases"><img alt="Latest Release" src="https://img.shields.io/github/v/release/theyusa/V4War?style=flat-square&logo=github&color=2088FF"></a>
+  <a href="https://github.com/theyusa/V4War/releases"><img alt="Downloads" src="https://img.shields.io/github/downloads/theyusa/V4War/total?style=flat-square&logo=android&logoColor=white&color=3DDC84"></a>
+  <a href="LICENSE"><img alt="License" src="https://img.shields.io/badge/License-GPL--3.0-blue?logo=gnu&logoColor=white&style=flat-square"></a>
 </p>
 
 </div>
 
-> **V4War** is an actively developed, F-Droid-friendly fork of [throneproj/ThroneForAndroid](https://github.com/throneproj/ThroneForAndroid).
-> Built on a unified **Sing-box + Xray dual-core (`V4WarCore.aar`)**, V4War pairs native protocol breadth (including **Tailscale/Headscale, MASQUE & WARP MASQUE, Snell v4/v6, TrustTunnel, OpenVPN, OpenConnect, Xray XHTTP/mKCP/FinalMask**) with a modular [**External Protocol Plugins**](https://github.com/theyusa/v4war-plugins) ecosystem (**Tor, DNSTT, Juicity, Mieru, NaiveProxy, MasterDNS, SlipNet**), a **16-in-1 Network Toolbox**, **Root & Rootless Shizuku Hotspot/Proxy Sharing**, **Theme Studio (Pure AMOLED)**, and **intelligent Auto Selector / Proxy Chain routing**.
+Import a profile or subscription, choose which apps use the VPN, and compare connection latency. You can also share your connection over a hotspot and check your exit IP and DNS from the same app.
 
-<p align="center">
-  <table>
+## Get started
+
+1. On **Android 7.0 or later**, [download and install the latest stable APK](https://github.com/theyusa/V4War/releases/latest). Choose `arm64-v8a` for most recent phones or `universal` if you’re unsure.
+2. Open **Profiles** and tap **+** to scan a QR code, paste a link or import a file.
+3. Select a profile, connect from the home screen and approve Android’s VPN request. Check **Tools → Network → IP Lookup** to see your exit IP.
+
+### Updates with Obtainium
+
+Install [Obtainium](https://obtainium.imranr.dev/) and tap **[Add V4War to Obtainium](https://apps.obtainium.imranr.dev/redirect?r=obtainium://app/%7B%22id%22%3A%22tr.theyusa.v4war%22%2C%22url%22%3A%22https%3A%2F%2Fgithub.com%2Ftheyusa%2FV4War%22%2C%22author%22%3A%22theyusa%22%2C%22name%22%3A%22V4War%22%7D)** on your Android device. Confirm the import to track GitHub releases.
+
+If the browser doesn’t open Obtainium, choose **Add App** in Obtainium and paste the repository URL below.
+
+```text
+https://github.com/theyusa/V4War
+```
+
+**Telegram** · [@v4war](https://t.me/v4war)
+
+<table>
     <tr>
       <th width="25%" align="center">Bento Home Dashboard</th>
       <th width="25%" align="center">Profiles &amp; Latency</th>
@@ -54,8 +58,7 @@
       <td width="25%" align="center"><img src=".github/assets/protocol-plugins.png" alt="V4War Protocol Plugins" width="200" /></td>
       <td width="25%" align="center"><img src=".github/assets/adblock-overview.png" alt="V4War AdBlock &amp; DNS Guard" width="200" /></td>
     </tr>
-  </table>
-</p>
+</table>
 
 ---
 
@@ -67,8 +70,8 @@
 - [16-in-1 Network Toolbox & Diagnostics](#-16-in-1-network-toolbox--diagnostics)
 - [Hotspot & Proxy Share Suite](#-hotspot--proxy-share-suite)
 - [Material 3 Expressive UI, Theme Studio & Tools](#-material-3-expressive-ui-theme-studio--tools)
-- [Installation, Flavors & Building](#-installation-flavors--building)
-- [Daily Upstream Sync](#-daily-upstream-sync)
+- [Build variants and tests](#-build-variants-and-tests)
+- [Core updates](#core-updates)
 - [Credits, FAQ & License](#-credits)
 
 ---
@@ -109,7 +112,7 @@ V4War compiles against **`V4WarCore.aar`**, combining **sing-box** and **Xray-co
 
 ## 🧩 External Protocol Plugins Ecosystem
 
-To keep the main APK lean and **100% F-Droid compliant**, specialized and heavy third-party protocol engines are distributed as modular APKs in **[`theyusa/v4war-plugins`](https://github.com/theyusa/v4war-plugins)**:
+To keep the main APK lean, specialized and heavy third-party protocol engines are distributed as modular APKs in **[`theyusa/v4war-plugins`](https://github.com/theyusa/v4war-plugins)**:
 
 | Plugin | Package ID | Category | URI Schemes | Real Native Engine (`arm64-v8a`, `armeabi-v7a`, `x86_64`) |
 |---|---|---|---|---|
@@ -241,7 +244,7 @@ Share your active VPN tunnel with phones, PCs, and consoles over **Wi-Fi Hotspot
 ## 🎨 Material 3 Expressive UI, Theme Studio & Tools
 
 - **Theme Studio (`Settings → Appearance`):** Live interactive miniature preview card with 5 surface modes — **Pure AMOLED**, **AMOLED**, **Dark**, **Light**, and **System**, 3-tone seed harmonization, Android 12+ **Monet** dynamic colors, and optional live background.
-- **Compact Bento Home Screen:** Shows live speed graph, CPU/RAM/Connections cards, IP privacy toggle, Routing/App Proxy/Smart status pills, one-tap Hotspot card, quick STUN/DNS/Access checks, and instant profile switcher.
+- **Home screen** — Use **Edit home screen** to choose which cards appear alongside the live speed graph.
 - **Smart Updates (`oss`):** Self-updating via `v4war-update.json` with SHA-256 checksum & APK signer certificate pinning, release notes viewer, and **Shizuku silent background installation** (`UpdateUserService`).
 - **Backup, WebDAV & Security:** Encrypted or desktop-compatible `.v4wbackup` / legacy `.thrbackup` archives, WebDAV cloud sync, automatic credential sanitization (`HotspotBackupSanitizer`), AdBlock rule-sets, Home-screen Widgets, Android TV D-pad navigation, and a local loopback **Debug HTTP API** (`/state`, `/logs`, `/crashes`, `/export`) on debug builds.
 
@@ -267,7 +270,7 @@ Share your active VPN tunnel with phones, PCs, and consoles over **Wi-Fi Hotspot
 
 ---
 
-## 📦 Installation, Flavors & Building
+## 📦 Build variants and tests
 
 ### Product Flavors & ABIs
 
@@ -276,7 +279,7 @@ V4War builds two product flavors targeting `arm64-v8a`, `armeabi-v7a`, and `x86_
 | Flavor | `IN_APP_UPDATER` | Behavior |
 |---|---|---|
 | **`oss`** | `true` | Built-in GitHub updater + in-app plugin APK downloader with SHA-256 verification and Shizuku / PackageInstaller install |
-| **`fdroid`** | `false` | Strictly F-Droid compliant; no binary self-downloading; update & plugin buttons open the browser cleanly |
+| **`fdroid`** | `false` | Opens the browser for app updates and plugin downloads |
 
 Download pre-built APKs from [**V4War GitHub Releases**](https://github.com/theyusa/V4War/releases) and optional protocol plugins from [**V4War Plugins Releases**](https://github.com/theyusa/v4war-plugins/releases).
 
@@ -306,13 +309,9 @@ gh release download "aar-$CORE_REF" -R theyusa/v4war-core -p sing-box.json -D ap
 
 ---
 
-## 🔄 Daily Upstream Sync
+## Core updates
 
-This repository stays aligned with upstream [throneproj/ThroneForAndroid](https://github.com/throneproj/ThroneForAndroid) via [`.github/workflows/sync-upstream.yml`](.github/workflows/sync-upstream.yml):
-
-- Runs daily at **03:00 UTC** (and supports manual `workflow_dispatch`).
-- Rebases fork commits cleanly onto `upstream/main` (`--no-tags --empty=drop`) and verifies `:app:testOssDebugUnitTest` before pushing to `main`.
-- Custom Git merge drivers (`.gitattributes`) protect V4War identity, docs, CI workflows, and version metadata.
+The [core sync workflow](.github/workflows/sync-core.yml) checks [v4war-core](https://github.com/theyusa/v4war-core) daily at 05:00 UTC. It runs the OSS unit tests and builds the debug APK before pushing a new core revision to `main`.
 
 ---
 

@@ -1,47 +1,51 @@
 <div align="center">
 
-<img src=".github/images/logo.png" alt="V4War Logo" width="132" />
+<img src=".github/images/logo.png" alt="V4War" width="112" />
 
 # V4War for Android
 
-**Yeni Nesil Android VPN, Çift Çekirdekli Proxy ve Ağ Tanılama Paketi · Sing-box & Xray**
+**Android için sing-box ve Xray tabanlı VPN ve proxy istemcisi**
 
-[🇬🇧 English](README.md) · [🇹🇷 Türkçe](README.tr.md)
+[English](README.md) · [Türkçe](README.tr.md)
 
 <p>
-  <a href="https://github.com/theyusa/V4War/actions/workflows/ci.yml"><img alt="CI" src="https://img.shields.io/github/actions/workflow/status/theyusa/V4War/ci.yml?branch=main&style=for-the-badge&logo=githubactions&logoColor=white&label=CI"></a>
-  <a href="https://github.com/theyusa/V4War/releases"><img alt="Son Sürüm" src="https://img.shields.io/github/v/release/theyusa/V4War?include_prereleases&style=for-the-badge&logo=github&color=2088FF"></a>
-  <a href="https://github.com/theyusa/V4War/releases"><img alt="İndirmeler" src="https://img.shields.io/github/downloads/theyusa/V4War/total?style=for-the-badge&logo=android&logoColor=white&color=3DDC84"></a>
-  <a href="LICENSE"><img alt="Lisans" src="https://img.shields.io/badge/Lisans-GPL--3.0-blue?logo=gnu&logoColor=white&style=for-the-badge"></a>
+  <a href="https://github.com/theyusa/V4War/releases/latest"><img alt="APK indir" src="https://img.shields.io/badge/APK%20indir-197447?style=for-the-badge&amp;logo=android&amp;logoColor=white" /></a>
+  <a href="https://apps.obtainium.imranr.dev/redirect?r=obtainium://app/%7B%22id%22%3A%22tr.theyusa.v4war%22%2C%22url%22%3A%22https%3A%2F%2Fgithub.com%2Ftheyusa%2FV4War%22%2C%22author%22%3A%22theyusa%22%2C%22name%22%3A%22V4War%22%7D"><img alt="Obtainium’a ekle" src="https://img.shields.io/badge/Obtainium%E2%80%99a%20ekle-6438B5?style=for-the-badge&amp;logo=github&amp;logoColor=white" /></a>
+  <a href="https://t.me/v4war"><img alt="Telegram" src="https://img.shields.io/badge/Telegram-168AC2?style=for-the-badge&amp;logo=telegram&amp;logoColor=white" /></a>
 </p>
 
-<p>
-  <img alt="Android 7.0+" src="https://img.shields.io/badge/Android-7.0%2B%20(API%2024--35)-3DDC84?logo=android&logoColor=white&style=flat-square">
-  <img alt="Kotlin" src="https://img.shields.io/badge/Kotlin-7F52FF?logo=kotlin&logoColor=white&style=flat-square">
-  <a href="https://github.com/theyusa/v4war-plugins"><img alt="Protokol Eklentileri" src="https://img.shields.io/badge/Eklentiler-7%20Multi--ABI%20Motor-8957e5?logo=android&logoColor=white&style=flat-square"></a>
-  <a href="https://github.com/throneproj/ThroneForAndroid"><img alt="Upstream" src="https://img.shields.io/badge/Upstream-throneproj%2FThroneForAndroid-1f6feb?logo=github&logoColor=white&style=flat-square"></a>
-  <a href="#-g%C3%BCnl%C3%BCk-upstream-senkronizasyonu"><img alt="Günlük Senkronizasyon" src="https://img.shields.io/badge/Upstream%20Sync-G%C3%BCnl%C3%BCk-0969da?logo=githubactions&logoColor=white&style=flat-square"></a>
-</p>
+[Belgeler](https://v4war.theyusa.tr/) · [Eklentiler](https://github.com/theyusa/v4war-plugins/releases) · [Sürüm geçmişi](CHANGELOG.md)
 
 <p>
-  <a href="https://v4war.theyusa.tr/">
-    <img alt="Web Sitesi ve Dokümantasyon" src="https://img.shields.io/badge/Web%20Sitesi%20%26%20Rehber-v4war.theyusa.tr-BC0000?logo=googlechrome&logoColor=white&style=for-the-badge" />
-  </a>
-  <a href="https://github.com/theyusa/V4War/releases">
-    <img alt="APK İndir" src="https://img.shields.io/badge/%E2%AC%87%EF%B8%8F%20Son%20APK'y%C4%B1%20%C4%B0ndir-GitHub%20Releases-2088FF?logo=github&logoColor=white&style=for-the-badge" />
-  </a>
-  <a href="https://github.com/theyusa/v4war-plugins/releases">
-    <img alt="Protokol Eklentileri" src="https://img.shields.io/badge/%F0%9F%A7%A9%20Protokol%20Eklentileri-theyusa%2Fv4war--plugins-8957e5?logo=github&logoColor=white&style=for-the-badge" />
-  </a>
+  <a href="https://github.com/theyusa/V4War/actions/workflows/ci.yml"><img alt="CI" src="https://img.shields.io/github/actions/workflow/status/theyusa/V4War/ci.yml?branch=main&style=flat-square&logo=githubactions&logoColor=white&label=CI"></a>
+  <a href="https://github.com/theyusa/V4War/releases"><img alt="Son Sürüm" src="https://img.shields.io/github/v/release/theyusa/V4War?style=flat-square&logo=github&color=2088FF"></a>
+  <a href="https://github.com/theyusa/V4War/releases"><img alt="İndirmeler" src="https://img.shields.io/github/downloads/theyusa/V4War/total?style=flat-square&logo=android&logoColor=white&color=3DDC84"></a>
+  <a href="LICENSE"><img alt="Lisans" src="https://img.shields.io/badge/Lisans-GPL--3.0-blue?logo=gnu&logoColor=white&style=flat-square"></a>
 </p>
 
 </div>
 
-> **V4War**, [throneproj/ThroneForAndroid](https://github.com/throneproj/ThroneForAndroid) projesinin aktif olarak geliştirilen, F-Droid uyumlu kapsamlı bir çatalıdır (fork).
-> Birleşik **Sing-box + Xray çift çekirdeği (`V4WarCore.aar`)** üzerine; geniş yerel protokol desteği (**Tailscale/Headscale, MASQUE & WARP MASQUE, Snell v4/v6, TrustTunnel, OpenVPN, OpenConnect, Xray XHTTP/mKCP/FinalMask**), modüler [**Harici Protokol Eklentileri**](https://github.com/theyusa/v4war-plugins) ekosistemi (**Tor, DNSTT, Juicity, Mieru, NaiveProxy, MasterDNS, SlipNet**), **16'sı 1 Arada Ağ Araç Kutusu**, **Root & Rootsuz Shizuku Hotspot/Proxy Paylaşımı**, **Theme Studio (Pure AMOLED)** ve **akıllı Otomatik Seçici / Proxy Zinciri yönlendirmesi** sunar.
+Profilinizi veya aboneliğinizi içe aktarın, VPN kullanacak uygulamaları seçin ve profillerin gecikme sürelerini karşılaştırın. Bağlantınızı erişim noktası üzerinden paylaşabilir, çıkış IP adresinizi ve DNS ayarlarınızı uygulamadan kontrol edebilirsiniz.
 
-<p align="center">
-  <table>
+## Hızlı başlangıç
+
+1. **Android 7.0 veya üzeri** cihazınıza [son kararlı sürümü indirip kurun](https://github.com/theyusa/V4War/releases/latest). Çoğu yeni telefon için `arm64-v8a` uygundur. Emin değilseniz `universal` APK’sını seçin.
+2. **Profiller** ekranında **+** düğmesine dokunun. QR kodu tarayın, panodan bağlantı yapıştırın veya dosyadan profil aktarın.
+3. Bir profil seçip ana ekrandan bağlanın ve Android’in VPN iznini onaylayın. Çıkış IP adresinizi **Araçlar → Ağ → IP Sorgulama** bölümünden kontrol edebilirsiniz.
+
+### Obtainium ile güncelleme
+
+Android cihazınıza [Obtainium’u kurun](https://obtainium.imranr.dev/) ve **[V4War’ı Obtainium’a ekle](https://apps.obtainium.imranr.dev/redirect?r=obtainium://app/%7B%22id%22%3A%22tr.theyusa.v4war%22%2C%22url%22%3A%22https%3A%2F%2Fgithub.com%2Ftheyusa%2FV4War%22%2C%22author%22%3A%22theyusa%22%2C%22name%22%3A%22V4War%22%7D)** bağlantısına dokunun. GitHub sürümlerini takip etmek için içe aktarmayı onaylayın.
+
+Tarayıcı Obtainium’u açmazsa uygulamada **Uygulama ekle** seçeneğine dokunup aşağıdaki depo adresini yapıştırın.
+
+```text
+https://github.com/theyusa/V4War
+```
+
+**Telegram** · [@v4war](https://t.me/v4war)
+
+<table>
     <tr>
       <th width="25%" align="center">Bento Ana Ekran</th>
       <th width="25%" align="center">Profiller ve Gecikme</th>
@@ -54,8 +58,7 @@
       <td width="25%" align="center"><img src=".github/assets/protocol-plugins.png" alt="V4War Protokol Eklentileri" width="200" /></td>
       <td width="25%" align="center"><img src=".github/assets/adblock-overview.png" alt="V4War AdBlock ve DNS Koruması" width="200" /></td>
     </tr>
-  </table>
-</p>
+</table>
 
 ---
 
@@ -67,8 +70,8 @@
 - [16'sı 1 Arada Ağ Araç Kutusu ve Tanılama](#-16s%C4%B1-1-arada-a%C4%9F-ara%C3%A7-kutusu-ve-tan%C4%B1lama)
 - [Hotspot ve Proxy Paylaşım Paketi](#-hotspot-ve-proxy-payla%C5%9F%C4%B1m-paketi)
 - [Material 3 Expressive Arayüz, Theme Studio ve Araçlar](#-material-3-expressive-aray%C3%BCz-theme-studio-ve-ara%C3%A7lar)
-- [Kurulum, Varyantlar ve Derleme](#-kurulum-varyantlar-ve-derleme)
-- [Günlük Upstream Senkronizasyonu](#-g%C3%BCnl%C3%BCk-upstream-senkronizasyonu)
+- [Varyantlar ve derleme](#varyantlar-ve-derleme)
+- [Çekirdek güncellemeleri](#çekirdek-güncellemeleri)
 - [Teşekkürler, SSS ve Lisans](#-te%C5%9Fekk%C3%BCrler)
 
 ---
@@ -109,7 +112,7 @@ V4War, senkronize şema doğrulaması (`sing-box.json`) ile **sing-box** ve **Xr
 
 ## 🧩 Harici Protokol Eklentileri Ekosistemi
 
-Ana APK'yı hafif ve **%100 F-Droid uyumlu** tutmak için özel ve üçüncü taraf protokol motorları **[`theyusa/v4war-plugins`](https://github.com/theyusa/v4war-plugins)** deposunda modüler APK'lar olarak sunulur:
+Ana APK'yı hafif tutmak için özel ve üçüncü taraf protokol motorları **[`theyusa/v4war-plugins`](https://github.com/theyusa/v4war-plugins)** deposunda modüler APK'lar olarak sunulur:
 
 | Eklenti | Paket Kimliği | Kategori | URI Şemaları | Gerçek Yerel Motor (`arm64-v8a`, `armeabi-v7a`, `x86_64`) |
 |---|---|---|---|---|
@@ -241,7 +244,7 @@ Aktif VPN tünelinizi **Wi-Fi Hotspot**, **USB RNDIS Paylaşımı** veya **Bluet
 ## 🎨 Material 3 Expressive Arayüz, Theme Studio ve Araçlar
 
 - **Theme Studio (`Ayarlar → Görünüm`):** Canlı mini önizleme kartıyla **Pure AMOLED**, **AMOLED**, **Koyu**, **Açık** ve **Sistem** yüzey modları, 3 tonlu tohum renk uyumu, Android 12+ **Monet** dinamik renkler ve isteğe bağlı canlı arka plan desteği.
-- **Kompakt Bento Ana Ekran:** Anlık hız grafiği, CPU/RAM/Bağlantı kartları, IP gizleme anahtarı, Yönlendirme/Uygulama Proxy/Akıllı durum kapsülleri, tek dokunuşlu Hotspot kartı, hızlı STUN/DNS/Erişim kontrolleri ve hızlı profil değiştirici.
+- **Ana ekran** — **Ana ekranı düzenle** seçeneğiyle canlı hız grafiğinin yanında hangi kartların görüneceğini seçin.
 - **Akıllı Güncellemeler (`oss`):** `v4war-update.json` üzerinden SHA-256 ve imza sertifikası sabitlemeli (pinning) güncelleme denetleyicisi, sürüm notları görüntüleyici ve **Shizuku ile sessiz arka plan kurulumu** (`UpdateUserService`).
 - **Yedekleme, WebDAV ve Güvenlik:** Parolalı veya masaüstü uyumlu `.v4wbackup` / eski `.thrbackup` arşivleri, WebDAV senkronizasyonu, otomatik hassas veri temizliği (`HotspotBackupSanitizer`), Reklam Engelleme (AdBlock) kural setleri, Ana Ekran Widget'ları, Android TV D-pad kumanda desteği ve debug derlemelerinde yerel **Debug HTTP API** (`/state`, `/logs`, `/crashes`, `/export`).
 
@@ -267,7 +270,7 @@ Aktif VPN tünelinizi **Wi-Fi Hotspot**, **USB RNDIS Paylaşımı** veya **Bluet
 
 ---
 
-## 📦 Kurulum, Varyantlar ve Derleme
+## Varyantlar ve derleme
 
 ### Ürün Varyantları (Flavors) ve Mimariler
 
@@ -276,7 +279,7 @@ V4War, `arm64-v8a`, `armeabi-v7a` ve `x86_64` (artı Universal APK) hedefleri i�
 | Varyant | `IN_APP_UPDATER` | Davranış |
 |---|---|---|
 | **`oss`** | `true` | Dahili GitHub güncelleyici + SHA-256 doğrulamalı ve Shizuku / Sistem Yükleyicisi destekli uygulama içi eklenti APK indiricisi |
-| **`fdroid`** | `false` | Tam F-Droid uyumlu; uygulama içi ikili dosya indirme/yükleme kodu devredışı, güncelleme ve eklenti düğmeleri tarayıcıyı açar |
+| **`fdroid`** | `false` | Güncelleme ve eklenti indirme işlemleri için tarayıcıyı açar |
 
 Hazır APK'ları [**V4War GitHub Releases**](https://github.com/theyusa/V4War/releases) sayfasından, isteğe bağlı protokol eklentilerini ise [**V4War Plugins Releases**](https://github.com/theyusa/v4war-plugins/releases) sayfasından indirebilirsiniz.
 
@@ -306,13 +309,9 @@ gh release download "aar-$CORE_REF" -R theyusa/v4war-core -p sing-box.json -D ap
 
 ---
 
-## 🔄 Günlük Upstream Senkronizasyonu
+## Çekirdek güncellemeleri
 
-Bu depo, [`.github/workflows/sync-upstream.yml`](.github/workflows/sync-upstream.yml) iş akışı ile ana kaynak [throneproj/ThroneForAndroid](https://github.com/throneproj/ThroneForAndroid) ile senkronize kalır:
-
-- Her gün **03:00 UTC** saatinde (veya manuel tetikleme ile) çalışır.
-- Fork commit'lerini `upstream/main` üzerine (`--no-tags --empty=drop`) rebase eder ve `main` dalına göndermeden önce `:app:testOssDebugUnitTest` testlerini doğrular.
-- Özel Git birleştirme sürücüleri (`.gitattributes`) V4War kimliğini, belgeleri, CI dosyalarını ve sürüm bilgilerini korur.
+[Çekirdek eşitleme iş akışı](.github/workflows/sync-core.yml) her gün 05.00 UTC’de [v4war-core](https://github.com/theyusa/v4war-core) deposunu kontrol eder. Yeni çekirdek sürümünü `main` dalına göndermeden önce OSS birim testlerini çalıştırır ve debug APK’sını derler.
 
 ---
 
