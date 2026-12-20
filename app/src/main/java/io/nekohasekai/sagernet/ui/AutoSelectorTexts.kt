@@ -7,6 +7,22 @@ import io.nekohasekai.sagernet.bg.autoselector.AutoSelectorStatus
 /** The texts of AutoSelectorView (AutoSelectorMonitor.cpp:21-72) shared by the status line and the stats screen. */
 internal object AutoSelectorTexts {
 
+    /** Viewing an existing profile is independent of selecting it for the VPN. */
+    data class Choice(val selected: Boolean, val activate: Boolean, val open: Boolean)
+
+    fun choice(id: Long, selectedId: Long, viewedId: Long) =
+        Choice(selected = id == selectedId, activate = id != selectedId, open = id != viewedId)
+
+    /** Hide generated prefixes only in views already labelled Smart Connect. Keep stored names intact. */
+    fun shortName(name: String): String {
+        val prefix = name.substringBefore(" · ")
+        return when (prefix) {
+            "Smart Connect", "Auto Connect", "Auto Selector", "Otomatik seçici", "Akıllı bağlantı" ->
+                name.substringAfter(" · ").ifBlank { name }
+            else -> name
+        }
+    }
+
     /** AutoSelectorView::summary; null when no selector is measured or running. */
     fun summary(context: Context, status: AutoSelectorStatus, now: Long = System.currentTimeMillis()): String? {
         if (!status.active) return null

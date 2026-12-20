@@ -205,7 +205,7 @@
     <string name="clear_selections">Clear selections</string>
     <string name="bypass_apps">Bypass</string>
     <string name="show_system_apps">Show system apps</string>
-    <string name="auto_connect">Auto connect</string>
+    <string name="auto_connect">Reconnect after restart or update</string>
     <string name="auto_connect_summary">Enable proxy on startup/app update if it was running before</string>
     <!-- notification category -->
     <string name="service_vpn">VPN service</string>
@@ -1608,13 +1608,13 @@
 
     <!-- auto selector -->
     <!-- Add menu and editor (edit_autoselector.ui / .cpp) -->
-    <string name="action_auto_selector">Auto Selector</string>
-    <string name="autosel_title">Auto selector</string>
-    <string name="autosel_group">Servers from</string>
+    <string name="action_auto_selector">Smart Connect</string>
+    <string name="autosel_title">Smart Connect</string>
+    <string name="autosel_group">Server groups</string>
     <string name="autosel_group_archived">%s (archived)</string>
     <string name="autosel_group_missing">Missing group (#%d)</string>
     <string name="autosel_groups_none">No group selected</string>
-    <string name="autosel_name_filter">Only names matching</string>
+    <string name="autosel_name_filter">Profile name filter</string>
     <string name="autosel_name_filter_tip">Optional regular expression, matched anywhere in the profile name and ignoring case. Only profiles whose name matches are used.\nPick several: germany|nl\nLeave some out: ^(?!.*(germany|🇩🇪)).*$ uses every name that contains neither.</string>
     <string name="autosel_name_filter_empty">Every profile in the group</string>
     <string name="autosel_balance">Share traffic between the best profiles</string>
@@ -1624,10 +1624,10 @@
     <string name="autosel_pinned_missing">a profile that no longer exists</string>
     <string name="autosel_use_automatic">Use automatic</string>
     <string name="autosel_use_automatic_tip">Stop preferring this profile and let the selector choose on measurements again.</string>
-    <string name="autosel_plan">Profiles</string>
+    <string name="autosel_plan">Selection preview</string>
     <string name="autosel_plan_calculating">Checking the group…</string>
-    <string name="autosel_plan_counts">%1$d of %2$d profiles in the group can be used; %3$d would run.</string>
-    <string name="autosel_plan_counts_groups">%1$d of %2$d profiles in the %3$d groups can be used; %4$d would run.</string>
+    <string name="autosel_plan_counts">%1$d of %2$d eligible · %3$d to use</string>
+    <string name="autosel_plan_counts_groups">%3$d groups · %1$d of %2$d eligible · %4$d to use</string>
     <plurals name="autosel_plan_missing_groups">
         <item quantity="one">%d tracked group no longer exists and is skipped.</item>
         <item quantity="other">%d tracked groups no longer exist and are skipped.</item>
@@ -1637,11 +1637,11 @@
     <string name="autosel_list_separator">", "</string>
     <string name="autosel_plan_kept_unavailable">Every profile\'s last test failed, which usually means the network was down rather than the servers, so all %d are kept and will be re-checked.</string>
     <string name="autosel_plan_truncated">More than %d profiles match, so only the best-ranked ones are kept.</string>
-    <string name="autosel_plan_reused">%d have a recent test result that will be reused.</string>
+    <string name="autosel_plan_reused">Recent results to reuse · %d</string>
     <string name="autosel_plan_needs_ranking">The rest will be measured as the selector starts: it runs as soon as enough profiles work, and switches to the full ranking once all are measured.</string>
-    <string name="autosel_error_no_group">Auto selector points at a group that no longer exists</string>
-    <string name="autosel_error_no_tracked_group">Auto selector tracks no group</string>
-    <string name="autosel_error_no_members">Auto selector has no usable members</string>
+    <string name="autosel_error_no_group">The Smart Connect group no longer exists</string>
+    <string name="autosel_error_no_tracked_group">Choose a group for Smart Connect</string>
+    <string name="autosel_error_no_members">No matching servers. Check the groups and filters.</string>
     <string name="autosel_skip_missing">missing profile</string>
     <string name="autosel_skip_meta">chain or auto selector</string>
     <string name="autosel_skip_core_transitions">needs too many core switches</string>
@@ -1656,12 +1656,12 @@
     <string name="autosel_skip_xray_chained">Xray full config cannot be combined with the group\'s proxies</string>
     <string name="autosel_skip_unsupported">type this build cannot use</string>
     <string name="autosel_advanced">Advanced</string>
-    <string name="autosel_advanced_show">Everything here has a working default. Open it only if you want to tune how the selector measures and switches.</string>
+    <string name="autosel_advanced_show">Filters, health checks and switching</string>
     <string name="autosel_advanced_hide">Hide the advanced options</string>
     <string name="autosel_cat_membership">Which profiles to use</string>
     <string name="autosel_country_filter">Only countries</string>
     <string name="autosel_country_filter_tip">Comma-separated country codes, empty means any. Put ! before a code to exclude that country instead, e.g. !RU uses every country but Russia. Uses the country found by the IP test, so profiles that were never IP-tested are skipped while this is set.</string>
-    <string name="autosel_country_filter_empty">Any country (e.g. DE,NL,FR or !RU)</string>
+    <string name="autosel_country_filter_empty">All countries</string>
     <string name="autosel_build_limit">Run the best</string>
     <string name="autosel_build_limit_tip">How many profiles are loaded into the running config. The selector switches between these instantly, with no reconnect. Higher costs more memory and startup time.</string>
     <string name="autosel_pool_cap">Rank at most</string>
@@ -1704,13 +1704,13 @@
     <string name="autosel_cat_endpoints">Test endpoints</string>
     <string name="autosel_test_url">Test URL</string>
     <string name="autosel_test_url_tip">Fetched through each profile to measure it. Leave empty to use the global latency test URL.</string>
-    <string name="autosel_test_url_empty">Global latency test URL (%s)</string>
+    <string name="autosel_test_url_empty">Default · %s</string>
     <string name="autosel_connectivity_url">Connectivity URL</string>
     <string name="autosel_connectivity_url_tip">Fetched WITHOUT the proxy to tell a dead internet connection apart from dead servers, and to notice the moment it comes back. Leave empty to inherit \"Direct test URL\" from Settings › Testing, and empty there too to rely on the system\'s network state. A URL that turns out to be blocked can only delay a resume by a few minutes; it can never keep the selector paused.</string>
     <string name="autosel_connectivity_url_empty">Direct test URL (%s)</string>
     <string name="autosel_connectivity_url_none">Not set: the system\'s network state is used</string>
     <string name="autosel_name_empty">Name cannot be empty.</string>
-    <string name="autosel_select_group">Select at least one group for this auto selector to track.</string>
+    <string name="autosel_select_group">Choose at least one group for Smart Connect.</string>
     <plurals name="autosel_profiles">
         <item quantity="one">%d profile</item>
         <item quantity="other">%d profiles</item>
@@ -1730,7 +1730,7 @@
 
     <!-- Runtime (:bg) -->
     <string name="autosel_notification_measuring">%1$s: measuring %2$d profiles…</string>
-    <string name="autosel_notice_not_running">No auto selector is running.</string>
+    <string name="autosel_notice_not_running">Smart Connect is not running.</string>
     <string name="autosel_notice_not_in_pool">That profile is not in the running pool.</string>
     <string name="autosel_notice_pinned">Now using your chosen profile.</string>
     <string name="autosel_notice_automatic">Back to automatic — the selector will choose again.</string>
@@ -1741,14 +1741,14 @@
     <string name="autosel_notice_exhausted">Every running profile stopped working — rebuilding from the next best candidates.</string>
 
     <!-- Status line (AutoSelectorView::summary / detail) -->
-    <string name="autosel_status_measuring">Auto selector: measuring %d profiles…</string>
-    <string name="autosel_status_starting">Auto selector starting — checking %d profiles</string>
-    <string name="autosel_status_probing">Auto selector checking profiles (%1$d/%2$d measured)</string>
-    <string name="autosel_status_paused">Auto selector paused — no network connection (%d profiles held)</string>
-    <string name="autosel_status_no_working">Auto selector — no working profile out of %d, still checking</string>
-    <string name="autosel_status_on_working">Auto selector on %1$s (%2$d of %3$d working)</string>
+    <string name="autosel_status_measuring">Testing %d profiles…</string>
+    <string name="autosel_status_starting">Starting · %d profiles</string>
+    <string name="autosel_status_probing">Testing · %1$d/%2$d</string>
+    <string name="autosel_status_paused">Offline · %d profiles paused</string>
+    <string name="autosel_status_no_working">No response from %d profiles · Retrying</string>
+    <string name="autosel_status_on_working">%1$s · %2$d/%3$d responding</string>
     <string name="autosel_status_switched">, switched %s</string>
-    <string name="autosel_status_stopped">Auto selector stopped</string>
+    <string name="autosel_status_stopped">Smart Connect stopped</string>
     <string name="autosel_detail_health">%1$d profiles: %2$s</string>
     <string name="autosel_detail_working">%d working</string>
     <string name="autosel_detail_cooling">%d cooling down</string>
@@ -1764,17 +1764,17 @@
 
     <!-- Stats screen (DialogAutoSelector) -->
     <string name="autosel_stats_title">Smart Connect</string>
-    <string name="autosel_stats_not_running">No auto selector is running.</string>
+    <string name="autosel_stats_not_running">Not selected · Saved results</string>
     <string name="autosel_stats_last_build">Last run %1$s with %2$d profiles.</string>
     <string name="autosel_stats_never_built">It has not run yet.</string>
     <string name="autosel_stats_empty">No profiles to show yet.</string>
     <string name="autosel_stats_no_problems">No profile has a problem.</string>
-    <string name="autosel_edit">Edit auto selector</string>
-    <string name="autosel_only_problems">Only show profiles with problems</string>
+    <string name="autosel_edit">Edit profile</string>
+    <string name="autosel_only_problems">Problems only</string>
     <string name="autosel_use_this">Use this profile</string>
     <string name="autosel_use_this_tip">Keeps this profile in use instead of letting the ranking choose. It stays a preference, not a lock: if the profile stops working the selector still moves on, and comes back to your choice once it recovers.</string>
     <string name="autosel_back_to_automatic">Back to automatic</string>
-    <string name="autosel_check_all">Check all now</string>
+    <string name="autosel_check_all">Check all</string>
     <string name="autosel_footer_suspended">Checks are paused because this device has no network connection. No profile is being blamed for it, and the ranking is frozen until the connection returns.</string>
     <string name="autosel_footer_last_round">Last check round %s.</string>
     <string name="autosel_footer_next_round">Next in %ds.</string>
@@ -3125,7 +3125,7 @@
     <string name="route_tester_error">Error: %1$s</string>
 
     <!-- Auto selector: priority tiers, failback and passive scoring -->
-    <string name="autosel_strategy">Choose</string>
+    <string name="autosel_strategy">Ranking strategy</string>
     <string name="autosel_strategy_latency">Fastest and steadiest</string>
     <string name="autosel_strategy_priority">In priority order</string>
     <string name="autosel_strategy_latency_tip">Fastest and steadiest: always use the best measured profile out of all of them.</string>
@@ -3172,7 +3172,7 @@
     <string name="validation_autoselector_tier_match">Pick a group or enter a name pattern for this tier.</string>
     <string name="validation_autoselector_tier_count">Add at least one tier to choose in priority order.</string>
     <string name="validation_autoselector_failback_checks">Cannot require more checks in a row than are kept (%1$s).</string>
-    <string name="autosel_status_on_tier">Auto selector on %1$s, tier %2$d (%3$d of %4$d working)</string>
+    <string name="autosel_status_on_tier">%1$s · Tier %2$d · %3$d/%4$d responding</string>
     <string name="autosel_detail_suspect">%d suspect</string>
     <string name="autosel_state_suspect">Suspect</string>
     <string name="autosel_note_recovering_checks">recovering — %1$d of %2$d checks passed</string>
@@ -3254,7 +3254,7 @@
     <string name="validation_chain_selector_twice">A chain can hold only one auto selector.</string>
     <string name="validation_chain_selector_custom">An auto selector cannot share a chain with a custom config.</string>
     <string name="chain_step_selector">Chains with an auto selector cannot be tested hop by hop; test its members instead</string>
-    <string name="autosel_status_paused_upstream">Auto selector paused — no network connection, or the chain hops in front of it are down (%d profiles held)</string>
+    <string name="autosel_status_paused_upstream">Network or upstream unavailable · %d profiles paused</string>
     <string name="autosel_notice_exhausted_upstream">Every running profile stopped working through the hops in front of it — rebuilding with the next candidates.</string>
     <string name="validation_route_outbound_chain_selector">Routing rules cannot use the chain \"%1$s\": it holds an auto selector, so it can only be started. Pick another outbound.</string>
     <string name="route_outbound_chain_selector">The routing profile sends traffic to %1$s, which holds an auto selector; such a chain can only be started, not used in routing rules</string>
@@ -3543,15 +3543,15 @@
     <string name="smart_connect_badge_ready">Ready</string>
     <string name="smart_connect_badge_setup">Setup</string>
     <string name="smart_connect_onboarding_msg">Smart Connect tests your servers in parallel, picks the fastest healthy connection, learns from real traffic, and switches automatically if one drops.</string>
-    <string name="smart_connect_onboarding_msg_group">Smart Connect will test servers in \"%1$s\" (%2$d servers) in parallel, pick the fastest healthy one, and switch automatically if a server fails.</string>
-    <string name="smart_connect_quick_create">Quick create</string>
+    <string name="smart_connect_onboarding_msg_group">%1$s · %2$d servers. Connect with a selector to test servers and switch automatically.</string>
+    <string name="smart_connect_quick_create">Create and select</string>
     <string name="smart_connect_customize">Customize</string>
     <string name="smart_connect_default_name">Smart Connect · %1$s</string>
     <string name="smart_connect_select_activate">Select %1$s</string>
     <string name="smart_connect_view_status">View live status</string>
-    <string name="smart_connect_configure">Configure Auto Selector</string>
-    <string name="smart_connect_create_new">Create new Auto Selector</string>
-    <string name="autosel_bar_off">Auto selector off</string>
+    <string name="smart_connect_configure">Edit settings</string>
+    <string name="smart_connect_create_new">New profile</string>
+    <string name="autosel_bar_off">Smart Connect off</string>
     <string name="autosel_bar_configure">Configure</string>
     <string name="autosel_bar_manage">Manage</string>
     <string name="smart_connect_created_selected">Created and selected %1$s</string>
@@ -3727,15 +3727,15 @@
     <string name="stats_mode_ip_desc">Aggregate hits by destination IP</string>
 
     <!-- Phase 1: UrlTest Balancer & DNS Extensions -->
-    <string name="autosel_urltest_mode">UrlTest Selection Mode</string>
+    <string name="autosel_urltest_mode">Server selection</string>
     <string name="autosel_urltest_mode_sum">Select node routing policy for urltest group</string>
-    <string name="autosel_tolerance_hold">Hold Until Failure (Tolerance False)</string>
-    <string name="autosel_tolerance_hold_sum">Hold current node until connection fails instead of switching by speed</string>
-    <string name="autosel_balancer_pool">Balancer Pool Size</string>
+    <string name="autosel_tolerance_hold">Switch only on failure</string>
+    <string name="autosel_tolerance_hold_sum">Keep the current server even if another is faster.</string>
+    <string name="autosel_balancer_pool">Pool size</string>
     <string name="autosel_balancer_pool_tip">Number of active slot positions in rotation pool (default 3)</string>
-    <string name="autosel_balancer_pool_tolerance">Balancer Pool Tolerance (ms)</string>
+    <string name="autosel_balancer_pool_tolerance">Pool replacement threshold</string>
     <string name="autosel_balancer_pool_tolerance_tip">Threshold in ms to replace slot member with a faster node (0 = first live fill)</string>
-    <string name="autosel_balancer_sticky_hash">Balancer Sticky Hash</string>
+    <string name="autosel_balancer_sticky_hash">Session affinity keys</string>
     <string name="autosel_balancer_sticky_hash_tip">Comma-separated hash keys (e.g. dst_host, dst_ip, src_ip) to keep matching traffic on the same pool node</string>
     <string name="autosel_balancer_sticky_hash_empty">Default (no sticky hash)</string>
 
@@ -4030,4 +4030,27 @@
     <string name="dial_tcp_keep_alive">TCP keep-alive initial period</string>
     <string name="dial_tcp_keep_alive_interval">TCP keep-alive interval</string>
     <string name="dial_keep_alive_hint">Go duration (e.g. 5m, 75s)</string>
+    <string name="autosel_selected_idle">Smart Connect · Selected</string>
+    <string name="autosel_selected_badge">Selected</string>
+    <string name="autosel_idle_hint">Connect to start</string>
+    <string name="autosel_history">View last results</string>
+    <string name="autosel_empty_group">Add servers to %s or choose another group in settings.</string>
+    <string name="autosel_results_heading">%1$d profiles · %2$s</string>
+    <string name="autosel_problem_heading">%1$d issues · %2$s</string>
+    <string name="autosel_exclude_short">Skip failures until the test result expires.</string>
+    <string name="autosel_interrupt_short">Reconnect open sessions through the new server.</string>
+    <string name="autosel_preview_failed">Could not load the profile preview.</string>
+    <string name="selector_best">Lowest latency</string>
+    <string name="selector_reachable">Responding</string>
+    <string name="selector_use">Use Smart Connect</string>
+    <string name="selector_fraction">%1$d/%2$d</string>
+    <string name="selector_testing">Testing servers · %1$d / %2$d</string>
+    <string name="selector_test_hint">Saved results. Check all servers without starting the VPN.</string>
+    <string name="show_smart_connect">Show Smart Connect</string>
+    <string name="selector_saved_selected">Selected · Saved results</string>
+    <string name="selector_choose">Choose a Smart Connect profile</string>
+    <string name="selector_show_all">Show all profiles</string>
+    <string name="selector_profiles">Smart Connect profiles</string>
+    <string name="selector_group_label">Group · %s</string>
+    <string name="selector_problem_count">Problems only (%d)</string>
 </resources>

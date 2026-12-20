@@ -165,7 +165,7 @@ class AutoSelectorSettingsActivity : BindingSettingsActivity<AutoSelector>() {
     override fun onCreate(savedInstanceState: Bundle?) {
         advancedExpanded = savedInstanceState?.getBoolean(STATE_ADVANCED) ?: false
         super.onCreate(savedInstanceState)
-        supportActionBar?.setTitle(R.string.autosel_title)
+        supportActionBar?.setTitle(R.string.smart_connect_title)
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
@@ -267,6 +267,28 @@ class AutoSelectorSettingsActivity : BindingSettingsActivity<AutoSelector>() {
         renumberRows()
         setupGroups()
         setupTexts()
+        findPreference<Preference>("excludeUnavailable")?.setExpressiveHelpText(getString(R.string.autosel_exclude_unavailable_tip))
+        findPreference<Preference>("interruptOnSwitch")?.setExpressiveHelpText(getString(R.string.autosel_interrupt_tip))
+
+        // Match ConfigGenerator: hold overrides tolerance, and only the balancer uses a pool.
+        var mode = "fastest"
+        var hold = false
+        fun updateSwitching() {
+            val fastest = mode == "fastest"
+            findPreference<Preference>("toleranceHold")?.isVisible = fastest
+            findPreference<Preference>("toleranceMs")?.isVisible = fastest && !hold
+            for (key in listOf("balancerPool", "balancerPoolToleranceMs", KEY_BALANCER_STICKY_HASH)) {
+                findPreference<Preference>(key)?.isVisible = mode == "balancer"
+            }
+        }
+        onMenu("urltestMode") {
+            mode = it.ifBlank { "fastest" }
+            updateSwitching()
+        }
+        onSwitch("toleranceHold") {
+            hold = it
+            updateSwitching()
+        }
         for (field in intFields) setupInt(field)
         findPreference<ListPreference>(KEY_STRATEGY)?.apply {
             summaryProvider = Preference.SummaryProvider<ListPreference> {
@@ -647,8 +669,8 @@ class AutoSelectorSettingsActivity : BindingSettingsActivity<AutoSelector>() {
             val plan = withContext(Dispatchers.IO) {
                 runCatching { AutoSelectorPlanner(SettingsMapper.selectorStore(), buildContext = SettingsMapper.buildContext()).plan(selectorId, preview) }
                     .onFailure { Logs.w(it) }.getOrNull()
-            } ?: return@launch
-            row.summary = describe(plan)
+            }
+            row.summary = plan?.let { describe(it) } ?: getString(R.string.autosel_preview_failed)
         }
     }
 
@@ -705,7 +727,7 @@ class AutoSelectorSettingsActivity : BindingSettingsActivity<AutoSelector>() {
         }
         if (plan.rankedByTest > 0) lines.add(getString(R.string.autosel_plan_reused, plan.rankedByTest))
         if (plan.needsRanking) lines.add(getString(R.string.autosel_plan_needs_ranking))
-        return lines.joinToString(" ")
+        return lines.joinToString("\n")
     }
 
     /** AutoSelectorSkipReason (AutoSelectorPlan.cpp:225-243). */

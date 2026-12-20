@@ -60,63 +60,82 @@
         android:layout_height="wrap_content"
         android:layout_marginHorizontal="10dp"
         android:layout_marginBottom="4dp"
-        android:clickable="true"
-        android:focusable="true"
-        android:foreground="?attr/selectableItemBackground"
         android:gravity="center_vertical"
-        android:minHeight="42dp"
         android:orientation="horizontal"
-        android:paddingHorizontal="12dp"
-        android:paddingVertical="7dp"
+        android:paddingEnd="8dp"
         android:visibility="gone">
 
-        <ImageView
-            android:id="@+id/runtime_status_icon"
-            android:layout_width="18dp"
-            android:layout_height="18dp"
-            android:layout_marginEnd="8dp"
-            android:importantForAccessibility="no"
-            android:src="@drawable/ic_baseline_alt_route_24"
-            app:tint="?attr/colorPrimary" />
-
         <LinearLayout
+            android:id="@+id/runtime_status_select"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
-            android:orientation="vertical">
+            android:clickable="true"
+            android:focusable="true"
+            android:foreground="?attr/selectableItemBackground"
+            android:gravity="center_vertical"
+            android:minHeight="50dp"
+            android:orientation="horizontal"
+            android:paddingStart="12dp"
+            android:paddingEnd="6dp"
+            android:paddingVertical="6dp">
 
-            <TextView
-                android:id="@+id/runtime_status_title"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:ellipsize="end"
-                android:singleLine="true"
-                android:textAppearance="?attr/textAppearanceBodySmall"
-                android:textColor="?android:attr/textColorPrimary"
-                android:textStyle="bold" />
+            <ImageView
+                android:id="@+id/runtime_status_icon"
+                android:layout_width="20dp"
+                android:layout_height="20dp"
+                android:layout_marginEnd="8dp"
+                android:importantForAccessibility="no"
+                android:src="@drawable/ic_baseline_alt_route_24"
+                app:tint="?attr/colorPrimary" />
 
-            <TextView
-                android:id="@+id/runtime_status_subtitle"
-                android:layout_width="match_parent"
+            <LinearLayout
+                android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="1dp"
-                android:ellipsize="end"
-                android:singleLine="true"
-                android:textAppearance="?attr/textAppearanceLabelSmall"
-                android:textColor="?android:attr/textColorSecondary"
-                android:visibility="gone" />
+                android:layout_weight="1"
+                android:orientation="vertical">
+
+                <TextView
+                    android:id="@+id/runtime_status_title"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:ellipsize="end"
+                    android:maxLines="2"
+                    android:textAppearance="?attr/textAppearanceTitleSmall"
+                    android:textColor="?android:attr/textColorPrimary"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/runtime_status_subtitle"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="1dp"
+                    android:ellipsize="end"
+                    android:maxLines="1"
+                    android:textAppearance="?attr/textAppearanceBodySmall"
+                    android:textColor="?android:attr/textColorSecondary"
+                    android:visibility="gone" />
+            </LinearLayout>
         </LinearLayout>
 
-        <TextView
+        <com.google.android.material.button.MaterialButton
             android:id="@+id/runtime_status_action"
+            style="@style/Widget.Material3.Button.TonalButton"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginStart="8dp"
-            android:paddingHorizontal="10dp"
+            android:insetTop="7dp"
+            android:insetBottom="7dp"
+            android:minHeight="48dp"
+            android:minWidth="64dp"
+            android:paddingHorizontal="12dp"
             android:paddingVertical="4dp"
-            android:textAppearance="?attr/textAppearanceLabelSmall"
-            android:textColor="?attr/colorPrimary"
-            android:textStyle="bold" />
+            android:text="@string/autosel_bar_manage"
+            android:textAllCaps="false"
+            android:textAppearance="?attr/textAppearanceLabelMedium"
+            app:icon="@drawable/ic_action_settings"
+            app:iconSize="16dp"
+            app:iconPadding="5dp"
+            app:iconGravity="textStart" />
     </LinearLayout>
 
     <include layout="@layout/layout_subscription_card" />

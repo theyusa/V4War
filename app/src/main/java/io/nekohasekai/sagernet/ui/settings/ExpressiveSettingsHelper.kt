@@ -1534,7 +1534,7 @@ fun PreferenceFragmentCompat.applyExpressiveSettingsStyle() {
 
     preferenceScreen?.prepareExpressivePreferenceSummaries()
 
-    attachPreferenceInfoHelper(list)
+    attachPreferenceInfoHelper(list, expandText = findPreference<Preference>("autoselPlan") != null)
 }
 
 private fun PreferenceFragmentCompat.resolveSettingsIconAccent(
@@ -1690,7 +1690,7 @@ private class ExpressiveMultiSelectSummaryProvider(
 private const val TAG_INFO_LISTENER_ATTACHED = 0x56415701
 private const val TAG_INFO_BUTTON = "v4war_pref_info_btn"
 
-private fun attachPreferenceInfoHelper(list: androidx.recyclerview.widget.RecyclerView) {
+private fun attachPreferenceInfoHelper(list: androidx.recyclerview.widget.RecyclerView, expandText: Boolean) {
     if (list.getTag(TAG_INFO_LISTENER_ATTACHED) == true) return
     list.setTag(TAG_INFO_LISTENER_ATTACHED, true)
 
@@ -1710,7 +1710,7 @@ private fun attachPreferenceInfoHelper(list: androidx.recyclerview.widget.Recycl
         // Ensure long titles wrap cleanly without crowding the switch
         titleView?.apply {
             textSize = 15f
-            maxLines = 2
+            maxLines = if (expandText) Int.MAX_VALUE else 2
             ellipsize = android.text.TextUtils.TruncateAt.END
         }
 
@@ -1743,14 +1743,16 @@ private fun attachPreferenceInfoHelper(list: androidx.recyclerview.widget.Recycl
         }
         val explicitHelp = pref.expressiveHelpText()?.toString()?.trim().orEmpty()
         val dialogHelp = (pref as? DialogPreference)?.dialogMessage?.toString()?.trim().orEmpty()
-        val inlineDescriptionIsLong = !dynamicValue && (summary.length > 90 || summary.contains('\n'))
+        val inlineDescriptionIsLong = !expandText && !dynamicValue && (summary.length > 90 || summary.contains('\n'))
         val helpMessage = explicitHelp.ifEmpty { dialogHelp.ifEmpty { if (inlineDescriptionIsLong) summary else "" } }
 
         val isUrl = pref.key.orEmpty().contains("url", ignoreCase = true) ||
             pref.title?.toString()?.equals("URL", ignoreCase = true) == true
         summaryView.visibility = if (summary.isEmpty()) View.GONE else View.VISIBLE
-        summaryView.maxLines = if (isUrl) 1 else 2
-        summaryView.ellipsize = if (isUrl) {
+        summaryView.maxLines = if (expandText) Int.MAX_VALUE else if (isUrl) 1 else 2
+        summaryView.ellipsize = if (expandText) {
+            null
+        } else if (isUrl) {
             TextUtils.TruncateAt.MIDDLE
         } else {
             TextUtils.TruncateAt.END
@@ -1764,7 +1766,7 @@ private fun attachPreferenceInfoHelper(list: androidx.recyclerview.widget.Recycl
         val ctx = view.context
         val infoBtn = (existingBtn as? android.widget.ImageButton) ?: android.widget.ImageButton(ctx).apply {
             tag = TAG_INFO_BUTTON
-            val sizePx = dp2px(32)
+            val sizePx = dp2px(if (expandText) 48 else 32)
             layoutParams = android.widget.LinearLayout.LayoutParams(sizePx, sizePx).apply {
                 gravity = android.view.Gravity.CENTER_VERTICAL
                 marginStart = dp2px(4)

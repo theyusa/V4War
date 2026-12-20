@@ -121,7 +121,7 @@ class AutoSelector : Outbound("autoselector") {
     fun tierLabel(index: Int): String = tiers.getOrNull(index)?.label() ?: vtr(R.string.autosel_tier_everything_else)
 
     /** autoselector.h:53. */
-    override fun displayType(): String = "Auto Selector"
+    override fun displayType(): String = "Smart Connect"
 
     /** autoselector.cpp:9-15: the names of the tracked groups that exist ("" until the app installs [groupNames]). */
     override fun displayAddress(): String {

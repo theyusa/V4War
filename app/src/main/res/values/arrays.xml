@@ -855,9 +855,9 @@
 
     <!-- auto selector -->
     <string-array name="autosel_urltest_mode_entries">
-        <item>Fastest (Lowest Latency)</item>
-        <item>Balancer (Round-Robin Pool)</item>
-        <item>Failover (First Live)</item>
+        <item>Lowest latency</item>
+        <item>Load balancing</item>
+        <item>First available</item>
     </string-array>
     <string-array name="autosel_urltest_mode_values" translatable="false">
         <item>fastest</item>

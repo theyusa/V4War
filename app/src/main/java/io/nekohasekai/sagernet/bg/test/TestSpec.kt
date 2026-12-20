@@ -20,13 +20,16 @@ data class TestSpec(
     val speedMode: Int = -1,
     val speedTimeoutMs: Int = 0,
     val simpleDlUrl: String = "",
+    /** Selector checks can span unrelated groups and must never delete failed profiles. */
+    val allowAutoClear: Boolean = true,
 ) : Parcelable {
 
     override fun equals(other: Any?): Boolean = this === other ||
         other is TestSpec && kind == other.kind && profileIds.contentEquals(other.profileIds) &&
         testCurrent == other.testCurrent && scopeLabel == other.scopeLabel && url == other.url &&
         timeoutMs == other.timeoutMs && concurrency == other.concurrency && speedMode == other.speedMode &&
-        speedTimeoutMs == other.speedTimeoutMs && simpleDlUrl == other.simpleDlUrl
+        speedTimeoutMs == other.speedTimeoutMs && simpleDlUrl == other.simpleDlUrl &&
+        allowAutoClear == other.allowAutoClear
 
     override fun hashCode(): Int = 31 * kind + profileIds.contentHashCode()
 

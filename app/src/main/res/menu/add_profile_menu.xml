@@ -9,12 +9,6 @@
             app:showAsAction="always" />
 
         <item
-            android:id="@+id/action_smart_connect"
-            android:icon="@drawable/ic_baseline_alt_route_24"
-            android:title="@string/smart_connect_title"
-            app:showAsAction="always" />
-
-        <item
             android:id="@+id/action_add"
             android:icon="@drawable/ic_action_note_add"
             android:title="@string/add_profile"
@@ -43,6 +37,11 @@
                         android:icon="@drawable/ic_profile_history_24"
                         android:title="@string/profile_recents" />
                 </group>
+                <item
+                    android:id="@+id/action_show_smart_connect"
+                    android:checkable="true"
+                    android:icon="@drawable/ic_baseline_alt_route_24"
+                    android:title="@string/show_smart_connect" />
                 <group android:id="@+id/group_menu_subscription">
                     <item
                         android:id="@+id/action_update_subscription"

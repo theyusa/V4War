@@ -155,7 +155,7 @@ internal fun createExpressiveActionButton(
  * 24dp rounded corners on all 4 sides, 20dp horizontal screen margin, 1dp colorOutlineVariant border,
  * max height capped at 78% of screen height, and optional clipped live background layer inside.
  */
-fun createExpressiveFloatingDialog(context: Context, contentView: View): Dialog {
+fun createExpressiveFloatingDialog(context: Context, contentView: View, animateBackground: Boolean = true): Dialog {
     val dialog = AppCompatDialog(context)
     dialog.supportRequestWindowFeature(Window.FEATURE_NO_TITLE)
 
@@ -197,7 +197,7 @@ fun createExpressiveFloatingDialog(context: Context, contentView: View): Dialog 
     }
 
     val liveStyle = DataStore.liveBackground
-    if (liveStyle != LiveBackgroundView.STYLE_OFF) {
+    if (animateBackground && liveStyle != LiveBackgroundView.STYLE_OFF) {
         val liveView = LiveBackgroundView(context).apply {
             layoutParams = FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,

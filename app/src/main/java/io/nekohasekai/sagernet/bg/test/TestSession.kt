@@ -181,7 +181,7 @@ internal class TestSession(
         when (kind) {
             TestSpec.KIND_URL -> {
                 UrlTestRunner(this).run(profiles)
-                autoClearUnavailable(profiles)
+                if (spec.allowAutoClear) autoClearUnavailable(profiles)
             }
 
             TestSpec.KIND_IP -> IpTestRunner(this).run(profiles)

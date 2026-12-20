@@ -62,6 +62,7 @@ object Key {
 
     const val APP_TLS_VERSION = "appTLSVersion"
 
+    const val SHOW_SMART_CONNECT = "showSmartConnectInProfiles"
     const val UPDATE_CHECK_AUTO = "updateCheckAuto"
     const val UPDATE_GITHUB_TOKEN = "updateGithubToken"
     const val UPDATE_INSTALL_SHIZUKU = "updateInstallShizuku"

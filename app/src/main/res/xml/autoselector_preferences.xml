@@ -36,7 +36,7 @@
     <SwitchPreference
         app:icon="@drawable/ic_baseline_shuffle_24"
         app:isPreferenceVisible="false"
-            app:key="balance"
+        app:key="balance"
         app:summary="@string/autosel_balance_tip"
         app:title="@string/autosel_balance" />
 
@@ -69,27 +69,32 @@
 
         <EditTextPreference
             app:dialogMessage="@string/autosel_country_filter_tip"
+            app:icon="@drawable/baseline_public_24"
             app:key="countryFilter"
             app:title="@string/autosel_country_filter" />
 
         <EditTextPreference
             app:dialogMessage="@string/autosel_build_limit_tip"
+            app:icon="@drawable/ic_baseline_layers_24"
             app:key="buildLimit"
             app:title="@string/autosel_build_limit" />
 
         <EditTextPreference
             app:dialogMessage="@string/autosel_pool_cap_tip"
+            app:icon="@drawable/ic_baseline_filter_list_24"
             app:key="poolCap"
             app:title="@string/autosel_pool_cap" />
 
         <EditTextPreference
             app:dialogMessage="@string/autosel_result_validity_tip"
+            app:icon="@drawable/ic_baseline_timelapse_24"
             app:key="resultValidityMins"
             app:title="@string/autosel_result_validity" />
 
         <SwitchPreference
+            app:icon="@drawable/ic_baseline_block_24"
             app:key="excludeUnavailable"
-            app:summary="@string/autosel_exclude_unavailable_tip"
+            app:summary="@string/autosel_exclude_short"
             app:title="@string/autosel_exclude_unavailable" />
 
     </PreferenceCategory>
@@ -102,35 +107,41 @@
         <EditTextPreference
             app:dialogMessage="@string/autosel_expected_tip"
             app:isPreferenceVisible="false"
+            app:icon="@drawable/ic_baseline_check_circle_24"
             app:key="expected"
             app:title="@string/autosel_expected" />
 
         <EditTextPreference
             app:dialogMessage="@string/autosel_active_size_tip"
             app:isPreferenceVisible="false"
+            app:icon="@drawable/ic_baseline_speed_24"
             app:key="activeSize"
             app:title="@string/autosel_active_size" />
 
         <EditTextPreference
             app:dialogMessage="@string/autosel_interval_tip"
+            app:icon="@drawable/ic_baseline_refresh_24"
             app:key="intervalSec"
             app:title="@string/autosel_interval" />
 
         <EditTextPreference
             app:dialogMessage="@string/autosel_bench_interval_tip"
             app:isPreferenceVisible="false"
+            app:icon="@drawable/ic_baseline_hourglass_empty_24"
             app:key="benchIntervalSec"
             app:title="@string/autosel_bench_interval" />
 
         <EditTextPreference
             app:dialogMessage="@string/autosel_watch_interval_tip"
             app:isPreferenceVisible="false"
+            app:icon="@drawable/ic_baseline_timelapse_24"
             app:key="watchIntervalSec"
             app:title="@string/autosel_watch_interval" />
 
         <EditTextPreference
             app:dialogMessage="@string/autosel_sampling_tip"
             app:isPreferenceVisible="false"
+            app:icon="@drawable/ic_baseline_view_list_24"
             app:key="sampling"
             app:title="@string/autosel_sampling" />
 
@@ -145,72 +156,85 @@
             app:entries="@array/autosel_urltest_mode_entries"
             app:entryValues="@array/autosel_urltest_mode_values"
             app:defaultValue="fastest"
+            app:icon="@drawable/ic_baseline_alt_route_24"
             app:key="urltestMode"
             app:title="@string/autosel_urltest_mode"
             app:useSimpleSummaryProvider="true" />
 
         <SwitchPreference
+            app:icon="@drawable/ic_baseline_lock_24"
             app:key="toleranceHold"
             app:summary="@string/autosel_tolerance_hold_sum"
             app:title="@string/autosel_tolerance_hold" />
 
         <EditTextPreference
             app:dialogMessage="@string/autosel_balancer_pool_tip"
+            app:icon="@drawable/ic_baseline_layers_24"
             app:key="balancerPool"
             app:title="@string/autosel_balancer_pool" />
 
         <EditTextPreference
             app:dialogMessage="@string/autosel_balancer_pool_tolerance_tip"
+            app:icon="@drawable/ic_baseline_tune_24"
             app:key="balancerPoolToleranceMs"
             app:title="@string/autosel_balancer_pool_tolerance" />
 
         <EditTextPreference
             app:dialogMessage="@string/autosel_balancer_sticky_hash_tip"
+            app:icon="@drawable/ic_baseline_link_24"
             app:key="balancerStickyHash"
             app:title="@string/autosel_balancer_sticky_hash" />
 
         <EditTextPreference
             app:dialogMessage="@string/autosel_tolerance_tip"
+            app:icon="@drawable/ic_baseline_speed_24"
             app:key="toleranceMs"
             app:title="@string/autosel_tolerance" />
 
         <EditTextPreference
             app:dialogMessage="@string/autosel_max_rtt_tip"
             app:isPreferenceVisible="false"
+            app:icon="@drawable/ic_baseline_running_with_errors_24"
             app:key="maxRTTms"
             app:title="@string/autosel_max_rtt" />
 
         <EditTextPreference
             app:dialogMessage="@string/autosel_dial_retries_tip"
             app:isPreferenceVisible="false"
+            app:icon="@drawable/ic_baseline_refresh_24"
             app:key="dialRetries"
             app:title="@string/autosel_dial_retries" />
 
         <SwitchPreference
+            app:icon="@drawable/ic_baseline_compare_arrows_24"
             app:key="interruptOnSwitch"
-            app:summary="@string/autosel_interrupt_tip"
+            app:summary="@string/autosel_interrupt_short"
             app:title="@string/autosel_interrupt" />
 
         <EditTextPreference
             app:dialogMessage="@string/autosel_failback_checks_tip"
             app:isPreferenceVisible="false"
+            app:icon="@drawable/ic_baseline_check_circle_24"
             app:key="failbackChecks"
             app:title="@string/autosel_failback_checks" />
 
         <EditTextPreference
             app:dialogMessage="@string/autosel_failback_delay_tip"
             app:isPreferenceVisible="false"
+            app:icon="@drawable/ic_baseline_timelapse_24"
             app:key="failbackDelaySec"
             app:title="@string/autosel_failback_delay" />
 
         <SwitchPreference
             app:isPreferenceVisible="false"
+            app:icon="@drawable/ic_baseline_compare_arrows_24"
             app:key="failbackInterrupt"
             app:summary="@string/autosel_failback_interrupt_tip"
             app:title="@string/autosel_failback_interrupt" />
 
         <SwitchPreference
             app:isPreferenceVisible="false"
+            app:icon="@drawable/ic_baseline_shuffle_24"
             app:key="passive"
             app:summary="@string/autosel_passive_tip"
             app:title="@string/autosel_passive" />
@@ -218,6 +242,7 @@
         <EditTextPreference
             app:dialogMessage="@string/autosel_site_memory_tip"
             app:isPreferenceVisible="false"
+            app:icon="@drawable/ic_profile_history_24"
             app:key="siteMemoryMins"
             app:title="@string/autosel_site_memory" />
 
@@ -232,6 +257,7 @@
             app:entries="@array/autosel_balance_modes"
             app:entryValues="@array/autosel_balance_mode_values"
             app:isPreferenceVisible="false"
+            app:icon="@drawable/ic_baseline_shuffle_24"
             app:key="balanceMode"
             app:title="@string/autosel_balance_mode"
             app:useSimpleSummaryProvider="true" />
@@ -239,11 +265,13 @@
         <EditTextPreference
             app:dialogMessage="@string/autosel_balance_interval_tip"
             app:isPreferenceVisible="false"
+            app:icon="@drawable/ic_baseline_timelapse_24"
             app:key="balanceIntervalSec"
             app:title="@string/autosel_balance_interval" />
 
         <Preference
             app:isPreferenceVisible="false"
+            app:icon="@drawable/ic_baseline_info_24"
             app:key="autoselBalanceHint"
             app:persistent="false"
             app:selectable="false" />
@@ -257,12 +285,14 @@
 
         <EditTextPreference
             app:dialogMessage="@string/autosel_test_url_tip"
+            app:icon="@drawable/ic_baseline_link_24"
             app:key="testURL"
             app:title="@string/autosel_test_url" />
 
         <EditTextPreference
             app:dialogMessage="@string/autosel_connectivity_url_tip"
             app:isPreferenceVisible="false"
+            app:icon="@drawable/baseline_public_24"
             app:key="connectivityURL"
             app:title="@string/autosel_connectivity_url" />
 

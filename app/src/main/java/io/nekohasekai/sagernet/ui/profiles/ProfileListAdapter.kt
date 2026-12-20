@@ -465,7 +465,8 @@ internal class ProfileListAdapter(private val fragment: ProfileListFragment) :
     /** [memberIds] without the hidden ones and, while a filter is applied, without the rows it did not match. */
     private fun visibleIds(): List<Long> {
         val matches = matches
-        val hideAutoSelectors = host?.hideAutoSelectors == true
+        // Smart Connect manages selectors in the header. Keep them available in compatible pickers.
+        val hideAutoSelectors = host?.let { !it.select || it.hideAutoSelectors } ?: true
         return memberIds.filter { id ->
             id !in hidden && (!hideAutoSelectors || id !in autoSelectors) && (matches == null || id in matches)
         }

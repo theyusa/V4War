@@ -18,10 +18,16 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import io.nekohasekai.sagernet.bg.test.TestSpec
+import io.nekohasekai.sagernet.ui.selectorCheckSpec
+import io.nekohasekai.sagernet.ui.AutoSelectorTexts
+import io.nekohasekai.sagernet.ui.AutoSelectorStatusLine
+import io.nekohasekai.sagernet.database.ProxyEntity
+import io.nekohasekai.sagernet.outbound.config.AutoSelectorPlanner
 
 class P3AutoSelectorHybridTest {
 
-    private fun buildWithPin(pinnedId: Long): Pair<JsonObject, AutoSelectorBuild> {
+    private fun buildWithPin(pinnedId: Long, configure: AutoSelector.() -> Unit = {}): Pair<JsonObject, AutoSelectorBuild> {
         val nodeA = Socks().apply { name = "NodeA"; server = "198.51.100.1"; serverPort = 1080 }
         val nodeB = Socks().apply { name = "NodeB"; server = "198.51.100.2"; serverPort = 1080 }
         val selector = AutoSelector().apply {
@@ -31,6 +37,7 @@ class P3AutoSelectorHybridTest {
             intervalSec = 300
             toleranceMs = 50
             interruptOnSwitch = true
+            configure()
         }
         val provider = object : ProfileProvider {
             override fun get(id: Long): Outbound? = when (id) {
@@ -113,6 +120,93 @@ class P3AutoSelectorHybridTest {
         assertEquals("selector", selector.string("type"))
         assertEquals(pinnedTag, selector.string("default"))
         assertEquals(autoTag, selector.array("outbounds")[0].toString())
+    }
+
+    @Test
+    fun smartConnectPrefersActualSelectionThenVisibleGroup() {
+        val first = ProxyEntity(id = 4L, groupId = 1L, type = "autoselector")
+        val second = ProxyEntity(id = 9L, groupId = 2L, type = "autoselector")
+        val selectors = listOf(first, second)
+        assertEquals(4L, AutoSelectorStatusLine.targetFor(selectors, 4L, 2L)?.id)
+        assertEquals(9L, AutoSelectorStatusLine.targetFor(selectors, 12L, 2L)?.id)
+        assertEquals(null, AutoSelectorStatusLine.targetFor(emptyList(), 12L, 2L))
+    }
+
+    @Test
+    fun pickerMarksOnlyTheActualSelectionAndDoesNotReconnectIt() {
+        val current = AutoSelectorTexts.choice(id = 5, selectedId = 5, viewedId = 5)
+        assertTrue(current.selected && !current.activate && !current.open)
+        val preview = AutoSelectorTexts.choice(id = 6, selectedId = 5, viewedId = 6)
+        assertTrue(!preview.selected && preview.activate && !preview.open)
+        val backToSelected = AutoSelectorTexts.choice(id = 5, selectedId = 5, viewedId = 6)
+        assertTrue(backToSelected.selected && !backToSelected.activate && backToSelected.open)
+        val other = AutoSelectorTexts.choice(id = 7, selectedId = 5, viewedId = 6)
+        assertTrue(!other.selected && other.activate && other.open)
+    }
+
+    @Test
+    fun compactSelectorNamesKeepCustomNamesAndHideRepeatedLabels() {
+        assertEquals("Smart Connect", AutoSelector().displayType())
+        for (prefix in listOf("Smart Connect", "Auto Connect", "Otomatik seçici")) {
+            assertEquals("Berlin · 1", AutoSelectorTexts.shortName("$prefix · Berlin · 1"))
+        }
+        assertEquals("Work · Berlin", AutoSelectorTexts.shortName("Work · Berlin"))
+        assertEquals("Smart Connect", AutoSelectorTexts.shortName("Smart Connect"))
+    }
+
+    @Test
+    fun offlineCheckUsesCurrentFiltersAndRetriesFailuresBeforeFirstConnection() {
+        val selector = AutoSelector().apply {
+            gids = mutableListOf(10L)
+            countryFilter = "DE"
+            testURL = "https://example.org/check"
+            excludeUnavailable = true
+        }
+        fun member(id: Long, country: String, latency: Int) = SelectorMember(
+            id, Socks().apply { name = "Node$id"; server = "198.51.100.$id"; serverPort = 1080 },
+            latency = latency, latencyAt = 1000L, testCountry = country,
+        )
+        val store = SelectorStore { gid ->
+            SelectorGroup(gid, "Pool", -1L, -1L, null, null, listOf(
+                member(11L, "DE", 40), member(12L, "DE", -1), member(13L, "NL", 10),
+            ))
+        }
+        val planner = AutoSelectorPlanner(store, clock = { 1010L })
+        val spec = selectorCheckSpec(1L, selector, planner)
+        assertEquals(TestSpec.KIND_URL, spec.kind)
+        assertTrue(!spec.testCurrent)
+        assertTrue(!spec.allowAutoClear)
+        assertEquals(selector.testURL, spec.url)
+        assertEquals(setOf(11L, 12L), spec.profileIds.toSet())
+        assertTrue(selector.excludeUnavailable)
+        assertTrue(selector.lastBuilt.isEmpty())
+        selector.countryFilter = "FR"
+        assertTrue(selectorCheckSpec(1L, selector, planner).profileIds.isEmpty())
+    }
+
+    @Test
+    fun switchingOptionsMatchTheActiveMode() {
+        fun group(mode: String, hold: Boolean): JsonObject {
+            val (root, _) = buildWithPin(-1L) {
+                urltestMode = mode
+                toleranceHold = hold
+                balancerPool = 2
+            }
+            return root.array("outbounds").filterIsInstance<JsonObject>().first { it.string("type") == "urltest" }
+        }
+
+        val fastest = group("fastest", false)
+        assertEquals("50", fastest["tolerance"].toString())
+        assertTrue(!fastest.contains("balancer"))
+        assertEquals(false, group("fastest", true)["tolerance"])
+
+        val balanced = group("balancer", true)
+        assertTrue(balanced.contains("balancer"))
+        assertTrue(!balanced.contains("tolerance"))
+
+        val failover = group("failover", false)
+        assertTrue(!failover.contains("balancer"))
+        assertTrue(!failover.contains("tolerance"))
     }
 
     @Test

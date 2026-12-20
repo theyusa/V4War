@@ -10,6 +10,11 @@ import android.view.LayoutInflater
 import android.view.Menu
 import android.view.MenuItem
 import android.view.ViewGroup
+import android.widget.LinearLayout
+import com.google.android.material.bottomsheet.BottomSheetBehavior
+import com.google.android.material.bottomsheet.BottomSheetDialog
+import io.nekohasekai.sagernet.databinding.LayoutSelectorChoiceBinding
+import io.nekohasekai.sagernet.databinding.LayoutSelectorSheetBinding
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.ColorInt
 import androidx.core.graphics.ColorUtils
@@ -17,6 +22,7 @@ import androidx.core.view.isVisible
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
+import androidx.recyclerview.widget.ConcatAdapter
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
@@ -28,21 +34,26 @@ import io.nekohasekai.sagernet.bg.SagerConnection
 import io.nekohasekai.sagernet.bg.autoselector.AutoSelectorClient
 import io.nekohasekai.sagernet.bg.autoselector.AutoSelectorProfiles
 import io.nekohasekai.sagernet.bg.autoselector.AutoSelectorStatus
+import io.nekohasekai.sagernet.bg.test.TestSpec
+import io.nekohasekai.sagernet.database.DataStore
 import io.nekohasekai.sagernet.database.ProfileManager
 import io.nekohasekai.sagernet.database.ProxyEntity
+import io.nekohasekai.sagernet.database.SettingsMapper
+import io.nekohasekai.sagernet.databinding.LayoutAutoSelectorHeaderBinding
 import io.nekohasekai.sagernet.databinding.LayoutAutoSelectorMemberBinding
 import io.nekohasekai.sagernet.databinding.LayoutAutoSelectorStatusBinding
 import io.nekohasekai.sagernet.ktx.Logs
 import io.nekohasekai.sagernet.ktx.dp2pxf
 import io.nekohasekai.sagernet.ktx.needReload
 import io.nekohasekai.sagernet.ktx.runOnDefaultDispatcher
+import io.nekohasekai.sagernet.outbound.config.AutoSelectorPlanner
 import io.nekohasekai.sagernet.ui.profile.ProfileSettingsActivity
 import io.nekohasekai.sagernet.ui.profile.profileSettingsIntent
 import io.nekohasekai.sagernet.ui.profiles.ProfilesDbWatcher
 import io.nekohasekai.sagernet.ui.settings.ExpressiveSettingsHelper
+import io.nekohasekai.sagernet.ui.test.TestFailure
+import io.nekohasekai.sagernet.ui.test.TestSessionClient
 import io.nekohasekai.sagernet.utils.Theme
-import io.nekohasekai.sagernet.widget.applyInsetMargin
-import io.nekohasekai.sagernet.widget.applyInsetPadding
 import io.nekohasekai.sagernet.widget.applyListInsets
 import kotlin.math.roundToInt
 import kotlinx.coroutines.Dispatchers
@@ -77,7 +88,12 @@ class AutoSelectorStatusActivity : ThemedActivity(), SagerConnection.Callback {
             Intent(context, AutoSelectorStatusActivity::class.java).putExtra(EXTRA_SELECTOR_ID, selectorId)
     }
 
-    private class Stored(val name: String, val lastBuilt: List<Long>, val lastBuiltAt: Long, val pinnedId: Long)
+    private class Stored(val name: String, val check: TestSpec, val pinnedId: Long) {
+        val candidates = check.profileIds.toList()
+    }
+
+    private var checkStarted = 0L
+    private val preferredGroup by lazy { intent.getLongExtra(SmartConnectHelper.EXTRA_GROUP, DataStore.currentGroupId()) }
 
     private class Row(
         val id: Long,
@@ -85,7 +101,7 @@ class AutoSelectorStatusActivity : ThemedActivity(), SagerConnection.Callback {
         val name: String,
         val selected: Boolean,
         val pinned: Boolean,
-        /** The core's member while the selector runs, null for a row of the last build. */
+        /** The core's member while the selector runs, null for an offline candidate. */
         val member: AutoSelectorStatus.Member?,
         val profile: ProxyEntity?,
     ) {
@@ -94,6 +110,7 @@ class AutoSelectorStatusActivity : ThemedActivity(), SagerConnection.Callback {
     }
 
     private lateinit var binding: LayoutAutoSelectorStatusBinding
+    private lateinit var header: LayoutAutoSelectorHeaderBinding
     private val connection = SagerConnection(SagerConnection.CONNECTION_ID_AUTO_SELECTOR, true)
     private val adapter = MemberAdapter()
     private val reloads = Channel<Unit>(Channel.CONFLATED)
@@ -120,7 +137,7 @@ class AutoSelectorStatusActivity : ThemedActivity(), SagerConnection.Callback {
         setContentView(binding.root)
         setSupportActionBar(findViewById(R.id.toolbar))
         supportActionBar?.apply {
-            setTitle(R.string.autosel_stats_title)
+            setTitle(R.string.smart_connect_title)
             setDisplayHomeAsUpEnabled(true)
             setHomeAsUpIndicator(R.drawable.baseline_arrow_back_24)
         }
@@ -132,25 +149,72 @@ class AutoSelectorStatusActivity : ThemedActivity(), SagerConnection.Callback {
         // A notice from before the screen opened is not news.
         shownNoticeAt = current.noticeAtMs
 
+        checkStarted = savedInstanceState?.getLong("checkStarted") ?: 0L
         binding.list.layoutManager = LinearLayoutManager(this)
-        binding.list.adapter = adapter
-        binding.headerCard.applyInsetMargin(horizontal = true)
-        binding.empty.applyInsetPadding(horizontal = true)
+        // Let the summary scroll with the results on short screens and at large font sizes.
+        header = LayoutAutoSelectorHeaderBinding.inflate(layoutInflater, binding.list, false)
+        val summary = object : RecyclerView.Adapter<RecyclerView.ViewHolder>() {
+            override fun getItemCount() = 1
+            override fun onCreateViewHolder(parent: ViewGroup, viewType: Int) =
+                object : RecyclerView.ViewHolder(header.root) {}
+            override fun onBindViewHolder(holder: RecyclerView.ViewHolder, position: Int) = Unit
+        }
+        binding.list.adapter = ConcatAdapter(summary, adapter)
+        binding.list.itemAnimator = null
         binding.list.applyListInsets()
-        ExpressiveSettingsHelper.styleExpressiveCard(binding.headerCard, cornerRadiusDp = 20f)
-        ExpressiveSettingsHelper.styleOutlinedButton(binding.automatic)
-        ExpressiveSettingsHelper.styleOutlinedButton(binding.recheck)
+        ExpressiveSettingsHelper.styleExpressiveCard(header.headerCard, cornerRadiusDp = 20f)
+        ExpressiveSettingsHelper.styleOutlinedButton(header.automatic)
+        ExpressiveSettingsHelper.stylePrimaryButton(header.recheck)
         val accent = readableAccentColor()
-        binding.progress.setIndicatorColor(accent)
-        binding.progress.trackColor = ColorUtils.setAlphaComponent(accent, 44)
-        binding.recheck.setOnClickListener { withService { it.autoSelectorRecheck() } }
-        binding.automatic.setOnClickListener { withService { it.autoSelectorSelect(-1) } }
+        header.progress.setIndicatorColor(accent)
+        header.progress.trackColor = ColorUtils.setAlphaComponent(accent, 44)
+        val config = resources.configuration
+        if (config.screenWidthDp / config.fontScale < 375) {
+            header.summaryRow.orientation = android.widget.LinearLayout.VERTICAL
+            header.summaryText.layoutParams = android.widget.LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT,
+            )
+        }
+        header.recheck.setOnClickListener { checkAll() }
+        header.selectorName.setOnClickListener { showSelectorSheet(picking = true) }
+        header.clearProblems.setOnClickListener {
+            onlyProblems = false
+            render()
+        }
+        header.useSelector.setOnClickListener {
+            lifecycleScope.launch {
+                val entity = withContext(Dispatchers.IO) { ProfileManager.getProfile(selectorId) } ?: return@launch
+                SmartConnectHelper.activateSelector(this@AutoSelectorStatusActivity, entity)
+                storedStale = true
+                reloads.trySend(Unit)
+            }
+        }
+        header.automatic.setOnClickListener { withService { it.autoSelectorSelect(-1) } }
         connection.connect(this, this)
 
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
                 // Nothing watched the database while the screen was stopped.
                 storedStale = true
+                launch {
+                    TestSessionClient.state.collect { test ->
+                        if (checkStarted == 0L) return@collect
+                        if (test.startedAt != checkStarted || !test.running) {
+                            if (test.startedAt == checkStarted && test.failure != TestFailure.NONE) {
+                                snackbar(when (test.failure) {
+                                    TestFailure.EMPTY -> R.string.test_panel_failure_empty
+                                    TestFailure.BUSY -> R.string.test_panel_failure_busy
+                                    TestFailure.CORE_DIED -> R.string.test_panel_failure_core_died
+                                    else -> R.string.test_panel_failure_unreachable
+                                }).show()
+                            }
+                            checkStarted = 0L
+                            storedStale = true
+                            reloads.trySend(Unit)
+                        }
+                        render()
+                    }
+                }
                 launch { AutoSelectorClient.status.collect { onStatus(it) } }
                 launch {
                     while (true) {
@@ -161,7 +225,10 @@ class AutoSelectorStatusActivity : ThemedActivity(), SagerConnection.Callback {
                 ProfilesDbWatcher(onProfiles = {
                     storedStale = true
                     reloads.trySend(Unit)
-                }, onGroups = {}).start(this)
+                }, onGroups = {
+                    storedStale = true
+                    reloads.trySend(Unit)
+                }).start(this)
                 for (signal in reloads) {
                     load()
                     render()
@@ -172,51 +239,34 @@ class AutoSelectorStatusActivity : ThemedActivity(), SagerConnection.Callback {
 
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
+        outState.putLong("checkStarted", checkStarted)
         outState.putBoolean(STATE_ONLY_PROBLEMS, onlyProblems)
         outState.putInt(STATE_SORT_MODE, sortMode)
     }
 
     override fun onDestroy() {
+        optionsSheet?.dismiss()
         connection.disconnect(this)
         super.onDestroy()
     }
 
     override fun onCreateOptionsMenu(menu: Menu): Boolean {
         menuInflater.inflate(R.menu.auto_selector_status_menu, menu)
-        menu.findItem(R.id.action_only_problems)?.isChecked = onlyProblems
-        val checkedSortId = when (sortMode) {
-            SORT_RANK -> R.id.action_sort_rank
-            SORT_NAME -> R.id.action_sort_name
-            SORT_STATUS -> R.id.action_sort_status
-            else -> R.id.action_sort_latency
-        }
-        menu.findItem(checkedSortId)?.isChecked = true
         return true
     }
 
-    override fun onOptionsItemSelected(item: MenuItem): Boolean = when (item.itemId) {
-        R.id.action_sort_latency -> updateSortMode(SORT_LATENCY, item)
-        R.id.action_sort_rank -> updateSortMode(SORT_RANK, item)
-        R.id.action_sort_name -> updateSortMode(SORT_NAME, item)
-        R.id.action_sort_status -> updateSortMode(SORT_STATUS, item)
+    override fun onOptionsItemSelected(item: MenuItem): Boolean {
+        if (item.itemId != R.id.action_selector_options) return super.onOptionsItemSelected(item)
+        showSelectorSheet(picking = false)
+        return true
+    }
 
-        R.id.action_only_problems -> {
-            onlyProblems = !onlyProblems
-            item.isChecked = onlyProblems
-            render()
-            true
+    private fun editCurrentProfile() {
+        val id = selectorId
+        lifecycleScope.launch {
+            val profile = withContext(Dispatchers.IO) { ProfileManager.getProfile(id) }
+            if (profile != null) editor.launch(profile.profileSettingsIntent(this@AutoSelectorStatusActivity, false))
         }
-
-        R.id.action_edit_selector -> {
-            val id = selectorId
-            lifecycleScope.launch {
-                val profile = withContext(Dispatchers.IO) { ProfileManager.getProfile(id) }
-                if (profile != null) editor.launch(profile.profileSettingsIntent(this@AutoSelectorStatusActivity, false))
-            }
-            true
-        }
-
-        else -> super.onOptionsItemSelected(item)
     }
 
     override fun onSupportNavigateUp(): Boolean {
@@ -237,6 +287,135 @@ class AutoSelectorStatusActivity : ThemedActivity(), SagerConnection.Callback {
     override fun onBinderDied() {
         connection.disconnect(this)
         connection.connect(this, this)
+    }
+
+    private var optionsSheet: BottomSheetDialog? = null
+
+    private fun showSelectorSheet(picking: Boolean) {
+        if (optionsSheet != null) return
+        val dialog = BottomSheetDialog(this)
+        val sheet = LayoutSelectorSheetBinding.inflate(layoutInflater)
+        optionsSheet = dialog
+        dialog.setContentView(sheet.root)
+        dialog.setOnDismissListener { optionsSheet = null }
+        sheet.closeSheet.setOnClickListener { dialog.dismiss() }
+        sheet.sheetTitle.text = if (picking) getString(R.string.selector_profiles)
+            else AutoSelectorTexts.shortName(stored?.name.orEmpty()).ifBlank { getString(R.string.smart_connect_title) }
+        sheet.resultOptions.isVisible = !picking
+        sheet.profileChoices.isVisible = picking
+        val config = resources.configuration
+        if (config.screenWidthDp / config.fontScale < 360) {
+            sheet.profileActions.orientation = LinearLayout.VERTICAL
+            for (button in listOf(sheet.editProfile, sheet.createProfile)) {
+                button.layoutParams = LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT,
+                )
+            }
+        }
+        sheet.editProfile.isEnabled = stored != null && checkStarted == 0L
+        sheet.editProfile.setOnClickListener {
+            dialog.dismiss()
+            editCurrentProfile()
+        }
+        sheet.createProfile.setOnClickListener {
+            dialog.dismiss()
+            SmartConnectHelper.openCreateEditor(this, preferredGroup)
+        }
+        if (picking) {
+            lifecycleScope.launch {
+                val snap = withContext(Dispatchers.IO) { runCatching { SmartConnectHelper.loadSnapshot(preferredGroup) } }
+                    .onFailure { Logs.w(it) }.getOrNull()
+                if (optionsSheet !== dialog) return@launch
+                if (snap == null) {
+                    dialog.dismiss()
+                    snackbar(R.string.autosel_preview_failed).show()
+                    return@launch
+                }
+                for (entity in snap.selectors) {
+                    val row = LayoutSelectorChoiceBinding.inflate(layoutInflater, sheet.profileChoices, false)
+                    val choice = AutoSelectorTexts.choice(entity.id, snap.selectedSelectorId, selectorId)
+                    val selected = choice.selected
+                    val group = snap.groupNames[entity.groupId].orEmpty()
+                    row.profileName.text = AutoSelectorTexts.shortName(entity.displayName())
+                    row.profileGroup.text = getString(R.string.selector_group_label, group)
+                    if (selected) {
+                        row.indicator.setImageResource(R.drawable.ic_baseline_check_circle_24)
+                        row.profileGroup.text = getString(R.string.smart_connect_badge_selected) + " · " + group
+                    }
+                    row.root.isSelected = selected
+                    row.root.strokeColor = Theme.resolveCardStrokeColor(this@AutoSelectorStatusActivity, selected)
+                    row.root.strokeWidth = Theme.resolveCardStrokeWidthPx(this@AutoSelectorStatusActivity, selected).roundToInt()
+                    row.root.setCardBackgroundColor(resolveThemeColor(this@AutoSelectorStatusActivity,
+                        if (selected) com.google.android.material.R.attr.colorSecondaryContainer
+                        else com.google.android.material.R.attr.colorSurfaceContainerHigh))
+                    if (!choice.open && !choice.activate) {
+                        row.root.isClickable = false
+                    } else {
+                        row.root.setOnClickListener {
+                            dialog.dismiss()
+                            selectFromSheet(entity)
+                        }
+                    }
+                    sheet.profileChoices.addView(row.root)
+                }
+            }
+        } else {
+            val modes = mapOf(
+                sheet.orderLatency.id to SORT_LATENCY, sheet.orderRank.id to SORT_RANK,
+                sheet.orderName.id to SORT_NAME, sheet.orderStatus.id to SORT_STATUS,
+            )
+            sheet.sortOptions.check(modes.entries.firstOrNull { it.value == sortMode }?.key ?: sheet.orderLatency.id)
+            sheet.sortOptions.setOnCheckedStateChangeListener { _, ids ->
+                val mode = ids.firstOrNull()?.let(modes::get) ?: return@setOnCheckedStateChangeListener
+                sortMode = mode
+                getSharedPreferences(PREFS_NAME, MODE_PRIVATE).edit().putInt(PREF_SORT_MODE, mode).apply()
+                render()
+                binding.list.scrollToPosition(0)
+            }
+            sheet.problemsOnly.text = getString(R.string.selector_problem_count, rows().count { it.hasProblem })
+            sheet.problemsOnly.isChecked = onlyProblems
+            sheet.problemsOnly.setOnCheckedChangeListener { _, checked ->
+                onlyProblems = checked
+                render()
+                binding.list.scrollToPosition(0)
+            }
+        }
+        dialog.behavior.state = BottomSheetBehavior.STATE_EXPANDED
+        dialog.show()
+    }
+
+    private fun selectFromSheet(entity: ProxyEntity) {
+        val choice = AutoSelectorTexts.choice(entity.id, DataStore.selectedProxy, selectorId)
+        if (choice.activate) {
+            SmartConnectHelper.activateSelector(this, entity)
+            storedStale = true
+            reloads.trySend(Unit)
+        }
+        if (choice.open) {
+            startActivity(Companion.intent(this, entity.id).putExtra(SmartConnectHelper.EXTRA_GROUP, preferredGroup))
+            finish()
+        }
+    }
+
+    private fun checkAll() {
+        val test = TestSessionClient.state.value
+        if (checkStarted != 0L && test.startedAt == checkStarted && test.running) {
+            TestSessionClient.stop()
+            return
+        }
+        if (liveFor(status)) {
+            withService { it.autoSelectorRecheck() }
+            return
+        }
+        val spec = stored?.check ?: return
+        if (spec.profileIds.isEmpty()) {
+            snackbar(R.string.autosel_error_no_members).show()
+        } else if (TestSessionClient.start(spec)) {
+            checkStarted = TestSessionClient.state.value.startedAt
+            render()
+        } else {
+            snackbar(R.string.profiles_test_busy).show()
+        }
     }
 
     private fun withService(action: (ISagerNetService) -> Unit) {
@@ -276,18 +455,19 @@ class AutoSelectorStatusActivity : ThemedActivity(), SagerConnection.Callback {
     private suspend fun load() {
         val id = selectorId
         status = pull(id)
-        if (storedStale) {
+        if (storedStale && (checkStarted == 0L || stored == null)) {
             storedStale = false
             profileIds = null
             withContext(Dispatchers.IO) {
                 runCatching {
                     AutoSelectorProfiles.load(id)?.let {
-                        Stored(it.displayName(), it.lastBuilt.toList(), it.lastBuiltAt, it.pinnedID)
+                        val planner = AutoSelectorPlanner(SettingsMapper.selectorStore(), buildContext = SettingsMapper.buildContext())
+                        Stored(it.displayName(), selectorCheckSpec(id, it, planner), it.pinnedID)
                     }
                 }
             }.onSuccess { stored = it }.onFailure { Logs.w(it) }
         }
-        val ids = if (liveFor(status)) status.members.map { it.id } else stored?.lastBuilt.orEmpty()
+        val ids = if (liveFor(status)) status.members.map { it.id } else stored?.candidates.orEmpty()
         if (ids == profileIds) return
         withContext(Dispatchers.IO) { runCatching { ProfileManager.getProfiles(ids).associateBy { it.id } } }
             .onSuccess {
@@ -328,24 +508,16 @@ class AutoSelectorStatusActivity : ThemedActivity(), SagerConnection.Callback {
             }
         }
         val stored = stored ?: return emptyList()
-        return stored.lastBuilt.mapIndexed { index, id ->
+        return stored.candidates.mapIndexed { index, id ->
             Row(id, index + 1, profiles[id]?.displayName() ?: "#$id", false, id == stored.pinnedId, null, profiles[id])
         }
     }
 
     // ------------------------------------------------------------------------------------------------ screen
 
-    private fun updateSortMode(mode: Int, item: MenuItem): Boolean {
-        sortMode = mode
-        item.isChecked = true
-        getSharedPreferences(PREFS_NAME, MODE_PRIVATE).edit().putInt(PREF_SORT_MODE, mode).apply()
-        render()
-        return true
-    }
-
     private fun latencyMsOf(row: Row): Int {
         val m = row.member
-        if (m != null && m.averageMs > 0) return m.averageMs
+        if (m != null) return m.averageMs.takeIf { it > 0 } ?: Int.MAX_VALUE
         val p = row.profile
         if (p != null && p.latency > 0) return p.latency
         return Int.MAX_VALUE
@@ -382,39 +554,73 @@ class AutoSelectorStatusActivity : ThemedActivity(), SagerConnection.Callback {
         val live = liveFor(status)
         val ours = status.active && status.selectorId == selectorId
         val stored = stored
-        supportActionBar?.subtitle = if (ours) status.selectorName else stored?.name
+        val all = sortRows(rows())
+        val test = TestSessionClient.state.value
+        val checking = checkStarted != 0L && test.startedAt == checkStarted && test.running
+        val name = if (ours) status.selectorName else stored?.name.orEmpty()
+        header.selectorName.text = AutoSelectorTexts.shortName(name).ifBlank { getString(R.string.smart_connect_title) }
+        val selected = stored != null && DataStore.selectedProxy == selectorId
+        header.selectorName.contentDescription = getString(R.string.selector_choose) + ", " + header.selectorName.text
+        header.selectorName.isSelected = selected
+        header.headerCard.strokeColor = Theme.resolveCardStrokeColor(this, selected = selected)
+        header.headerCard.strokeWidth = Theme.resolveCardStrokeWidthPx(this, selected = selected).roundToInt()
+        header.useSelector.isVisible = stored != null && !selected
+        header.useSelector.isEnabled = !checking
+        header.selectorName.isEnabled = !checking
+        val latencies = all.map(::latencyMsOf).filter { it != Int.MAX_VALUE }
+        header.metrics.isVisible = all.isNotEmpty() && !checking
+        header.best.text = latencies.minOrNull()?.let { getString(R.string.autosel_ms, it) } ?: "—"
+        val responding = if (live) status.membersAlive else all.count {
+            val latency = it.profile?.latency ?: 0
+            latency > 0 || latency == ProxyEntity.LATENCY_CONNECT_ONLY
+        }
+        header.reachable.text = getString(R.string.selector_fraction, responding, all.size)
 
-        binding.headline.text = if (ours) {
-            AutoSelectorTexts.summary(this, status)
-        } else {
-            getString(R.string.autosel_stats_not_running)
+        header.best.contentDescription = getString(R.string.selector_best) + " " + header.best.text
+        header.reachable.contentDescription = getString(R.string.selector_reachable) + " " + header.reachable.text
+        header.headline.text = when {
+            checking -> getString(R.string.selector_testing, test.done, stored?.candidates?.size ?: test.total)
+            ours -> AutoSelectorTexts.summary(this, status)
+            selected -> getString(R.string.selector_saved_selected)
+            else -> getString(R.string.autosel_stats_not_running)
         }
         val detail = when {
+            checking -> null
             live -> AutoSelectorTexts.detail(this, status)
-            ours -> null
-            stored == null -> null
-            stored.lastBuiltAt > 0 -> getString(
-                R.string.autosel_stats_last_build, AutoSelectorTexts.ago(this, stored.lastBuiltAt * 1000), stored.lastBuilt.size
-            )
-
-            else -> getString(R.string.autosel_stats_never_built)
+            ours || stored == null -> null
+            all.isEmpty() -> getString(R.string.autosel_error_no_members)
+            else -> null
         }
-        binding.detail.text = detail
-        binding.detail.isVisible = !detail.isNullOrEmpty()
+        header.detail.text = detail
+        header.detail.isVisible = !detail.isNullOrEmpty()
         val footer = if (live) footer(status) else ""
-        binding.footer.text = footer
-        binding.footer.isVisible = footer.isNotEmpty()
+        header.footer.text = footer
+        header.footer.isVisible = footer.isNotEmpty()
         val measuring = ours && status.phase == AutoSelectorStatus.PHASE_MEASURING
-        binding.progress.isVisible = measuring
-        binding.recheck.isEnabled = live && !measuring
-        binding.automatic.isVisible = live && status.pinnedId >= 0
-        binding.automatic.isEnabled = !measuring
+        header.progress.isVisible = measuring || checking
+        header.recheck.isVisible = checking || live || (!ours && all.isNotEmpty())
+        header.recheck.isEnabled = if (checking) !test.stopping else !measuring
+        header.recheck.setText(if (checking) R.string.test_panel_stop else R.string.autosel_check_all)
+        header.recheck.setIconResource(if (checking) R.drawable.ic_navigation_close else R.drawable.ic_baseline_refresh_24)
+        header.automatic.isVisible = live && status.pinnedId >= 0
+        header.automatic.isEnabled = !measuring
 
-        val all = sortRows(rows())
         val shown = if (onlyProblems) all.filter { it.hasProblem } else all
+        val order = when (sortMode) {
+            SORT_RANK -> R.string.autosel_sort_rank
+            SORT_NAME -> R.string.autosel_sort_name
+            SORT_STATUS -> R.string.autosel_sort_status
+            else -> R.string.autosel_sort_latency
+        }
+        header.clearProblems.isVisible = onlyProblems
+        header.resultsHeading.isVisible = shown.isNotEmpty()
+        header.resultsHeading.text = getString(
+            if (onlyProblems) R.string.autosel_problem_heading else R.string.autosel_results_heading,
+            shown.size, getString(order),
+        )
         adapter.submit(shown)
-        binding.empty.isVisible = shown.isEmpty()
-        binding.empty.setText(if (all.isNotEmpty()) R.string.autosel_stats_no_problems else R.string.autosel_stats_empty)
+        header.empty.isVisible = shown.isEmpty()
+        header.empty.setText(if (all.isNotEmpty()) R.string.autosel_stats_no_problems else R.string.autosel_stats_empty)
     }
 
     /** DialogAutoSelector::refresh's footer. */
@@ -624,7 +830,7 @@ class AutoSelectorStatusActivity : ThemedActivity(), SagerConnection.Callback {
         override fun onCreateViewHolder(parent: ViewGroup, viewType: Int) =
             MemberHolder(LayoutAutoSelectorMemberBinding.inflate(LayoutInflater.from(parent.context), parent, false))
 
-        override fun onBindViewHolder(holder: MemberHolder, position: Int) = holder.bind(rows[position])
+        override fun onBindViewHolder(holder: MemberHolder, position: Int) = holder.bind(rows[position], position + 1)
     }
 
     private inner class MemberHolder(private val row: LayoutAutoSelectorMemberBinding) :
@@ -636,15 +842,15 @@ class AutoSelectorStatusActivity : ThemedActivity(), SagerConnection.Callback {
             if (color == 0) row.latency.setTextColor(plainColors) else row.latency.setTextColor(color)
         }
 
-        fun bind(item: Row) {
+        fun bind(item: Row, positionNumber: Int) {
             val context = row.root.context
             row.root.setCardBackgroundColor(Theme.resolveCardBackground(context))
             row.root.strokeColor = Theme.resolveCardStrokeColor(context, selected = item.selected)
             row.root.strokeWidth = Theme.resolveCardStrokeWidthPx(context, selected = item.selected).roundToInt()
             row.root.cardElevation = 0f
-            row.root.radius = dp2pxf(16)
+            row.root.radius = dp2pxf(12)
 
-            row.rank.text = item.rank.toString()
+            row.rank.text = (if (sortMode == SORT_RANK) item.rank else positionNumber).toString()
             row.name.text = item.name
             row.name.setTypeface(
                 null,

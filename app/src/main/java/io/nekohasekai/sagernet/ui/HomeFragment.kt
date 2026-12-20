@@ -176,7 +176,7 @@ class HomeFragment : ToolbarFragment(R.layout.layout_home) {
         )
 
         val MANUAL_PROFILE_OPTIONS: List<ManualProfileOption> = listOf(
-            ManualProfileOption(R.id.action_new_auto_selector, R.string.action_auto_selector, R.drawable.ic_baseline_compare_arrows_24, AutoSelectorSettingsActivity::class.java),
+            ManualProfileOption(R.id.action_new_auto_selector, R.string.smart_connect_title, R.drawable.ic_baseline_compare_arrows_24, AutoSelectorSettingsActivity::class.java),
             ManualProfileOption(R.id.action_new_socks, R.string.action_socks, R.drawable.ic_protocol_socks, SocksSettingsActivity::class.java),
             ManualProfileOption(R.id.action_new_ss, R.string.action_shadowsocks, R.drawable.ic_protocol_shadowsocks, ShadowsocksSettingsActivity::class.java),
             ManualProfileOption(R.id.action_new_vmess, R.string.action_vmess, R.drawable.ic_protocol_vmess, VMessSettingsActivity::class.java),
@@ -1258,17 +1258,17 @@ class HomeFragment : ToolbarFragment(R.layout.layout_home) {
                 getString(R.string.panel_selectors) to snap.selectors.size.toString(),
                 getString(R.string.panel_group) to snap.targetGroupName.ifBlank { "—" },
             ))
-            val first = snap.selectors.firstOrNull { it.id == snap.selectedProxyId } ?: snap.selectors.firstOrNull()
+            val first = snap.selectors.firstOrNull { it.id == snap.selectedSelectorId } ?: snap.selectors.firstOrNull()
             if (first != null) {
-                val isSelected = first.id == snap.selectedProxyId
-                valueTv.text = first.displayName().removePrefix("Smart Connect · ").ifBlank { first.displayName() }
-                subtitle.text = getString(R.string.home_profile_count_short, snap.serverCountInGroup)
+                val isSelected = first.id == snap.selectedSelectorId
+                valueTv.text = AutoSelectorTexts.shortName(first.displayName())
+                subtitle.text = getString(if (isSelected) R.string.autosel_idle_hint else R.string.smart_connect_configure)
                 badge.text = if (isSelected) {
-                    getString(R.string.smart_connect_badge_active)
+                    getString(R.string.autosel_selected_badge)
                 } else {
                     getString(R.string.smart_connect_badge_ready)
                 }
-                styleBadge(isSelected)
+                styleBadge(false)
             } else {
                 valueTv.text = getString(R.string.smart_connect_tile_auto)
                 subtitle.text = getString(R.string.smart_connect_tile_hint)

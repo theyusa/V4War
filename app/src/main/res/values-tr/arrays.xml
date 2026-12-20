@@ -309,9 +309,9 @@
 
     <!-- auto selector -->
     <string-array name="autosel_urltest_mode_entries">
-        <item>En Hızlı (En Düşük Gecikme)</item>
-        <item>Dengeleyici (Dönüşümlü Havuz)</item>
-        <item>Yedekli (Failover)</item>
+        <item>En düşük gecikme</item>
+        <item>Yük dengeleme</item>
+        <item>İlk erişilebilir sunucu</item>
     </string-array>
     <string-array name="autosel_urltest_mode_values" translatable="false">
         <item>fastest</item>

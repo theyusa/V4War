@@ -29,6 +29,8 @@ import androidx.core.view.updateLayoutParams
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.collectLatest
 import androidx.preference.PreferenceDataStore
 import androidx.recyclerview.widget.RecyclerView
 import androidx.viewpager2.widget.ViewPager2
@@ -165,6 +167,7 @@ class ConfigurationFragment : ToolbarFragment(R.layout.layout_group_list),
     private lateinit var pagerAdapter: ProfilesPagerAdapter
     private var mediator: TabLayoutMediator? = null
     private lateinit var groupProgress: View
+    private val showSmartConnect = MutableStateFlow(false)
     private lateinit var runtimeStatus: android.widget.LinearLayout
     private lateinit var runtimeStatusTitle: TextView
     private lateinit var runtimeStatusSubtitle: TextView
@@ -196,7 +199,9 @@ class ConfigurationFragment : ToolbarFragment(R.layout.layout_group_list),
     var panelHeight = 0
         private set
 
-    private var selectedProxy = 0L
+    private val selectedProfileId = MutableStateFlow(0L)
+    private val smartConnectGroup = MutableStateFlow(0L)
+    private val selectedProxy get() = selectedProfileId.value
     private var currentProfile = 0L
     private var serviceStarted = false
     private var profileStateRevision = 0
@@ -337,8 +342,9 @@ class ConfigurationFragment : ToolbarFragment(R.layout.layout_group_list),
         }
         scope.launch {
             for (request in stateRequests) {
+                val revision = profileStateRevision
                 val (selected, current, started) = withContext(Dispatchers.IO) { profileStateSnapshot() }
-                applyProfileState(selected, current, started)
+                if (revision == profileStateRevision) applyProfileState(selected, current, started)
             }
         }
         var restarted = false
@@ -351,7 +357,12 @@ class ConfigurationFragment : ToolbarFragment(R.layout.layout_group_list),
                 ).start(this, catchUp = restarted)
                 restarted = true
                 launch { TestSessionClient.state.collect { onTestState(it) } }
-                launch { AutoSelectorStatusLine.follow(this@ConfigurationFragment) }
+                if (!select) launch {
+                    showSmartConnect.collectLatest { show ->
+                        if (show) AutoSelectorStatusLine.follow(this@ConfigurationFragment, smartConnectGroup, selectedProfileId)
+                        else setRuntimeStatus(null)
+                    }
+                }
                 launch {
                     SubscriptionClient.states.collect {
                         subscriptionStates = it
@@ -392,6 +403,7 @@ class ConfigurationFragment : ToolbarFragment(R.layout.layout_group_list),
 
     override fun onResume() {
         super.onResume()
+        refreshProfileState()
         val prevAddress = _alwaysShowAddress
         val prevCompact = _compactRows
         val nextAddress = DataStore.alwaysShowAddress
@@ -444,6 +456,8 @@ class ConfigurationFragment : ToolbarFragment(R.layout.layout_group_list),
     private fun setUpToolbar() {
         val toolbar = toolbar ?: return
         toolbar.inflateMenu(R.menu.add_profile_menu)
+        showSmartConnect.value = !select && DataStore.showSmartConnect
+        toolbar.menu.findItem(R.id.action_show_smart_connect)?.isChecked = showSmartConnect.value
         runCatching {
             val menu = toolbar.menu
             val method = menu.javaClass.getDeclaredMethod("setOptionalIconsVisible", Boolean::class.javaPrimitiveType)
@@ -461,7 +475,6 @@ class ConfigurationFragment : ToolbarFragment(R.layout.layout_group_list),
             }
         }
         if (select) {
-            toolbar.menu.findItem(R.id.action_smart_connect)?.isVisible = false
             toolbar.menu.findItem(R.id.action_add)?.isVisible = false
             toolbar.menu.findItem(R.id.action_misc)?.isVisible = false
             arguments?.getInt(ARG_TITLE)?.takeIf { it != 0 }?.let(toolbar::setTitle)
@@ -583,10 +596,6 @@ class ConfigurationFragment : ToolbarFragment(R.layout.layout_group_list),
             showSavedProfiles(item.itemId == R.id.profile_favorites)
             return true
         }
-        if (item.itemId == R.id.action_smart_connect) {
-            SmartConnectHelper.open(requireActivity(), currentGroupId)
-            return true
-        }
         if (item.itemId == R.id.action_add) {
             val anchor = toolbar?.findViewById<View>(R.id.action_add) ?: toolbar ?: return false
             val popup = androidx.appcompat.widget.PopupMenu(requireContext(), anchor, android.view.Gravity.END)
@@ -598,8 +607,6 @@ class ConfigurationFragment : ToolbarFragment(R.layout.layout_group_list),
                 .setIcon(R.drawable.ic_content_copy)
             popup.menu.add(android.view.Menu.NONE, R.id.action_import_file, 2, R.string.action_import_file)
                 .setIcon(R.drawable.ic_baseline_folder_open_24)
-            popup.menu.add(android.view.Menu.NONE, R.id.action_new_auto_selector, 3, R.string.smart_connect_title)
-                .setIcon(R.drawable.ic_baseline_alt_route_24)
             val manualSub = popup.menu.addSubMenu(android.view.Menu.NONE, android.view.Menu.NONE, 4, R.string.add_profile_methods_manual_settings)
                 .setIcon(R.drawable.ic_baseline_tune_24)
             val dynamicPlugins = io.nekohasekai.sagernet.ui.profiles.ManualProfileMenu.populate(requireContext(), manualSub)
@@ -611,6 +618,13 @@ class ConfigurationFragment : ToolbarFragment(R.layout.layout_group_list),
                 } ?: imports.onMenuItemClick(chosen)
             }
             popup.show()
+            return true
+        }
+        if (item.itemId == R.id.action_show_smart_connect) {
+            val show = !item.isChecked
+            item.isChecked = show
+            DataStore.showSmartConnect = show
+            showSmartConnect.value = show
             return true
         }
         if (item.itemId == R.id.action_misc) {
@@ -741,6 +755,7 @@ class ConfigurationFragment : ToolbarFragment(R.layout.layout_group_list),
         val group = currentGroup() ?: return
         if (group.id == shownGroupId) return
         shownGroupId = group.id
+        smartConnectGroup.value = group.id
         if (!select && group.id != persistedCurrentGroupId) {
             persistedCurrentGroupId = group.id
             runOnIoDispatcher { GroupRepo.setCurrent(group.id) }
@@ -873,6 +888,10 @@ class ConfigurationFragment : ToolbarFragment(R.layout.layout_group_list),
     }
 
     /** A new selection reloads a running service; re-selecting on a TV toggles it (no FAB within reach). */
+    internal fun selectSmartConnect(id: Long) {
+        if (!select && !selection.active && id != selectedProxy) selectProfile(id, toggleOnTv = false)
+    }
+
     private fun selectProfile(id: Long, toggleOnTv: Boolean) {
         val previous = selectedProxy
         applyProfileState(id, currentProfile, serviceStarted)
@@ -967,7 +986,7 @@ class ConfigurationFragment : ToolbarFragment(R.layout.layout_group_list),
         if (selected != selectedProxy) changed += listOf(selectedProxy, selected)
         if (current != currentProfile) changed += listOf(currentProfile, current)
         if (started != serviceStarted) changed += listOf(selectedProxy, currentProfile, selected, current)
-        selectedProxy = selected
+        selectedProfileId.value = selected
         currentProfile = current
         serviceStarted = started
         testPanel?.setProfileState(selected, if (started) current else 0L)
@@ -1002,51 +1021,40 @@ class ConfigurationFragment : ToolbarFragment(R.layout.layout_group_list),
         groupProgress.isVisible = subscriptionStates[id] != null || id in busyGroups
     }
 
-    /**
-     * The status line under the tabs, hidden while [text] is null. Wave C: the running auto-selector's summary
-     * ("Auto selector on X (3 of 300 working), switched 2m ago"), [onClick] opening its details.
-     */
+    /** The left side selects a profile. Manage is a separate, non-selecting action. */
     fun setRuntimeStatus(
         text: CharSequence?,
         subtitle: CharSequence? = null,
-        actionLabel: CharSequence? = null,
         active: Boolean = false,
-        onClick: (() -> Unit)? = null,
+        onSelect: (() -> Unit)? = null,
+        onManage: (() -> Unit)? = null,
     ) {
         if (!::runtimeStatus.isInitialized) return
+        header?.statusWanted = !text.isNullOrEmpty()
+        val pick = runtimeStatus.findViewById<View>(R.id.runtime_status_select)
+        pick.isSelected = active
+        pick.setOnClickListener(if (onSelect == null) null else View.OnClickListener { onSelect() })
+        pick.isClickable = onSelect != null
+        pick.isFocusable = onSelect != null
+        runtimeStatusAction.setOnClickListener(if (onManage == null) null else View.OnClickListener { onManage() })
+        if (text.isNullOrEmpty()) return
+        runtimeStatus.findViewById<android.widget.ImageView>(R.id.runtime_status_icon).setImageResource(
+            if (active) R.drawable.ic_baseline_check_circle_24 else R.drawable.ic_baseline_alt_route_24
+        )
+        val context = runtimeStatus.context
+        if (active) {
+            runtimeStatus.background = android.graphics.drawable.GradientDrawable().apply {
+                cornerRadius = 14f * context.resources.displayMetrics.density
+                setColor(Theme.resolveNestedBoxBackground(context))
+                setStroke(Theme.resolveCardStrokeWidthPx(context, selected = true).toInt().coerceAtLeast(1),
+                    Theme.resolveCardStrokeColor(context, selected = true))
+            }
+        } else {
+            ExpressiveSettingsHelper.styleExpressiveNestedBox(runtimeStatus, cornerRadiusDp = 14f, strokeAlpha = 110)
+        }
         runtimeStatusTitle.text = text
         runtimeStatusSubtitle.text = subtitle
         runtimeStatusSubtitle.isVisible = !subtitle.isNullOrEmpty()
-        runtimeStatusAction.text = actionLabel
-        runtimeStatusAction.isVisible = !actionLabel.isNullOrEmpty()
-        if (!actionLabel.isNullOrEmpty()) {
-            val ctx = runtimeStatus.context
-            val pillBg = com.google.android.material.color.MaterialColors.getColor(
-                ctx,
-                if (active) com.google.android.material.R.attr.colorSecondaryContainer else com.google.android.material.R.attr.colorSurfaceContainerHighest,
-                0x223B82F6,
-            )
-            val pillFg = com.google.android.material.color.MaterialColors.getColor(
-                ctx,
-                if (active) com.google.android.material.R.attr.colorOnSecondaryContainer else androidx.appcompat.R.attr.colorPrimary,
-                0xFF3B82F6.toInt(),
-            )
-            val dp = ctx.resources.displayMetrics.density
-            runtimeStatusAction.background = android.graphics.drawable.GradientDrawable().apply {
-                shape = android.graphics.drawable.GradientDrawable.RECTANGLE
-                cornerRadius = 10f * dp
-                setColor(pillBg)
-            }
-            runtimeStatusAction.setTextColor(pillFg)
-        }
-        header?.statusWanted = !text.isNullOrEmpty()
-        if (onClick != null) {
-            runtimeStatus.isClickable = true
-            runtimeStatus.setOnClickListener { onClick() }
-        } else {
-            runtimeStatus.setOnClickListener(null)
-            runtimeStatus.isClickable = false
-        }
     }
 
     // ------------------------------------------------------------------------------------------------ side panel

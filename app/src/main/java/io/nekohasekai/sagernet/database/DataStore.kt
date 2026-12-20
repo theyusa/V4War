@@ -83,6 +83,7 @@ object DataStore : OnPreferenceDataStoreChangeListener {
     // ------------------------------------------------------------------------------------------------ Android-only
 
     var appTLSVersion by configurationStore.string(Key.APP_TLS_VERSION)
+    var showSmartConnect by configurationStore.boolean(Key.SHOW_SMART_CONNECT) { false }
     var updateCheckAuto by configurationStore.boolean(Key.UPDATE_CHECK_AUTO) { true }
     var lastAutoUpdateCheck by configurationStore.long("last_auto_update_check") { 0L }
     var updateSkippedVersionCode by configurationStore.long(Key.UPDATE_SKIPPED_VERSION_CODE)
