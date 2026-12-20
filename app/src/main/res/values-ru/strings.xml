@@ -2905,7 +2905,7 @@
     <string name="home_diag_tap_to_test">Тест</string>
     <string name="home_diag_stun_idle_meta">NAT / UDP</string>
     <string name="home_diag_dns_idle_meta">Утечки DNS</string>
-    <string name="home_diag_conn_idle_meta">6 сайтов</string>
+    <string name="home_diag_conn_idle_meta">%1$d сайтов</string>
     <string name="home_diag_dns_safe">Безопасно</string>
     <string name="home_diag_dns_leak">Утечка!</string>
     <string name="home_diag_dns_direct">Напрямую</string>

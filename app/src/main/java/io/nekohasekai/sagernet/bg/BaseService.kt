@@ -928,6 +928,15 @@ class BaseService {
 
                     withContext(coreDispatcher) { startProcesses() }
                     data.changeState(State.Connected)
+                    withContext(Dispatchers.IO) {
+                        try {
+                            val used = profile.id.toString()
+                            DataStore.recentProfiles = (listOf(used) + DataStore.recentProfiles).distinct().take(12)
+                        } catch (e: android.database.sqlite.SQLiteException) {
+                            // History is optional and must not tear down an established tunnel.
+                            Logs.w(e)
+                        }
+                    }
                     runCatching { watchWifiRules(proxy) }.onFailure { Logs.w(it) }
 
                     lateInit()

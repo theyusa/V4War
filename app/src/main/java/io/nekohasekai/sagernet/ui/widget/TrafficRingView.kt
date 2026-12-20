@@ -83,6 +83,11 @@ class TrafficRingView @JvmOverloads constructor(
         }
     }
 
+    private val sharePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        textAlign = Paint.Align.CENTER
+        isFakeBoldText = true
+    }
+
     override fun onDraw(canvas: Canvas) {
         super.onDraw(canvas)
         val side = min(width - paddingLeft - paddingRight, height - paddingTop - paddingBottom).toFloat()
@@ -102,6 +107,13 @@ class TrafficRingView @JvmOverloads constructor(
 
         val total = downloadBytes + uploadBytes
         if (total <= 0L) return
+
+        if (side >= 60 * resources.displayMetrics.density) {
+            sharePaint.color = downloadColor
+            sharePaint.textSize = side * 0.17f
+            val percent = Math.round(downloadBytes * 100.0 / total)
+            canvas.drawText("↓$percent%", cx, cy - (sharePaint.ascent() + sharePaint.descent()) / 2, sharePaint)
+        }
 
         if (downloadBytes > 0L && uploadBytes > 0L) {
             val gapDeg = 36f

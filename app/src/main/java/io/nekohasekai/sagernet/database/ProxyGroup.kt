@@ -80,6 +80,10 @@ data class ProxyGroup(
             return GroupSortAction(method, method != GroupSortMethod.RAW && sortDescending)
         }
 
+    @get:Ignore
+    val effectiveTestSort: TestBy
+        get() = if (sort.method == GroupSortMethod.BY_LATENCY) TestBy.LATENCY else TestBy.of(testSortBy)
+
     /** Group::SortReads: whether a change of [input] can move a row of the kept sort. */
     fun sortReads(input: SortInput): Boolean = GroupSort.reads(sort.method, input)
 

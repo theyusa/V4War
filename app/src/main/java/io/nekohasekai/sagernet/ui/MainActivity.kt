@@ -841,6 +841,11 @@ class MainActivity : ThemedActivity(),
         (fragment as? ConfigurationFragment)?.refreshProfileState()
     }
 
+    internal fun restoreHomeControls(home: HomeFragment) {
+        if (currentMainFragment !== home && supportFragmentManager.findFragmentById(R.id.fragment_holder) !== home) return
+        syncMainControls(home, showWhenConnected = false, animate = false)
+    }
+
     fun driveBottomBar(scrollDy: Int) {
         if (!binding.floatingToolbar.isVisible || scrollDy == 0) return
         runCatching {
@@ -960,8 +965,31 @@ class MainActivity : ThemedActivity(),
     ) {
         if (errorBar?.isShownOrQueued == true && errorShown == message) return
         errorShown = message
-        val bar = snackbar(message).setDuration(Snackbar.LENGTH_INDEFINITE)
-        if (dns) {
+        val hint = when {
+            dns || geo || ruleSets -> null
+            message.contains(getString(R.string.vpn_app_list_no_installed)) -> R.string.error_apps
+            message.contains(getString(R.string.vpn_app_lists_conflict)) -> R.string.vpn_app_lists_conflict
+            message.contains(getString(R.string.connection_test_refused), true) ||
+                message.contains("connection refused", true) -> R.string.error_refused
+            message.contains("authentication failed", true) -> R.string.error_auth
+            message.contains("address already in use", true) ||
+                Regex("port [0-9]+ is already in use", RegexOption.IGNORE_CASE).containsMatchIn(message) -> R.string.error_port_busy
+            message.contains("requires an installed protocol plugin", true) -> R.string.error_plugin_missing
+            message.endsWith(getString(R.string.connection_test_timeout_error), true) ||
+                message.contains("i/o timeout", true) || message.contains("timed out", true) -> R.string.error_timeout
+            else -> null
+        }
+        val bar = snackbar(hint?.let { getString(it) } ?: message).setDuration(Snackbar.LENGTH_INDEFINITE)
+        if (hint == R.string.error_apps) {
+            bar.setAction(R.string.error_edit_apps) { startActivity(Intent(this, AppManagerActivity::class.java)) }
+        } else if (hint != null) {
+            bar.setAction(R.string.error_technical) {
+                MaterialAlertDialogBuilder(this).setTitle(hint).setMessage(message)
+                    .setPositiveButton(android.R.string.ok, null)
+                    .setNeutralButton(R.string.menu_log) { _, _ -> displayFragmentWithId(R.id.nav_logcat) }
+                    .showExpressive()
+            }
+        } else if (dns) {
             bar.setAction(R.string.settings_dns) {
                 openSettingsScreen(DnsSettingsFragment::class.java.name, getString(R.string.settings_dns))
             }

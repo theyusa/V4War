@@ -56,7 +56,7 @@
                             android:layout_height="wrap_content"
                             android:layout_marginTop="4dp"
                             app:selectionRequired="true"
-                            app:singleLine="true"
+                            app:singleLine="false"
                             app:singleSelection="true">
 
                             <com.google.android.material.chip.Chip
@@ -75,15 +75,33 @@
                                 android:id="@+id/appProxyModeBypass"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:checked="true"
                                 android:text="@string/bypass_apps" />
 
                         </com.google.android.material.chip.ChipGroup>
 
-                        <LinearLayout
-                            android:layout_width="wrap_content"
+                        <TextView
+                            android:id="@+id/modeHelp"
+                            android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:orientation="horizontal">
+                            android:textAppearance="?attr/textAppearanceBodySmall" />
+
+                        <com.google.android.material.chip.ChipGroup
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            app:chipSpacingVertical="0dp">
+                            <com.google.android.material.chip.Chip
+                                android:id="@+id/selectedOnly"
+                                style="@style/Widget.MaterialComponents.Chip.Filter"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="@string/apps_selected_only" />
+
+                            <com.google.android.material.chip.Chip
+                                android:id="@+id/removeMissing"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:visibility="gone"
+                                android:text="@string/apps_remove_missing" />
 
                             <com.google.android.material.chip.Chip
                                 android:id="@+id/show_system_apps"
@@ -101,7 +119,7 @@
                                 android:checkable="false"
                                 android:text="@string/auto_select_proxy_apps" />
 
-                        </LinearLayout>
+                        </com.google.android.material.chip.ChipGroup>
 
                         <com.google.android.material.textfield.TextInputLayout
                             android:layout_width="match_parent"

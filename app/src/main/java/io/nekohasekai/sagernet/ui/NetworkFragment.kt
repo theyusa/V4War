@@ -1,5 +1,6 @@
 package io.nekohasekai.sagernet.ui
 
+import io.nekohasekai.sagernet.ktx.showExpressive
 import android.content.Context
 import android.content.Intent
 import android.graphics.Color
@@ -41,6 +42,7 @@ class NetworkFragment : Fragment(R.layout.layout_network) {
         val iconRes: Int,
         val titleRes: Int,
         val summaryRes: Int,
+        val helpRes: Int,
         val destinationClassName: String,
     )
 
@@ -141,6 +143,7 @@ class NetworkFragment : Fragment(R.layout.layout_network) {
                 R.drawable.ic_hardware_router,
                 R.string.lan_sharing,
                 R.string.tools_row_lan_sharing_summary,
+                R.string.help_lan_sharing,
                 LanSharingActivity::class.java.name,
             ),
             ToolRowSpec(
@@ -149,6 +152,7 @@ class NetworkFragment : Fragment(R.layout.layout_network) {
                 R.drawable.ic_baseline_multiline_chart_24,
                 R.string.tools_traffic_usage,
                 R.string.tools_row_traffic_usage_summary,
+                R.string.help_traffic_usage,
                 TrafficUsageActivity::class.java.name,
             ),
             // Diagnostics & Testing
@@ -158,6 +162,7 @@ class NetworkFragment : Fragment(R.layout.layout_network) {
                 R.drawable.ic_action_dns,
                 R.string.tools_dns_leak,
                 R.string.tools_row_dns_leak_summary,
+                R.string.help_dns_leak,
                 DnsLeakActivity::class.java.name,
             ),
             ToolRowSpec(
@@ -166,6 +171,7 @@ class NetworkFragment : Fragment(R.layout.layout_network) {
                 R.drawable.ic_baseline_nat_24,
                 R.string.stun_test,
                 R.string.tools_row_nat_discovery_summary,
+                R.string.help_nat_discovery,
                 StunActivity::class.java.name,
             ),
             ToolRowSpec(
@@ -174,6 +180,7 @@ class NetworkFragment : Fragment(R.layout.layout_network) {
                 R.drawable.ic_test_latency_24,
                 R.string.tools_local_ping,
                 R.string.tools_row_local_ping_summary,
+                R.string.help_local_ping,
                 LocalPingActivity::class.java.name,
             ),
             ToolRowSpec(
@@ -182,6 +189,7 @@ class NetworkFragment : Fragment(R.layout.layout_network) {
                 R.drawable.baseline_public_24,
                 R.string.tools_connectivity_test,
                 R.string.tools_row_connectivity_test_summary,
+                R.string.help_connectivity_test,
                 ConnectivityTestActivity::class.java.name,
             ),
             ToolRowSpec(
@@ -190,6 +198,7 @@ class NetworkFragment : Fragment(R.layout.layout_network) {
                 R.drawable.ic_baseline_alt_route_24,
                 R.string.tools_traceroute,
                 R.string.tools_row_traceroute_summary,
+                R.string.help_traceroute,
                 TracerouteActivity::class.java.name,
             ),
             ToolRowSpec(
@@ -198,6 +207,7 @@ class NetworkFragment : Fragment(R.layout.layout_network) {
                 R.drawable.ic_baseline_multiline_chart_24,
                 R.string.tools_iperf3,
                 R.string.tools_row_iperf3_summary,
+                R.string.help_iperf3,
                 IperfActivity::class.java.name,
             ),
             ToolRowSpec(
@@ -206,6 +216,7 @@ class NetworkFragment : Fragment(R.layout.layout_network) {
                 R.drawable.ic_action_dns,
                 R.string.tools_dns_benchmark,
                 R.string.tools_row_dns_benchmark_summary,
+                R.string.help_dns_benchmark,
                 DnsBenchmarkActivity::class.java.name,
             ),
             ToolRowSpec(
@@ -214,6 +225,7 @@ class NetworkFragment : Fragment(R.layout.layout_network) {
                 R.drawable.ic_baseline_security_24,
                 R.string.tools_sni_scanner,
                 R.string.tools_row_sni_scanner_summary,
+                R.string.help_sni_scanner,
                 SniZeroRatingActivity::class.java.name,
             ),
             ToolRowSpec(
@@ -222,6 +234,7 @@ class NetworkFragment : Fragment(R.layout.layout_network) {
                 R.drawable.ic_baseline_speed_24,
                 R.string.tools_port_scanner,
                 R.string.tools_row_port_scanner_summary,
+                R.string.help_port_scanner,
                 PortScannerActivity::class.java.name,
             ),
             ToolRowSpec(
@@ -230,6 +243,7 @@ class NetworkFragment : Fragment(R.layout.layout_network) {
                 R.drawable.ic_action_dns,
                 R.string.tools_resolver_scanner,
                 R.string.tools_row_resolver_scanner_summary,
+                R.string.help_resolver_scanner,
                 ResolverScannerActivity::class.java.name,
             ),
             ToolRowSpec(
@@ -238,6 +252,7 @@ class NetworkFragment : Fragment(R.layout.layout_network) {
                 R.drawable.ic_baseline_speed_24,
                 R.string.tools_warp_finder,
                 R.string.tools_row_warp_finder_summary,
+                R.string.help_warp_finder,
                 WarpEndpointFinderActivity::class.java.name,
             ),
             // Lookup
@@ -247,6 +262,7 @@ class NetworkFragment : Fragment(R.layout.layout_network) {
                 R.drawable.ic_test_ip_24,
                 R.string.tools_ip_lookup,
                 R.string.tools_row_ip_lookup_summary,
+                R.string.help_ip_lookup,
                 IpLookupActivity::class.java.name,
             ),
             ToolRowSpec(
@@ -255,6 +271,7 @@ class NetworkFragment : Fragment(R.layout.layout_network) {
                 R.drawable.ic_baseline_manage_search_24,
                 R.string.tools_dns_lookup,
                 R.string.tools_row_dns_lookup_summary,
+                R.string.help_dns_lookup,
                 DnsLookupActivity::class.java.name,
             ),
             // Network & System
@@ -264,6 +281,7 @@ class NetworkFragment : Fragment(R.layout.layout_network) {
                 R.drawable.ic_device_data_usage,
                 R.string.cellular_network_title,
                 R.string.tools_row_cellular_network_summary,
+                R.string.help_cellular_network,
                 CellularNetworkActivity::class.java.name,
             ),
             ToolRowSpec(
@@ -272,6 +290,7 @@ class NetworkFragment : Fragment(R.layout.layout_network) {
                 R.drawable.ic_baseline_layers_24,
                 R.string.network_interfaces_title,
                 R.string.tools_row_network_interfaces_summary,
+                R.string.help_network_interfaces,
                 NetworkInterfacesActivity::class.java.name,
             ),
             ToolRowSpec(
@@ -280,6 +299,7 @@ class NetworkFragment : Fragment(R.layout.layout_network) {
                 R.drawable.ic_baseline_location_on_24,
                 R.string.tools_gps_locator,
                 R.string.tools_row_gps_locator_summary,
+                R.string.help_gps_locator,
                 "io.nekohasekai.sagernet.ui.gps.GpsLocatorActivity",
             ),
         )
@@ -299,6 +319,14 @@ class NetworkFragment : Fragment(R.layout.layout_network) {
             spec.row.toolChevron.drawable?.mutate()?.let { d ->
                 DrawableCompat.setTint(d, chevronTint)
                 spec.row.toolChevron.setImageDrawable(d)
+            }
+            spec.row.toolInfo.contentDescription = getString(R.string.tool_about, getString(spec.titleRes))
+            spec.row.toolInfo.setOnClickListener {
+                com.google.android.material.dialog.MaterialAlertDialogBuilder(ctx)
+                    .setTitle(spec.titleRes)
+                    .setMessage(spec.helpRes)
+                    .setPositiveButton(android.R.string.ok, null)
+                    .showExpressive()
             }
             spec.row.root.setOnClickListener {
                 val clickCtx = context ?: return@setOnClickListener

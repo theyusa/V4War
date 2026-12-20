@@ -2849,7 +2849,7 @@
     <string name="home_diag_tap_to_test">آزمایش</string>
     <string name="home_diag_stun_idle_meta">NAT / UDP</string>
     <string name="home_diag_dns_idle_meta">بررسی نشت</string>
-    <string name="home_diag_conn_idle_meta">۶ سایت</string>
+    <string name="home_diag_conn_idle_meta">%1$d سایت</string>
     <string name="home_diag_dns_safe">ایمن</string>
     <string name="home_diag_dns_leak">نشت!</string>
     <string name="home_diag_dns_direct">مستقیم</string>

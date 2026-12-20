@@ -48,7 +48,8 @@ object GroupSort {
     /** Group.cpp sortReads. */
     fun reads(method: GroupSortMethod, input: SortInput): Boolean = when (method) {
         GroupSortMethod.RAW, GroupSortMethod.BY_ID -> false
-        GroupSortMethod.BY_TEST_RESULT, GroupSortMethod.BY_LATENCY, GroupSortMethod.BY_COUNTRY, GroupSortMethod.BY_STATUS ->
+        GroupSortMethod.BY_COUNTRY, GroupSortMethod.BY_STATUS -> input != SortInput.TRAFFIC
+        GroupSortMethod.BY_TEST_RESULT, GroupSortMethod.BY_LATENCY ->
             input == SortInput.MEMBERSHIP || input == SortInput.TEST_RESULT
 
         GroupSortMethod.BY_TRAFFIC -> input == SortInput.MEMBERSHIP || input == SortInput.TRAFFIC
@@ -446,7 +447,7 @@ object GroupSort {
     }
 
     internal fun statusBucketForSort(latency: Int): Int = when {
-        latency > 0 -> 0
+        ProxyEntity.isWorking(latency) -> 0
         latency == 0 -> 1
         else -> 2
     }

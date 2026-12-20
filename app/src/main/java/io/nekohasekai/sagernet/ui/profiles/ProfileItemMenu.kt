@@ -73,6 +73,10 @@ class ProfileItemMenu(private val host: ConfigurationFragment) {
         val noButtons = adapter.isCompact || adapter.isCompactRow
         menu.findItem(R.id.action_edit).isVisible = noButtons
         menu.findItem(R.id.action_share).isVisible = noButtons
+        val favoriteId = profile.id.toString()
+        val store = io.nekohasekai.sagernet.database.DataStore
+        val favorite = favoriteId in store.favoriteProfiles
+        menu.findItem(R.id.profile_favorite).setTitle(if (favorite) R.string.favorite_remove else R.string.favorite_add)
         val pinned = adapter.isPinned(profile.id)
         menu.findItem(R.id.action_pin).setTitle(if (pinned) R.string.profiles_unpin else R.string.profiles_pin)
         // TV only, where a D-pad cannot drag; a filtered list says nothing about the stored order. Never across the pinned edge.
@@ -103,6 +107,10 @@ class ProfileItemMenu(private val host: ConfigurationFragment) {
                 R.id.action_test_speed -> test(profile, TestSpec.KIND_SPEED)
                 R.id.action_test_service -> ProfileTests.startServiceProfiles(host, listOf(profile.id), profile.groupId)
                 R.id.action_service_results -> showServiceResults(profile)
+                R.id.profile_favorite -> {
+                    val ids = store.favoriteProfiles
+                    store.favoriteProfiles = if (favorite) ids - favoriteId else (ids + favoriteId).distinct()
+                }
                 R.id.action_pin ->setPinned(host, profile.groupId, listOf(profile.id), !pinned)
                 R.id.action_resolve_domain -> resolve(profile)
                 R.id.action_clear_test_results -> clearTestResults(profile)

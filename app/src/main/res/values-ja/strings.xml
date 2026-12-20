@@ -2791,7 +2791,7 @@
     <string name="home_diag_tap_to_test">テスト</string>
     <string name="home_diag_stun_idle_meta">NAT / UDP</string>
     <string name="home_diag_dns_idle_meta">リーク検査</string>
-    <string name="home_diag_conn_idle_meta">6サイト</string>
+    <string name="home_diag_conn_idle_meta">%1$dサイト</string>
     <string name="home_diag_dns_safe">安全</string>
     <string name="home_diag_dns_leak">リーク！</string>
     <string name="home_diag_dns_direct">直接</string>

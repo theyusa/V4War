@@ -51,7 +51,7 @@ import kotlin.math.sqrt
 class LiveChartView @JvmOverloads constructor(context: Context, attrs: AttributeSet? = null) : View(context, attrs) {
 
     /** A measured thing; [fields] holds its [LiveSeries] field per column. */
-    class Row(val key: String, val label: String, val color: Int, val wash: Boolean, val fields: IntArray)
+    class Row(val key: String, val label: String, val color: Int, val wash: Boolean, val fields: IntArray, val addField: Int? = null)
 
     /** A measure: [dashed] lines; [wash] fills under the lines of washed rows. */
     class Column(val key: String, val arrow: String, val dashed: Boolean, val wash: Boolean)
@@ -346,6 +346,7 @@ class LiveChartView @JvmOverloads constructor(context: Context, attrs: Attribute
     var markers: List<Marker> = emptyList()
 
     /** The core runs now: an open stopped stretch ends at the window's end only while it does not. */
+    var sparkline = false
     var running = false
     var windowMs = 120_000L
     var tickMs = 30_000L
@@ -534,7 +535,8 @@ class LiveChartView @JvmOverloads constructor(context: Context, attrs: Attribute
             for (j in 0 until ns) {
                 val field = seriesField[j]
                 if (field < 0) continue
-                val v = series.value(field, i)
+                val extra = rows[seriesRow[j]].addField
+                val v = series.value(field, i) + if (extra != null) series.value(extra, i) else 0f
                 if (v.isNaN()) continue
                 val k = b * ns + j
                 if (!(bucketMax[k] >= v)) bucketMax[k] = v
@@ -637,16 +639,31 @@ class LiveChartView @JvmOverloads constructor(context: Context, attrs: Attribute
         valid = false
         panel.set(dp(1.5f), dp(1.5f), width - dp(1.5f), height - dp(1.5f))
         if (panel.width() <= dp(2f) || panel.height() <= dp(2f)) return
-        fill.color = cPanel
-        canvas.drawRoundRect(panel, dp(4f), dp(4f), fill)
-        val strip = min(textHeight(pLabel), panel.height() / 3)
-        val padX = dp(5f)
+        if (!sparkline) {
+            fill.color = cPanel
+            canvas.drawRoundRect(panel, dp(4f), dp(4f), fill)
+        }
+        val strip = if (sparkline) dp(2f) else min(textHeight(pLabel), panel.height() / 3)
+        val padX = if (sparkline) dp(2f) else dp(5f)
         plot.set(panel.left + padX, panel.top + strip, panel.right - padX, panel.bottom - strip)
         if (plot.width() <= 1f || plot.height() <= 1f) return
         val hasData = prepare(series)
         val scale = scaleFor(peak())
         scaleTop = if (scale.top > 0) scale.top else 1.0
         drawnTop = scaleTop
+        if (sparkline) {
+            if (running && hasData && !allHidden) {
+                drawSeries(canvas)
+            } else {
+                val hint = if (running) emptyTitle else stoppedText
+                if (plot.height() >= textHeight(pLabel) + dp(6f) && pLabel.measureText(hint) <= plot.width()) {
+                    drawText(canvas, pLabel, hint, plot.left, plot.centerY(), Paint.Align.LEFT, cMuted)
+                }
+                flat.color = withAlpha(rows.firstOrNull()?.color ?: cLabel, 98)
+                canvas.drawRoundRect(plot.left, plot.bottom - dp(2f), plot.right, plot.bottom, dp(1f), dp(1f), flat)
+            }
+            return
+        }
         if (hasData && !allHidden) drawSeries(canvas)
         val top = topLabel ?: scale.label(scale.top).also { topLabel = it }
         drawText(canvas, pLabel, top, plot.left, panel.top + strip / 2, Paint.Align.LEFT, cLabel)

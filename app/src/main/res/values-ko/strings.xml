@@ -2790,7 +2790,7 @@
     <string name="home_diag_tap_to_test">테스트</string>
     <string name="home_diag_stun_idle_meta">NAT / UDP</string>
     <string name="home_diag_dns_idle_meta">누출 검사</string>
-    <string name="home_diag_conn_idle_meta">6개 사이트</string>
+    <string name="home_diag_conn_idle_meta">%1$d개 사이트</string>
     <string name="home_diag_dns_safe">안전</string>
     <string name="home_diag_dns_leak">누출!</string>
     <string name="home_diag_dns_direct">직접 연결</string>

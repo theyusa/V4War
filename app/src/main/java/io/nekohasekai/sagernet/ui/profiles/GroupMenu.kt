@@ -18,9 +18,6 @@ import io.nekohasekai.sagernet.ui.test.TestSessionClient
 /** The ⋮ menu of the profiles screen: actions on the current tab's group (the desktop's Groups menu). */
 class GroupMenu(private val host: ConfigurationFragment) {
 
-    /** Direction of the next sort; a group that keeps a sort shows its own direction. */
-    var sortDescending = false
-
     private fun enableIcons(menu: Menu) {
         try {
             val method = menu.javaClass.getMethod("setOptionalIconsVisible", Boolean::class.javaPrimitiveType)
@@ -64,10 +61,10 @@ class GroupMenu(private val host: ConfigurationFragment) {
 
     /** Like a click on the sorted column's header: a kept sort turns around at once. */
     private fun setDirection(item: MenuItem, descending: Boolean) {
-        sortDescending = descending
-        item.isChecked = true
         val group = host.currentGroup() ?: return
-        if (group.keepsSorted()) GroupActions.sort(host, group.id, group.sort.method, descending)
+        if (!group.keepsSorted() || item.isChecked) return
+        item.isChecked = true
+        GroupActions.sort(host, group.id, group.sort.method, descending)
     }
 
     /** ProfilesTableModel::columnOfSort: the item of the kept sort, Manual order without one. */
@@ -100,12 +97,16 @@ class GroupMenu(private val host: ConfigurationFragment) {
         val group = host.currentGroup()
         menu.findItem(R.id.action_update_subscription)?.isVisible = group?.isSubscription == true
         menu.findItem(R.id.action_test_stop)?.isVisible = host.testState.running
-        if (group != null && group.keepsSorted()) sortDescending = group.sort.descending
-        menu.findItem(if (sortDescending) R.id.action_sort_descending else R.id.action_sort_ascending)?.isChecked = true
+        val automatic = group?.keepsSorted() == true
+        menu.findItem(R.id.action_sort)?.subMenu?.setGroupVisible(R.id.group_sort_direction, automatic)
+        if (automatic) {
+            val direction = if (group?.sort?.descending == true) R.id.action_sort_descending else R.id.action_sort_ascending
+            menu.findItem(direction)?.isChecked = true
+        }
         if (group != null) {
             menu.findItem(sortItem(group))?.isChecked = true
             menu.findItem(
-                when (TestBy.of(group.testSortBy)) {
+                when (group.effectiveTestSort) {
                     TestBy.LATENCY -> R.id.action_sort_test_latency
                     TestBy.DL_SPEED -> R.id.action_sort_test_download
                     TestBy.UL_SPEED -> R.id.action_sort_test_upload
@@ -177,7 +178,8 @@ class GroupMenu(private val host: ConfigurationFragment) {
     }
 
     private fun sort(groupId: Long, method: GroupSortMethod, save: ((ProxyGroup) -> Unit)? = null) {
-        GroupActions.sort(host, groupId, method, sortDescending, save)
+        val group = host.currentGroup()?.takeIf { it.id == groupId } ?: return
+        GroupActions.sort(host, groupId, method, group.keepsSorted() && group.sort.descending, save)
     }
 
     private fun sortByTest(groupId: Long, by: TestBy) {

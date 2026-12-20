@@ -2829,7 +2829,7 @@
     <string name="home_diag_tap_to_test">Test</string>
     <string name="home_diag_stun_idle_meta">NAT / UDP</string>
     <string name="home_diag_dns_idle_meta">Lekkasjesjekk</string>
-    <string name="home_diag_conn_idle_meta">6 nettsteder</string>
+    <string name="home_diag_conn_idle_meta">%1$d nettsteder</string>
     <string name="home_diag_dns_safe">Trygg</string>
     <string name="home_diag_dns_leak">Lekkasje!</string>
     <string name="home_diag_dns_direct">Direkte</string>

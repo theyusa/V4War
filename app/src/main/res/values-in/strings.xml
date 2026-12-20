@@ -2818,7 +2818,7 @@
     <string name="home_diag_tap_to_test">Uji</string>
     <string name="home_diag_stun_idle_meta">NAT / UDP</string>
     <string name="home_diag_dns_idle_meta">Cek kebocoran</string>
-    <string name="home_diag_conn_idle_meta">6 situs</string>
+    <string name="home_diag_conn_idle_meta">%1$d situs</string>
     <string name="home_diag_dns_safe">Aman</string>
     <string name="home_diag_dns_leak">Bocor!</string>
     <string name="home_diag_dns_direct">Langsung</string>

@@ -33,6 +33,16 @@
             android:title="@string/profiles_more_options"
             app:showAsAction="always">
             <menu>
+                <group android:id="@+id/group_menu_saved_profiles">
+                    <item
+                        android:id="@id/profile_favorites"
+                        android:icon="@drawable/ic_baseline_favorite_24"
+                        android:title="@string/profile_favorites" />
+                    <item
+                        android:id="@id/profile_recents"
+                        android:icon="@drawable/ic_profile_history_24"
+                        android:title="@string/profile_recents" />
+                </group>
                 <group android:id="@+id/group_menu_subscription">
                     <item
                         android:id="@+id/action_update_subscription"

@@ -1,5 +1,8 @@
 package io.nekohasekai.sagernet.ui
 
+import io.nekohasekai.sagernet.ui.profiles.cardTitle
+import io.nekohasekai.sagernet.ktx.showExpressive
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import android.content.Intent
 import android.os.Bundle
 import android.view.Gravity
@@ -97,7 +100,6 @@ class ConfigurationFragment : ToolbarFragment(R.layout.layout_group_list),
         private const val ARG_PICKED_GROUP = "picked_group"
         private const val ARG_TITLE = "title"
         private const val ARG_HIDE_AUTO_SELECTORS = "hide_auto_selectors"
-        private const val STATE_SORT_DESCENDING = "sort_descending"
 
         /** Below this height (a phone in landscape) the header hides while the list scrolls down. */
         private const val COMPACT_HEIGHT_DP = 480
@@ -233,16 +235,6 @@ class ConfigurationFragment : ToolbarFragment(R.layout.layout_group_list),
     }
 
     // ------------------------------------------------------------------------------------------------ lifecycle
-
-    override fun onCreate(savedInstanceState: Bundle?) {
-        super.onCreate(savedInstanceState)
-        groupMenu.sortDescending = savedInstanceState?.getBoolean(STATE_SORT_DESCENDING) == true
-    }
-
-    override fun onSaveInstanceState(outState: Bundle) {
-        super.onSaveInstanceState(outState)
-        outState.putBoolean(STATE_SORT_DESCENDING, groupMenu.sortDescending)
-    }
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
@@ -559,7 +551,38 @@ class ConfigurationFragment : ToolbarFragment(R.layout.layout_group_list),
         }
     }
 
+    private fun showSavedProfiles(favorites: Boolean) {
+        viewLifecycleOwner.lifecycleScope.launch {
+            val rows = withContext(Dispatchers.IO) {
+                val keys = if (favorites) DataStore.favoriteProfiles else DataStore.recentProfiles
+                val ids = keys.mapNotNull { it.toLongOrNull() }.distinct()
+                val profiles = ProfileManager.getProfiles(ids).associateBy { it.id }
+                ids.mapNotNull(profiles::get)
+            }
+            val dialog = MaterialAlertDialogBuilder(requireContext())
+                .setTitle(if (favorites) R.string.profile_favorites else R.string.profile_recents)
+                .setNegativeButton(android.R.string.cancel, null)
+            if (rows.isEmpty()) {
+                dialog.setMessage(if (favorites) R.string.favorite_empty else R.string.recent_empty)
+            } else {
+                val labels = rows.map { row ->
+                    val group = pagerAdapter.groups.firstOrNull { it.id == row.groupId }
+                    row.cardTitle() + "\n" + listOfNotNull(group?.displayName(), row.displayType()).joinToString(" · ")
+                }
+                dialog.setItems(labels.toTypedArray()) { _, index ->
+                    onRowClick(rows[index])
+                    showActiveProfile()
+                }
+            }
+            dialog.showExpressive()
+        }
+    }
+
     override fun onMenuItemClick(item: MenuItem): Boolean {
+        if (item.itemId == R.id.profile_favorites || item.itemId == R.id.profile_recents) {
+            showSavedProfiles(item.itemId == R.id.profile_favorites)
+            return true
+        }
         if (item.itemId == R.id.action_smart_connect) {
             SmartConnectHelper.open(requireActivity(), currentGroupId)
             return true

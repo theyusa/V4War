@@ -1,5 +1,6 @@
 package io.nekohasekai.sagernet.ui
 
+import io.nekohasekai.sagernet.ui.profiles.cardTitle
 import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
@@ -37,6 +38,7 @@ import androidx.core.graphics.ColorUtils
 import androidx.core.graphics.drawable.DrawableCompat
 import androidx.core.view.GravityCompat
 import androidx.core.view.MenuCompat
+import androidx.core.view.doOnPreDraw
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.isVisible
@@ -369,6 +371,23 @@ class HomeFragment : ToolbarFragment(R.layout.layout_home) {
         styleCards(ctx)
         setupCharts(ctx)
         wireClicks()
+        cardDiagConnectivity?.findViewById<HomePanel>(R.id.home_panel_access)?.onSpanChanged = { _, _ -> resetAccess() }
+        cardDiagStun?.findViewById<HomePanel>(R.id.home_panel_stun)?.onSpanChanged = { old, new ->
+            if ((old == 6) != (new == 6)) resetStun()
+        }
+        resetPanels()
+        val editor = HomeCardEditor(view.findViewById(R.id.home_content_container)) { editing ->
+            if (editing) {
+                (activity as? MainActivity)?.driveBottomBar(1)
+            } else {
+                view.doOnPreDraw {
+                    (activity as? MainActivity)?.restoreHomeControls(this)
+                }
+            }
+        }
+        requireActivity().onBackPressedDispatcher.addCallback(viewLifecycleOwner, editor.back)
+        editor.restore()
+        view.findViewById<View>(R.id.home_edit_layout)?.setOnClickListener { editor.show() }
         ExitIp.listener = exitIpListener
 
         lastObservedProfileId = activeTargetProfileId()
@@ -388,7 +407,7 @@ class HomeFragment : ToolbarFragment(R.layout.layout_home) {
             target.setOnScrollChangeListener(
                 NestedScrollView.OnScrollChangeListener { _, _, scrollY, _, oldScrollY ->
                     val dy = scrollY - oldScrollY
-                    if (dy != 0) (activity as? MainActivity)?.driveBottomBar(dy)
+                    if (dy != 0 && !editor.back.isEnabled) (activity as? MainActivity)?.driveBottomBar(dy)
                 },
             )
             ViewCompat.requestApplyInsets(target)
@@ -537,35 +556,91 @@ class HomeFragment : ToolbarFragment(R.layout.layout_home) {
         super.onDestroyView()
     }
 
-    private fun resetQuickDiagTiles() {
+    private val accessServices by lazy {
+        val catalog = ConnectivityChecker.SERVICES.associateBy { it.id }
+        listOf("openai", "netflix", "youtube", "telegram", "google", "github",
+            "discord", "spotify", "claude", "reddit", "steam", "cloudflare").mapNotNull(catalog::get)
+    }
+    private val quickTargets get() = accessServices.take(
+        when (cardDiagConnectivity?.findViewById<HomePanel>(R.id.home_panel_access)?.diagnosticSpan) {
+            2 -> 3
+            3 -> 4
+            4 -> 6
+            else -> 12
+        }
+    )
+    private val stunServers get() =
+        if (cardDiagStun?.findViewById<HomePanel>(R.id.home_panel_stun)?.diagnosticSpan == 6)
+            StunPreset.BALANCED.servers else StunPreset.FAST.servers
+
+    private fun dnsPlaceholders(mark: String) {
+        cardDiagDnsLeak?.findViewById<HomePanel>(R.id.home_panel_dns)?.rows(
+            listOf(R.string.panel_iface, R.string.panel_resolver, R.string.panel_physical).map { getString(it) to mark }
+        )
+    }
+
+    private fun resetPanels() {
+        resetStun()
+        resetAccess()
+        dnsPlaceholders("—")
+    }
+
+    private fun resetStun() {
         stunDiagJob?.cancel()
         stunDiagJob = null
-        dnsDiagJob?.cancel()
-        dnsDiagJob = null
-        connDiagJob?.cancel()
-        connDiagJob = null
-
-        val primaryInk = context?.getColorAttr(android.R.attr.textColorPrimary)
         diagStunProgress?.isVisible = false
         diagStunValue?.apply {
+            val play = context.getDrawable(R.drawable.ic_baseline_play_arrow_24)?.mutate()?.apply {
+                setTint(ExpressiveSettingsHelper.resolveAccentColor(context))
+                setBounds(0, 0, dp2px(16), dp2px(16))
+            }
+            compoundDrawablePadding = dp2px(3)
+            setCompoundDrawablesRelative(play, null, null, null)
             setText(R.string.home_diag_tap_to_test)
-            if (primaryInk != null) setTextColor(primaryInk)
+            setTextColor(context.getColorAttr(android.R.attr.textColorPrimary))
         }
         diagStunMeta?.setText(R.string.home_diag_stun_idle_meta)
+        cardDiagStun?.findViewById<HomePanel>(R.id.home_panel_stun)?.rows(stunServers.map { it to "—" })
+    }
 
+    private fun resetAccess() {
+        connDiagJob?.cancel()
+        connDiagJob = null
+        diagConnProgress?.isVisible = false
+        diagConnValue?.apply {
+            setText(R.string.home_diag_tap_to_test)
+            setTextColor(context.getColorAttr(android.R.attr.textColorPrimary))
+        }
+        diagConnMeta?.text = getString(R.string.home_diag_conn_idle_meta, quickTargets.size)
+        showAccessResults(emptyMap())
+    }
+
+    private fun showAccessResults(results: Map<String, ServiceProbeResult>) {
+        cardDiagConnectivity?.findViewById<HomePanel>(R.id.home_panel_access)?.rows(quickTargets.map { target ->
+            val result = results[target.id]
+            val label = when (result?.status) {
+                ConnectivityStatus.AVAILABLE -> if (result.rttMs > 0) "${result.rttMs} ms" else getString(R.string.service_status_available)
+                ConnectivityStatus.PARTIAL -> getString(R.string.service_status_partial)
+                ConnectivityStatus.BLOCKED -> getString(R.string.service_status_blocked)
+                ConnectivityStatus.ERROR -> getString(R.string.service_status_failed)
+                ConnectivityStatus.TESTING -> "…"
+                else -> "—"
+            }
+            target.id to label
+        })
+    }
+
+    private fun resetQuickDiagTiles() {
+        resetPanels()
+        dnsDiagJob?.cancel()
+        dnsDiagJob = null
+        val primaryInk = context?.getColorAttr(android.R.attr.textColorPrimary)
         diagDnsProgress?.isVisible = false
         diagDnsValue?.apply {
             setText(R.string.home_diag_tap_to_test)
             if (primaryInk != null) setTextColor(primaryInk)
         }
         diagDnsMeta?.setText(R.string.home_diag_dns_idle_meta)
-
-        diagConnProgress?.isVisible = false
-        diagConnValue?.apply {
-            setText(R.string.home_diag_tap_to_test)
-            if (primaryInk != null) setTextColor(primaryInk)
-        }
-        diagConnMeta?.setText(R.string.home_diag_conn_idle_meta)
     }
 
     private fun resetProfileTransientState(clearCharts: Boolean) {
@@ -917,6 +992,7 @@ class HomeFragment : ToolbarFragment(R.layout.layout_home) {
                     color = downloadColor,
                     wash = true,
                     fields = intArrayOf(LiveStatsBatch.PROXY_DOWN),
+                    addField = LiveStatsBatch.DIRECT_DOWN,
                 ),
                 LiveChartView.Row(
                     key = "up",
@@ -924,12 +1000,14 @@ class HomeFragment : ToolbarFragment(R.layout.layout_home) {
                     color = uploadColor,
                     wash = false,
                     fields = intArrayOf(LiveStatsBatch.PROXY_UP),
+                    addField = LiveStatsBatch.DIRECT_UP,
                 ),
             )
             val columns = listOf(
                 LiveChartView.Column(key = "v", arrow = "", dashed = false, wash = true),
             )
             chart.setup(rows, columns, LiveChartView.rateAxis(ctx), compact = true, events = false)
+            chart.sparkline = true
             chart.windowMs = CHART_WINDOW_MS
             chart.tickMs = CHART_TICK_MS
             chart.data = LiveHistory.series
@@ -959,6 +1037,7 @@ class HomeFragment : ToolbarFragment(R.layout.layout_home) {
         )
         val columns = listOf(LiveChartView.Column(key = "v", arrow = "", dashed = false, wash = true))
         target.setup(rows, columns, axis, compact = true, events = false)
+        target.sparkline = true
         target.windowMs = CHART_WINDOW_MS
         target.tickMs = CHART_TICK_MS
         target.data = LiveHistory.series
@@ -1161,8 +1240,14 @@ class HomeFragment : ToolbarFragment(R.layout.layout_home) {
             }
         }
 
+        val detail = cardSmartConnect?.findViewById<HomePanel>(R.id.home_smart_connect_subtitle_detail)
         val live = AutoSelectorClient.status.value
         if (live.phase != AutoSelectorStatus.PHASE_IDLE && live.selectorId > 0) {
+            detail?.readings(listOf(
+                getString(R.string.panel_alive) to "${live.membersAlive}/${live.membersTotal}",
+                getString(R.string.panel_probed) to live.membersProbed.toString(),
+                getString(R.string.panel_cooldown) to live.membersCooldown.toString(),
+            ))
             valueTv.text = live.selectedName.ifBlank { getString(R.string.smart_connect_tile_auto) }
             subtitle.text = if (live.membersTotal > 0) {
                 getString(R.string.smart_connect_tile_alive, live.membersAlive, live.membersTotal)
@@ -1181,15 +1266,17 @@ class HomeFragment : ToolbarFragment(R.layout.layout_home) {
         viewLifecycleOwner.lifecycleScope.launch {
             val snap = SmartConnectHelper.loadSnapshot()
             if (view == null) return@launch
-            val first = snap.selectors.firstOrNull()
+            if (AutoSelectorClient.status.value != live) return@launch
+            detail?.readings(listOf(
+                getString(R.string.panel_profiles) to snap.serverCountInGroup.toString(),
+                getString(R.string.panel_selectors) to snap.selectors.size.toString(),
+                getString(R.string.panel_group) to snap.targetGroupName.ifBlank { "—" },
+            ))
+            val first = snap.selectors.firstOrNull { it.id == snap.selectedProxyId } ?: snap.selectors.firstOrNull()
             if (first != null) {
                 val isSelected = first.id == snap.selectedProxyId
                 valueTv.text = first.displayName().removePrefix("Smart Connect · ").ifBlank { first.displayName() }
-                subtitle.text = if (isSelected) {
-                    getString(R.string.smart_connect_badge_selected)
-                } else {
-                    getString(R.string.smart_connect_badge_ready)
-                }
+                subtitle.text = getString(R.string.home_profile_count_short, snap.serverCountInGroup)
                 badge.text = if (isSelected) {
                     getString(R.string.smart_connect_badge_active)
                 } else {
@@ -1298,7 +1385,7 @@ class HomeFragment : ToolbarFragment(R.layout.layout_home) {
             } else {
                 null
             }
-            subtitleTv.text = activeSmartServer ?: entity.displayName()
+            subtitleTv.text = activeSmartServer ?: entity.cardTitle()
             val typeLabel = entity.displayType().trim()
             if (typeLabel.isNotEmpty()) {
                 val chipAccent = if (Theme.isMonochromeBlack(currentCtx)) {
@@ -1536,9 +1623,30 @@ class HomeFragment : ToolbarFragment(R.layout.layout_home) {
                 }
             }
 
-            val activeRuleCount = route.rules.count { !it.disabled && !it.isEmpty() }
+            val activeRules = route.rules.filter { !it.disabled && !it.isEmpty() }
+            val activeRuleCount = activeRules.size
+            cardRouting?.findViewById<HomePanel>(R.id.home_panel_rules)?.rows(
+                activeRules.take(2).mapIndexed { i, rule ->
+                    val action = rule.effectiveAction()
+                    val destination = when {
+                        action == "hijack-dns" -> "DNS"
+                        action == "reject" -> getString(R.string.home_route_block)
+                        action != "route" -> action
+                        rule.outbound_id == OutboundIds.DIRECT -> getString(R.string.home_route_direct)
+                        rule.outbound_id == OutboundIds.PROXY -> getString(R.string.route_proxy)
+                        rule.outbound_id == OutboundIds.WARP_BYPASS -> "WARP bypass"
+                        else -> "#${rule.outbound_id}"
+                    }
+                    rule.name.ifBlank { getString(R.string.panel_rule, i + 1) } to destination
+                }
+            )
+            cardRouting?.findViewById<HomePanel>(R.id.home_route_detail)?.readings(listOf(
+                getString(R.string.home_hotspot_active) to activeRuleCount.toString(),
+                getString(R.string.home_status_disabled) to route.rules.count { it.disabled }.toString(),
+                getString(R.string.home_fallback) to (outboundLabel + if (warpEnabled) " · WARP" else ""),
+            ))
             val ruleSummary = if (activeRuleCount > 0) {
-                getString(R.string.home_route_rules_short, activeRuleCount)
+                getString(if (activeRuleCount == 1) R.string.home_one_rule else R.string.home_route_rules_short, activeRuleCount)
             } else {
                 getString(R.string.home_route_default_only)
             }
@@ -1597,6 +1705,22 @@ class HomeFragment : ToolbarFragment(R.layout.layout_home) {
                 }
             }
             val localIp = picked?.second?.address?.substringBefore('%')
+            fun address(value: String?) = when {
+                value.isNullOrBlank() -> "—"
+                isNetworkIpMasked -> MASKED_IP
+                else -> value.substringBefore('%')
+            }
+            val link = picked?.first
+            val ipv6 = picked?.second?.ipv6 == true
+            val gateway = link?.routes?.firstOrNull {
+                it.destination.prefixLength == 0 && it.destination.ipv6 == ipv6 && !it.gateway.isNullOrBlank()
+            }?.gateway
+            val dns = link?.dns?.firstOrNull { it.contains(':') == ipv6 } ?: link?.dns?.firstOrNull()
+            cardNetworkEgress?.findViewById<HomeDetailRow>(R.id.home_link_detail)?.bind(
+                getString(R.string.home_gateway) to address(gateway),
+                "DNS" to address(dns),
+                "MTU" to (link?.mtu?.toString() ?: "—"),
+            )
             val displayLocalIp = if (isNetworkIpMasked && localIp != null) MASKED_IP else localIp
 
             if (exitInfo != null) {
@@ -1609,13 +1733,13 @@ class HomeFragment : ToolbarFragment(R.layout.layout_home) {
                 } else {
                     exitInfo.country
                 }
-                networkMetaText?.text = when {
+                networkMetaText?.showNetworkMeta(when {
                     picked != null && displayLocalIp != null && countryName.isNotEmpty() ->
                         "$countryName · ${picked.first.name} ($displayLocalIp)"
                     countryName.isNotEmpty() -> countryName
                     picked != null && displayLocalIp != null -> "${picked.first.name} ($displayLocalIp)"
                     else -> getString(R.string.home_network)
-                }
+                })
                 return@launch
             }
 
@@ -1634,22 +1758,22 @@ class HomeFragment : ToolbarFragment(R.layout.layout_home) {
                 }
                 val shownStoredIp = if (isNetworkIpMasked) MASKED_IP else storedIpOut
                 networkIpText?.text = "$flagPrefix$shownStoredIp"
-                networkMetaText?.text = if (picked != null && displayLocalIp != null) {
+                networkMetaText?.showNetworkMeta(if (picked != null && displayLocalIp != null) {
                     "${picked.first.name} · $displayLocalIp"
                 } else {
                     country.ifEmpty { getString(R.string.home_network) }
-                }
+                })
                 return@launch
             }
 
             if (picked != null && displayLocalIp != null) {
                 networkIpText?.text = displayLocalIp
-                networkMetaText?.text = picked.second.prefixLength?.let {
+                networkMetaText?.showNetworkMeta(picked.second.prefixLength?.let {
                     "${picked.first.name} · /$it"
-                } ?: picked.first.name
+                } ?: picked.first.name)
             } else {
                 networkIpText?.text = getString(R.string.not_connected)
-                networkMetaText?.text = getString(R.string.home_local_ip_none)
+                networkMetaText?.showNetworkMeta(getString(R.string.home_local_ip_none))
             }
         }
     }
@@ -1697,16 +1821,15 @@ class HomeFragment : ToolbarFragment(R.layout.layout_home) {
         val modeTv = appProxyModeText
         val metaTv = appProxyMetaText
         viewLifecycleOwner.lifecycleScope.launch {
-            val (enabled, bypass, count) = withContext(Dispatchers.IO) {
-                val on = DataStore.proxyApps
-                val bp = DataStore.bypass
-                val pkgs = if (on) {
-                    DataStore.individual.lineSequence().count { it.isNotBlank() }
-                } else {
-                    0
+            val (enabled, bypass, saved) = withContext(Dispatchers.IO) {
+                val packages = DataStore.individual.lineSequence().map { it.trim() }.filter { it.isNotEmpty() }.distinct().toList()
+                val installed = if (packages.isEmpty()) 0 else {
+                    val apps = io.nekohasekai.sagernet.utils.PackageCache.snapshot().installedApps
+                    packages.count { it in apps }
                 }
-                Triple(on, bp, pkgs)
+                Triple(DataStore.proxyApps, DataStore.bypass, packages.size to installed)
             }
+            val (total, count) = saved
             val currentCtx = context ?: return@launch
             val isAnyAmoled = Theme.isAnyAmoled(currentCtx) || Theme.isMonochromeBlack(currentCtx)
             val accent = ExpressiveSettingsHelper.resolveAccentColor(currentCtx)
@@ -1715,7 +1838,11 @@ class HomeFragment : ToolbarFragment(R.layout.layout_home) {
             val activeInk = if (Theme.isMonochromeBlack(currentCtx)) Color.WHITE else accent
 
             badgeTv?.text = getString(
-                if (enabled) R.string.home_hotspot_active else R.string.hotspot_share_status_off,
+                when {
+                    !enabled -> R.string.hotspot_share_status_off
+                    count == 0 -> R.string.apps_none
+                    else -> R.string.home_hotspot_active
+                },
             )
             badgeTv?.setTextColor(if (enabled) activeInk else secondaryInk)
             badgeTv?.background = GradientDrawable().apply {
@@ -1740,8 +1867,13 @@ class HomeFragment : ToolbarFragment(R.layout.layout_home) {
             }
             modeTv?.setTextColor(primaryInk)
 
+            cardAppProxy?.findViewById<HomePanel>(R.id.home_app_proxy_meta_text_detail)?.readings(listOf(
+                getString(R.string.panel_saved) to total.toString(),
+                getString(R.string.panel_installed) to count.toString(),
+                getString(R.string.panel_missing) to (total - count).toString(),
+            ))
             metaTv?.text = if (enabled) {
-                getString(R.string.home_app_proxy_count, count)
+                getString(if (count == 1) R.string.home_one_app else R.string.home_app_proxy_count, count)
             } else {
                 getString(R.string.home_app_proxy_all_sub)
             }
@@ -2041,13 +2173,25 @@ class HomeFragment : ToolbarFragment(R.layout.layout_home) {
         }
     }
 
+    private fun withSmallUnit(value: String): CharSequence {
+        val unit = value.indexOfLast { it.isDigit() } + 1
+        if (unit <= 0 || unit == value.length) return value
+        return SpannableStringBuilder(value).apply {
+            setSpan(android.text.style.RelativeSizeSpan(0.72f), unit, length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+            context?.let { ctx ->
+                setSpan(ForegroundColorSpan(ctx.getColorAttr(android.R.attr.textColorSecondary)),
+                    unit, length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+            }
+        }
+    }
+
     private fun updateSpeedReadout() {
         val ctx = context ?: return
         val upRate = latestSpeed.txRateProxy.coerceAtLeast(0L) + latestSpeed.txRateDirect.coerceAtLeast(0L)
         val downRate = latestSpeed.rxRateProxy.coerceAtLeast(0L) + latestSpeed.rxRateDirect.coerceAtLeast(0L)
         val upStr = ctx.getString(R.string.speed, Formatter.formatFileSize(ctx, upRate))
         val downStr = ctx.getString(R.string.speed, Formatter.formatFileSize(ctx, downRate))
-        speedRateText?.text = "↑ $upStr   ↓ $downStr"
+        speedRateText?.let { it.showHomeRates(withSmallUnit(downStr), withSmallUnit(upStr)) }
     }
 
     private fun updateCpuRamUi(running: Boolean) {
@@ -2067,7 +2211,6 @@ class HomeFragment : ToolbarFragment(R.layout.layout_home) {
         val cpuTv = cpuValueText
         val ramTv = ramValueText
         val connTv = connValueText
-        val zeroPct = percentAxis.format(0.0)
         val zeroBytes = context?.let { Formatter.formatFileSize(it, 0L) } ?: (bytesAxis?.format(0.0) ?: "0 B")
         val series = LiveHistory.series
         val last = if (running && series.size > 0 && SystemClock.elapsedRealtime() - series.latestTime <= STALE_MS) {
@@ -2075,22 +2218,33 @@ class HomeFragment : ToolbarFragment(R.layout.layout_home) {
         } else {
             -1
         }
+        fun summary(card: View?, id: Int, field: Int, format: (Double) -> String) {
+            val panel = card?.findViewById<HomePanel>(id) ?: return
+            if (!panel.isVisible || !card.isAttachedToWindow) return
+            val sample = if (last >= 0) HomeRates.summary(series, field, SystemClock.elapsedRealtime()) else null
+            panel.readings(listOf(
+                getString(R.string.panel_mean) to (sample?.first?.let(format) ?: "—"),
+                getString(R.string.panel_peak) to (sample?.second?.let(format) ?: "—"),
+            ))
+        }
+        summary(cardCpuChart, R.id.home_panel_cpu, LiveStatsBatch.CPU) { percentAxis.format(it) }
+        summary(cardRamChart, R.id.home_panel_ram, LiveStatsBatch.MEMORY) { bytesAxis?.format(it) ?: "—" }
+        summary(cardConnChart, R.id.home_panel_connections, LiveStatsBatch.CONNECTIONS) { it.toInt().toString() }
         if (last < 0) {
-            cpuTv?.text = zeroPct
-            ramTv?.text = zeroBytes
-            connTv?.text = "0"
+            cpuTv?.text = "—"
+            ramTv?.text = "—"
+            connTv?.text = "—"
             return
         }
 
         val cpu = series.value(LiveStatsBatch.CPU, last)
-        cpuTv?.text = if (cpu.isNaN()) zeroPct else percentAxis.format(cpu.toDouble())
+        cpuTv?.text = if (cpu.isNaN()) "—" else withSmallUnit(percentAxis.format(cpu.toDouble()))
 
         val mem = series.value(LiveStatsBatch.MEMORY, last)
-        ramTv?.text = if (mem.isNaN()) zeroBytes else (bytesAxis?.format(mem.toDouble()) ?: zeroBytes)
+        ramTv?.text = if (mem.isNaN()) "—" else withSmallUnit(bytesAxis?.format(mem.toDouble()) ?: zeroBytes)
 
         val connRaw = series.value(LiveStatsBatch.CONNECTIONS, last)
-        val conns = if (connRaw.isNaN()) 0 else connRaw.toInt().coerceAtLeast(0)
-        connTv?.text = conns.toString()
+        connTv?.text = if (connRaw.isNaN()) "—" else connRaw.toInt().coerceAtLeast(0).toString()
     }
 
     private fun updateTrafficTotalsUi() {
@@ -2223,6 +2377,11 @@ class HomeFragment : ToolbarFragment(R.layout.layout_home) {
             }
         }
 
+        headerRoot.addView(createHeaderPillButton(
+            ctx, R.id.home_edit_layout, R.drawable.ic_image_edit, R.string.home_customize,
+            pillSize, pillBg, pillStroke, strokePx, textPrimary, rippleColor, 0,
+        ))
+        (addBtn.layoutParams as LinearLayout.LayoutParams).marginStart = dp2px(8)
         headerRoot.addView(addBtn)
         headerRoot.addView(moreBtn)
     }
@@ -2586,21 +2745,33 @@ class HomeFragment : ToolbarFragment(R.layout.layout_home) {
         val ctx = context ?: return
         stunDiagJob?.cancel()
         diagStunProgress?.isVisible = true
+        diagStunValue?.setCompoundDrawablesRelative(null, null, null, null)
         diagStunValue?.text = getString(R.string.connection_test_testing)
         diagStunValue?.setTextColor(ctx.getColorAttr(android.R.attr.textColorPrimary))
         diagStunMeta?.text = getString(R.string.home_diag_stun_idle_meta)
 
+        cardDiagStun?.findViewById<HomePanel>(R.id.home_panel_stun)?.rows(
+            stunServers.map { it to "…" }
+        )
         val tester = StunNatTester(DefaultStunSocketFactory())
         stunDiagJob = viewLifecycleOwner.lifecycleScope.launch {
             try {
                 val results = tester.test(
-                    servers = StunPreset.FAST.servers,
+                    servers = stunServers,
                     ipv6Mode = if (DataStore.vpnIpv6) 1 else 0,
                     enableQualityBurst = false,
                     enableCrossServerFallback = true,
                 )
                 if (view == null) return@launch
                 val currentCtx = context ?: return@launch
+                cardDiagStun?.findViewById<HomePanel>(R.id.home_panel_stun)?.rows(results.map {
+                    val result = when {
+                        !it.bindingSuccess -> getString(R.string.service_status_failed)
+                        it.rttMs > 0 -> "${it.rttMs} ms"
+                        else -> getString(R.string.service_status_available)
+                    }
+                    it.server to result
+                })
                 val assessment = StunAssessmentPolicy.assess(results)
                 val rep = assessment.representative ?: results.firstOrNull { it.bindingSuccess }
                 val errLabel = getString(R.string.home_diag_error)
@@ -2657,6 +2828,7 @@ class HomeFragment : ToolbarFragment(R.layout.layout_home) {
             } catch (_: Throwable) {
                 if (view != null) {
                     context?.let { currentCtx ->
+                        cardDiagStun?.findViewById<HomePanel>(R.id.home_panel_stun)?.rows(stunServers.map { it to "—" })
                         diagStunValue?.text = getString(R.string.home_diag_error)
                         diagStunValue?.setTextColor(
                             ExpressiveSettingsHelper.resolveSemanticColor(
@@ -2687,6 +2859,7 @@ class HomeFragment : ToolbarFragment(R.layout.layout_home) {
         val ctx = context ?: return
         val appCtx = ctx.applicationContext
         dnsDiagJob?.cancel()
+        dnsPlaceholders("…")
         diagDnsProgress?.isVisible = true
         diagDnsValue?.text = getString(R.string.connection_test_testing)
         diagDnsValue?.setTextColor(ctx.getColorAttr(android.R.attr.textColorPrimary))
@@ -2702,7 +2875,7 @@ class HomeFragment : ToolbarFragment(R.layout.layout_home) {
                     val isVpnConnected = DataStore.serviceState.connected &&
                         (caps?.hasTransport(NetworkCapabilities.TRANSPORT_VPN) == true ||
                             link?.interfaceName?.startsWith("tun") == true)
-                    val activeIface = link?.interfaceName ?: if (isVpnConnected) "tun0" else "wlan0"
+                    val activeIface = link?.interfaceName ?: "—"
 
                     val physicalDns = mutableListOf<String>()
                     @Suppress("DEPRECATION")
@@ -2804,6 +2977,11 @@ class HomeFragment : ToolbarFragment(R.layout.layout_home) {
                     )
                 }
 
+                cardDiagDnsLeak?.findViewById<HomePanel>(R.id.home_panel_dns)?.rows(listOf(
+                    getString(R.string.panel_iface) to activeIface,
+                    getString(R.string.panel_resolver) to (resolverGeo ?: if (resolverIp == null) "—" else getString(R.string.service_status_available)),
+                    getString(R.string.panel_physical) to physicalDns.distinct().size.toString(),
+                ))
                 diagDnsValue?.text = getString(labelRes)
                 diagDnsValue?.setTextColor(ExpressiveSettingsHelper.resolveSemanticColor(currentCtx, role))
                 diagDnsMeta?.text = metaText
@@ -2812,6 +2990,7 @@ class HomeFragment : ToolbarFragment(R.layout.layout_home) {
             } catch (_: Throwable) {
                 if (view != null) {
                     context?.let { currentCtx ->
+                        dnsPlaceholders("—")
                         diagDnsValue?.text = getString(R.string.home_diag_error)
                         diagDnsValue?.setTextColor(
                             ExpressiveSettingsHelper.resolveSemanticColor(
@@ -2830,8 +3009,8 @@ class HomeFragment : ToolbarFragment(R.layout.layout_home) {
     private fun runQuickConnectivityTest() {
         val ctx = context ?: return
         val cm = ctx.applicationContext.getSystemService(ConnectivityManager::class.java)
-        val quickIds = setOf("openai", "youtube", "netflix", "telegram", "google", "github")
-        val targets = ConnectivityChecker.SERVICES.filter { it.id in quickIds }
+        val targets = quickTargets
+        showAccessResults(emptyMap())
         if (targets.isEmpty()) return
 
         connDiagJob?.cancel()
@@ -2849,6 +3028,7 @@ class HomeFragment : ToolbarFragment(R.layout.layout_home) {
                     cm,
                 ).collect { res ->
                     resultsMap[res.spec.id] = res
+                    showAccessResults(resultsMap)
                     if (view != null) {
                         val doneCount = resultsMap.values.count {
                             it.status != ConnectivityStatus.PENDING && it.status != ConnectivityStatus.TESTING
@@ -2875,7 +3055,7 @@ class HomeFragment : ToolbarFragment(R.layout.layout_home) {
                 diagConnMeta?.text = if (avgRtt > 0L) {
                     "~${avgRtt} ms"
                 } else {
-                    getString(R.string.home_diag_conn_idle_meta)
+                    getString(R.string.home_diag_conn_idle_meta, targets.size)
                 }
             } catch (e: CancellationException) {
                 throw e

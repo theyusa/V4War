@@ -3262,7 +3262,7 @@
     <string name="home_diag_tap_to_test">Test</string>
     <string name="home_diag_stun_idle_meta">NAT / UDP</string>
     <string name="home_diag_dns_idle_meta">Sızıntı</string>
-    <string name="home_diag_conn_idle_meta">6 servis</string>
+    <string name="home_diag_conn_idle_meta">%1$d servis</string>
     <string name="home_diag_dns_safe">Güvenli</string>
     <string name="home_diag_dns_leak">Sızıntı!</string>
     <string name="home_diag_dns_direct">Direkt</string>

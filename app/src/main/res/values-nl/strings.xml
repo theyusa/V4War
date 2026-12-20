@@ -2825,7 +2825,7 @@
     <string name="home_diag_tap_to_test">Testen</string>
     <string name="home_diag_stun_idle_meta">NAT / UDP</string>
     <string name="home_diag_dns_idle_meta">Lektest</string>
-    <string name="home_diag_conn_idle_meta">6 sites</string>
+    <string name="home_diag_conn_idle_meta">%1$d sites</string>
     <string name="home_diag_dns_safe">Veilig</string>
     <string name="home_diag_dns_leak">Lek!</string>
     <string name="home_diag_dns_direct">Direct</string>

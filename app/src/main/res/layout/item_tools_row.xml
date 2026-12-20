@@ -48,6 +48,14 @@
             android:textSize="12.5sp" />
     </LinearLayout>
 
+    <ImageButton
+        android:id="@+id/tool_info"
+        android:layout_width="48dp"
+        android:layout_height="48dp"
+        android:background="?attr/selectableItemBackgroundBorderless"
+        android:src="@drawable/ic_baseline_info_24"
+        android:tint="?attr/colorOnSurfaceVariant" />
+
     <ImageView
         android:id="@+id/tool_chevron"
         android:layout_width="18dp"

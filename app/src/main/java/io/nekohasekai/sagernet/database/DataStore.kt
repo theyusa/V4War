@@ -67,6 +67,9 @@ object DataStore : OnPreferenceDataStoreChangeListener {
     /** The routing profile the config [currentProfile] last started with was built with, 0 for a custom full config; read it through RouteManager.runningRouteId. */
     var runningRouteId by configurationStore.long(Key.RUNNING_ROUTE)
 
+    var favoriteProfiles by configurationStore.stringList("favorite_profiles")
+    var recentProfiles by configurationStore.stringList("recent_profiles")
+    var homeCardLayout by configurationStore.string("home_card_layout")
     var selectedProxy by configurationStore.long(Key.PROFILE_ID)
 
     // only in bg process

@@ -2836,7 +2836,7 @@
     <string name="home_diag_tap_to_test">Tester</string>
     <string name="home_diag_stun_idle_meta">NAT / UDP</string>
     <string name="home_diag_dns_idle_meta">Test de fuite</string>
-    <string name="home_diag_conn_idle_meta">6 sites</string>
+    <string name="home_diag_conn_idle_meta">%1$d sites</string>
     <string name="home_diag_dns_safe">Sûr</string>
     <string name="home_diag_dns_leak">Fuite !</string>
     <string name="home_diag_dns_direct">Direct</string>

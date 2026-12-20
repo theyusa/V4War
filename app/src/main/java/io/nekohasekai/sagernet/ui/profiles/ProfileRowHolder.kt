@@ -84,9 +84,7 @@ internal class RowContent(
             val showTraffic = !brief && profile.rx + profile.tx != 0L
             val up = Formatter.formatShortFileSize(context, profile.tx)
             val down = Formatter.formatShortFileSize(context, profile.rx)
-            val address = if (!brief && adapter.host?.alwaysShowAddress == true && profile.outbound.name.isNotBlank()) {
-                profile.displayAddress()
-            } else ""
+            val address = profile.cardAddress(brief, adapter.host?.alwaysShowAddress == true)
 
             val phase = adapter.phaseOf(profile.id)
             val latency = profile.latency
@@ -98,7 +96,7 @@ internal class RowContent(
                 phase == RowPhase.TESTING -> result.append(context.getString(R.string.connection_test_testing))
                 latency == ProxyEntity.LATENCY_CONNECT_ONLY || latency < 0 -> result.append(
                     context.getString(
-                        if (latency == ProxyEntity.LATENCY_CONNECT_ONLY) R.string.test_connect_ok else R.string.unavailable
+                        if (latency == ProxyEntity.LATENCY_CONNECT_ONLY) R.string.test_connect_ok else R.string.profile_test_failed
                     ),
                     ForegroundColorSpan(color),
                     Spanned.SPAN_EXCLUSIVE_EXCLUSIVE,
@@ -319,7 +317,7 @@ internal class ProfileRowHolder(view: View, private val adapter: ProfileListAdap
         this.profile = profile
         placeholder = false
         val context = itemView.context
-        name.text = profile.displayName()
+        name.text = profile.cardTitle()
         pinIcon.isVisible = adapter.isPinned(profile.id)
         type.text = TypeLabel.of(profile)
         val protoColor = context.getProtocolColor(profile.type)

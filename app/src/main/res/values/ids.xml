@@ -36,4 +36,9 @@
     <item name="action_new_direct" type="id" />
     <item name="action_new_config" type="id" />
     <item name="action_new_chain" type="id" />
+    <item name="save_app_selection" type="id" />
+    <item name="home_edit_layout" type="id" />
+    <item name="profile_favorite" type="id" />
+    <item name="profile_favorites" type="id" />
+    <item name="profile_recents" type="id" />
 </resources>
