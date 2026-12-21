@@ -671,6 +671,7 @@ class ConfigGenerator @JvmOverloads constructor(
         state.outbounds.add(jsonObjectOf("type" to "direct", "tag" to Tags.DIRECT))
         state.coreConfig["outbounds"] = state.outbounds
         state.coreConfig["endpoints"] = state.endpoints
+        addByeDpiResolver(state)
         val mismatch = state.bridgeIngressMismatch()
         if (mismatch.isNotEmpty()) return GeneratedConfig.failure(mismatch)
         val inbounds = JsonArray()
@@ -709,6 +710,9 @@ class ConfigGenerator @JvmOverloads constructor(
 
     /** classifyTestCandidate (:2236-2259): the skip reason, or null when the candidate is built. */
     private fun classifyTestCandidate(outbound: Outbound): String? {
+        if (outbound.type == "trojan" && outbound.name.contains("\u23F3") &&
+            Regex("""[0-9]{2}\.[0-9]{2}--[0-9]{4}\.[0-9]{2}\.[0-9]{2}\.time""").matches(outbound.server)
+        ) return "Skipping subscription timestamp"
         if (outbound.isExtraCore()) return "Skipping extra-core conf"
         if (outbound.isXrayFullConfig()) return null
         if (outbound.type == "chain") {
@@ -1567,6 +1571,32 @@ class ConfigGenerator @JvmOverloads constructor(
             else jsonObjectOf("enabled" to true, "timeout" to optimisticTimeout)
         }
         state.coreConfig["dns"] = dns
+        if (!state.forTest) addByeDpiResolver(state)
+    }
+
+    private fun addByeDpiResolver(state: BuildState) {
+        val targets = state.outbounds.filterIsInstance<JsonObject>().filter {
+            it.string("type") == "byedpi" && !it.contains("detour") && !it.contains("domain_resolver")
+        }
+        if (targets.isEmpty() || DnsServers.splitDnsAddresses(settings.directDns).size != 1) return
+        val servers = state.coreConfig.obj("dns").array("servers")
+        val direct = servers.filterIsInstance<JsonObject>().firstOrNull { it.string("tag") == Tags.DNS_DIRECT } ?: return
+        val ip = direct.string("server")
+        if (direct.string("type") != "udp" || direct.int("server_port") !in listOf(0, 53) || !Hosts.isIpAddress(ip)) return
+        // Only race the configured resolver against its own known HTTPS endpoint.
+        val backup = DnsServers.buildDnsObj(DnsServers.upgradeUdpDnsToDoH(ip))
+        if (backup.string("type") != "https" || backup.string("server") != ip) return
+        backup["tag"] = "dns-byedpi-https"
+        servers.add(backup)
+        servers.add(jsonObjectOf(
+            "type" to "group", "tag" to "dns-byedpi", "mode" to "parallel",
+            "servers" to JsonArray.of(Tags.DNS_DIRECT, "dns-byedpi-https"),
+        ))
+        targets.forEach { outbound ->
+            outbound["domain_resolver"] = directDomainResolver(buildContext).apply {
+                this["server"] = "dns-byedpi"
+            }
+        }
     }
 
     /**

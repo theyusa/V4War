@@ -327,9 +327,9 @@ abstract class Outbound(@JvmField var type: String) {
             if ((tls.enabled || mustTls()) &&
                 tls.certificate_sha256.isNotEmpty() &&
                 tls.certificate_public_key_sha256.isEmpty() &&
-                (tls.insecure || ctx.skipCert)
+                (tls.insecure || ctx.skipCert || supportsCoreType())
             ) {
-                return "sing-box does not support certificate_sha256 pinning; refusing to emit unpinned insecure TLS (use certificate_public_key_sha256 or disable insecure)"
+                return "sing-box cannot enforce certificate_sha256. Use a compatible Xray profile or a verified public key pin."
             }
         }
         if (hasTls() && this !is Masque && !limitedTls()) {

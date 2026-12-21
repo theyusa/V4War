@@ -32,6 +32,104 @@ import org.junit.Test
  */
 class Phase1CriticalFixesTest {
 
+    @Test
+    fun shadowTlsPluginDoesNotBuildAsPlainShadowsocks() {
+        val node = io.nekohasekai.sagernet.outbound.types.Shadowsocks()
+        node.plugin = "shadow-tls"
+        assertFalse(node.buildChecked(BuildContext.DEFAULT).ok)
+        assertFalse(node.parseFromClash(JsonInput.parseObject("""{"type":"ss","plugin":"shadow-tls"}""")))
+    }
+
+    @Test
+    fun pinSelectionPreservesVerificationAndExplicitChoice() {
+        val ctx = BuildContext.DEFAULT
+        val pin = "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="
+        for (type in listOf("ws", "grpc", "xhttp", "httpupgrade")) {
+            val node = Trojan().apply {
+                server = "example.com"
+                serverPort = 443
+                password = "test"
+                transport.type = type
+                tls.enabled = true
+                tls.insecure = true
+                tls.certificate_sha256.add(pin)
+            }
+            assertTrue(node.isXray(ctx))
+            val built = node.buildXray(ctx)
+            assertTrue(built.error, built.ok)
+            assertEquals("00".repeat(32), built.json.obj("streamSettings").obj("tlsSettings").string("pinnedPeerCertSha256"))
+            node.coreType = "sing-box"
+            assertFalse(node.buildChecked(ctx).ok)
+            node.coreType = "auto"
+            node.tls.certificate_sha256.add("invalid")
+            assertFalse(node.buildXray(ctx).ok)
+            node.tls.certificate_sha256.clear()
+            node.tls.certificate_public_key_sha256.add(pin)
+            assertFalse(node.isXray(BuildContext(defaultCore = "xray")))
+            assertFalse(node.buildXray(ctx).ok)
+        }
+    }
+
+    @Test
+    fun pinnedVlessProbeBuildsXraySidecar() {
+        val node = Vless().apply {
+            server = "test.example.com"
+            serverPort = 443
+            uuid = "11111111-1111-1111-1111-111111111111"
+            transport.type = "ws"
+            tls.enabled = true
+            tls.insecure = true
+            tls.certificate_sha256.add("AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=")
+        }
+        val result = makeGenerator(ProfileProvider { node }).buildTest(
+            listOf(io.nekohasekai.sagernet.outbound.config.TestCandidate(1L))
+        )
+        assertTrue(result.error, result.ok)
+        assertTrue(result.skipped.toString(), result.needXray)
+        assertTrue(result.xrayConfig.orEmpty().contains("pinnedPeerCertSha256"))
+    }
+
+    @Test
+    fun byeDpiUsesSameProviderBackupOnlyForKnownUdp() {
+        val provider = ProfileProvider { io.nekohasekai.sagernet.outbound.types.ByeDpi() }
+        for (address in listOf("8.8.8.8", "10.0.0.53", "8.8.8.8:5353", "https://8.8.8.8/dns-query")) {
+            val result = makeGenerator(provider, GeneratorSettings(vpnMode = false, directDns = address)).build(1L)
+            assertTrue(result.error, result.ok)
+            val root = JsonInput.parseObject(result.coreConfig)
+            val servers = root.obj("dns").array("servers").filterIsInstance<JsonObject>()
+            val backup = servers.find { it.string("tag") == "dns-byedpi-https" }
+            if (address == "8.8.8.8") {
+                assertEquals("https", backup?.string("type"))
+                assertEquals(address, backup?.string("server"))
+                val exit = root.array("outbounds").filterIsInstance<JsonObject>().first { it.string("type") == "byedpi" }
+                assertEquals("dns-byedpi", exit.obj("domain_resolver").string("server"))
+            } else assertTrue(backup == null)
+        }
+    }
+
+    @Test
+    fun testBoxAddsBackupAfterChainsAreBuilt() {
+        val node = io.nekohasekai.sagernet.outbound.types.ByeDpi()
+        val result = makeGenerator(ProfileProvider { node }, GeneratorSettings(vpnMode = false, directDns = "8.8.8.8"))
+            .buildTest(listOf(io.nekohasekai.sagernet.outbound.config.TestCandidate(1L)))
+        assertTrue(result.error, result.ok)
+        assertTrue(result.skipped.toString(), result.coreConfig.contains("dns-byedpi-https"))
+    }
+
+    @Test
+    fun subscriptionTimestampIsSkipped() {
+        val node = Trojan().apply {
+            name = "account \u23F3"
+            server = "04.19--2026.12.21.time"
+            serverPort = 443
+            password = "test"
+        }
+        val result = makeGenerator(ProfileProvider { node }).buildTest(
+            listOf(io.nekohasekai.sagernet.outbound.config.TestCandidate(1L))
+        )
+        assertEquals("Skipping subscription timestamp", result.skipped[1L])
+    }
+
     private fun makeGenerator(
         provider: ProfileProvider,
         settings: GeneratorSettings = GeneratorSettings(vpnMode = false),

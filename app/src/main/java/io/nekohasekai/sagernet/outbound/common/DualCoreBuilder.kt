@@ -50,6 +50,13 @@ object DualCoreBuilder {
         if (outbound is Socks && outbound.version == 4) return CoreType.SING_BOX
         if (outbound is Shadowsocks && outbound.plugin.isNotEmpty()) return CoreType.SING_BOX
 
+        if (tlsOn) {
+            val tls = outbound.getTls()
+            if (tls.certificate_public_key_sha256.isNotEmpty()) return CoreType.SING_BOX
+            if (tls.certificate_sha256.isNotEmpty() && !tls.reality.enabled && tls.reality.public_key.isEmpty()) {
+                return CoreType.XRAY
+            }
+        }
         return when (CoreType.parse(ctx.defaultCore)) {
             CoreType.XRAY -> CoreType.XRAY
             else -> CoreType.SING_BOX
@@ -165,7 +172,17 @@ object DualCoreBuilder {
         }
 
         if (tls != null && tls.enabled) {
-            if (tls.reality.enabled || tls.reality.public_key.isNotEmpty()) {
+            val reality = tls.reality.enabled || tls.reality.public_key.isNotEmpty()
+            if (tls.certificate_public_key_sha256.isNotEmpty()) {
+                return BuildResult(JsonObject(), "Xray cannot enforce certificate_public_key_sha256")
+            }
+            if (tls.certificate_sha256.isNotEmpty()) {
+                if (reality) return BuildResult(JsonObject(), "REALITY cannot enforce certificate_sha256")
+                if (tls.certificate_sha256.any { pcsFromSha256List(listOf(it)).isEmpty() }) {
+                    return BuildResult(JsonObject(), "Invalid certificate_sha256")
+                }
+            }
+            if (reality) {
                 val realityError = tls.reality.buildError()
                 if (realityError.isNotEmpty()) return BuildResult(JsonObject(), realityError)
                 stream["security"] = "reality"

@@ -213,6 +213,10 @@ class Shadowsocks : Outbound("shadowsocks") {
         val clashPlugin = proxy.string("plugin")
         if (clashPlugin.isNotEmpty()) {
             val opts = proxy.obj("plugin-opts")
+            if (clashPlugin.equals("shadow-tls", true) || clashPlugin.equals("shadowtls", true)) {
+                ParseDiag.error("plugin", "ShadowTLS requires a separate ShadowTLS outbound in a chain", clashPlugin)
+                return false
+            }
             if (clashPlugin != "v2ray-plugin" && clashPlugin != "obfs") {
                 ParseDiag.error("plugin", vtr(R.string.validation_ss_clash_plugin), clashPlugin)
             } else if (clashPlugin == "v2ray-plugin") {
@@ -319,6 +323,9 @@ class Shadowsocks : Outbound("shadowsocks") {
         if (pluginName.contains(";")) {
             pluginOpts = QtStrings.substrAfter(pluginName, ";")
             pluginName = QtStrings.substrBefore(pluginName, ";")
+        }
+        if (pluginName.equals("shadow-tls", true) || pluginName.equals("shadowtls", true)) {
+            return BuildResult(JsonObject(), "ShadowTLS requires a separate ShadowTLS outbound in a chain")
         }
         val obj = JsonObject()
         obj["type"] = "shadowsocks"

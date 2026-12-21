@@ -16,6 +16,14 @@ import org.junit.Test
 class Phase2B1SnellAndMasqueTest {
 
     @Test
+    fun snellVersionAliasCannotSilentlyDowngrade() {
+        assertFalse(Snell().parseFromLink("snell://secret@example.com:443?v=5"))
+        val node = Snell()
+        assertTrue(node.parseFromLink("snell://secret@example.com:443?v=6"))
+        assertEquals(6, node.version)
+    }
+
+    @Test
     fun snellV4AndV6UriParseAndBuildRoundTrip() {
         val v4Link = "snell://secret-psk@snell.example.com:8443?version=4&obfs_mode=http&obfs_host=cdn.example.com&reuse=true&network=tcp#SnellV4"
         val parsedV4 = ProfileImport.parse(v4Link)

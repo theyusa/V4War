@@ -64,7 +64,11 @@ class Snell : Outbound("snell") {
             else -> ""
         }
 
-        if (q.has("version")) version = QtStrings.toInt(q.value("version"))
+        version = when {
+            q.has("version") -> QtStrings.toInt(q.value("version"))
+            q.has("v") -> QtStrings.toInt(q.value("v"))
+            else -> 4
+        }
         if (!supportedVersion(version)) return false
 
         if (q.has("userkey")) userkey = q.valueFully("userkey")
