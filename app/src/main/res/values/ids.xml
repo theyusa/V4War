@@ -28,6 +28,7 @@
     <item name="action_new_ikev2" type="id" />
     <item name="action_new_snell" type="id" />
     <item name="action_new_masque" type="id" />
+    <item name="action_new_masque_client" type="id" />
     <item name="action_new_trusttunnel" type="id" />
     <item name="action_new_openvpn" type="id" />
     <item name="action_new_openconnect" type="id" />

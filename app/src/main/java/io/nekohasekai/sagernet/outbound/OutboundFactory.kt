@@ -38,7 +38,7 @@ object OutboundFactory {
     @JvmField
     val ALL_TYPES: List<String> = listOf(
         "socks", "http", "shadowsocks", "chain", "autoselector", "vmess", "trojan", "vless",
-        "hysteria", "hysteria2", "tuic", "anytls", "trusttunnel", "masque",
+        "hysteria", "hysteria2", "tuic", "anytls", "trusttunnel", "masque", "masque-client",
         "shadowtls", "ssh", "snell", "wireguard", "tailscale", "ikev2", "openvpn", "openconnect",
         "custom", "direct", "plugin", "byedpi",
     )
@@ -54,7 +54,7 @@ object OutboundFactory {
     @JvmField
     val CONVENTION_CLASSES: Map<String, String> = mapOf(
         "http" to "Http", "vmess" to "Vmess", "trojan" to "Trojan", "vless" to "Vless",
-        "hysteria" to "Hysteria", "hysteria2" to "Hysteria2", "tuic" to "Tuic", "anytls" to "AnyTls", "trusttunnel" to "TrustTunnel", "masque" to "Masque",
+        "hysteria" to "Hysteria", "hysteria2" to "Hysteria2", "tuic" to "Tuic", "anytls" to "AnyTls", "trusttunnel" to "TrustTunnel", "masque" to "Masque", "masque-client" to "MasqueClient",
         "shadowtls" to "ShadowTls", "ssh" to "Ssh", "snell" to "Snell", "wireguard" to "WireGuard", "tailscale" to "Tailscale",
         "ikev2" to "IkeV2", "openvpn" to "OpenVpn", "openconnect" to "OpenConnect",
         "custom" to "Custom", "direct" to "Direct", "chain" to "Chain",
@@ -142,6 +142,7 @@ object OutboundFactory {
         Protocol("ssh", listOf("ssh://"), listOf("ssh"), listOf("ssh")),
         Protocol("shadowtls", listOf("shadowtls://"), listOf("shadowtls"), listOf("shadowtls")),
         Protocol("snell", listOf("snell://"), listOf("snell"), listOf("snell")),
+        Protocol("masque-client", emptyList(), listOf("masque-client"), emptyList()),
         Protocol("masque", listOf("masque://"), listOf("masque"), listOf("masque")),
         Protocol("trusttunnel", listOf("tt://", "trusttunnel://"), listOf("trusttunnel"), emptyList()),
         Protocol("wireguard", listOf("wireguard://", "wg://", "awg://", "amneziawg://"), listOf("wireguard"), listOf("wireguard")),
@@ -155,6 +156,7 @@ object OutboundFactory {
     /** typeForScheme (SubscriptionParser.cpp:69-76): case-sensitive prefix match. */
     @JvmStatic
     fun typeForScheme(link: String): String? {
+        if (link.startsWith("masque://") && io.nekohasekai.sagernet.outbound.types.MasqueClient.isGenericLink(link)) return "masque-client"
         for (p in PROTOCOLS) for (scheme in p.schemes) if (link.startsWith(scheme)) return p.type
         return null
     }

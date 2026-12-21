@@ -100,6 +100,7 @@ import io.nekohasekai.sagernet.ui.profile.SnellSettingsActivity
 import io.nekohasekai.sagernet.ui.profile.SshSettingsActivity
 import io.nekohasekai.sagernet.ui.profile.WireGuardSettingsActivity
 import io.nekohasekai.sagernet.ui.profile.MasqueSettingsActivity
+import io.nekohasekai.sagernet.ui.profile.MasqueClientSettingsActivity
 import io.nekohasekai.sagernet.ui.profile.OpenConnectSettingsActivity
 import io.nekohasekai.sagernet.ui.profile.OpenVpnSettingsActivity
 import io.nekohasekai.sagernet.ui.profile.TrustTunnelSettingsActivity
@@ -195,6 +196,7 @@ class HomeFragment : ToolbarFragment(R.layout.layout_home) {
             ManualProfileOption(R.id.action_new_ikev2, R.string.action_ikev2, R.drawable.ic_protocol_ikev2, io.nekohasekai.sagernet.ui.profile.IkeV2SettingsActivity::class.java),
             ManualProfileOption(R.id.action_new_snell, R.string.action_snell, R.drawable.ic_protocol_snell, SnellSettingsActivity::class.java),
             ManualProfileOption(R.id.action_new_masque, R.string.action_masque, R.drawable.ic_protocol_masque, MasqueSettingsActivity::class.java),
+            ManualProfileOption(R.id.action_new_masque_client, R.string.action_masque_client, R.drawable.ic_protocol_masque, MasqueClientSettingsActivity::class.java),
             ManualProfileOption(R.id.action_new_trusttunnel, R.string.action_trusttunnel, R.drawable.ic_protocol_tunnel, TrustTunnelSettingsActivity::class.java),
             ManualProfileOption(R.id.action_new_openvpn, R.string.action_openvpn, R.drawable.ic_protocol_openvpn, OpenVpnSettingsActivity::class.java),
             ManualProfileOption(R.id.action_new_openconnect, R.string.action_openconnect, R.drawable.ic_protocol_openconnect, OpenConnectSettingsActivity::class.java),

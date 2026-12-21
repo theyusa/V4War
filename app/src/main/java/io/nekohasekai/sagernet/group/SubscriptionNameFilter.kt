@@ -29,6 +29,7 @@ internal object SubscriptionNameFilter {
         Protocol("socks", R.string.action_socks, setOf("socks")),
         Protocol("snell", R.string.action_snell, setOf("snell")),
         Protocol("masque", R.string.action_masque, setOf("masque")),
+        Protocol("masque-client", R.string.action_masque_client, setOf("masque-client")),
         Protocol("trusttunnel", R.string.action_trusttunnel, setOf("trusttunnel")),
         Protocol("openvpn", R.string.action_openvpn, setOf("openvpn")),
         Protocol("openconnect", R.string.action_openconnect, setOf("openconnect")),

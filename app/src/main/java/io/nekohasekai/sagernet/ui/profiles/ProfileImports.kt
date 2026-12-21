@@ -21,6 +21,7 @@ import io.nekohasekai.sagernet.ui.profile.ShadowsocksSettingsActivity
 import io.nekohasekai.sagernet.ui.profile.SocksSettingsActivity
 import io.nekohasekai.sagernet.ui.profile.AnyTlsSettingsActivity
 import io.nekohasekai.sagernet.ui.profile.MasqueSettingsActivity
+import io.nekohasekai.sagernet.ui.profile.MasqueClientSettingsActivity
 import io.nekohasekai.sagernet.ui.profile.OpenConnectSettingsActivity
 import io.nekohasekai.sagernet.ui.profile.OpenVpnSettingsActivity
 import io.nekohasekai.sagernet.ui.profile.SnellSettingsActivity
@@ -99,6 +100,7 @@ class ProfileImports(private val host: ConfigurationFragment) {
         R.id.action_new_ssh -> SshSettingsActivity::class.java
         R.id.action_new_snell -> SnellSettingsActivity::class.java
         R.id.action_new_masque -> MasqueSettingsActivity::class.java
+        R.id.action_new_masque_client -> MasqueClientSettingsActivity::class.java
         R.id.action_new_trusttunnel -> TrustTunnelSettingsActivity::class.java
         R.id.action_new_openvpn -> OpenVpnSettingsActivity::class.java
         R.id.action_new_openconnect -> OpenConnectSettingsActivity::class.java

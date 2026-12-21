@@ -13,8 +13,36 @@ import io.nekohasekai.sagernet.validation.Issue
 import io.nekohasekai.sagernet.validation.Severity
 import io.nekohasekai.sagernet.validation.addIssue
 
+import io.nekohasekai.sagernet.R
+import io.nekohasekai.sagernet.validation.*
+
+object HttpChecks {
+    @JvmField
+    val VERSIONS: List<String> = listOf("0", "1", "2", "3")
+
+    /** The core sends Proxy-Authorization only when a user name is set. */
+    @JvmStatic
+    fun httpAuth(username: String, password: String): String {
+        if (password.isEmpty() || username.isNotEmpty()) return ""
+        return vtr(R.string.validation_socks_username_missing)
+    }
+
+    /** HTTP/3 and HTTP/2 without fallback need TLS, and only HTTP/1.1 sends a path or a Host header. */
+    @JvmStatic
+    fun httpVersion(version: Int, fallback: Boolean, tls: Boolean, path: String, headers: List<String>): String {
+        if (version == 3 && !tls) return vtr(R.string.validation_http_version_tls)
+        if (version == 2 && !fallback && !tls) return vtr(R.string.validation_http2_version_tls)
+        val host = headers.filterIndexed { i, _ -> i % 2 == 0 }.any { it.equals("host", ignoreCase = true) }
+        if ((version == 2 || version == 3) && (path.isNotEmpty() || host)) return vtr(R.string.validation_http_version_path)
+        return ""
+    }
+}
+
+/** http (include/configs/outbounds/http.h, src/configs/outbounds/http.cpp). */
 /** HTTP / HTTPS proxy outbound aligned with v4war-sing-box/option/simple.go (`HTTPOutboundOptions`). */
 class Http : Outbound("http") {
+    @JvmField var version: Int = 0
+    @JvmField var disable_version_fallback = false
     @JvmField var username: String = ""
     @JvmField var password: String = ""
     @JvmField var path: String = ""
@@ -79,6 +107,8 @@ class Http : Outbound("http") {
         super.parseFromJson(obj)
         if (obj.contains("username")) username = obj.string("username")
         if (obj.contains("password")) password = obj.string("password")
+        version = obj.int("version")
+        disable_version_fallback = obj.bool("disable_version_fallback")
         if (obj.contains("path")) path = obj.string("path")
         if (obj.isObject("headers")) {
             val hObj = obj.obj("headers")
@@ -146,6 +176,8 @@ class Http : Outbound("http") {
         if (path.isNotEmpty()) obj["path"] = path
         val hObj = buildHeadersJson()
         if (hObj.isNotEmpty()) obj["headers"] = hObj
+        if (version != 0) obj["version"] = version
+        if (disable_version_fallback) obj["disable_version_fallback"] = true
         val tlsObj = tls.exportToJson()
         if (tlsObj.isNotEmpty()) obj["tls"] = tlsObj
         return obj
@@ -160,12 +192,21 @@ class Http : Outbound("http") {
         if (path.isNotEmpty()) obj["path"] = path
         val hObj = buildHeadersJson()
         if (hObj.isNotEmpty()) obj["headers"] = hObj
+        if (version != 0) obj["version"] = version
+        if (disable_version_fallback) obj["disable_version_fallback"] = true
         val tlsObj = tls.build(ctx)
+        if (version == 3) {
+            tlsObj.remove("utls")
+            tlsObj.remove("reality")
+        }
         if (tlsObj.isNotEmpty()) obj["tls"] = tlsObj
         return BuildResult(obj)
     }
 
     override fun validate(issues: MutableList<Issue>, ctx: BuildContext) {
+        val versionText = version.toString()
+        issues.addIssue(Severity.Error, "version", Validation.oneOf(versionText, HttpChecks.VERSIONS), versionText)
+        issues.addIssue(Severity.Error, "version", HttpChecks.httpVersion(version, !disable_version_fallback, tls.enabled, path, headers))
         super.validate(issues, ctx)
         if (password.isNotEmpty() && username.isEmpty()) {
             issues.addIssue(Severity.Warning, "username", "HTTP password set without username")

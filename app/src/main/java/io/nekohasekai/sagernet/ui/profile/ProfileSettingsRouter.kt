@@ -25,6 +25,7 @@ fun settingsActivityFor(type: String): Class<out ProfileSettingsActivity<*>> =
         "ikev2" -> IkeV2SettingsActivity::class.java
         "snell" -> SnellSettingsActivity::class.java
         "masque" -> MasqueSettingsActivity::class.java
+        "masque-client" -> MasqueClientSettingsActivity::class.java
         "trusttunnel" -> TrustTunnelSettingsActivity::class.java
         "openvpn" -> OpenVpnSettingsActivity::class.java
         "openconnect" -> OpenConnectSettingsActivity::class.java

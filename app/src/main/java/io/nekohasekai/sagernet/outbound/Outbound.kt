@@ -18,6 +18,7 @@ import io.nekohasekai.sagernet.outbound.link.LinkBuilder
 import io.nekohasekai.sagernet.outbound.link.LinkParser
 import io.nekohasekai.sagernet.outbound.link.ParsedLink
 import io.nekohasekai.sagernet.outbound.types.Masque
+import io.nekohasekai.sagernet.outbound.types.MasqueClient
 import io.nekohasekai.sagernet.outbound.types.TrustTunnel
 import io.nekohasekai.sagernet.validation.Issue
 import io.nekohasekai.sagernet.validation.Severity
@@ -110,6 +111,7 @@ object OutboundChecks {
 
     /** The dialer-level fragment wraps only TCP dials (sing-box common/dialer/extended_tcp.go). */
     private fun dialsTcp(out: Outbound): Boolean {
+        if (out is MasqueClient) return out.dialsTcp()
         if (out is Masque) return out.profile != "standard" && out.vhttp != "h3"
         if (out is TrustTunnel) return !out.quic
         if (out.hasQuic()) return false
@@ -332,7 +334,7 @@ abstract class Outbound(@JvmField var type: String) {
                 return "sing-box cannot enforce certificate_sha256. Use a compatible Xray profile or a verified public key pin."
             }
         }
-        if (hasTls() && this !is Masque && !limitedTls()) {
+        if (hasTls() && this !is Masque && this !is MasqueClient && !limitedTls()) {
             val tls = getTls()
             if (tls.enabled || mustTls()) return tls.reality.buildError()
         }
