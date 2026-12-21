@@ -256,7 +256,9 @@ internal abstract class LatencySweep(protected val session: TestSession) {
         }
     }
 
-    private suspend fun runBatch(batch: List<ProxyEntity>) = coroutineScope {
+    protected open fun retry(result: ProbeResult): Boolean = false
+
+    private suspend fun runBatch(batch: List<ProxyEntity>, firstPass: Boolean = true): Unit = coroutineScope {
         val excluded = session.screenXrayFullConfigs(batch)
         if (excluded.isNotEmpty()) {
             report(excluded.map {
@@ -266,6 +268,8 @@ internal abstract class LatencySweep(protected val session: TestSession) {
         val left = excluded.mapTo(HashSet()) { it.profileId }
         val ids = batch.map { it.id }.filter { it !in left }
         if (ids.isEmpty()) return@coroutineScope
+        val pending = HashSet<Long>()
+        val vpnIds = batch.filter { it.isVpnProfile() }.mapTo(HashSet()) { it.id }
         val results = Channel<ProbeResult>(Channel.UNLIMITED)
         val gate = Semaphore(MAX_PARALLEL_PROBES)
         launch {
@@ -278,7 +282,20 @@ internal abstract class LatencySweep(protected val session: TestSession) {
         while (true) {
             val chunk = arrayListOf(results.receiveCatching().getOrNull() ?: break)
             while (true) chunk.add(results.tryReceive().getOrNull() ?: break)
-            report(chunk)
+            val ready = chunk.filter { result ->
+                if (firstPass && result.profileId !in vpnIds && retry(result)) {
+                    pending.add(result.profileId)
+                    false
+                } else {
+                    pending.remove(result.profileId)
+                    true
+                }
+            }
+            if (ready.isNotEmpty()) report(ready)
+        }
+        // Release all core resources before rebuilding only timed-out candidates.
+        if (pending.isNotEmpty() && !session.cancelled) {
+            runBatch(batch.filter { it.id in pending }, firstPass = false)
         }
     }
 

@@ -26,6 +26,16 @@ import kotlinx.coroutines.launch
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicInteger
 
+internal fun isProbeTimeout(error: String): Boolean =
+    error.contains("deadline exceeded", true) || error.contains("timeout", true) ||
+        error.contains("timed out", true)
+
+internal fun canAutoClear(error: String): Boolean =
+    error.isNotBlank() && !error.startsWith("Get \"", true) && !isProbeTimeout(error) && !ProxyEntity.isTestAborted(error) &&
+        listOf("lookup ", "connection reset", "connection refused", "unexpected EOF",
+            "network is unreachable", "no route to host", "code=5", "certificate_", "canceled",
+            "cancelled", "temporary failure").none { error.contains(it, true) }
+
 /**
  * One test sweep (TestRunner's session): resolves the profiles, runs the kind's runner, persists every result as it
  * lands (desktop result codes) and streams it to [client], shows the progress notification, and after a URL sweep
@@ -228,19 +238,25 @@ internal class TestSession(
         notification.changed()
     }
 
+    private val clearCandidates = HashMap<Long, Long>()
+
     /** TestRunner.cpp:393-404: the first tested profile's group drops its unavailable ones; the running one stays. */
     private suspend fun autoClearUnavailable(profiles: List<ProxyEntity>) {
+        if (cancelled) return
         val group = profiles.firstOrNull()?.let { GroupRepo.get(it.groupId) } ?: return
         if (!group.autoClearUnavailable) return
         val unavailable = try {
-            profiles.map { it.id }.chunked(ProfileManager.CHUNK).flatMap { ids ->
-                SagerDatabase.proxyDao.getWithoutData(ids).filter { it.isUnavailable() }.map { it.id }
-            }
+            profiles.filter { it.groupId == group.id && it.id in clearCandidates }
+                .map { it.id }.chunked(ProfileManager.CHUNK).flatMap { ids ->
+                    SagerDatabase.proxyDao.getWithoutData(ids).filter {
+                        it.groupId == group.id && it.isUnavailable() && it.latencyAt == clearCandidates[it.id]
+                    }.map { it.id }
+                }
         } catch (e: SQLException) {
             Logs.w(e)
             return
         }
-        if (unavailable.isEmpty()) return
+        if (cancelled || unavailable.isEmpty()) return
         Logs.i("URL test finished, clearing ${unavailable.size} unavailable profiles")
         ProfileManager.batchDeleteProfiles(unavailable, stopRunning = false)
     }
@@ -252,9 +268,23 @@ internal class TestSession(
      * turns the failure its profile already reported into a success.
      */
     fun reportUrl(results: List<ProbeResult>) {
+        results.forEach {
+            clearCandidates.remove(it.profileId)
+            // Older builds tested subscription timestamps as hosts. Reset only that stale URL result.
+            if (!it.measured && it.error == "Skipping subscription timestamp") {
+                runCatching { ProfileManager.saveUrlTestResult(it.profileId, 0, "") }.onFailure { e -> Logs.w(e) }
+            }
+        }
         val stored = ArrayList<ProxyEntity>()
         persist(results) {
             ProfileManager.saveUrlTestResult(it.profileId, it.latency, it.error, it.connectOnly)?.let(stored::add)
+        }
+        for (profile in stored) {
+            if (profile.isUnavailable() && canAutoClear(profile.testError.orEmpty())) {
+                clearCandidates[profile.id] = profile.latencyAt
+            } else {
+                clearCandidates.remove(profile.id)
+            }
         }
         val hook = onUrlStored
         // A failing hook must not end the session, whose other results are still to come.

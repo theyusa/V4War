@@ -8,12 +8,22 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class TestSettingsContractTest {
+    @Test
+    fun transientFailuresDoNotClearProfiles() {
+        for (error in listOf("context deadline exceeded", "i/o timeout", "unexpected EOF",
+            "lookup test: NXDOMAIN", "read: connection reset by peer", "socks5: request rejected, code=5",
+            "context canceled", "unsupported certificate_sha256")) {
+            assertFalse(error, io.nekohasekai.sagernet.bg.test.canAutoClear(error))
+        }
+        assertTrue(io.nekohasekai.sagernet.bg.test.canAutoClear("invalid profile configuration"))
+    }
+
 
     @Test
-    fun freshInstallDefaultsMatchThroneBaseline() {
+    fun freshInstallUsesConservativeProbeDefaults() {
         assertEquals("http://cp.cloudflare.com/", SettingsRegistry.TEST_URL.default)
-        assertEquals(10, SettingsRegistry.TEST_CONCURRENT.default)
-        assertEquals(3000, SettingsRegistry.URL_TEST_TIMEOUT_MS.default)
+        assertEquals(4, SettingsRegistry.TEST_CONCURRENT.default)
+        assertEquals(10000, SettingsRegistry.URL_TEST_TIMEOUT_MS.default)
         assertEquals(SpeedTestSettings.FULL, SettingsRegistry.SPEED_TEST_MODE.default)
         assertEquals(5000, SettingsRegistry.SPEED_TEST_TIMEOUT_MS.default)
         assertEquals("http://cachefly.cachefly.net/1mb.test", SettingsRegistry.SIMPLE_DL_URL.default)
