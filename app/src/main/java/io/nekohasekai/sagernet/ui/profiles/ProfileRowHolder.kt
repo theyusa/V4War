@@ -306,7 +306,6 @@ internal class ProfileRowHolder(view: View, private val adapter: ProfileListAdap
             if (!text.isNullOrBlank()) it.context.alert(text).tryToShow()
         }
         result.setOnClickListener(showError)
-        error.setOnClickListener(showError)
         services?.setOnClickListener {
             val bound = boundProfile ?: return@setOnClickListener
             if (bound.serviceChecks.isNotEmpty()) {
@@ -359,7 +358,7 @@ internal class ProfileRowHolder(view: View, private val adapter: ProfileListAdap
         error.text = content.error?.let(Protocols::genFriendlyMsg)
         error.maxLines = if (adapter.isCompact) 1 else 2
         result.isClickable = content.error != null
-        error.isClickable = content.error != null
+        error.isClickable = false
 
         val rows = content.rows
         val reserved = adapter.neighbourRows(bindingAdapterPosition) and rows.inv()

@@ -34,6 +34,9 @@ class WireGuard : Outbound("wireguard") {
     @JvmField var address: MutableList<String> = ArrayList()
     @JvmField var private_key: String = ""
     @JvmField var listen_port: Int = 0
+    // The editor exposes the primary peer. Keep the other peers and split routes intact.
+    private var remainingPeers = emptyList<JsonObject>()
+    private var primaryRoutes: Any? = null
     @JvmField var peer_public_key: String = ""
     @JvmField var pre_shared_key: String = ""
     /** Comma-separated 3 bytes (e.g. "12,34,56") or base64 3-byte value. */
@@ -140,7 +143,7 @@ class WireGuard : Outbound("wireguard") {
         if (q.has("max_handshake_attempts")) max_handshake_attempts = q.value("max_handshake_attempts").trim()
         if (q.has("random_trailers")) random_trailers = q.value("random_trailers") == "true" || q.value("random_trailers") == "1"
         if (q.has("disable_cookies")) disable_cookies = q.value("disable_cookies") == "true" || q.value("disable_cookies") == "1"
-        if (url.scheme.equals("awg", ignoreCase = true) || hasAmnezia()) enable_amnezia = true
+        if (url.scheme.equals("awg", true) || url.scheme.equals("amneziawg", true) || hasAmnezia()) enable_amnezia = true
 
         if (serverPort == 0) serverPort = 51820
         return server.isNotEmpty()
@@ -199,7 +202,10 @@ class WireGuard : Outbound("wireguard") {
         if (obj.contains("workers")) workers = obj.int("workers")
         if (obj.contains("udp_timeout")) udp_timeout = obj.string("udp_timeout")
 
-        // Peer fields: prefer `peers[0]` (sing-box 1.11+ endpoint schema), fallback to legacy root fields
+        val peers = obj.array("peers")
+        if (peers.any { it !is JsonObject }) return false
+        remainingPeers = peers.drop(1).map { (it as JsonObject).copy() }
+        primaryRoutes = (peers.firstOrNull() as? JsonObject)?.get("allowed_ips")?.let(JsonValues::deepCopy)
         if (obj.isArray("peers") && obj.array("peers").isNotEmpty()) {
             val peer = obj.array("peers")[0] as? JsonObject
             if (peer != null) {
@@ -252,6 +258,9 @@ class WireGuard : Outbound("wireguard") {
     }
 
     override fun exportToLink(): String {
+        // A single-endpoint URI would silently lose the other peers or widen split routes.
+        if (remainingPeers.isNotEmpty() || (primaryRoutes != null &&
+            primaryRoutes != JsonValues.stringArray(listOf("0.0.0.0/0", "::/0")))) return ""
         val url = LinkBuilder(if (hasAmnezia()) "awg" else "wireguard")
         url.host = server
         url.port = if (serverPort > 0) serverPort else 51820
@@ -350,13 +359,14 @@ class WireGuard : Outbound("wireguard") {
         if (serverPort > 0) peer["port"] = serverPort
         if (peer_public_key.isNotEmpty()) peer["public_key"] = peer_public_key
         if (pre_shared_key.isNotEmpty()) peer["pre_shared_key"] = pre_shared_key
-        peer["allowed_ips"] = JsonValues.stringArray(listOf("0.0.0.0/0", "::/0"))
+        if (primaryRoutes != null) peer["allowed_ips"] = JsonValues.deepCopy(primaryRoutes!!)
+        else if (remainingPeers.isEmpty()) peer["allowed_ips"] = JsonValues.stringArray(listOf("0.0.0.0/0", "::/0"))
         putAwgRange(peer, "persistent_keepalive_interval", persistent_keepalive_interval)
         val resBytes = parseReservedBytes(reserved)
         if (resBytes.isNotEmpty()) {
             peer["reserved"] = JsonArray().also { arr -> resBytes.forEach { arr.add(it) } }
         }
-        obj["peers"] = JsonArray.of(peer)
+        obj["peers"] = JsonArray.of(peer).also { peers -> remainingPeers.forEach { peers.add(it.copy()) } }
         return obj
     }
 

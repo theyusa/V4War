@@ -10,4 +10,6 @@ oneway interface ISagerNetServiceCallback {
   void cbSelectorUpdate(long id);
   void cbAutoSelectorUpdate(String json);
   void cbUrlTestResult(int requestId, int latencyMs, String error);
+
+  void cbVpnAuthUpdate(String json);
 }

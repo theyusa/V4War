@@ -78,8 +78,19 @@ internal class ProfileListAdapter(private val fragment: ProfileListFragment) :
         private const val AUTO_SELECTOR = "autoselector"
     }
 
-    /** What the filter matches a row against: its [ProxyEntity.searchText] while its type and JSON stay the same. */
-    private class SearchKey(val type: String, val jsonLength: Int, val jsonHash: Int, val text: String)
+    /**
+     * What the filter matches a row against: its [ProxyEntity.searchText] while its type and JSON stay the same, and
+     * its test words' [ProfileTestFilter.Key] while its test country and service checks do ([testHash]).
+     */
+    private class SearchKey(
+        val type: String,
+        val jsonLength: Int,
+        val jsonHash: Int,
+        val text: String,
+        val testHash: Int,
+        val test: ProfileTestFilter.Key,
+    )
+
 
     val groupId = fragment.groupId
     val host: ConfigurationFragment? get() = fragment.host
@@ -474,8 +485,9 @@ internal class ProfileListAdapter(private val fragment: ProfileListFragment) :
 
     /**
      * Matches [query] against every row on a background thread after [delayMs] and publishes the result; an empty
-     * query applies at once. A row matches when its display name, type or address contains the query. The rows are
-     * read again after each reload, but only those whose outbound changed are parsed again.
+     * query applies at once. A row matches when its display name, type or address contains the query, or by its test
+     * words ([ProfileTestFilter]). The rows are read again after each reload, but only those whose outbound changed
+     * are parsed again, and only those whose test results changed have their test words read again.
      */
     private fun refilter(delayMs: Long) {
         val previous = filterJob
@@ -505,15 +517,38 @@ internal class ProfileListAdapter(private val fragment: ProfileListFragment) :
                                 val json = row.outboundJson
                                 val known = searchIndex[row.id]
                                 // an auto selector shows its tracked groups' current names, which its JSON does not hold
-                                if (row.type != AUTO_SELECTOR && known != null && known.type == row.type &&
+                                val sameText = row.type != AUTO_SELECTOR && known != null && known.type == row.type &&
                                     known.jsonLength == json.length && known.jsonHash == json.hashCode()
-                                ) continue
-                                searchIndex[row.id] = SearchKey(row.type, json.length, json.hashCode(), row.searchText())
+                                val testHash = 31 * row.testCountry.hashCode() + row.serviceChecks.hashCode()
+                                val sameTest = known != null && known.testHash == testHash
+                                if (sameText && sameTest) continue
+                                searchIndex[row.id] = SearchKey(
+                                    row.type, json.length, json.hashCode(),
+                                    if (sameText) known!!.text else row.searchText(),
+                                    testHash,
+                                    if (sameTest) known!!.test else ProfileTestFilter.keyOf(row),
+                                )
                             }
                         }
                         if (searchIndex.size > members.size) searchIndex.keys.retainAll(members.toHashSet())
                     }
-                    members.filterTo(HashSet()) { id -> searchIndex[id]?.text?.contains(filter) == true }
+                    val tests = ProfileTestFilter(filter)
+                    val disabled = ServiceResults.disabled
+                    // ProfilesTableModel::termPicksAnyService over the group's rows
+                    val anyService = HashMap<String, Boolean>()
+                    val picksAny = { term: String ->
+                        anyService.getOrPut(term) {
+                            members.any { id ->
+                                searchIndex[id]?.test?.services?.any {
+                                    it.id !in disabled && ProfileTestFilter.picks(it.names, it.words, term)
+                                } == true
+                            }
+                        }
+                    }
+                    members.filterTo(HashSet()) { id ->
+                        val key = searchIndex[id] ?: return@filterTo false
+                        key.text.contains(filter) || tests.matches(key.text, key.test, disabled, picksAny)
+                    }
                 }
             } catch (e: IOException) {
                 Logs.w(e)

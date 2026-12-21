@@ -63,6 +63,8 @@ object CoreRuntime {
     fun setup(app: Application) {
         Seq.setContext(app)
         CoreLog.newSession()
+        runCatching { Mobile.setCrashOutput(CoreLog.crashFile.absolutePath) }
+            .onFailure { CoreLog.write("[Warning] core crash output unavailable") }
         AppLog.newSession()
         logLevel = CoreLog.logLevel?.let(::levelOf) ?: Mobile.LogLevelInfo
         CoreLog.onSettingsChanged = {

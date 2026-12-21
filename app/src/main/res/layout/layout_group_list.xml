@@ -25,6 +25,7 @@
 
         <com.google.android.material.tabs.TabLayout
             android:id="@+id/group_tab"
+            android:layout_marginEnd="44dp"
             android:layout_width="match_parent"
             android:layout_height="38dp"
             android:background="@android:color/transparent"
@@ -42,6 +43,16 @@
             app:tabTextAppearance="@style/Widget.SagerNet.TabLayout.TextAppearance.Compact"
             app:tabTextColor="?android:attr/textColorSecondary"
             app:tabUnboundedRipple="false" />
+
+        <ImageButton
+            android:id="@+id/group_picker"
+            android:layout_width="44dp"
+            android:layout_height="match_parent"
+            android:layout_gravity="end"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="@string/group_list_filter"
+            android:src="@drawable/ic_baseline_manage_search_24"
+            app:tint="?attr/primaryOrTextPrimary" />
 
     </FrameLayout>
 

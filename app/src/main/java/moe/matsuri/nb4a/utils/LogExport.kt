@@ -73,6 +73,23 @@ object LogExport {
             if (CoreLog.previousFile.exists()) {
                 section(out, "core.log.prev (previous service session)", String(CoreLog.readPrevious()), redactor)
             }
+            // Panic messages may contain application data. Only export redacted stack frames.
+            val framePattern = Regex("""[A-Za-z0-9_.-]+\.go:\d+""")
+            for (dump in listOf(CoreLog.crashFile, CoreLog.previousCrashFile)) {
+                if (dump.length() == 0L) continue
+                val stack = runCatching {
+                    dump.inputStream().buffered().use { input ->
+                        val bytes = ByteArray(1024 * 1024)
+                        val n = input.read(bytes)
+                        if (n <= 0) "" else String(bytes, 0, n, Charsets.UTF_8)
+                    }
+                }.getOrNull() ?: continue
+                val frames = stack.lineSequence().filter { it.startsWith("\t") && ".go:" in it }
+                    .map { it.substringAfterLast('/').substringBefore(' ') }
+                    .filter { it.matches(framePattern) }
+                    .joinToString("\n")
+                if (frames.isNotBlank()) section(out, dump.name, frames, redactor)
+            }
             val shareText = runCatching {
                 io.nekohasekai.sagernet.hotspotshare.HotspotShareLogger.readMergedLogs(
                     io.nekohasekai.sagernet.hotspotshare.ShizukuBackend.fetchServiceLogs()

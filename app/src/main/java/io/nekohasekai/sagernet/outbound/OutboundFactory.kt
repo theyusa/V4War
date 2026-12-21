@@ -144,7 +144,7 @@ object OutboundFactory {
         Protocol("snell", listOf("snell://"), listOf("snell"), listOf("snell")),
         Protocol("masque", listOf("masque://"), listOf("masque"), listOf("masque")),
         Protocol("trusttunnel", listOf("tt://", "trusttunnel://"), listOf("trusttunnel"), emptyList()),
-        Protocol("wireguard", listOf("wireguard://", "wg://", "awg://"), listOf("wireguard"), listOf("wireguard")),
+        Protocol("wireguard", listOf("wireguard://", "wg://", "awg://", "amneziawg://"), listOf("wireguard"), listOf("wireguard")),
         Protocol("tailscale", listOf("tailscale://"), listOf("tailscale"), emptyList()),
         Protocol("ikev2", listOf("ikev2://"), listOf("ikev2-client", "ikev2"), emptyList()),
         Protocol("openvpn", emptyList(), listOf("openvpn", "openvpn-client"), emptyList()),

@@ -210,6 +210,14 @@
             android:windowSoftInputMode="adjustResize" />
 
         <activity
+            android:name="io.nekohasekai.sagernet.ui.VpnAuthActivity"
+            android:configChanges="uiMode|orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:launchMode="singleInstance"
+            android:theme="@style/Theme.SagerNet.Dialog" />
+
+        <activity
             android:name="io.nekohasekai.sagernet.ui.MainActivity"
             android:configChanges="uiMode"
             android:exported="true"
@@ -325,6 +333,7 @@
                 <data android:scheme="wireguard" />
                 <data android:scheme="wg" />
                 <data android:scheme="awg" />
+                <data android:scheme="amneziawg" />
                 <data android:scheme="tt" />
                 <data android:scheme="dnst" />
                 <data android:scheme="dnstt" />

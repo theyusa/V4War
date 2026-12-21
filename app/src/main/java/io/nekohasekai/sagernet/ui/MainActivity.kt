@@ -42,6 +42,7 @@ import io.nekohasekai.sagernet.ui.settings.ExpressiveSettingsHelper
 import io.nekohasekai.sagernet.aidl.ISagerNetService
 import io.nekohasekai.sagernet.aidl.SpeedDisplayData
 import io.nekohasekai.sagernet.aidl.TrafficDataBatch
+import io.nekohasekai.sagernet.bg.VpnAuthClient
 import io.nekohasekai.sagernet.bg.BaseService
 import io.nekohasekai.sagernet.bg.SagerConnection
 import io.nekohasekai.sagernet.database.DataStore
@@ -1086,9 +1087,17 @@ class MainActivity : ThemedActivity(),
         }
     }
 
+    override fun cbVpnAuthUpdate() {
+        if (!lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) return
+        val challenge = VpnAuthClient.unprompted() ?: return
+        VpnAuthClient.markPrompted(challenge)
+        startActivity(VpnAuthActivity.intent(this, challenge.tag))
+    }
+
     override fun onStart() {
         connection.updateConnectionId(SagerConnection.CONNECTION_ID_MAIN_ACTIVITY_FOREGROUND)
         super.onStart()
+        cbVpnAuthUpdate()
     }
 
     override fun onStop() {

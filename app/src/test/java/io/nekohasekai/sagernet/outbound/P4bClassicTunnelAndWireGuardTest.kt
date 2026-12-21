@@ -146,6 +146,24 @@ class P4bClassicTunnelAndWireGuardTest {
     }
 
     @Test
+    fun multiPeerRoutesSurvivePrimaryPeerEdit() {
+        val source = JsonInput.parseObject("""{"type":"wireguard","peers":[
+          {"address":"a.example","port":51820,"public_key":"a","allowed_ips":["10.0.0.0/8"]},
+          {"address":"b.example","port":51821,"public_key":"b","allowed_ips":["192.168.0.0/16"],"reserved":[1,2,3]}
+        ]}""")
+        val wg = OutboundFactory.fromJson(source) as WireGuard
+        wg.server = "new.example"
+        val reopened = OutboundFactory.fromJson(wg.exportToJson()) as WireGuard
+        val peers = reopened.exportToJson().array("peers")
+        assertEquals(2, peers.size)
+        assertEquals("new.example", (peers[0] as JsonObject).string("address"))
+        assertEquals(listOf("10.0.0.0/8"), (peers[0] as JsonObject).array("allowed_ips").strings())
+        assertEquals(source.array("peers")[1], peers[1])
+        assertEquals("", reopened.exportToLink())
+        assertTrue((OutboundFactory.parseLink("amneziawg://priv@wg.example:51820?publickey=p") as WireGuard).hasAmnezia())
+    }
+
+    @Test
     fun wireGuardAndAmneziaWgBuildFlatRootEndpointAndConfigGeneratorPlacesUnderEndpoints() {
         val awgLink = "awg://privKeyBase64@wg.example.com:51820?address=10.0.0.2/32,fd00::2/128&publickey=pubKeyBase64&presharedkey=pskBase64&mtu=1280&reserved=12,34,56&keepalive=25&jc=4&jmin=40&jmax=70&s1=15&s2=25&h1=100-200&h2=300&i1=%3Cb%200x1a2b%3E&random_trailers=1#AWG1"
         val parsed = OutboundFactory.parseLink(awgLink)

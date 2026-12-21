@@ -1,5 +1,6 @@
 package io.nekohasekai.sagernet.bg.proto
 
+import io.nekohasekai.sagernet.bg.VpnAuthRuntime
 import io.nekohasekai.sagernet.bg.BaseService
 import io.nekohasekai.sagernet.bg.ServiceNotification
 import io.nekohasekai.sagernet.bg.XrayGeoAssets
@@ -62,6 +63,7 @@ class ProxyInstance(profile: ProxyEntity, var service: BaseService.Interface? = 
     override fun launch() {
         super.launch() // start box
         AutoSelectorRuntime.onStarted(this)
+        VpnAuthRuntime.onStarted(this)
         // Set before launch returns, on the thread close runs on: a close right after the start always finds it.
         looper = service?.let { TrafficLooper(it.data, CoroutineScope(Dispatchers.Default)) }
         looper?.start()
@@ -73,6 +75,11 @@ class ProxyInstance(profile: ProxyEntity, var service: BaseService.Interface? = 
             AutoSelectorRuntime.onClosed(this)
         } catch (error: Throwable) {
             closeError = error
+        }
+        try {
+            VpnAuthRuntime.onClosed(this)
+        } catch (error: Throwable) {
+            if (closeError == null) closeError = error else closeError.addSuppressed(error)
         }
         try {
             val activeLooper = looper

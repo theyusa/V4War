@@ -30,4 +30,8 @@ interface ISagerNetService {
   // Sync or reset AdBlock engine directly in the :bg core process.
   oneway void reloadAdBlock(boolean enabled);
   oneway void clearAdBlockStats();
+
+  String vpnAuthState();
+  String submitVpnChallenge(String tag, String id, String answerJson);
+  String cancelVpnChallenge(String tag, String id);
 }

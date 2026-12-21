@@ -16,6 +16,8 @@ concurrency:
 
 jobs:
   sync:
+    outputs:
+      candidate: ${{ steps.push.outputs.candidate }}
     runs-on: ubuntu-latest
     steps:
       - name: Checkout main
@@ -68,10 +70,7 @@ jobs:
 
       - name: Test and build with updated V4WAR_CORE_REF
         if: steps.check.outputs.updated == 'true'
-        uses: ./.github/actions/android-build
-        with:
-          tasks: ':app:testOssDebugUnitTest :app:assembleOssDebug'
-          channel: stable
+        uses: ./.github/actions/verify-candidate
 
       - name: Open or update issue on sync failure
         if: failure() && steps.check.outputs.updated == 'true'
@@ -84,7 +83,7 @@ jobs:
           set -euo pipefail
           TITLE_PREFIX="Core sync blocked"
           ISSUE_TITLE="$TITLE_PREFIX: update V4WAR_CORE_REF to ${LATEST_SHA:0:8} failed"
-          ISSUE_BODY="Updating \`V4WAR_CORE_REF\` in \`nb4a.properties\` from \`${CURRENT_REF}\` to \`${LATEST_SHA}\` failed \`./gradlew :app:testOssDebugUnitTest :app:assembleOssDebug\` in [run ${{ github.run_id }}](${RUN_URL}). \`main\` was NOT updated."
+          ISSUE_BODY="Updating \`V4WAR_CORE_REF\` in \`nb4a.properties\` from \`${CURRENT_REF}\` to \`${LATEST_SHA}\` failed candidate verification in [run ${{ github.run_id }}](${RUN_URL}). \`main\` was NOT updated."
           EXISTING=$(gh issue list \
             --repo "${{ github.repository }}" \
             --state open \
@@ -106,6 +105,7 @@ jobs:
           fi
 
       - name: Commit and push updated core ref and submodule
+        id: push
         if: steps.check.outputs.updated == 'true'
         run: |
           set -euo pipefail
@@ -119,6 +119,7 @@ jobs:
           LATEST_SHA="${{ steps.check.outputs.latest_sha }}"
           git commit -m "chore(core): update V4WAR_CORE_REF to ${LATEST_SHA:0:8}"
           git push origin HEAD:main
+          echo "candidate=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
 
       - name: Close any open sync-blocked issue after green push
         if: steps.check.outputs.updated == 'true'
@@ -140,3 +141,19 @@ jobs:
               --repo "${{ github.repository }}" \
               --comment "Resolved by green sync to \`${LATEST_SHA}\` in [run ${{ github.run_id }}](${RUN_URL})." || true
           done
+
+  preview:
+    needs: sync
+    if: needs.sync.outputs.candidate != ''
+    uses: ./.github/workflows/preview.yml
+    with:
+      candidate: ${{ needs.sync.outputs.candidate }}
+      publish: true
+      debug_package: true
+    permissions:
+      contents: write
+    secrets:
+      SIGNING_KEYSTORE_B64: ${{ secrets.SIGNING_KEYSTORE_B64 }}
+      SIGNING_STORE_PASSWORD: ${{ secrets.SIGNING_STORE_PASSWORD }}
+      SIGNING_KEY_ALIAS: ${{ secrets.SIGNING_KEY_ALIAS }}
+      SIGNING_KEY_PASSWORD: ${{ secrets.SIGNING_KEY_PASSWORD }}

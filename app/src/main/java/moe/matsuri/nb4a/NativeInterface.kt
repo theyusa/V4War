@@ -88,7 +88,8 @@ class NativeInterface internal constructor(
     // Test boxes run in this process while no VPN service exists; their sockets then take the plain
     // dial path, which is what those tests want, so a missing service is not an error.
     override fun autoDetectInterfaceControl(fd: Int) {
-        DataStore.vpnService?.protect(fd)
+        val service = DataStore.vpnService ?: return
+        check(service.protect(fd)) { "VpnService.protect failed" }
     }
 
     override fun openTun(options: TunOptions): Int {

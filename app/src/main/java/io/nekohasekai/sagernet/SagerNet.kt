@@ -276,6 +276,11 @@ class SagerNet : Application(),
                 notification.createNotificationChannels(
                     listOf(
                         NotificationChannel(
+                            io.nekohasekai.sagernet.bg.VpnAuthRuntime.CHANNEL,
+                            application.getText(R.string.channel_vpn_sign_in),
+                            NotificationManager.IMPORTANCE_HIGH
+                        ),
+                        NotificationChannel(
                             CHANNEL_SERVICE_VPN,
                             application.getText(R.string.service_vpn),
                             if (Build.VERSION.SDK_INT >= 28) NotificationManager.IMPORTANCE_MIN

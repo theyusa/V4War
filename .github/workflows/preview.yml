@@ -1,6 +1,26 @@
 name: Preview
 
 on:
+  workflow_call:
+    inputs:
+      candidate:
+        type: string
+        required: true
+      publish:
+        type: boolean
+        required: true
+      debug_package:
+        type: boolean
+        required: true
+    secrets:
+      SIGNING_KEYSTORE_B64:
+        required: true
+      SIGNING_STORE_PASSWORD:
+        required: true
+      SIGNING_KEY_ALIAS:
+        required: true
+      SIGNING_KEY_PASSWORD:
+        required: true
   workflow_dispatch:
     inputs:
       publish:
@@ -29,7 +49,7 @@ on:
 
 concurrency:
   group: preview-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 permissions:
   contents: write
@@ -47,6 +67,7 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v7
         with:
+          ref: ${{ inputs.candidate || github.sha }}
           fetch-depth: 0
           fetch-tags: true
           submodules: recursive
@@ -196,7 +217,7 @@ jobs:
 
           RELEASE_URL=$(gh release create "$TAG" dist/* \
             --prerelease \
-            --target "$GITHUB_SHA" \
+            --target "$(git rev-parse HEAD)" \
             --title "$TITLE" \
             --notes-file "$RUNNER_TEMP/release.md")
           echo "url=$RELEASE_URL" >> "$GITHUB_OUTPUT"

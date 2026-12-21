@@ -197,6 +197,7 @@ object CoreLog {
 
     /** A new :bg process: the previous session moves to core.log.prev, so a crashed service's log survives. */
     fun newSession() {
+        if (crashFile.length() > 0) crashFile.renameTo(previousCrashFile)
         refreshSettings()
         synchronized(lock) {
             runCatching {
@@ -216,6 +217,9 @@ object CoreLog {
 
     /** Clears both the current and the previous session. */
     fun clear() {
+        // Go holds a duplicate descriptor so the current file must stay linked.
+        runCatching { java.io.RandomAccessFile(crashFile, "rw").use { it.setLength(0) } }
+        runCatching { previousCrashFile.delete() }
         synchronized(lock) {
             runCatching { stream().channel.truncate(0) }.onFailure { closeStreamLocked() }
             runCatching { previousFile.delete() }
@@ -224,6 +228,9 @@ object CoreLog {
     }
 
     fun read(maxBytes: Long): ByteArray = read(file, maxBytes)
+
+    val crashFile get() = File(app.filesDir, "core-crash.log")
+    val previousCrashFile get() = File(app.filesDir, "core-crash.log.prev")
 
     fun readPrevious(): ByteArray = read(previousFile, 0)
 

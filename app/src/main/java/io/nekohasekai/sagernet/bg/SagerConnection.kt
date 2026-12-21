@@ -40,6 +40,7 @@ class SagerConnection(
             private set
         const val CONNECTION_ID_RESTART_BG = 4
         const val CONNECTION_ID_AUTO_SELECTOR = 5
+        const val CONNECTION_ID_VPN_AUTH = 6
 
         var restartingApp = false
     }
@@ -53,6 +54,7 @@ class SagerConnection(
 
         /** The auto-selector status changed; [AutoSelectorClient] already holds it. */
         fun cbAutoSelectorUpdate(json: String) {}
+        fun cbVpnAuthUpdate() {}
 
         /** Async URL test result for [requestId]; non-empty [error] indicates failure. */
         fun cbUrlTestResult(requestId: Int, latencyMs: Int, error: String?) {}
@@ -112,6 +114,11 @@ class SagerConnection(
             }
         }
 
+        override fun cbVpnAuthUpdate(json: String?) {
+            VpnAuthClient.update(json)
+            runOnMainDispatcher { callback?.cbVpnAuthUpdate() }
+        }
+
         override fun cbUrlTestResult(requestId: Int, latencyMs: Int, error: String?) {
             val callback = callback ?: return
             runOnMainDispatcher {
@@ -149,6 +156,14 @@ class SagerConnection(
             e.printStackTrace()
         }
         runOnIoDispatcher {
+            runCatching { rawService.vpnAuthState() }.onSuccess { json ->
+                runOnMainDispatcher {
+                    if (connectionActive && this@SagerConnection.binder === binder) {
+                        VpnAuthClient.update(json)
+                        callback?.cbVpnAuthUpdate()
+                    }
+                }
+            }
             runCatching { rawService.autoSelectorStatus(false) }.onSuccess(AutoSelectorClient::update)
         }
         runOnIoDispatcher {
@@ -168,6 +183,7 @@ class SagerConnection(
     override fun onServiceDisconnected(name: ComponentName?) {
         unregisterCallback()
         AutoSelectorClient.reset()
+        VpnAuthClient.reset()
         callback?.onServiceDisconnected()
         service = null
         binder = null
@@ -179,6 +195,7 @@ class SagerConnection(
         activeService = null
         callbackRegistered = false
         AutoSelectorClient.reset()
+        VpnAuthClient.reset()
         if (!restartingApp) {
             callback?.also { runOnMainDispatcher { it.onBinderDied() } }
         }

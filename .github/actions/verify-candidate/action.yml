@@ -1,0 +1,44 @@
+name: Verify Android candidate
+description: Exercise both flavors, all supported ABIs and the x86_64 launch path
+runs:
+  using: composite
+  steps:
+    - name: Verify the selected core
+      shell: bash
+      run: |
+        set -euo pipefail
+        test "$(git -C core rev-parse HEAD)" = "$(sed -n 's/^V4WAR_CORE_REF=//p' nb4a.properties | tr -d '\r')"
+    - uses: actions/setup-go@v5
+      with:
+        go-version-file: core/core/go.mod
+        cache-dependency-path: core/core/go.sum
+    - name: Run Go tests with Android features
+      shell: bash
+      working-directory: core/core
+      run: |
+        set -euo pipefail
+        tags=$(sed -n 's/^TAGS="\(.*\)"$/\1/p' ../script/build_android.sh)
+        test -n "$tags"
+        go test -mod=readonly -ldflags=-checklinkname=0 -tags "$tags" ./...
+    - uses: ./.github/actions/android-build
+      with:
+        tasks: app:testOssDebugUnitTest app:testFdroidDebugUnitTest app:assembleOssDebug app:assembleFdroidDebug
+    - name: Check APK outputs and enable emulator acceleration
+      shell: bash
+      run: |
+        set -euo pipefail
+        for flavor in oss fdroid; do
+          for abi in arm64-v8a armeabi-v7a x86_64; do
+            apk=(app/build/outputs/apk/"$flavor"/debug/*-"$abi"-*.apk)
+            test "${#apk[@]}" = 1 && test -s "${apk[0]}" || exit 1
+            unzip -Z1 "${apk[0]}" > "$RUNNER_TEMP/apk-files"
+            grep -Fx "lib/$abi/libv4war.so" "$RUNNER_TEMP/apk-files"
+          done
+        done
+        sudo chmod 666 /dev/kvm
+    - name: Launch both flavors on Android
+      uses: reactivecircus/android-emulator-runner@v2
+      with:
+        api-level: 35
+        arch: x86_64
+        script: bash buildScript/smoke_android.sh

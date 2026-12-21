@@ -101,9 +101,10 @@ class VpnService : BaseVpnService(),
         stopSelf()
     }
 
-    override suspend fun startProcesses() {
+    override suspend fun preInit() {
+        // Xray can open sockets inside proxy.init(), before startProcesses().
         DataStore.vpnService = this
-        super.startProcesses() // launch proxy instance
+        super.preInit()
     }
 
     @Suppress("EXPERIMENTAL_API_USAGE")

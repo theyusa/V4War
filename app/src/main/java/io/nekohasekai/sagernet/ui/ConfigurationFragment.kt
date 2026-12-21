@@ -165,6 +165,7 @@ class ConfigurationFragment : ToolbarFragment(R.layout.layout_group_list),
     }
 
     private lateinit var tabContainer: View
+    private var groupPicker: io.nekohasekai.sagernet.ui.profiles.GroupListPopup? = null
     private lateinit var tabLayout: TabLayout
     private lateinit var pager: ViewPager2
     private lateinit var pagerAdapter: ProfilesPagerAdapter
@@ -253,6 +254,15 @@ class ConfigurationFragment : ToolbarFragment(R.layout.layout_group_list),
         setUpToolbar()
         tabContainer = view.findViewById(R.id.group_tab_container)
         tabLayout = view.findViewById(R.id.group_tab)
+        view.findViewById<View>(R.id.group_picker).setHapticClickListener { anchor ->
+            groupPicker?.dismiss()
+            groupPicker = io.nekohasekai.sagernet.ui.profiles.GroupListPopup(
+                anchor, groups(), currentGroupId, ::tabLabel
+            ) { id ->
+                val index = pagerAdapter.indexOf(id)
+                if (index >= 0) pager.setCurrentItem(index, false)
+            }.also { it.show() }
+        }
         ExpressiveSettingsHelper.styleExpressiveTabs(tabContainer, tabLayout, cornerRadiusDp = 14f)
         var pendingTabFit: Runnable? = null
         tabLayout.addOnLayoutChangeListener { v, left, _, right, _, oldLeft, _, oldRight, _ ->
@@ -427,6 +437,8 @@ class ConfigurationFragment : ToolbarFragment(R.layout.layout_group_list),
     }
 
     override fun onDestroyView() {
+        groupPicker?.dismiss()
+        groupPicker = null
         initialLoadJob?.cancel()
         initialLoadJob = null
         GroupRepo.removeListener(this)
@@ -529,8 +541,7 @@ class ConfigurationFragment : ToolbarFragment(R.layout.layout_group_list),
      * The toolbar's long press: the selected (picked) profile in whichever tab holds it. Without one, while searching
      * or selecting, or when its group has no tab, it does what the tap does.
      */
-    private fun showActiveProfile() {
-        val id = pickedOrSelectedId()
+    private fun showActiveProfile(id: Long = pickedOrSelectedId()) {
         val owner = viewLifecycleOwnerLiveData.value ?: return
         if (id <= 0L || query.isNotEmpty() || selection.active) {
             currentList()?.scrollToProfile(id)
@@ -632,7 +643,15 @@ class ConfigurationFragment : ToolbarFragment(R.layout.layout_group_list),
             showSmartConnect.value = show
             return true
         }
+        if (item.itemId == R.id.action_go_to_running) {
+            if (serviceStarted && currentProfile > 0L) {
+                if (query.isNotEmpty()) clearSearch()
+                showActiveProfile(currentProfile)
+            }
+            return true
+        }
         if (item.itemId == R.id.action_misc) {
+            toolbar?.menu?.findItem(R.id.action_go_to_running)?.isEnabled = serviceStarted && currentProfile > 0L
             toolbar?.menu?.let(groupMenu::prepare)
             return false
         }

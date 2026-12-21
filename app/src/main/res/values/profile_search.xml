@@ -1,0 +1,4 @@
+<resources>
+    <string name="group_list_filter">Search groups</string>
+    <string name="go_to_running_profile">Go to running profile</string>
+</resources>

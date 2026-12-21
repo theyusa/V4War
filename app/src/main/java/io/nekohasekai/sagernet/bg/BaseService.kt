@@ -417,6 +417,19 @@ class BaseService {
         private fun ruleSetUpdateJson(updated: Int, error: String): String =
             jsonObjectOf("updated" to updated, "error" to error).toCompact()
 
+        override fun vpnAuthState(): String = VpnAuthRuntime.stateJson()
+
+        override fun submitVpnChallenge(tag: String?, id: String?, answerJson: String?): String =
+            VpnAuthRuntime.submit(tag.orEmpty(), id.orEmpty(), answerJson.orEmpty())
+
+        override fun cancelVpnChallenge(tag: String?, id: String?): String =
+            VpnAuthRuntime.cancel(tag.orEmpty(), id.orEmpty())
+
+        fun uiForeground() = hasCallback(SagerConnection.CONNECTION_ID_MAIN_ACTIVITY_FOREGROUND) ||
+            hasCallback(SagerConnection.CONNECTION_ID_VPN_AUTH)
+
+        fun vpnAuthChanged(json: String) = launch { broadcast { it.cbVpnAuthUpdate(json) } }
+
         override fun autoSelectorStatus(withMembers: Boolean): String = AutoSelectorRuntime.statusJson(withMembers)
 
         override fun autoSelectorRecheck() = AutoSelectorRuntime.recheck()
