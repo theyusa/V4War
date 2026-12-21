@@ -90,7 +90,68 @@
                         </LinearLayout>
                     </LinearLayout>
 
-                    <!-- Single Host / URL Input Box -->
+                    <com.google.android.material.materialswitch.MaterialSwitch
+                        android:id="@+id/batch_mode"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="@string/sni_batch" />
+
+                    <LinearLayout
+                        android:id="@+id/batch_options"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical"
+                        android:visibility="gone">
+
+                        <EditText
+                            android:id="@+id/batch_hosts"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:background="@drawable/bg_ping_box"
+                            android:gravity="top|start"
+                            android:hint="@string/sni_targets"
+                            android:inputType="textMultiLine|textNoSuggestions"
+                            android:maxLines="8"
+                            android:minLines="3"
+                            android:padding="12dp"
+                            android:textSize="14sp" />
+
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:gravity="center_vertical">
+                            <TextView
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_weight="1"
+                                android:text="@string/sni_ports" />
+                            <com.google.android.material.button.MaterialButton
+                                android:id="@+id/reset_batch"
+                                style="@style/Widget.Material3.Button.TextButton"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="@string/sni_reset" />
+                        </LinearLayout>
+
+                        <com.google.android.material.chip.ChipGroup
+                            android:id="@+id/batch_ports"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            app:singleSelection="false" />
+
+                        <CheckBox
+                            android:id="@+id/all_ports"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:text="@string/sni_all" />
+
+                        <com.google.android.material.materialswitch.MaterialSwitch
+                            android:id="@+id/verify_ip"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:text="@string/sni_verify" />
+                    </LinearLayout>
+
                     <EditText
                         android:id="@+id/edit_host"
                         android:layout_width="match_parent"
@@ -247,6 +308,35 @@
                             </LinearLayout>
                         </LinearLayout>
                     </LinearLayout>
+
+                    <CheckBox
+                        android:id="@+id/use_headers"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="@string/sni_headers" />
+
+                    <EditText
+                        android:id="@+id/custom_headers"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:background="@drawable/bg_ping_box"
+                        android:fontFamily="monospace"
+                        android:gravity="top|start"
+                        android:hint="@string/sni_fields"
+                        android:importantForAutofill="no"
+                        android:inputType="textMultiLine|textNoSuggestions"
+                        android:maxLines="6"
+                        android:minLines="2"
+                        android:padding="12dp"
+                        android:saveEnabled="false"
+                        android:textSize="14sp"
+                        android:visibility="gone" />
+
+                    <CheckBox
+                        android:id="@+id/use_cert_spotter"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="@string/sni_cert_spotter" />
 
                     <!-- Direct Physical Toggle + Inspect Button -->
                     <LinearLayout

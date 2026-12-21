@@ -411,6 +411,15 @@
     <string name="sni_results_empty">TLS/SNI, başlıklar, IP, CDN ve CT analizi için yukarıya bir host girip Kontrol Et\'e dokunun</string>
     <string name="sni_sec_http">Yanıt Başlıkları</string>
     <string name="sni_sec_ips">IP Adresleri</string>
+    <string name="sni_ct_title">Sertifika Şeffaflığı</string>
+    <string name="sni_ct_summary">%1$d sertifika · %2$d ad gösteriliyor</string>
+    <string name="sni_ct_empty">Güncel kayıt bulunamadı</string>
+    <string name="sni_cert_spotter">crt.sh yerine Cert Spotter kullan</string>
+    <string name="sni_ct_timeout">%1$s zaman aşımına uğradı</string>
+    <string name="sni_ct_domain">Alan adı</string>
+    <string name="sni_ct_issuer">Düzenleyen</string>
+    <string name="sni_ct_expiry">Bitiş tarihi</string>
+    <string name="sni_ct_tls">TLS sertifikası mevcut</string>
 
     <!-- WHOIS & ASN / BGP -->
     <string name="tools_whois_asn">WHOIS &amp; ASN / BGP</string>
@@ -433,4 +442,25 @@
     <string name="port_results_title">Port Tarama Sonuçları</string>
     <string name="port_results_count">Port Tarama Sonuçları (%1$d/%2$d açık)</string>
     <string name="port_results_empty">TCP/UDP seçin, port veya profil belirleyip Başlat\'a dokunun</string>
+    <string name="sni_batch">Çoklu HTTPS denetimi</string>
+    <string name="sni_targets">Her satıra bir alan adı girin (en fazla 8)</string>
+    <string name="sni_ports">HTTPS portları</string>
+    <string name="sni_all">Tüm portları seç</string>
+    <string name="sni_verify">Çıkış IP’sini /cdn-cgi/trace ile 1.1.1.1 üzerinden karşılaştır</string>
+    <string name="sni_headers">Özel istek başlıkları</string>
+    <string name="sni_fields">Ad: Değer (her satıra bir başlık)</string>
+    <string name="sni_bad_headers">Geçersiz veya ayrılmış başlık. Ad: Değer biçimini kullanın.</string>
+    <string name="sni_bad_target">URL veya alan adını kontrol edin.</string>
+    <string name="sni_pick">Bir port seçin.</string>
+    <string name="sni_connected">HTTPS bağlantısı kuruldu</string>
+    <string name="sni_match">IP eşleşti</string>
+    <string name="sni_mismatch">IP uyuşmazlığı</string>
+    <string name="sni_unknown">IP doğrulanamadı</string>
+    <string name="sni_dns">DNS çözümlenemedi</string>
+    <string name="sni_failed">Bağlantı başarısız</string>
+    <string name="sni_copy">Başarılı adresleri kopyala</string>
+    <string name="sni_summary">%1$d/%2$d tamamlandı · %3$d başarılı</string>
+    <string name="sni_reference">Referans IP: %1$s</string>
+    <string name="sni_hosts">İncelenen alan adı: %1$d</string>
+    <string name="sni_reset">Sıfırla</string>
 </resources>

@@ -94,8 +94,8 @@ fun Project.setupCommon() {
                     "com/**",
                     "org/**",
                     "**/*.java",
+                    // OkHttp needs its public suffix list for HttpUrl.topPrivateDomain().
                     "**/*.proto",
-                    "okhttp3/**"
                 )
             )
         }

@@ -8,6 +8,10 @@ import android.text.InputType
 import android.text.TextUtils
 import android.view.Gravity
 import android.view.View
+import androidx.core.view.isVisible
+import com.google.android.material.chip.Chip
+import io.nekohasekai.sagernet.utils.toolbox.HttpsChecks
+import io.nekohasekai.sagernet.utils.toolbox.HttpsChecks.Status
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
@@ -58,6 +62,7 @@ class SniZeroRatingActivity : ThemedActivity() {
 
         styleUi()
         setupTracks()
+        setupInspectionModes()
         setupDirectPhysicalButton()
 
         binding.btnStartStop.setOnClickListener {
@@ -269,42 +274,162 @@ class SniZeroRatingActivity : ThemedActivity() {
         dialog.show()
     }
 
+    private fun setupInspectionModes() = with(binding) {
+        val chips = HttpsChecks.ports.map { port ->
+            Chip(this@SniZeroRatingActivity).apply {
+                isCheckable = true
+                text = port.toString()
+                tag = port
+                isChecked = port == 443
+                batchPorts.addView(this)
+            }
+        }
+        allPorts.setOnClickListener {
+            val checked = allPorts.isChecked
+            chips.forEach { it.isChecked = checked }
+        }
+        batchPorts.setOnCheckedStateChangeListener { _, ids -> allPorts.isChecked = ids.size == chips.size }
+        resetBatch.setOnClickListener {
+            batchHosts.text.clear()
+            chips.forEach { it.isChecked = it.tag == 443 }
+            verifyIp.isChecked = false
+        }
+        useHeaders.setOnCheckedChangeListener { _, enabled -> customHeaders.isVisible = enabled && !batchMode.isChecked }
+        batchMode.setOnCheckedChangeListener { _, batch ->
+            stopInspection()
+            batchOptions.isVisible = batch
+            editHost.isVisible = !batch
+            boxParamsContainer.isVisible = !batch
+            useCertSpotter.isVisible = !batch
+            useHeaders.isVisible = !batch
+            customHeaders.isVisible = !batch && useHeaders.isChecked
+            containerSections.removeAllViews()
+            cardEmptyState.isVisible = !batch
+        }
+    }
+
     private fun startInspection() {
-        val host = SniZeroRatingEngine.sanitizeHost(binding.editHost.text?.toString().orEmpty())
-        if (host.isEmpty()) {
-            Toast.makeText(this, R.string.ping_empty_host_error, Toast.LENGTH_SHORT).show()
+        val cm = getSystemService(ConnectivityManager::class.java)
+        val direct = directPhysicalEnabled
+        if (binding.batchMode.isChecked) {
+            val hosts = runCatching { HttpsChecks.targets(binding.batchHosts.text.toString()) }.getOrNull()
+            if (hosts == null) {
+                binding.batchHosts.error = getString(R.string.sni_targets)
+                return
+            }
+            val ports = binding.batchPorts.checkedChipIds.map { binding.batchPorts.findViewById<Chip>(it).tag as Int }
+            if (ports.isEmpty()) {
+                Toast.makeText(this, R.string.sni_pick, Toast.LENGTH_SHORT).show()
+                return
+            }
+            val verify = binding.verifyIp.isChecked
+            val client = SniZeroRatingEngine.buildHttpClient(direct, cm)
+            inspect {
+                val appendResult = startChecks(hosts.size * ports.size)
+                HttpsChecks.run(client, hosts, ports, verify).collect {
+                    appendResult(it)
+                }
+            }
             return
         }
 
-        currentReport = null
-        binding.cardEmptyState.visibility = View.GONE
-        binding.containerSections.visibility = View.VISIBLE
-        binding.progressIndicator.visibility = View.VISIBLE
-        binding.btnStartStop.setText(R.string.ping_stop)
-
-        inspectJob?.cancel()
-        val cm = getSystemService(ConnectivityManager::class.java)
-        inspectJob = lifecycleScope.launch {
-            SniZeroRatingEngine.inspect(
-                rawHost = host,
-                port = selectedPort(),
-                method = selectedMethod,
-                directPhysical = directPhysicalEnabled,
-                connectivity = cm,
-            ).collect { report ->
+        val url = SniZeroRatingEngine.targetUrl(binding.editHost.text.toString(), selectedPort())
+        if (url == null) {
+            binding.editHost.error = getString(R.string.sni_bad_target)
+            return
+        }
+        val headers = try {
+            SniZeroRatingEngine.requestHeaders(if (binding.useHeaders.isChecked) binding.customHeaders.text.toString() else "")
+        } catch (_: IllegalArgumentException) {
+            binding.customHeaders.error = getString(R.string.sni_bad_headers)
+            return
+        }
+        inspect {
+            SniZeroRatingEngine.inspect(url, headers, selectedMethod, direct, cm, binding.useCertSpotter.isChecked).collect { report ->
                 currentReport = report
                 renderReport(report)
             }
-            binding.progressIndicator.visibility = View.GONE
-            binding.btnStartStop.setText(R.string.sni_scan_start)
+        }
+    }
+
+    private fun inspect(action: suspend () -> Unit) {
+        currentReport = null
+        binding.cardEmptyState.isVisible = false
+        binding.containerSections.isVisible = true
+        binding.progressIndicator.isVisible = true
+        binding.btnStartStop.setText(R.string.ping_stop)
+        inspectJob = lifecycleScope.launch {
+            try {
+                action()
+            } finally {
+                if (kotlinx.coroutines.currentCoroutineContext()[Job]?.isActive == true) finishInspection()
+            }
         }
     }
 
     private fun stopInspection() {
         inspectJob?.cancel()
         inspectJob = null
-        binding.progressIndicator.visibility = View.GONE
+        finishInspection()
+    }
+
+    private fun finishInspection() {
+        binding.progressIndicator.isVisible = false
         binding.btnStartStop.setText(R.string.sni_scan_start)
+    }
+
+    private fun startChecks(total: Int): (HttpsChecks.Result) -> Unit {
+        val success = mutableListOf<String>()
+        var completed = 0
+        val root = binding.containerSections
+        root.removeAllViews()
+        val pad = dp2px(12)
+        val accent = ExpressiveSettingsHelper.resolveAccentColor(this)
+        val summary = TextView(this).apply {
+            text = getString(R.string.sni_summary, 0, total, 0)
+            setPadding(pad, pad, pad, pad)
+            setTypeface(null, Typeface.BOLD)
+        }
+        root.addView(summary)
+        val copy = MaterialButton(this).apply {
+            setText(R.string.sni_copy)
+            ExpressiveSettingsHelper.styleOutlinedButton(this)
+            isEnabled = false
+            setOnClickListener { SagerNet.trySetPrimaryClip(success.joinToString("\n")) }
+        }
+        root.addView(copy)
+        return { result ->
+            val ok = result.status == Status.CONNECTED || result.status == Status.MATCH
+            if (ok) success.add(result.url.host + ":" + result.url.port)
+            copy.isEnabled = success.isNotEmpty()
+            summary.text = getString(R.string.sni_summary, ++completed, total, success.size)
+            result.reference?.let { summary.append("\n" + getString(R.string.sni_reference, it)) }
+            val label = when (result.status) {
+                Status.CONNECTED -> R.string.sni_connected
+                Status.MATCH -> R.string.sni_match
+                Status.MISMATCH -> R.string.sni_mismatch
+                Status.UNAVAILABLE -> R.string.sni_unknown
+                Status.DNS_ERROR -> R.string.sni_dns
+                Status.FAILED -> R.string.sni_failed
+            }
+            val card = MaterialCardView(this)
+            ExpressiveSettingsHelper.styleExpressiveCard(card, cornerRadiusDp = 16f)
+            card.addView(TextView(this).apply {
+                setPadding(pad, pad, pad, pad)
+                text = buildString {
+                    appendLine(result.url.host + ":" + result.url.port)
+                    append(getString(label))
+                    result.code?.let { append(" · HTTP " + it) }
+                    result.trace?.let { trace ->
+                        append("\n" + trace.ip)
+                        trace.colo?.let { append(" · " + it) }
+                    }
+                }
+                if (ok) setTextColor(accent)
+                setTextIsSelectable(true)
+            })
+            root.addView(card, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp2px(6) })
+        }
     }
 
     private fun renderReport(report: SniInspectionReport) {
@@ -428,7 +553,7 @@ class SniZeroRatingActivity : ThemedActivity() {
         // 4. CDN
         report.cdnInfo?.let { cdn ->
             val rows = buildList {
-                add(Triple("Scanned", "${cdn.entries.size} hostname(s)", false))
+                add(Triple("CDN", getString(R.string.sni_hosts, cdn.entries.size), false))
                 cdn.entries.forEach { entry ->
                     val ipStr = if (entry.ips.isNotEmpty()) "\n↳ ${entry.ips.joinToString("; ")}" else ""
                     add(Triple(entry.provider, "${entry.hostname} [${entry.source}]$ipStr", true))
@@ -439,8 +564,8 @@ class SniZeroRatingActivity : ThemedActivity() {
                 iconRes = R.drawable.ic_file_cloud_queue,
                 iconTint = colorError,
                 title = "CDN",
-                ok = true,
-                subtitle = "${cdn.primaryProvider} [Server]",
+                ok = cdn.error.isBlank(),
+                subtitle = cdn.error.ifBlank { cdn.primaryProvider + " [" + cdn.entries.first().source + "]" },
                 tags = cdn.providers.take(4),
                 tagColor = colorError,
                 rttText = "${cdn.rttMs} ms",
@@ -453,28 +578,38 @@ class SniZeroRatingActivity : ThemedActivity() {
 
         // 5. Certificate Transparency
         report.ctInfo?.let { ct ->
-            val ok = ct.error.isBlank() && ct.hostnames.isNotEmpty()
-            val rows = if (ok) {
-                buildList {
-                    add(Triple("Domain", ct.domain, false))
-                    add(Triple("Certificates", "${ct.certCount} certificate(s)", false))
-                    ct.hostnames.forEach { sub -> add(Triple("Host", sub, false)) }
+            val ok = ct.error.isBlank() && ct.certCount > 0
+            val status = when {
+                ok -> getString(R.string.sni_ct_summary, ct.certCount, ct.hostnames.size)
+                ct.error.isBlank() -> getString(R.string.sni_ct_empty)
+                ct.error.contains("timeout", ignoreCase = true) ||
+                    ct.error.contains("timed out", ignoreCase = true) -> getString(R.string.sni_ct_timeout, ct.source)
+                else -> ct.error
+            }
+            val leaf = report.tlsInfo?.takeIf { !ok && it.error.isBlank() && it.chainCount > 0 }
+            val rows = buildList {
+                add(Triple(getString(R.string.sni_ct_domain), ct.domain, false))
+                add(Triple(ct.source, status, false))
+                ct.hostnames.forEach { add(Triple("Host", it, false)) }
+                if (leaf != null) {
+                    add(Triple("TLS", leaf.subject, false))
+                    add(Triple(getString(R.string.sni_ct_issuer), leaf.issuer, false))
+                    add(Triple(getString(R.string.sni_ct_expiry), leaf.expires, false))
+                    add(Triple("TLS SAN", leaf.sanList.joinToString(",\n").ifEmpty { "-" }, false))
                 }
-            } else {
-                listOf(Triple("Domain", ct.domain, false), Triple("Status", ct.error.ifBlank { "No entries" }, false))
             }
             addSectionCard(
                 key = "ct",
                 iconRes = R.drawable.ic_baseline_manage_search_24,
                 iconTint = colorSuccess,
-                title = "Certificate Transparency",
+                title = getString(R.string.sni_ct_title) + " · " + ct.source,
                 ok = ok,
-                subtitle = if (ok) "${ct.hostnames.size} candidate hostname(s)" else ct.error,
-                tags = if (ok) listOf("${ct.hostnames.size} hosts") else emptyList(),
+                subtitle = status,
+                tags = if (leaf != null) listOf(getString(R.string.sni_ct_tls)) else emptyList(),
                 tagColor = colorSuccess,
                 rttText = if (ct.rttMs >= 1000) String.format(java.util.Locale.US, "%.1f s", ct.rttMs / 1000.0) else "${ct.rttMs} ms",
                 rows = rows,
-                copyText = ct.hostnames.joinToString("\n").ifEmpty { ct.error },
+                copyText = if (ok) ct.hostnames.joinToString("\n") else rows.joinToString("\n") { it.first + ": " + it.second },
             )
         }
     }

@@ -10,11 +10,15 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.channelFlow
 import kotlinx.coroutines.flow.flowOn
 import okhttp3.Dns
+import okhttp3.Headers
+import okhttp3.HttpUrl
+import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import org.json.JSONArray
@@ -104,6 +108,7 @@ data class SniCtInfo(
     val hostnames: List<String>,
     val rttMs: Long,
     val error: String = "",
+    val source: String = "crt.sh",
 )
 
 data class SniInspectionReport(
@@ -118,24 +123,51 @@ data class SniInspectionReport(
 
 object SniZeroRatingEngine {
 
-    private val HOST_LINK_REGEX = Regex("""(?i)(?:https?://)([a-z0-9.-]+\.[a-z]{2,})""")
+    private val hostLink = Regex("""(?i)(?:https?:)?//([a-z0-9.-]+\.[a-z]{2,})(?=[:/?#\s"'<>]|$)""")
 
-    fun sanitizeHost(raw: String): String = raw.trim()
-        .removePrefix("https://")
-        .removePrefix("http://")
-        .substringBefore('/')
-        .substringBefore(':')
-        .trim()
+    internal fun pageHosts(host: String, body: String, headers: List<Pair<String, String>>): List<String> {
+        val links = headers.filter { it.first.equals("Link", true) }.joinToString(" ") { it.second }
+        return hostLink.findAll(links + "\n" + body.replace("\\/", "/"))
+            .map { it.groupValues[1].lowercase(Locale.US) }
+            .filter { !it.equals(host, true) && !it.endsWith(".w3.org") }
+            .distinct().take(6).toList()
+    }
+
+    internal fun targetUrl(raw: String, port: Int): HttpUrl? {
+        val input = raw.trim()
+        if (input.isBlank() || input.any { it.isWhitespace() } || '\\' in input) return null
+        val explicit = "://" in input
+        val scheme = if (port == 80) "http" else "https"
+        val url = (if (explicit) input else "$scheme://$input").toHttpUrlOrNull() ?: return null
+        if (url.username.isNotEmpty() || url.password.isNotEmpty()) return null
+        val authority = input.substringAfter("://").takeWhile { it !in "/?#" }
+        val hasPort = ':' in authority.substringAfterLast(']')
+        return url.newBuilder().apply {
+            if (!explicit && !hasPort) port(port)
+        }.fragment(null).build()
+    }
+
+    internal fun requestHeaders(raw: String): Headers {
+        val builder = Headers.Builder()
+        raw.lineSequence().filter { it.isNotBlank() }.forEach { line ->
+            val name = line.substringBefore(':').trim()
+            require(':' in line && name.matches(Regex("[A-Za-z0-9!#$%&'*+.^_`|~-]+")))
+            require(name.lowercase(Locale.US) !in setOf("host", "content-length", "transfer-encoding", "connection", "proxy-authorization", "upgrade"))
+            builder.add(name, line.substringAfter(':').trim())
+        }
+        return builder.build()
+    }
 
     fun inspect(
-        rawHost: String,
-        port: Int,
+        url: HttpUrl,
+        headers: Headers,
         method: SniHttpMethod,
         directPhysical: Boolean,
         connectivity: ConnectivityManager?,
+        useCertSpotter: Boolean = false,
     ): Flow<SniInspectionReport> = channelFlow {
-        val host = sanitizeHost(rawHost).ifEmpty { "chatgpt.com" }
-        val safePort = port.coerceIn(1, 65535)
+        val host = url.host
+        val safePort = url.port
         var state = SniInspectionReport(host = host, port = safePort)
         send(state)
 
@@ -146,13 +178,13 @@ object SniZeroRatingEngine {
                 resolveIpInfo(host, directPhysical, connectivity)
             }
             val tlsJob = async(Dispatchers.IO) {
-                probeTlsSni(host, safePort, directPhysical, connectivity)
+                if (url.isHttps) probeTlsSni(host, safePort, directPhysical, connectivity) else null
             }
             val httpJob = async(Dispatchers.IO) {
-                probeHttp(host, safePort, method, directPhysical, httpClient)
+                probeHttp(url, headers, method, directPhysical, httpClient)
             }
             val ctJob = async(Dispatchers.IO) {
-                queryCertificateTransparency(host, httpClient)
+                queryCertificateTransparency(host, httpClient, useCertSpotter)
             }
 
             val ipInfo = ipJob.await()
@@ -177,7 +209,7 @@ object SniZeroRatingEngine {
         }
     }.flowOn(Dispatchers.IO)
 
-    private fun buildHttpClient(directPhysical: Boolean, connectivity: ConnectivityManager?): OkHttpClient {
+    internal fun buildHttpClient(directPhysical: Boolean, connectivity: ConnectivityManager?): OkHttpClient {
         val useProxy = !directPhysical && DataStore.serviceState.connected
         val baseClient = newHttpClient(viaProxy = useProxy, timeoutSeconds = 8)
             .newBuilder()
@@ -335,47 +367,33 @@ object SniZeroRatingEngine {
     }
 
     private suspend fun probeHttp(
-        host: String,
-        port: Int,
+        url: HttpUrl,
+        headers: Headers,
         method: SniHttpMethod,
         directPhysical: Boolean,
         client: OkHttpClient,
     ): SniHttpInfo {
-        val useHttps = port != 80
-        val scheme = if (useHttps) "https" else "http"
-        val defaultPort = if (useHttps) 443 else 80
-        val url = if (port == defaultPort) "$scheme://$host/" else "$scheme://$host:$port/"
         val routeLabel = if (directPhysical || !DataStore.serviceState.connected) "Direct" else "Proxy"
-        val requestLabel = "${method.label} $url"
+        val requestLabel = "${method.label} " + url.newBuilder().query(null).build()
         val startNs = System.nanoTime()
         return try {
             val builder = Request.Builder()
                 .url(url)
-                .header("User-Agent", appUserAgent())
+                .headers(headers)
+                .apply { if (headers["User-Agent"] == null) header("User-Agent", appUserAgent()) }
             val req = if (method == SniHttpMethod.HEAD) builder.head().build() else builder.get().build()
             client.newCall(req).executeCancellable { resp ->
                 val rtt = ((System.nanoTime() - startNs) / 1_000_000L).coerceAtLeast(1)
                 val protoLabel = resp.protocol.toString().uppercase(Locale.US)
                 val statusText = resp.message.ifBlank { "" }
                 val statusLine = "$protoLabel ${resp.code} $statusText".trim()
-                val headerList = resp.headers.names().take(20).map { name ->
-                    name to (resp.header(name) ?: "")
-                }
+                val headerList = resp.headers.toList()
                 val bodyPreview = if (method == SniHttpMethod.GET) {
-                    runCatching { resp.peekBody(64 * 1024L).string() }.getOrDefault("")
+                    runCatching { resp.peekBody(256 * 1024L).string() }.getOrDefault("")
                 } else {
                     ""
                 }
-                val extractedHosts = if (bodyPreview.isNotEmpty()) {
-                    HOST_LINK_REGEX.findAll(bodyPreview)
-                        .map { it.groupValues[1].lowercase(Locale.US) }
-                        .filter { it != host.lowercase(Locale.US) && !it.endsWith(".w3.org") }
-                        .distinct()
-                        .take(6)
-                        .toList()
-                } else {
-                    emptyList()
-                }
+                val extractedHosts = pageHosts(url.host, bodyPreview, headerList)
                 SniHttpInfo(
                     requestUrl = requestLabel,
                     routeLabel = routeLabel,
@@ -417,11 +435,12 @@ object SniZeroRatingEngine {
     ): SniCdnInfo {
         val startNs = System.nanoTime()
         val entries = mutableListOf<SniCdnEntry>()
-        val primaryCdn = detectCdnFromHeaders(httpInfo.headers, httpInfo.serverHeader)
+        val headerCdn = detectCdnFromHeaders(httpInfo.headers, httpInfo.serverHeader)
+        val primaryCdn = headerCdn
             ?: detectCdnFromIp(ipInfo.ipv4)
             ?: "Direct / Origin"
         val primaryIps = (ipInfo.ipv4 + ipInfo.ipv6).take(3)
-        entries.add(SniCdnEntry(primaryCdn, primaryHost, "Server", primaryIps))
+        entries.add(SniCdnEntry(primaryCdn, primaryHost, if (headerCdn != null) "Server" else "DNS", primaryIps))
 
         if (httpInfo.extractedHosts.isNotEmpty()) {
             val physicalNet = if (directPhysical) IpLookupEngine.findPhysicalNetwork(connectivity) else null
@@ -449,47 +468,69 @@ object SniZeroRatingEngine {
             providers = providers,
             entries = entries,
             rttMs = rtt,
+            error = if (primaryIps.isEmpty()) httpInfo.error else "",
         )
+    }
+
+    internal fun certificateDomain(host: String): String? = runCatching {
+        HttpUrl.Builder().scheme("https").host(host.trimEnd('.')).build().topPrivateDomain()
+    }.getOrNull()
+
+    internal fun parseCertificates(domain: String, records: JSONArray, rtt: Long, useCertSpotter: Boolean = false): SniCtInfo {
+        val names = sortedSetOf<String>()
+        for (i in 0 until records.length()) {
+            val record = records.getJSONObject(i)
+            val values = if (useCertSpotter) {
+                val dnsNames = record.getJSONArray("dns_names")
+                (0 until dnsNames.length()).asSequence().map { dnsNames.getString(it) }
+            } else record.getString("name_value").lineSequence()
+            values.forEach { line ->
+                val name = line.trim().removePrefix("*.").lowercase(Locale.US)
+                if ('*' !in name && (name == domain || name.endsWith(".$domain"))) {
+                    names.add(name)
+                }
+            }
+        }
+        return SniCtInfo(domain, records.length(), names.take(30), rtt)
     }
 
     private suspend fun queryCertificateTransparency(
         host: String,
         client: OkHttpClient,
+        useCertSpotter: Boolean,
     ): SniCtInfo {
         val startNs = System.nanoTime()
-        val baseDomain = host.split('.').takeLast(2).joinToString(".").ifBlank { host }
+        val source = if (useCertSpotter) "Cert Spotter" else "crt.sh"
+        val baseDomain = certificateDomain(host)
+            ?: return SniCtInfo(host, 0, emptyList(), 0, "CT requires a public domain", source)
         return try {
+            val url = if (useCertSpotter) {
+                "https://api.certspotter.com/v1/issuances?domain=$baseDomain&expand=dns_names"
+            } else {
+                "https://crt.sh/?q=$baseDomain&exclude=expired&deduplicate=Y&output=json"
+            }
             val req = Request.Builder()
-                .url("https://crt.sh/?q=$baseDomain&deduplicate=Y&output=json")
+                .url(url)
                 .header("Accept", "application/json")
                 .header("User-Agent", appUserAgent())
                 .build()
             val ctClient = client.newBuilder()
-                .callTimeout(18, TimeUnit.SECONDS)
-                .readTimeout(18, TimeUnit.SECONDS)
+                .callTimeout(30, TimeUnit.SECONDS)
+                .readTimeout(30, TimeUnit.SECONDS)
                 .build()
-            ctClient.newCall(req).executeCancellable { resp ->
+            suspend fun fetch(retryGatewayError: Boolean): SniCtInfo? = ctClient.newCall(req).executeCancellable { resp ->
+                if (retryGatewayError && resp.code in 502..504) return@executeCancellable null
                 if (!resp.isSuccessful) error("HTTP ${resp.code}")
-                val raw = resp.body?.string().orEmpty()
-                val arr = JSONArray(raw)
-                val hosts = LinkedHashSet<String>()
-                for (i in 0 until minOf(arr.length(), 150)) {
-                    val obj = arr.optJSONObject(i) ?: continue
-                    val nameValue = obj.optString("name_value")
-                    nameValue.split('\n').forEach { line ->
-                        val cleaned = line.trim().removePrefix("*.").lowercase(Locale.US)
-                        if (cleaned.isNotEmpty() && !cleaned.contains('*')) {
-                            hosts.add(cleaned)
-                        }
-                    }
-                }
+                val limit = 4L * 1024 * 1024
+                val body = resp.peekBody(limit + 1)
+                if (body.contentLength() > limit) error("CT response too large")
+                val arr = JSONArray(body.string())
                 val rtt = ((System.nanoTime() - startNs) / 1_000_000L).coerceAtLeast(1)
-                SniCtInfo(
-                    domain = baseDomain,
-                    certCount = arr.length(),
-                    hostnames = hosts.sorted().take(30),
-                    rttMs = rtt,
-                )
+                parseCertificates(baseDomain, arr, rtt, useCertSpotter).copy(source = source)
+            }
+            fetch(true) ?: run {
+                delay(1000)
+                checkNotNull(fetch(false))
             }
         } catch (e: CancellationException) {
             throw e
@@ -502,6 +543,7 @@ object SniZeroRatingEngine {
                 hostnames = emptyList(),
                 rttMs = rtt,
                 error = e.message ?: "CT lookup unavailable",
+                source = source,
             )
         }
     }
