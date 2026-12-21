@@ -741,14 +741,69 @@ object ProfileImport {
                     reportDocument("", listOf(parserError(message)))
                     return
                 }
-                for ((i, node) in proxies.withIndex()) {
+                val start = produced.size
+                val parsed = arrayOfNulls<Outbound>(proxies.size)
+                val names = HashMap<String, Int>()
+                val refs = ArrayList<String>(proxies.size)
+                for ((i, raw) in proxies.withIndex()) {
+                    // Only fold option names. Header names, values and profile references retain their case.
+                    val node = JsonObject()
+                    var ambiguous = false
+                    for ((key, value) in raw) {
+                        val field = when (val folded = key.lowercase()) {
+                            "dialer_proxy", "dialerproxy" -> "dialer-proxy"
+                            "alterid" -> "alterId"
+                            else -> folded
+                        }
+                        if (node.contains(field)) ambiguous = true
+                        node[field] = value
+                    }
+                    val proxy = ClashProxy(node)
+                    val name = proxy.string("name").trim()
+                    if (names.put(name, i) != null) names[name] = -1
+                    refs.add(proxy.string("dialer-proxy").trim())
+                    val before = produced.size
                     val index = i + 1
                     try {
+                        if (ambiguous) {
+                            report({ clashSource(name, index) }, false, listOf(parserError(vtr(R.string.clash_duplicate_field))))
+                            continue
+                        }
+                        if (proxy.present("dialer-proxy") && !node.isString("dialer-proxy")) {
+                            report({ clashSource(name, index) }, false, listOf(parserError(vtr(R.string.clash_bad_dialer))))
+                            continue
+                        }
                         clashProxy(node, index)
+                        if (produced.size > before) parsed[i] = produced.last()
                     } catch (e: Exception) {
                         val reason = e.message?.takeIf { it.isNotBlank() }?.let { vtr(R.string.validation_import_clash_unreadable_reason, it) }
                             ?: vtr(R.string.validation_import_clash_unreadable)
                         report({ clashSource(ClashProxy(node).string("name"), index) }, false, listOf(parserError(reason)))
+                    }
+                }
+                // Resolve forward references only within this document. Never fall back to a direct connection.
+                if (refs.any { it.isNotEmpty() }) {
+                    produced.subList(start, produced.size).clear()
+                    val referenced = refs.mapNotNullTo(HashSet()) { names[it] }
+                    val snapshots = parsed.mapIndexed { i, hop -> if (i in referenced) hop?.exportToJson() else null }
+                    for ((i, profile) in parsed.withIndex()) {
+                        if (profile == null) continue
+                        val visited = hashSetOf(i)
+                        val hops = ArrayList<JsonObject>()
+                        var ref = refs[i]
+                        while (ref.isNotEmpty() && hops.size < 16) {
+                            val target = names[ref] ?: break
+                            if (target < 0 || !visited.add(target)) break
+                            val snapshot = snapshots[target] ?: break
+                            hops.add(snapshot)
+                            ref = refs[target]
+                        }
+                        if (ref.isNotEmpty()) {
+                            report({ clashSource(profile.name, i + 1) }, false, listOf(parserError(vtr(R.string.clash_bad_dialer))))
+                            continue
+                        }
+                        profile.dial.clashDialers = hops
+                        produced.add(profile)
                     }
                 }
             } catch (e: Exception) {

@@ -48,6 +48,9 @@ object DialChecks {
 
 /** DialFields (include/configs/common/DialFields.h, src/configs/common/DialFields.cpp); merged flat into the outbound. */
 class DialFields {
+    // Flat snapshots keep subscription profiles independent of database IDs.
+    internal var clashDialers: List<JsonObject> = emptyList()
+
     @JvmField var reuse_addr: Boolean = false
     @JvmField var connect_timeout: String = ""
     @JvmField var tcp_fast_open: Boolean = false
@@ -93,6 +96,7 @@ class DialFields {
      */
     fun parseFromJson(obj: JsonObject): Boolean {
         if (obj.isEmpty()) return false
+        clashDialers = obj.array("v4war_clash_dialers").map { (it as? JsonObject)?.copy() ?: JsonObject() }
         val importing = ParseDiag.active()
         fun checked(key: String, current: String): String {
             if (!obj.contains(key)) return current
@@ -134,7 +138,15 @@ class DialFields {
     }
 
     /** DialFields::ExportToJson (DialFields.cpp). */
-    fun exportToJson(): JsonObject {
+    fun exportToJson(): JsonObject = coreFields().also { obj ->
+        if (clashDialers.isNotEmpty()) {
+            val array = io.nekohasekai.sagernet.outbound.json.JsonArray()
+            clashDialers.forEach { array.add(it.copy()) }
+            obj["v4war_clash_dialers"] = array
+        }
+    }
+
+    private fun coreFields(): JsonObject {
         val obj = JsonObject()
         if (reuse_addr) obj["reuse_addr"] = true
         if (connect_timeout.isNotEmpty()) obj["connect_timeout"] = connect_timeout
@@ -152,7 +164,7 @@ class DialFields {
     }
 
     /** DialFields::Build (DialFields.cpp). */
-    fun build(ctx: BuildContext): JsonObject = exportToJson()
+    fun build(ctx: BuildContext): JsonObject = coreFields()
 
     /** DialFields::Validate (DialFields.cpp). */
     fun validate(issues: MutableList<Issue>) {

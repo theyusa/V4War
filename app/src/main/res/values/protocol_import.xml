@@ -1,0 +1,8 @@
+<resources>
+    <string name="clash_bad_dialer">Clash dialer-proxy is missing, ambiguous, invalid, cyclic or exceeds 16 hops.</string>
+    <string name="mieru_invalid_binding">Use ports from 1 to 65535 or ascending ranges, optionally followed by /TCP or /UDP.</string>
+    <string name="mieru_invalid_pattern">Enter a Base64 encoded traffic pattern.</string>
+    <string name="mieru_fragment_first">Fragment the first packet</string>
+    <string name="mieru_fixed_nonce">Apply fixed nonce pattern</string>
+    <string name="clash_duplicate_field">Conflicting Clash option names.</string>
+</resources>

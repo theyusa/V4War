@@ -2,6 +2,7 @@ package io.nekohasekai.sagernet.outbound.config
 
 import io.nekohasekai.sagernet.outbound.BuildContext
 import io.nekohasekai.sagernet.outbound.Outbound
+import io.nekohasekai.sagernet.outbound.OutboundFactory
 import io.nekohasekai.sagernet.outbound.common.relaxXrayTcpKeepAlive
 import io.nekohasekai.sagernet.outbound.common.setXrayDialerProxy
 import io.nekohasekai.sagernet.outbound.common.useXraySystemCA
@@ -116,7 +117,26 @@ internal class ChainBuilder(
     internal var warp: Outbound? = null,
 ) {
     /** usesXrayCore (generate.cpp:428-431). */
-    fun usesXrayCore(outbound: Outbound): Boolean = outbound.isXray(ctx) || outbound.isXrayFullConfig()
+    fun usesXrayCore(outbound: Outbound): Boolean =
+        expand(outbound)?.any { it.isXray(ctx) || it.isXrayFullConfig() } == true
+
+    private fun expand(exit: Outbound): List<Outbound>? {
+        val dialers = exit.dial.clashDialers
+        if (dialers.isEmpty()) return listOf(exit)
+        if (dialers.size > 16) return null
+        val result = arrayListOf(exit)
+        for (data in dialers) {
+            val type = data.string("type")
+            if (data.contains("v4war_clash_dialers") ||
+                OutboundFactory.PROTOCOLS.none { it.type == type && it.clash.isNotEmpty() }) return null
+            val hop = OutboundFactory.newByType(type)
+            if (hop.invalid || !hop.parseFromJson(data.copy())) return null
+            result.add(hop)
+        }
+        return result
+    }
+
+    fun expandedSize(ids: List<Long>): Int = ids.sumOf { 1 + (profiles.get(it)?.dial?.clashDialers?.size ?: 0) }
 
     /**
      * proxyPathUsesXray (:434-454): a chain when any hop does (its auto-selector hop as below), an auto-selector when
@@ -160,12 +180,14 @@ internal class ChainBuilder(
         var xrayFullConfig = false
         var inXray = false
         for (id in hopIds) {
-            val hop = profiles.get(id) ?: continue
-            if (hop.isXrayFullConfig()) xrayFullConfig = true
-            val xray = hop.isXray(ctx)
-            if (xray && !inXray) singToXray = true
-            if (!xray && inXray) xrayToSing = true
-            inXray = xray
+            val exit = profiles.get(id) ?: continue
+            for (hop in expand(exit) ?: continue) {
+                if (hop.isXrayFullConfig()) xrayFullConfig = true
+                val xray = hop.isXray(ctx)
+                if (xray && !inXray) singToXray = true
+                if (!xray && inXray) xrayToSing = true
+                inXray = xray
+            }
         }
         if (tailIntoSing && inXray) xrayToSing = true
         return MemberBridges(singToXray, xrayToSing, xrayFullConfig)
@@ -176,11 +198,13 @@ internal class ChainBuilder(
         var transitions = 0
         var inXray = false
         for (id in hopIds) {
-            val hop = profiles.get(id) ?: return false
-            if (hop.isXrayFullConfig() || hop.isExtraCore() || hop.isLocalSocksPlugin()) return false
-            val xray = hop.isXray(ctx)
-            if (xray != inXray) transitions++
-            inXray = xray
+            val exit = profiles.get(id) ?: return false
+            for (hop in expand(exit) ?: return false) {
+                if (hop.isXrayFullConfig() || hop.isExtraCore() || hop.isLocalSocksPlugin()) return false
+                val xray = hop.isXray(ctx)
+                if (xray != inXray) transitions++
+                inXray = xray
+            }
         }
         if (inXray) transitions++
         return transitions <= 2
@@ -254,35 +278,37 @@ internal class ChainBuilder(
                 hops.add(Hop(id, warpHop))
                 continue
             }
-            val outbound = profiles.get(id) ?: return missingHopError(id, origin)
-            if (outbound.invalid) return "Profile $id has a type this build cannot use: ${outbound.type}"
-            if (!inXray && outbound.isXray(ctx)) {
-                state.singToXrayTransitioned = true
-                scan.coreTransitions++
+            val exit = profiles.get(id) ?: return missingHopError(id, origin)
+            for (outbound in expand(exit) ?: return "Invalid Clash dialer chain") {
+                if (outbound.invalid) return "Profile $id has a type this build cannot use: ${outbound.type}"
+                if (!inXray && outbound.isXray(ctx)) {
+                    state.singToXrayTransitioned = true
+                    scan.coreTransitions++
+                }
+                if (inXray && !outbound.isXray(ctx)) {
+                    state.xrayToSingTransitioned = true
+                    scan.coreTransitions++
+                }
+                inXray = outbound.isXray(ctx)
+                if (outbound.type == "chain") return "Chain in Chain is not allowed"
+                // A selector resolves to a different member over time; a chain hop has to stay put.
+                if (outbound.type == "autoselector") return "An auto selector cannot be used as a hop; it is not a fixed server"
+                if (outbound.isExtraCore()) {
+                    scan.extraCoreCount++
+                    scan.extraCoreIdx = hops.size
+                }
+                if (outbound.isLocalSocksPlugin()) {
+                    scan.pluginCount++
+                    scan.pluginIdx = hops.size
+                }
+                if (outbound.isXrayFullConfig()) {
+                    scan.xrayFullConfigCount++
+                    scan.xrayFullConfigIdx = hops.size
+                }
+                if (outbound.isXray(ctx)) scan.xrayHopCount++
+                if (TypeAccess.isCustomFullConfig(outbound)) scan.hasCustomFullConfig = true
+                hops.add(Hop(id, outbound))
             }
-            if (inXray && !outbound.isXray(ctx)) {
-                state.xrayToSingTransitioned = true
-                scan.coreTransitions++
-            }
-            inXray = outbound.isXray(ctx)
-            if (outbound.type == "chain") return "Chain in Chain is not allowed"
-            // A selector resolves to a different member over time; a chain hop has to stay put.
-            if (outbound.type == "autoselector") return "An auto selector cannot be used as a hop; it is not a fixed server"
-            if (outbound.isExtraCore()) {
-                scan.extraCoreCount++
-                scan.extraCoreIdx = hops.size
-            }
-            if (outbound.isLocalSocksPlugin()) {
-                scan.pluginCount++
-                scan.pluginIdx = hops.size
-            }
-            if (outbound.isXrayFullConfig()) {
-                scan.xrayFullConfigCount++
-                scan.xrayFullConfigIdx = hops.size
-            }
-            if (outbound.isXray(ctx)) scan.xrayHopCount++
-            if (TypeAccess.isCustomFullConfig(outbound)) scan.hasCustomFullConfig = true
-            hops.add(Hop(id, outbound))
         }
         scan.hopCount = hops.size
         return chainScanError(scan)
@@ -430,7 +456,7 @@ internal class ChainBuilder(
         }
 
         val leadingOpts = HopChainOptions(
-            req.prefix, req.includeProxy, req.link, req.startSuffix, markIngress = false, warpWrap = req.warpWrap,
+            req.prefix, req.includeProxy, req.link || hops.size > 1, req.startSuffix, markIngress = false, warpWrap = req.warpWrap,
             tailDetour = if (xrayHops.isEmpty()) req.tailDetour else "", tailResolvesViaDns = req.tailResolvesViaDns,
         )
         // The synthetic bridge socks hop counts, so the tailing numbering continues after it (D.8: proxy, config-1, config-2).
@@ -448,7 +474,7 @@ internal class ChainBuilder(
             buildSingboxChain(
                 tailingSingHops,
                 HopChainOptions(
-                    req.prefix, false, req.link, tailingStartSuffix, markIngress = true,
+                    req.prefix, false, req.link || hops.size > 1, tailingStartSuffix, markIngress = true,
                     tailDetour = req.tailDetour, tailResolvesViaDns = req.tailResolvesViaDns,
                 ),
             )

@@ -120,7 +120,7 @@ data class ProxyEntity(
     fun displayType(): String = outbound.displayType().ifEmpty { type }
 
     /** The share link of the profile, "" for the types that have none. */
-    fun exportLink(): String = outbound.exportToLink().takeIf { it.contains("://") } ?: ""
+    fun exportLink(): String = if (outbound.dial.clashDialers.isNotEmpty()) "" else outbound.exportToLink().takeIf { it.contains("://") } ?: ""
 
     fun exportJsonLink(strip: Boolean = false): String = outbound.exportJsonLink(strip)
 

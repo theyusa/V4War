@@ -7,6 +7,7 @@ import androidx.preference.PreferenceCategory
 import androidx.preference.PreferenceFragmentCompat
 import androidx.preference.SwitchPreference
 import io.nekohasekai.sagernet.R
+import io.nekohasekai.sagernet.plugin.MieruOptions
 import io.nekohasekai.sagernet.database.DataStore
 import io.nekohasekai.sagernet.database.preference.EditTextPreferenceModifiers
 import io.nekohasekai.sagernet.outbound.json.JsonInput
@@ -376,6 +377,30 @@ class PluginSettingsActivity : BindingSettingsActivity<PluginOutbound>() {
                             }
                         },
                     )
+                    if (spec.protocolType == "mieru" && field.key == "traffic_pattern") {
+                        val editor = category.findPreference<EditTextPreference>(cacheKey) ?: continue
+                        for ((title, preset) in listOf(
+                            R.string.mieru_fragment_first to MieruOptions.MIERU_FIRST_PACKET_FRAGMENT_PATTERN,
+                            R.string.mieru_fixed_nonce to MieruOptions.MIERU_HTTP_NONCE_PATTERN,
+                        )) {
+                            category.addPreference(Preference(ctx).apply {
+                                setTitle(title)
+                                setOnPreferenceClickListener {
+                                    val current = editor.text.orEmpty().ifBlank { globalVal }.ifBlank {
+                                        MieruOptions.linkPattern(linkUriPref?.text.orEmpty())
+                                    }
+                                    val merged = MieruOptions.merge(current, preset)
+                                    if (merged == null) {
+                                        android.widget.Toast.makeText(ctx, R.string.mieru_invalid_pattern, android.widget.Toast.LENGTH_LONG).show()
+                                    } else if (merged != editor.text) {
+                                        editor.text = merged
+                                        DataStore.dirty = true
+                                    }
+                                    true
+                                }
+                            })
+                        }
+                    }
                 }
 
                 is PluginFieldSpec.SwitchField -> {

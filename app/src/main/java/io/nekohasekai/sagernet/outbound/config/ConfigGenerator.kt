@@ -245,7 +245,7 @@ class ConfigGenerator @JvmOverloads constructor(
             }
             pre.outboundMap[id] = hopTag(Tags.ROUTE_CHAIN_PREFIX, suffix)
             pre.routeOutboundGroups.add(RouteOutboundGroup(hopIds, group?.let { ChainGroup(it.name, it.landingProxyId, it.frontProxyId) }))
-            suffix += hopIds.size
+            suffix += chains.expandedSize(hopIds)
         }
 
         collectRuleSets(state, route)
@@ -1037,7 +1037,7 @@ class ConfigGenerator @JvmOverloads constructor(
                 ChainRequest(hopIds, Tags.ROUTE_CHAIN_PREFIX, link = hopIds.size > 1, startSuffix = routeSuffix, origin = routeOrigin),
             )
             if (state.failed) return
-            routeSuffix += hopIds.size
+            routeSuffix += chains.expandedSize(hopIds)
         }
 
         // The Xray -> sing-box bridges of the main and the route chains alike, hence after every chain.

@@ -288,6 +288,7 @@ class PluginOutbound : Outbound("plugin") {
 
     override fun validate(issues: MutableList<Issue>, ctx: BuildContext) {
         super.validate(issues, ctx)
+        if (canonicalProtocol() == "mieru") MieruOptions.validate(linkUri, extraConfig, issues)
         val err = missingPluginError()
         if (err.isNotEmpty()) issues.addIssue(Severity.Error, "protocol_type", err)
     }

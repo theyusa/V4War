@@ -1,0 +1,8 @@
+<resources>
+    <string name="clash_bad_dialer">Clash dialer-proxy hedefi eksik, belirsiz veya geçersiz. Zincir döngü içeremez ve 16 adımı aşamaz.</string>
+    <string name="mieru_invalid_binding">1 ile 65535 arasında port veya artan bir aralık girin. Sonuna /TCP veya /UDP ekleyebilirsiniz.</string>
+    <string name="mieru_invalid_pattern">Trafik desenini Base64 biçiminde girin.</string>
+    <string name="mieru_fragment_first">İlk paketi parçala</string>
+    <string name="mieru_fixed_nonce">Sabit nonce desenini uygula</string>
+    <string name="clash_duplicate_field">Clash ayar adları çakışıyor.</string>
+</resources>
