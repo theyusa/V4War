@@ -1,0 +1,4 @@
+- Fix installation and updates for all seven official protocol plugins, including DNSTT.
+- Share one set of installed plugins between debug and stable builds.
+- Check the plugin package and signing certificate independently of the main app. Explain signature mismatches more clearly.
+- If you installed 3.0.3, update V4War before updating your plugins.

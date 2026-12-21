@@ -1,0 +1,4 @@
+- DNSTT dahil yedi resmî eklentinin kurulum ve güncelleme sorunu giderildi.
+- Debug ve kararlı sürüm aynı eklentileri kullanabiliyor.
+- Eklenti paketi ve imzası ana uygulamadan bağımsız doğrulanıyor. İmza uyuşmazlığı mesajları netleştirildi.
+- 3.0.3 kuruluysa eklentilerden önce V4War’ı güncelleyin.

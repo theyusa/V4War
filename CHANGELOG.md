@@ -1,4 +1,12 @@
-#### 3.0.3
+#### 3.0.4
+
+* Restore in-app installation and updates for all seven official protocol plugins. V4War now checks each APK against the dedicated plugin certificate and the installed plugin's signature.
+* Use one installation of each official plugin across debug and stable builds. Both builds check the package name and signing certificate during discovery.
+* Distinguish an untrusted download from a signature mismatch with an installed plugin. Keep the main app's update key separate.
+* Use the existing IP address parser for ByeDPI DNS checks.
+* Android build `136999` supersedes the withdrawn 3.0.3 release.
+
+#### 3.0.3 (withdrawn)
 
 * Release V4War 3.0.3 on the stable channel (`VERSION_CODE=135`, Android build `135999`).
 * Choose from three navigation dock styles and preview each one before applying it.
