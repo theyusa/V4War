@@ -193,6 +193,10 @@
             android:label="@string/adblock_title"
             android:launchMode="singleTop" />
         <activity
+            android:name="io.nekohasekai.sagernet.ui.settings.DockStyleActivity"
+            android:exported="false"
+            android:label="@string/dock_style" />
+        <activity
             android:name="io.nekohasekai.sagernet.ui.settings.BackgroundAnimationActivity"
             android:configChanges="uiMode|orientation|screenSize|keyboardHidden"
             android:exported="false"

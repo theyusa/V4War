@@ -13,6 +13,11 @@
             app:key="liveBackground"
             app:persistent="false"
             app:title="@string/live_background" />
+        <Preference
+            app:icon="@drawable/ic_baseline_tune_24"
+            app:key="dockStyle"
+            app:persistent="false"
+            app:title="@string/dock_style" />
         <SwitchPreference
             app:defaultValue="true"
             app:icon="@drawable/ic_baseline_color_lens_24"

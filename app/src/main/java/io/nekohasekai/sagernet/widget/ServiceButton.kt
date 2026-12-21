@@ -9,7 +9,6 @@ import android.view.PointerIcon
 import android.view.View
 import androidx.annotation.DrawableRes
 import androidx.appcompat.widget.TooltipCompat
-import androidx.dynamicanimation.animation.DynamicAnimation
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.withStarted
@@ -29,7 +28,7 @@ class ServiceButton @JvmOverloads constructor(
     attrs: AttributeSet? = null,
     defStyleAttr: Int = 0
 ) :
-    FloatingActionButton(context, attrs, defStyleAttr), DynamicAnimation.OnAnimationEndListener {
+    FloatingActionButton(context, attrs, defStyleAttr) {
 
     private val callback = object : Animatable2Compat.AnimationCallback() {
         override fun onAnimationEnd(drawable: Drawable) {
@@ -74,20 +73,24 @@ class ServiceButton @JvmOverloads constructor(
             delayedAnimation = owner.lifecycleScope.launch {
                 delay(context.resources.getInteger(android.R.integer.config_mediumAnimTime) + 1000L)
                 owner.withStarted {
-                    isIndeterminate = true
-                    show()
+                    if (lastServiceState == BaseService.State.Connecting && !useCoreIcon) {
+                        isIndeterminate = true
+                        show()
+                    }
                 }
             }
         }
     }
-    private val iconConnected by lazy {
-        AnimatedState(R.drawable.ic_service_connected) {
-            delayedAnimation?.cancel()
-            setProgressCompat(1, true)
-        }
-    }
+    private val iconConnected by lazy { AnimatedState(R.drawable.ic_service_connected) }
     private val iconStopping by lazy { AnimatedState(R.drawable.ic_service_stopping) }
     private val animationQueue = ArrayDeque<AnimatedState>()
+
+    var useCoreIcon = false
+        set(value) {
+            if (field == value) return
+            field = value
+            changeState(lastServiceState, lastServiceState, animate = false)
+        }
 
     private var checked = false
     private var homeActionMode = false
@@ -96,7 +99,6 @@ class ServiceButton @JvmOverloads constructor(
     private lateinit var progress: BaseProgressIndicator<*>
     fun initProgress(progress: BaseProgressIndicator<*>) {
         this.progress = progress
-        progress.progressDrawable?.addSpringAnimationEndListener(this)
     }
 
     /** Switches between Home VPN connect/disconnect mode and secondary-tab Home return icon. */
@@ -118,16 +120,11 @@ class ServiceButton @JvmOverloads constructor(
         }
     }
 
-    override fun onAnimationEnd(
-        animation: DynamicAnimation<out DynamicAnimation<*>>?, canceled: Boolean, value: Float,
-        velocity: Float
-    ) {
-        if (!canceled) progress.hide()
-    }
-
     fun hideProgress() {
         delayedAnimation?.cancel()
+        delayedAnimation = null
         progress.hide()
+        progress.visibility = View.INVISIBLE
     }
 
     override fun onCreateDrawableState(extraSpace: Int): IntArray {
@@ -141,6 +138,8 @@ class ServiceButton @JvmOverloads constructor(
 
     fun changeState(state: BaseService.State, previousState: BaseService.State, animate: Boolean) {
         lastServiceState = state
+        // A queued icon animation can finish after the service has already connected.
+        if (state != BaseService.State.Connecting) hideProgress()
         if (homeActionMode) {
             hideProgress()
             checked = false
@@ -156,7 +155,19 @@ class ServiceButton @JvmOverloads constructor(
             )
             return
         }
-        when (state) {
+        if (useCoreIcon) {
+            // Keep the service state and accessibility actions, without queuing vector morphs.
+            val running = animationQueue.peekFirst()
+            animationQueue.clear()
+            running?.stop()
+            hideProgress()
+            setImageResource(if (state == BaseService.State.Connected)
+                R.drawable.ic_dock_power_on else R.drawable.ic_dock_power_off)
+            if (state == BaseService.State.Connecting || state == BaseService.State.Stopping) {
+                progress.isIndeterminate = true
+                progress.show()
+            }
+        } else when (state) {
             BaseService.State.Connecting -> changeState(iconConnecting, animate)
             BaseService.State.Connected -> changeState(iconConnected, animate)
             BaseService.State.Stopping -> {

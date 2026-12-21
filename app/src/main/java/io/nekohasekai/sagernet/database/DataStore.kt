@@ -110,6 +110,7 @@ object DataStore : OnPreferenceDataStoreChangeListener {
     var wakeResetConnections by configurationStore.boolean(Key.WAKE_RESET_CONNECTIONS) { true }
 
     var appTheme by configurationStore.int(Key.APP_THEME)
+    var dockStyle by configurationStore.stringToInt(Key.DOCK_STYLE) { 3 }
     var liveBackground by configurationStore.stringToInt(Key.LIVE_BACKGROUND) { 0 }
     var useSystemTheme by configurationStore.boolean(Key.USE_SYSTEM_THEME)
     var nightTheme by configurationStore.stringToInt(Key.NIGHT_THEME)

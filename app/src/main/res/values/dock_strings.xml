@@ -1,0 +1,8 @@
+<resources>
+    <string name="dock_style">FAB style</string>
+    <string name="dock_hint">Tap a card to apply it. Try the tabs and power button without changing your connection.</string>
+    <string name="dock_classic">Classic</string>
+    <string name="dock_rail">Color Rail</string>
+    <string name="dock_core">Center Button</string>
+    <string name="dock_capsule">Expanding Capsule</string>
+</resources>

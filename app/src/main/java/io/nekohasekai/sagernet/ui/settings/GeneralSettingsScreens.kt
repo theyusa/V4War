@@ -416,6 +416,10 @@ class AppearanceSettingsFragment : SettingsScreenFragment(R.xml.settings_appeara
             applyThemeInstantly()
             true
         }
+        pref<Preference>(Key.DOCK_STYLE).setOnPreferenceClickListener {
+            startActivity(android.content.Intent(requireContext(), DockStyleActivity::class.java))
+            true
+        }
         findPreference<Preference>(Key.LIVE_BACKGROUND)?.apply {
             summary = getString(io.nekohasekai.sagernet.widget.LiveBackgroundView.nameResFor(DataStore.liveBackground))
             setOnPreferenceClickListener {
@@ -528,6 +532,8 @@ class AppearanceSettingsFragment : SettingsScreenFragment(R.xml.settings_appeara
 
     override fun onResume() {
         super.onResume()
+        findPreference<Preference>(Key.DOCK_STYLE)?.summary =
+            getString(io.nekohasekai.sagernet.widget.DockStyle.saved().title)
         findPreference<Preference>(Key.LIVE_BACKGROUND)?.summary =
             getString(io.nekohasekai.sagernet.widget.LiveBackgroundView.nameResFor(DataStore.liveBackground))
         findPreference<moe.matsuri.nb4a.ui.ThemeStudioPreference>("themeStudio")?.let {

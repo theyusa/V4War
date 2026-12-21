@@ -1,0 +1,8 @@
+<resources>
+    <string name="dock_style">FAB Türü</string>
+    <string name="dock_hint">Seçmek için karta dokunun. Sekmeleri ve güç düğmesini bağlantınızı değiştirmeden deneyebilirsiniz.</string>
+    <string name="dock_classic">Klasik</string>
+    <string name="dock_rail">Renkli Şerit</string>
+    <string name="dock_core">Merkez Düğmeli</string>
+    <string name="dock_capsule">Genişleyen Kapsül</string>
+</resources>

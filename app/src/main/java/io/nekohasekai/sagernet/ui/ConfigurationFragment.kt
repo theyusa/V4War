@@ -395,7 +395,7 @@ class ConfigurationFragment : ToolbarFragment(R.layout.layout_group_list),
                         updatePagerMargin()
                     }
                 }
-                floatingViews = (activity as? MainActivity)?.binding?.let { listOf(it.floatingToolbar) }.orEmpty()
+                floatingViews = (activity as? MainActivity)?.binding?.let { listOf(it.floatingToolbar.root) }.orEmpty()
                 setProfileState(selectedProxy, if (serviceStarted) currentProfile else 0L)
             }
         }

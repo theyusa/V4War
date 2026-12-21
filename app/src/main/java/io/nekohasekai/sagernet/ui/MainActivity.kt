@@ -17,7 +17,6 @@ import android.view.ViewGroup
 import androidx.activity.addCallback
 import android.content.res.ColorStateList
 import android.graphics.Color
-import androidx.core.graphics.ColorUtils
 import com.google.android.material.color.MaterialColors
 import androidx.annotation.IdRes
 import androidx.appcompat.widget.TooltipCompat
@@ -32,7 +31,8 @@ import com.google.android.material.behavior.HideViewOnScrollBehavior
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import io.nekohasekai.sagernet.ktx.showExpressive
 import com.google.android.material.navigation.NavigationView
-import com.google.android.material.shape.MaterialShapeDrawable
+import io.nekohasekai.sagernet.widget.DockController
+import io.nekohasekai.sagernet.widget.DockStyle
 import com.google.android.material.snackbar.Snackbar
 import io.nekohasekai.sagernet.BuildConfig
 import io.nekohasekai.sagernet.Key
@@ -103,6 +103,8 @@ class MainActivity : ThemedActivity(),
         private var lastAppliedHideTaskId: Int = -1
     }
 
+    private lateinit var dock: DockController
+    private val controls get() = binding.floatingToolbar
     lateinit var binding: LayoutMainBinding
     lateinit var navigation: NavigationView
     private var currentMainFragment: ToolbarFragment? = null
@@ -114,66 +116,10 @@ class MainActivity : ThemedActivity(),
         val animateInitialControls = savedInstanceState == null
 
         binding = LayoutMainBinding.inflate(layoutInflater)
-        binding.fab.initProgress(binding.fabProgress)
-
-        val isNight = Theme.usingNightMode(this)
         val isAmoled = Theme.isAnyAmoled(this)
         val isBlackTheme = Theme.isBlackTheme(this)
-
-        val isMaterialOriginal = Theme.isMaterialTheme(Theme.activeThemeId())
-        val fabBgColor = when {
-            Theme.isWhiteTheme(this) -> ContextCompat.getColor(this, R.color.color_white_theme_fab)
-            Theme.isLightGrayTheme(this) -> ContextCompat.getColor(this, R.color.color_light_gray_primary)
-            isMaterialOriginal -> {
-                MaterialColors.getColor(
-                    binding.root,
-                    com.google.android.material.R.attr.colorPrimaryContainer,
-                    MaterialColors.getColor(binding.root, R.attr.fabColorBackground, Color.BLACK),
-                )
-            }
-            isBlackTheme || isAmoled -> {
-                val hasSeed = Theme.appTheme() !in setOf(Theme.BLACK, Theme.WHITE, Theme.LIGHT_GRAY)
-                if (hasSeed) {
-                    val seedColor = MaterialColors.getColor(binding.root, R.attr.fabColorBackground, Color.BLACK)
-                    if (ColorUtils.calculateLuminance(seedColor) > 0.85) {
-                        ContextCompat.getColor(this, R.color.color_black_theme_fab)
-                    } else {
-                        seedColor
-                    }
-                } else {
-                    ContextCompat.getColor(this, R.color.color_black_theme_fab)
-                }
-            }
-            else -> {
-                val bg = MaterialColors.getColor(binding.root, R.attr.fabColorBackground, Color.BLACK)
-                if (isNight && ColorUtils.calculateLuminance(bg) > 0.75) {
-                    val primary = MaterialColors.getColor(binding.root, androidx.appcompat.R.attr.colorPrimary, bg)
-                    if (ColorUtils.calculateLuminance(primary) > 0.75) {
-                        ContextCompat.getColor(this, R.color.color_black_theme_fab)
-                    } else {
-                        primary
-                    }
-                } else {
-                    bg
-                }
-            }
-        }
-        val lightOnLightInk = ContextCompat.getColor(this, R.color.material_light_black)
-        binding.fab.backgroundTintList = ColorStateList.valueOf(fabBgColor)
-        val fabIconColor = if (isMaterialOriginal) {
-            MaterialColors.getColor(
-                binding.root,
-                com.google.android.material.R.attr.colorOnPrimaryContainer,
-                if (ColorUtils.calculateLuminance(fabBgColor) > 0.56) lightOnLightInk else Color.WHITE,
-            )
-        } else if (ColorUtils.calculateLuminance(fabBgColor) > 0.56) {
-            lightOnLightInk
-        } else {
-            Color.WHITE
-        }
-        binding.fab.imageTintList = ColorStateList.valueOf(fabIconColor)
-        styleFloatingToolbarContainer(isAmoled = isAmoled, isBlackTheme = isBlackTheme)
-        syncFloatingToolbarFabColor(DataStore.serviceState)
+        dock = DockController(controls, DockStyle.saved(), binding.navigationRail != null)
+        dock.connection(DataStore.serviceState, animate = false)
         if (DataStore.liveBackground != 0) {
             binding.drawerLayout.setBackgroundColor(Color.TRANSPARENT)
         }
@@ -260,32 +206,32 @@ class MainActivity : ThemedActivity(),
             }
         }
 
-        TooltipCompat.setTooltipText(binding.toolbarNavHome, getString(R.string.menu_home))
-        TooltipCompat.setTooltipText(binding.toolbarNavProfiles, getString(R.string.menu_configuration))
-        TooltipCompat.setTooltipText(binding.toolbarNavRoute, getString(R.string.menu_route))
-        TooltipCompat.setTooltipText(binding.toolbarNavTools, getString(R.string.menu_tools))
-        binding.toolbarNavHome.setOnClickListener {
-            HapticHelper.perform(this, binding.toolbarNavHome, HapticHelper.HapticKind.SELECTION)
+        TooltipCompat.setTooltipText(controls.toolbarNavHome, getString(R.string.menu_home))
+        TooltipCompat.setTooltipText(controls.toolbarNavProfiles, getString(R.string.menu_configuration))
+        TooltipCompat.setTooltipText(controls.toolbarNavRoute, getString(R.string.menu_route))
+        TooltipCompat.setTooltipText(controls.toolbarNavTools, getString(R.string.menu_tools))
+        controls.toolbarNavHome.setOnClickListener {
+            HapticHelper.perform(this, controls.toolbarNavHome, HapticHelper.HapticKind.SELECTION)
             val current = supportFragmentManager.findFragmentById(R.id.fragment_holder)
             if (current !is HomeFragment) displayFragmentWithId(R.id.nav_home)
         }
-        binding.toolbarNavProfiles.setOnClickListener {
-            HapticHelper.perform(this, binding.toolbarNavProfiles, HapticHelper.HapticKind.SELECTION)
+        controls.toolbarNavProfiles.setOnClickListener {
+            HapticHelper.perform(this, controls.toolbarNavProfiles, HapticHelper.HapticKind.SELECTION)
             val current = supportFragmentManager.findFragmentById(R.id.fragment_holder)
             if (current !is ConfigurationFragment) displayFragmentWithId(R.id.nav_configuration)
         }
-        binding.toolbarNavRoute.setOnClickListener {
-            HapticHelper.perform(this, binding.toolbarNavRoute, HapticHelper.HapticKind.SELECTION)
+        controls.toolbarNavRoute.setOnClickListener {
+            HapticHelper.perform(this, controls.toolbarNavRoute, HapticHelper.HapticKind.SELECTION)
             val current = supportFragmentManager.findFragmentById(R.id.fragment_holder)
             if (current !is RouteFragment) displayFragmentWithId(R.id.nav_route)
         }
-        binding.toolbarNavTools.setOnClickListener {
-            HapticHelper.perform(this, binding.toolbarNavTools, HapticHelper.HapticKind.SELECTION)
+        controls.toolbarNavTools.setOnClickListener {
+            HapticHelper.perform(this, controls.toolbarNavTools, HapticHelper.HapticKind.SELECTION)
             val current = supportFragmentManager.findFragmentById(R.id.fragment_holder)
             if (current !is ToolsFragment) displayFragmentWithId(R.id.nav_tools)
         }
-        binding.fab.setOnClickListener {
-            HapticHelper.perform(this, binding.fab, HapticHelper.HapticKind.HEAVY)
+        controls.fab.setOnClickListener {
+            HapticHelper.perform(this, controls.fab, HapticHelper.HapticKind.HEAVY)
             toggleService()
         }
 
@@ -697,59 +643,6 @@ class MainActivity : ThemedActivity(),
         else -> null
     }
 
-    private fun styleFloatingToolbarContainer(isAmoled: Boolean, isBlackTheme: Boolean) {
-        val fillColor = if (isAmoled || isBlackTheme) {
-            Theme.resolveCardBackground(this)
-        } else {
-            MaterialColors.getColor(
-                binding.floatingToolbar,
-                com.google.android.material.R.attr.colorSurfaceContainerHigh,
-                Theme.resolveCardBackground(this),
-            )
-        }
-        val strokeColor = Theme.resolveCardStrokeColor(this, selected = false)
-        val strokeWidth = Theme.resolveCardStrokeWidthPx(this, selected = false)
-        (binding.floatingToolbar.background?.mutate() as? MaterialShapeDrawable)?.let { shape ->
-            shape.fillColor = ColorStateList.valueOf(fillColor)
-            shape.setStroke(strokeWidth, strokeColor)
-            shape.setCornerSize(resources.displayMetrics.density * 26f)
-            binding.floatingToolbar.background = shape
-        }
-    }
-
-    private fun syncFloatingToolbarFabColor(state: BaseService.State) {
-        val colorRes = when (state) {
-            BaseService.State.Connected -> R.color.material_green_500
-            BaseService.State.Connecting, BaseService.State.Stopping -> R.color.material_amber_500
-            else -> R.color.material_red_500
-        }
-        val fabColor = ContextCompat.getColor(this, colorRes)
-        binding.fab.backgroundTintList = ColorStateList.valueOf(fabColor)
-        binding.fab.imageTintList = ColorStateList.valueOf(Color.WHITE)
-        binding.fabProgress.setIndicatorColor(fabColor)
-
-        // M3 Expressive shape morph: squircle (14dp) when connected, full circle when idle/transitioning
-        val targetShape = if (state == BaseService.State.Connected) {
-            com.google.android.material.shape.ShapeAppearanceModel.builder()
-                .setAllCorners(com.google.android.material.shape.CornerFamily.ROUNDED, resources.displayMetrics.density * 14f)
-                .build()
-        } else {
-            com.google.android.material.shape.ShapeAppearanceModel.builder()
-                .setAllCornerSizes(com.google.android.material.shape.RelativeCornerSize(0.5f))
-                .build()
-        }
-        binding.fab.shapeAppearanceModel = targetShape
-        binding.fab.animate().cancel()
-        binding.fab.scaleX = 0.92f
-        binding.fab.scaleY = 0.92f
-        binding.fab.animate()
-            .scaleX(1f)
-            .scaleY(1f)
-            .setDuration(240L)
-            .setInterpolator(android.view.animation.OvershootInterpolator(1.6f))
-            .start()
-    }
-
     private fun syncDrawerCheckedItem(fragment: Any? = currentMainFragment) {
         if (!::navigation.isInitialized) return
         clearMenuChecks(navigation.menu)
@@ -759,40 +652,14 @@ class MainActivity : ThemedActivity(),
     }
 
     private fun syncFloatingToolbarSelection(fragment: Any?) {
-        val selectedBg = MaterialColors.getColor(
-            binding.floatingToolbar,
-            com.google.android.material.R.attr.colorSecondaryContainer,
-            Color.TRANSPARENT,
-        )
-        val selectedIcon = MaterialColors.getColor(
-            binding.floatingToolbar,
-            com.google.android.material.R.attr.colorOnSecondaryContainer,
-            MaterialColors.getColor(binding.floatingToolbar, androidx.appcompat.R.attr.colorPrimary, Color.WHITE),
-        )
-        val unselectedIcon = MaterialColors.getColor(
-            binding.floatingToolbar,
-            com.google.android.material.R.attr.colorOnSurfaceVariant,
-            MaterialColors.getColor(binding.floatingToolbar, android.R.attr.textColorSecondary, Color.GRAY),
-        )
-        val inactiveBg = Color.TRANSPARENT
-        val inactiveStroke = Color.TRANSPARENT
-        val activeStroke = ColorUtils.setAlphaComponent(selectedIcon, 95)
-        val strokePx = resources.displayMetrics.density.toInt().coerceAtLeast(1)
-        binding.fab.setHomeActionMode(false)
-        listOf(
-            binding.toolbarNavHome to (fragment is HomeFragment),
-            binding.toolbarNavProfiles to (fragment is ConfigurationFragment),
-            binding.toolbarNavRoute to (fragment is RouteFragment),
-            binding.toolbarNavTools to (fragment is ToolsFragment),
-        ).forEach { (button, active) ->
-            button.isCheckable = true
-            button.isChecked = active
-            button.isSelected = active
-            button.backgroundTintList = ColorStateList.valueOf(if (active) selectedBg else inactiveBg)
-            button.strokeWidth = if (active) strokePx else 0
-            button.strokeColor = ColorStateList.valueOf(if (active) activeStroke else inactiveStroke)
-            button.iconTint = ColorStateList.valueOf(if (active) selectedIcon else unselectedIcon)
-        }
+        controls.fab.setHomeActionMode(false)
+        dock.select(when (fragment) {
+            is HomeFragment -> 0
+            is ConfigurationFragment -> 1
+            is RouteFragment -> 2
+            is ToolsFragment -> 3
+            else -> return
+        })
     }
 
     private fun syncMainControls(
@@ -818,20 +685,20 @@ class MainActivity : ThemedActivity(),
                 rail.menu.findItem(targetId)?.isChecked = true
             }
         }
-        binding.fab.animate().cancel()
+        controls.fab.animate().cancel()
         if (showToolbar) {
-            binding.floatingToolbar.visibility = View.VISIBLE
-            binding.fab.show()
+            controls.root.visibility = View.VISIBLE
+            controls.fab.show()
             runCatching {
-                HideViewOnScrollBehavior.from(binding.floatingToolbar).slideIn(binding.floatingToolbar, animate)
+                HideViewOnScrollBehavior.from(controls.root).slideIn(controls.root, animate)
             }
             // A start error shown on another screen sits at the bottom; re-anchor above the floating toolbar when it returns.
             errorBar?.takeIf { it.isShown && it.anchorView == null }?.anchorAboveToolbar()
         } else {
-            binding.fab.hideProgress()
-            binding.fabProgress.hide()
-            binding.fabProgress.visibility = View.INVISIBLE
-            binding.floatingToolbar.visibility = View.GONE
+            controls.fab.hideProgress()
+            controls.fabProgress.hide()
+            controls.fabProgress.visibility = View.INVISIBLE
+            controls.root.visibility = View.GONE
         }
     }
 
@@ -847,13 +714,13 @@ class MainActivity : ThemedActivity(),
     }
 
     fun driveBottomBar(scrollDy: Int) {
-        if (!binding.floatingToolbar.isVisible || scrollDy == 0) return
+        if (!controls.root.isVisible || scrollDy == 0) return
         runCatching {
-            val behavior = HideViewOnScrollBehavior.from(binding.floatingToolbar)
+            val behavior = HideViewOnScrollBehavior.from(controls.root)
             if (scrollDy > 0) {
-                behavior.slideOut(binding.floatingToolbar)
+                behavior.slideOut(controls.root)
             } else {
-                behavior.slideIn(binding.floatingToolbar)
+                behavior.slideIn(controls.root)
             }
         }
     }
@@ -916,8 +783,8 @@ class MainActivity : ThemedActivity(),
             is DashboardFragment -> fragment.onServiceStateChanged()
         }
 
-        binding.fab.changeState(state, previousState, animate)
-        syncFloatingToolbarFabColor(state)
+        controls.fab.changeState(state, previousState, animate)
+        dock.connection(state, animate)
         syncMainControls(
             showWhenConnected = state == BaseService.State.Connected,
             animate = animateControls,
@@ -1037,14 +904,14 @@ class MainActivity : ThemedActivity(),
 
     override fun snackbarInternal(text: CharSequence): Snackbar {
         return Snackbar.make(binding.coordinator, text, Snackbar.LENGTH_LONG).apply {
-            if (binding.floatingToolbar.visibility == View.VISIBLE) anchorAboveToolbar()
+            if (controls.root.visibility == View.VISIBLE) anchorAboveToolbar()
         }
     }
 
     // Visibility, not isShown: the saved start error is shown from the first onResume, before the window is attached.
     // The layout listener places the bar once the floating toolbar has been laid out.
     private fun Snackbar.anchorAboveToolbar() {
-        anchorView = binding.floatingToolbar
+        anchorView = controls.root
         isAnchorViewLayoutListenerEnabled = true
     }
 
@@ -1197,6 +1064,9 @@ class MainActivity : ThemedActivity(),
 
     override fun onPreferenceDataStoreChanged(store: PreferenceDataStore, key: String) {
         when (key) {
+            Key.DOCK_STYLE -> lifecycleScope.launch(Dispatchers.Main.immediate) {
+                if (!isDestroyed && !isFinishing) dock.applyStyle(DockStyle.saved())
+            }
             Key.SERVICE_MODE -> lifecycleScope.launch(Dispatchers.Main.immediate) {
                 if (!isFinishing && !isDestroyed) onBinderDied()
             }
@@ -1294,13 +1164,13 @@ class MainActivity : ThemedActivity(),
         }
         // Other tabs' pages beside the pager are focusable too: go to what is visible below, if anything.
         screenFocusTarget(View.FOCUS_DOWN)?.let { return it.requestFocus() }
-        return if (binding.floatingToolbar.isShown) {
+        return if (controls.root.isShown) {
             when {
-                binding.fab.isShown && binding.fab.isFocusable -> binding.fab.requestFocus()
-                binding.toolbarNavProfiles.isShown && binding.toolbarNavProfiles.isFocusable ->
-                    binding.toolbarNavProfiles.requestFocus()
-                binding.toolbarNavTools.isShown && binding.toolbarNavTools.isFocusable ->
-                    binding.toolbarNavTools.requestFocus()
+                controls.fab.isShown && controls.fab.isFocusable -> controls.fab.requestFocus()
+                controls.toolbarNavProfiles.isShown && controls.toolbarNavProfiles.isFocusable ->
+                    controls.toolbarNavProfiles.requestFocus()
+                controls.toolbarNavTools.isShown && controls.toolbarNavTools.isFocusable ->
+                    controls.toolbarNavTools.requestFocus()
                 else -> false
             }
         } else {
