@@ -11,6 +11,7 @@ import io.nekohasekai.sagernet.outbound.json.jsonObjectOf
 import io.nekohasekai.sagernet.outbound.types.AutoSelector
 import io.nekohasekai.sagernet.outbound.types.Custom
 import io.nekohasekai.sagernet.outbound.types.Socks
+import io.nekohasekai.sagernet.outbound.types.Shadowsocks
 
 /** ChainBuildRequest (generate.cpp:1413-1428). */
 internal class ChainRequest(
@@ -498,6 +499,27 @@ internal class ChainBuilder(
                 obj["domain_resolver"] = directDomainResolver(ctx)
             }
             if (hop.outbound.isEndpoint()) state.endpoints.add(obj) else state.outbounds.add(obj)
+            // Keep the ingress tag and route numbering stable. The TLS layer dials the next hop.
+            (hop.outbound as? Shadowsocks)?.shadowTls?.let { layer ->
+                val outer = layer.buildChecked(ctx)
+                if (!outer.ok) {
+                    state.error = outer.error
+                    return
+                }
+                // Chrome uTLS stalls during the v3 handshake on paired SS profiles.
+                // Use the core's standard TLS client, retaining SNI and certificate checks.
+                val tls = outer.json.obj("tls")
+                if (layer.version == 3 && tls.obj("utls").string("fingerprint") == "chrome") {
+                    tls.remove("utls")
+                }
+                val tlsTag = "$tag-shadowtls"
+                outer.json["tag"] = tlsTag
+                for (key in listOf("detour", "domain_resolver")) {
+                    obj.remove(key)?.let { outer.json[key] = it }
+                }
+                obj["detour"] = tlsTag
+                state.outbounds.add(outer.json)
+            }
         }
     }
 

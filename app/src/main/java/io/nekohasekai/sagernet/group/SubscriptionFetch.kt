@@ -62,6 +62,13 @@ object SubscriptionFetch {
         return URL.replace(redacted) { hostOf(it.value) }
     }
 
+    internal fun shadowTlsDocument(url: String, identity: RequestIdentity): String? {
+        val compatible = RequestIdentity("HiddifyNext/4.0.0 ${identity.userAgent}", identity.sendHwid,
+            identity.device, identity.tlsVersion, identity.httpVersion)
+        val response = request(url, compatible)
+        return response.body.takeIf { response.error == null && it.trimStart().startsWith("{") }
+    }
+
     private fun request(url: String, identity: RequestIdentity): Result {
         val response = httpGet(
             url,

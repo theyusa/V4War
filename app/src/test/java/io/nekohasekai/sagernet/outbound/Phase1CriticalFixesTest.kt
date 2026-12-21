@@ -13,6 +13,9 @@ import io.nekohasekai.sagernet.outbound.json.JsonInput
 import io.nekohasekai.sagernet.outbound.json.JsonObject
 import io.nekohasekai.sagernet.outbound.types.AutoSelector
 import io.nekohasekai.sagernet.outbound.types.Chain
+import io.nekohasekai.sagernet.outbound.types.Shadowsocks
+import io.nekohasekai.sagernet.outbound.import.ProfileImport
+import io.nekohasekai.sagernet.group.SubscriptionRefresh
 import io.nekohasekai.sagernet.outbound.types.Hysteria2
 import io.nekohasekai.sagernet.outbound.types.Trojan
 import io.nekohasekai.sagernet.outbound.types.Vless
@@ -31,6 +34,41 @@ import org.junit.Test
  * - Non-leaking TCP/DoH DNS upgrades in [DnsServers.upgradeUdpDnsToDoH] and [ConfigGenerator]
  */
 class Phase1CriticalFixesTest {
+
+    @Test
+    fun shadowTlsSubscriptionPairsArePreservedInTestAndRuntime() {
+        val document = """{"outbounds":[
+            {"type":"shadowsocks","tag":"ShadowTLS node","method":"aes-128-gcm","password":"secret","detour":"outer"},
+            {"type":"shadowtls","tag":"outer","server":"example.org","server_port":443,"version":3,
+             "password":"layer-secret","tls":{"enabled":true,"server_name":"example.net","utls":{"enabled":true,"fingerprint":"chrome"}}}
+        ]}"""
+        val paired = ProfileImport.parse(document).outbounds
+        assertEquals(1, paired.size)
+        val link = "ss://YWVzLTEyOC1nY206c2VjcmV0@example.org:443/?uot=true&hiddify=1#ShadowTLS%20node"
+        val ss = ProfileImport.parse(link).outbounds.single() as Shadowsocks
+        assertTrue(ss.needsShadowTls)
+        SubscriptionRefresh.attachShadowTls(listOf(ss), paired + paired)
+        assertTrue(ss.needsShadowTls)
+        SubscriptionRefresh.attachShadowTls(listOf(ss), paired)
+        assertFalse(ss.needsShadowTls)
+        val stored = Shadowsocks()
+        assertTrue(stored.parseFromJson(ss.exportToJson()))
+        assertFalse(stored.isXray(BuildContext(defaultCore = "xray")))
+        val gen = makeGenerator(ProfileProvider { stored })
+        val test = gen.buildTest(listOf(io.nekohasekai.sagernet.outbound.config.TestCandidate(1L)))
+        for (result in listOf(gen.build(1L), test)) {
+            assertTrue(result.error, result.ok)
+            val rows = JsonInput.parseObject(result.coreConfig).array("outbounds").filterIsInstance<JsonObject>()
+            val outer = rows.single { it.string("type") == "shadowtls" }
+            assertEquals(outer.string("tag"), rows.single { it.string("type") == "shadowsocks" }.string("detour"))
+            assertEquals("example.net", outer.obj("tls").string("server_name"))
+            assertEquals("layer-secret", outer.string("password"))
+            assertFalse(outer.obj("tls").contains("utls"))
+            assertFalse(outer.obj("tls").bool("insecure"))
+            assertTrue(outer.obj("tls").bool("enabled"))
+            assertEquals("chrome", stored.shadowTls?.tls?.utls?.fingerPrint)
+        }
+    }
 
     @Test
     fun shadowTlsPluginDoesNotBuildAsPlainShadowsocks() {

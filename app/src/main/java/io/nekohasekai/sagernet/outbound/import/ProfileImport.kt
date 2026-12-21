@@ -565,6 +565,20 @@ object ProfileImport {
 
                 else -> return
             }
+            // Some sing-box subscriptions represent one server as SS -> ShadowTLS.
+            // Fold only unambiguous pairs with no additional detour.
+            val rows = outbounds.filterIsInstance<JsonObject>()
+            val byTag = rows.groupBy { it.string("tag") }
+            val pairs = rows.mapNotNull { ss ->
+                val tag = ss.string("detour")
+                if (ss.string("type") != "shadowsocks" || tag.isBlank()) return@mapNotNull null
+                val layer = byTag[tag]?.singleOrNull() ?: return@mapNotNull null
+                if (layer.string("type") != "shadowtls" || layer.string("detour").isNotEmpty()) return@mapNotNull null
+                if (ss.string("server").isNotBlank() && ss.string("server") != layer.string("server")) return@mapNotNull null
+                if (ss.int("server_port") != 0 && ss.int("server_port") != layer.int("server_port")) return@mapNotNull null
+                ss to layer
+            }.toMap()
+            val foldedTags = pairs.values.mapTo(HashSet()) { it.string("tag") }
             fun handle(value: Any, endpoint: Boolean, index: Int) {
                 val out = value as? JsonObject ?: return
                 val source = { singBoxSource(endpoint, out.string("tag"), index) }
@@ -583,7 +597,15 @@ object ProfileImport {
                 }
                 val outbound = OutboundFactory.newByType(profileType)
                 val issues = ArrayList<Issue>()
-                val parsed = !outbound.invalid && guarded(issues) { outbound.parseFromJson(out) }
+                if (type == "shadowtls" && out.string("tag") in foldedTags) return
+                val layer = pairs[out]
+                val input = if (layer == null) out else out.copy().apply {
+                    remove("detour")
+                    this["server"] = layer.string("server")
+                    this["server_port"] = layer.int("server_port")
+                    this["shadowtls"] = layer
+                }
+                val parsed = !outbound.invalid && guarded(issues) { outbound.parseFromJson(input) }
                 accept(outbound, parsed, issues, source)
             }
             for ((i, outbound) in outbounds.withIndex()) handle(outbound, false, i + 1)

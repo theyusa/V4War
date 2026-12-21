@@ -48,7 +48,7 @@ object DualCoreBuilder {
             return CoreType.XRAY
         }
         if (outbound is Socks && outbound.version == 4) return CoreType.SING_BOX
-        if (outbound is Shadowsocks && outbound.plugin.isNotEmpty()) return CoreType.SING_BOX
+        if (outbound is Shadowsocks && (outbound.plugin.isNotEmpty() || outbound.shadowTls != null || outbound.needsShadowTls)) return CoreType.SING_BOX
 
         if (tlsOn) {
             val tls = outbound.getTls()

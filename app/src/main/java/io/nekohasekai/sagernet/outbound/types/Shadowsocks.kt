@@ -141,6 +141,8 @@ class Shadowsocks : Outbound("shadowsocks") {
     @JvmField var plugin: String = ""
     @JvmField var plugin_opts: String = ""
     @JvmField var uot: Boolean = false
+    var shadowTls: ShadowTls? = null
+    var needsShadowTls: Boolean = false
     @JvmField var multiplex: Multiplex = Multiplex()
 
     override fun supportsCoreType(): Boolean = true
@@ -191,6 +193,7 @@ class Shadowsocks : Outbound("shadowsocks") {
         }
         method = shadowsocksMethodName(method)
 
+        needsShadowTls = q.value("hiddify") == "1" && name.trim().startsWith("ShadowTLS ", true)
         val pluginSpec = q.valueFully("plugin")
         plugin = shadowsocksPluginName(QtStrings.substrBefore(pluginSpec, ";"))
         plugin_opts = if (pluginSpec.contains(';')) QtStrings.substrAfter(pluginSpec, ";").trim() else ""
@@ -244,6 +247,15 @@ class Shadowsocks : Outbound("shadowsocks") {
     override fun parseFromJson(obj: JsonObject): Boolean {
         if (obj.isEmpty() || obj.string("type") != "shadowsocks") return false
         super.parseFromJson(obj)
+        needsShadowTls = obj.bool("needs_shadowtls")
+        if (obj.contains("shadowtls")) {
+            val layer = ShadowTls()
+            val raw = obj.obj("shadowtls")
+            if (raw.int("version") !in 1..3 || !layer.parseFromJson(raw)) return false
+            if (layer.server != server || layer.serverPort != serverPort) return false
+            shadowTls = layer
+            needsShadowTls = false
+        }
         if (obj.contains("method")) method = obj.string("method")
         if (obj.contains("password")) password = obj.string("password")
         if (obj.contains("plugin")) plugin = obj.string("plugin")
@@ -279,6 +291,7 @@ class Shadowsocks : Outbound("shadowsocks") {
 
     /** shadowsocks::ExportToLink (shadowsocks.cpp). */
     override fun exportToLink(): String {
+        if (shadowTls != null || needsShadowTls) return exportJsonLink()
         val url = LinkBuilder("ss")
         if (method.startsWith("2022-")) {
             url.setUserName(method)
@@ -308,6 +321,8 @@ class Shadowsocks : Outbound("shadowsocks") {
         obj.merge(baseExportToJson())
         if (method.isNotEmpty()) obj["method"] = method
         if (password.isNotEmpty()) obj["password"] = password
+        if (needsShadowTls) obj["needs_shadowtls"] = true
+        shadowTls?.let { obj["shadowtls"] = it.exportToJson() }
         if (plugin.isNotEmpty()) obj["plugin"] = plugin
         if (plugin_opts.isNotEmpty()) obj["plugin_opts"] = plugin_opts
         if (uot) obj["udp_over_tcp"] = uot
@@ -318,6 +333,13 @@ class Shadowsocks : Outbound("shadowsocks") {
 
     /** shadowsocks::Build: splits a "name;opts" plugin into local variables without mutating the profile. */
     override fun build(ctx: BuildContext): BuildResult {
+        if (needsShadowTls && shadowTls == null) return BuildResult(JsonObject(), "Missing ShadowTLS subscription settings")
+        shadowTls?.let {
+            if (it.server != server || it.serverPort != serverPort || it.version >= 2 && it.password.isEmpty())
+                return BuildResult(JsonObject(), "Invalid ShadowTLS endpoint or password")
+            val layer = it.buildChecked(ctx)
+            if (!layer.ok) return layer
+        }
         var pluginName = plugin
         var pluginOpts = plugin_opts
         if (pluginName.contains(";")) {
@@ -341,6 +363,7 @@ class Shadowsocks : Outbound("shadowsocks") {
     }
 
     override fun buildXray(ctx: BuildContext): BuildResult {
+        if (shadowTls != null || needsShadowTls) return BuildResult(JsonObject(), "ShadowTLS requires sing-box")
         if (plugin.isNotEmpty()) {
             return BuildResult(
                 JsonObject(),
@@ -359,11 +382,17 @@ class Shadowsocks : Outbound("shadowsocks") {
     }
 
     /** shadowsocks::DisplayType (shadowsocks.cpp). */
-    override fun displayType(): String = "Shadowsocks"
+    override fun displayType(): String = if (shadowTls != null || needsShadowTls) "Shadowsocks + ShadowTLS" else "Shadowsocks"
+
+    override fun stripForeignState(issues: MutableList<Issue>) {
+        super.stripForeignState(issues)
+        shadowTls?.stripForeignState(issues)
+    }
 
     /** shadowsocks::Validate (shadowsocks.cpp). */
     override fun validate(issues: MutableList<Issue>, ctx: BuildContext) {
         super.validate(issues, ctx)
+        shadowTls?.validate(issues, ctx)
         val methodMessage = Validation.oneOf(method, shadowsocksMethods, Empty.Required)
         if (methodMessage.isNotEmpty()) {
             issues.addIssue(Severity.Error, "method", methodMessage, method)
@@ -385,7 +414,7 @@ class Shadowsocks : Outbound("shadowsocks") {
     override fun security(): SecurityInfo {
         if (method.isEmpty() || method == "none") return SecurityInfo("Raw", "", SecurityLevel.None)
         if (method in STREAM_CIPHERS) return SecurityInfo("Weak Cipher", "", SecurityLevel.Weak)
-        return SecurityInfo("Encrypted", "", SecurityLevel.Secure)
+        return SecurityInfo("Encrypted", shadowTls?.let { "ShadowTLS v${it.version}" }.orEmpty(), SecurityLevel.Secure)
     }
 
     companion object {

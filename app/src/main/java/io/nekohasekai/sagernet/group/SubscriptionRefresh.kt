@@ -18,6 +18,7 @@ import io.nekohasekai.sagernet.ktx.Logs
 import io.nekohasekai.sagernet.ktx.app
 import io.nekohasekai.sagernet.ktx.runOnDefaultDispatcher
 import io.nekohasekai.sagernet.outbound.Outbound
+import io.nekohasekai.sagernet.outbound.types.Shadowsocks
 import io.nekohasekai.sagernet.outbound.`import`.ImportReport
 import io.nekohasekai.sagernet.outbound.`import`.ProfileImport
 import io.nekohasekai.sagernet.validation.vplural
@@ -244,6 +245,18 @@ internal object SubscriptionRefresh {
         if (options.urlTest) SubscriptionQueue.requestUrlTest(gid, ProfileManager.memberIds(gid).filter { it !in stickyIds })
     }
 
+    internal fun attachShadowTls(pending: List<Shadowsocks>, alternates: List<Outbound>) {
+        val pairs = alternates.filterIsInstance<Shadowsocks>().filter { it.shadowTls != null }
+        for (ss in pending) {
+            val matched = pairs.singleOrNull {
+                it.name.trim() == ss.name.trim() && it.method == ss.method && it.password == ss.password &&
+                    it.server == ss.server && it.serverPort == ss.serverPort
+            } ?: continue
+            ss.shadowTls = matched.shadowTls
+            ss.needsShadowTls = false
+        }
+    }
+
     /**
      * The answer's subscription info, parse result and routing profile value ([SubscriptionRoute.valueOf], "" unless
      * the group imports it), null when the update stops here (already reported). The body dies with this frame
@@ -256,7 +269,8 @@ internal object SubscriptionRefresh {
         notifyErrors: Boolean,
     ): Triple<SubUserInfo, ProfileImport.Result, String>? {
         val gid = group.id
-        val fetched = SubscriptionFetch.fetch(url, group.name, RequestIdentity.resolve(group))
+        val identity = RequestIdentity.resolve(group)
+        val fetched = SubscriptionFetch.fetch(url, group.name, identity)
         if (fetched.error != null) {
             if (surface == Surface.Report) {
                 // The group is stored before the download: a failed one is fixed through its own TLS, HTTP and User Agent settings.
@@ -278,6 +292,15 @@ internal object SubscriptionRefresh {
         // abort before the first write (no deletion, no update time). Parsing writes nothing, so it runs first.
         val info = fetched.subInfo
         val result = parse(fetched.body)
+        val pending = result.outbounds.filterIsInstance<Shadowsocks>().filter { it.needsShadowTls }
+        if (pending.isNotEmpty() && url.startsWith("https://", true) &&
+            url.substringBefore('?').trimEnd('/').endsWith("/auto") && identity.userAgent.startsWith("V4War/")
+        ) {
+            // The link feed omits the TLS hop. Request only the same subscription's JSON representation.
+            val json = SubscriptionFetch.shadowTlsDocument(url, identity)
+            if (json != null) attachShadowTls(pending, parse(json).outbounds)
+            if (urlChanged(gid, url)) return null
+        }
         if (result.outbounds.isEmpty()) {
             val probe = result.report()
             if (looksLikeWebPage(fetched.body)) probe.addFatal(str(R.string.subs_web_page))
