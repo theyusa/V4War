@@ -1,6 +1,10 @@
 package io.nekohasekai.sagernet.plugin
 
 import android.content.Context
+import io.nekohasekai.sagernet.SagerNet
+import io.nekohasekai.sagernet.outbound.link.Hosts
+import java.net.InetAddress
+import java.net.URI
 import io.nekohasekai.sagernet.ktx.Logs
 import io.nekohasekai.sagernet.outbound.Outbound
 import io.nekohasekai.sagernet.outbound.json.JsonInput
@@ -78,10 +82,52 @@ object PluginProcessGuard {
      * plugin processes and returning an [AutoCloseable] that tears down only processes whose refcount drops to 0.
      */
     @JvmStatic
-    @Synchronized
     fun acquireForOutbounds(context: Context, outbounds: List<Outbound>): AutoCloseable {
         val pluginOutbounds = outbounds.filterIsInstance<PluginOutbound>()
         if (pluginOutbounds.isEmpty()) return AutoCloseable {}
+        // Resolve outside the process lock. The signed 1.2.0 wrapper disables Mieru endpoint DNS.
+        val resolved = mutableMapOf<String, String>()
+        if (pluginOutbounds.any { it.canonicalProtocol() == "mieru" }) {
+            val plugin = PluginManager.findByProtocol(context, "mieru")
+            if (plugin?.packageName == "tr.theyusa.v4war.plugin.mieru" &&
+                plugin.versionCode == 10200L
+            ) {
+                val network = SagerNet.underlyingNetwork
+                val cache = mutableMapOf<String, String?>()
+                for (outbound in pluginOutbounds.filter { it.canonicalProtocol() == "mieru" }) {
+                    val uri = outbound.linkUri
+                    resolved[uri] = mieruLaunchUri(uri) { host ->
+                        cache.getOrPut(host) {
+                            try {
+                                val ips = network?.getAllByName(host) ?: InetAddress.getAllByName(host)
+                                ips.firstOrNull { it is java.net.Inet4Address }?.hostAddress
+                                    ?: ips.firstOrNull()?.hostAddress
+                            } catch (_: java.net.UnknownHostException) {
+                                null
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        return acquireResolved(context, pluginOutbounds, resolved)
+    }
+
+    internal fun mieruLaunchUri(uri: String, resolve: (String) -> String?): String {
+        val scheme = "mierus://"
+        if (!uri.startsWith(scheme, true)) return uri
+        val authority = uri.substring(scheme.length).takeWhile { it !in "/?#" }
+        val host = runCatching { URI("mierus://$authority").host }.getOrNull() ?: return uri
+        if (host.contains(':') || Hosts.isIpAddress(host)) return uri
+        val ip = resolve(host)?.takeIf { Hosts.isIpAddress(it) } ?: return uri
+        val offset = scheme.length + authority.lastIndexOf('@') + 1
+        return uri.replaceRange(offset, offset + host.length, if (':' in ip) "[$ip]" else ip)
+    }
+
+    @Synchronized
+    private fun acquireResolved(
+        context: Context, pluginOutbounds: List<PluginOutbound>, resolved: Map<String, String>,
+    ): AutoCloseable {
 
         val acquired = ArrayList<RunningPlugin>(pluginOutbounds.size)
         val cacheDir = File(context.cacheDir, "plugins").apply { mkdirs() }
@@ -109,7 +155,8 @@ object PluginProcessGuard {
                     portAssignments.remove(key)
                     error("Plugin ${plugin.label} port $port is already in use")
                 }
-                val configFile = writePluginConfigFile(cacheDir, outbound, port, mergedExtra)
+                val configFile = writePluginConfigFile(cacheDir, outbound, port, mergedExtra,
+                    resolved[outbound.linkUri] ?: outbound.linkUri)
                 val (cmd, extraEnv) = buildProcessInvocation(
                     plugin = plugin,
                     binary = binary,
@@ -394,6 +441,7 @@ object PluginProcessGuard {
         outbound: PluginOutbound,
         port: Int,
         mergedExtra: JsonObject,
+        launchUri: String = outbound.linkUri,
     ): File {
         val cfg: JsonObject = jsonObjectOf(
             "listen" to "$LOOPBACK:$port",
@@ -401,7 +449,7 @@ object PluginProcessGuard {
         )
         if (outbound.server.isNotEmpty()) cfg["server"] = outbound.server
         if (outbound.serverPort > 0) cfg["server_port"] = outbound.serverPort
-        if (outbound.linkUri.isNotEmpty()) cfg["link_uri"] = outbound.linkUri
+        if (launchUri.isNotEmpty()) cfg["link_uri"] = launchUri
         if (mergedExtra.isNotEmpty()) cfg["extra_config"] = mergedExtra.copy()
         val file = File.createTempFile("plugin-", ".json", cacheDir)
         restrictToOwnerOnly(file)

@@ -32,6 +32,32 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class PluginSpiTest {
+    @Test
+    fun mieruLaunchChangesOnlyServerLiteral() {
+        val uri = "mierus://user:p%40ss@node.example:443?protocol=UDP&port=4000#node.example IP4"
+        assertEquals("mierus://user:p%40ss@192.0.2.1:443?protocol=UDP&port=4000#node.example IP4",
+            PluginProcessGuard.mieruLaunchUri(uri) { "192.0.2.1" })
+        assertEquals(uri, PluginProcessGuard.mieruLaunchUri(uri) { null })
+        val ip = "mierus://user:p@192.0.2.1?protocol=TCP&port=4000"
+        assertEquals(ip, PluginProcessGuard.mieruLaunchUri(ip) { error("literal") })
+        val opaque = "mieru://opaque"
+        assertEquals(opaque, PluginProcessGuard.mieruLaunchUri(opaque) { error("opaque") })
+    }
+
+    @Test
+    fun mieruTransportUsesExplicitSettingThenLink() {
+        val plugin = PluginOutbound().apply {
+            protocolType = "mieru"
+            linkUri = "mierus://demo@example.com:443?protocol=udp"
+        }
+        assertEquals("UDP", plugin.security().transport)
+        plugin.extraConfig["transport"] = "tcp"
+        assertEquals("TCP", plugin.security().transport)
+        plugin.extraConfig = io.nekohasekai.sagernet.outbound.json.JsonObject()
+        plugin.linkUri = "mieru://opaque"
+        assertEquals("", plugin.security().transport)
+    }
+
 
     @After
     fun tearDown() {

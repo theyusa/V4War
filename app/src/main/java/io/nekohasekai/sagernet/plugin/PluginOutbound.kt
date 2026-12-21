@@ -244,7 +244,13 @@ class PluginOutbound : Outbound("plugin") {
             )
             "mieru" -> SecurityInfo(
                 "Encrypted",
-                extraConfig.string("transport").ifBlank { "TCP" }.uppercase(),
+                extraConfig.string("transport").trim().uppercase().ifEmpty {
+                    LinkParser.parse(linkUri).query.items
+                        .filter { it.first.equals("transport", true) || it.first.equals("protocol", true) }
+                        .map { it.second.trim().uppercase() }
+                        .filter { it == "TCP" || it == "UDP" }
+                        .distinct().joinToString("/")
+                },
                 SecurityLevel.Secure,
             )
             "dnstt", "masterdns", "slipnet" -> SecurityInfo(
