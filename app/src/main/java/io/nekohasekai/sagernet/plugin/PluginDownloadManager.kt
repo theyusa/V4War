@@ -300,6 +300,30 @@ object PluginDownloadManager {
         return null
     }
 
+    internal fun verifyPluginSigners(
+        protocol: String,
+        packageName: String,
+        archiveSigners: Set<String>?,
+        installedPluginSigners: Set<String>?,
+        hostAppSigners: Set<String>?,
+        appPin: String,
+    ): Int? {
+        val expectedPackage = PluginManager.officialPackage(protocol)
+        if (expectedPackage != null || packageName.startsWith("tr.theyusa.v4war.plugin.")) {
+            if (packageName != expectedPackage) return R.string.update_error_package
+        }
+        return when (val error = verifySignerDigests(
+            archiveSigners = archiveSigners,
+            expectedPin = if (expectedPackage != null) PluginManager.PLUGIN_RELEASE_SHA256 else appPin,
+            installedPluginSigners = installedPluginSigners,
+            hostAppSigners = hostAppSigners,
+        )) {
+            R.string.update_error_pin -> R.string.plugin_signer_invalid
+            R.string.update_error_signature -> R.string.plugin_signer_changed
+            else -> error
+        }
+    }
+
     private val signatureFlags
         @SuppressLint("InlinedApi")
         @Suppress("DEPRECATION")
@@ -314,13 +338,15 @@ object PluginDownloadManager {
         }
 
     @Suppress("DEPRECATION")
-    private fun installedInfoOrNull(pm: PackageManager, packageName: String): PackageInfo? = runCatching {
+    private fun installedInfoOrNull(pm: PackageManager, packageName: String): PackageInfo? = try {
         if (Build.VERSION.SDK_INT >= 33) {
             pm.getPackageInfo(packageName, PackageManager.PackageInfoFlags.of(signatureFlags.toLong()))
         } else {
             pm.getPackageInfo(packageName, signatureFlags)
         }
-    }.getOrNull()
+    } catch (_: PackageManager.NameNotFoundException) {
+        null
+    }
 
     @Suppress("DEPRECATION")
     private fun extractSigners(info: PackageInfo): Set<String>? {
@@ -347,11 +373,13 @@ object PluginDownloadManager {
         }
 
         val archiveSigners = extractSigners(archive)
-        val installedPluginSigners = installedInfoOrNull(pm, pkg)?.let(::extractSigners)
+        val installedPluginSigners = installedInfoOrNull(pm, pkg)?.let { extractSigners(it).orEmpty() }
         val hostAppSigners = installedInfoOrNull(pm, context.packageName)?.let(::extractSigners)
-        verifySignerDigests(
+        verifyPluginSigners(
+            protocol = request.protocolType.lowercase(),
+            packageName = pkg,
             archiveSigners = archiveSigners,
-            expectedPin = BuildConfig.UPDATE_SIGNER_SHA256,
+            appPin = BuildConfig.UPDATE_SIGNER_SHA256,
             installedPluginSigners = installedPluginSigners,
             hostAppSigners = hostAppSigners,
         )?.let { errRes ->

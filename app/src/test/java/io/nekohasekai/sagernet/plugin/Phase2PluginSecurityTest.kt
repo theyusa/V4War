@@ -103,6 +103,50 @@ class Phase2PluginSecurityTest {
     }
 
     @Test
+    fun officialPluginUpdatesRequireTheDedicatedSignerAndInstalledKeyContinuity() {
+        val plugin = "f84f9597aeb22db18d7d030df08b3a2f764b03aea3cfc55260a719fccdb3791d"
+        val app = "983a3f116609d0d5a793a99d41f510eedcf5b31a3ff865feae49605fecc988d3"
+        for (protocol in listOf("dnstt", "juicity", "masterdns", "mieru", "naive", "slipnet", "tor")) {
+            val pkg = "tr.theyusa.v4war.plugin.$protocol"
+            fun checkSigner(signers: Set<String>?, installed: Set<String>? = null, name: String = pkg) =
+                PluginDownloadManager.verifyPluginSigners(protocol, name, signers, installed, setOf(app), app)
+            assertNull(checkSigner(setOf(plugin)))
+            assertNull(checkSigner(setOf(plugin), setOf(plugin)))
+            assertEquals(R.string.plugin_signer_invalid, checkSigner(setOf(app)))
+            assertEquals(R.string.plugin_signer_invalid, checkSigner(setOf(plugin, app)))
+            assertEquals(R.string.plugin_signer_changed, checkSigner(setOf(plugin), setOf(app)))
+            assertEquals(R.string.update_error_package, checkSigner(setOf(plugin), name = "$pkg.fake"))
+            assertEquals(R.string.update_error_parse, checkSigner(null))
+        }
+        assertEquals(R.string.plugin_signer_invalid, PluginDownloadManager.verifyPluginSigners(
+            "custom", "example.custom", setOf(plugin), null, setOf(app), app,
+        ))
+    }
+
+    @Test
+    fun debugAndReleaseShareOfficialPluginsButNeverTrustAnImpostor() {
+        val official = setOf(PluginManager.PLUGIN_RELEASE_SHA256)
+        val release = "983a3f116609d0d5a793a99d41f510eedcf5b31a3ff865feae49605fecc988d3"
+        for ((hostKey, pin) in listOf("d".repeat(64) to "", release to release)) {
+            val host = setOf(hostKey)
+            for (entry in PluginManager.SUPPORTED_CATALOG) {
+                val protocol = entry.protocolType
+                val pkg = "tr.theyusa.v4war.plugin.$protocol"
+                assertTrue(PluginManager.isTrustedSigner(protocol, pkg, official, host))
+                assertFalse(PluginManager.isTrustedSigner(protocol, pkg, host, host))
+                assertFalse(PluginManager.isTrustedSigner(protocol, pkg + ".other", official, host))
+                assertFalse(PluginManager.isTrustedSigner(protocol, pkg, emptySet(), host))
+                assertFalse(PluginManager.isTrustedSigner(protocol, pkg, official + host, host))
+                for (installed in listOf(null, official)) {
+                    assertNull(PluginDownloadManager.verifyPluginSigners(protocol, pkg, official, installed, host, pin))
+                }
+                assertEquals(R.string.plugin_signer_changed,
+                    PluginDownloadManager.verifyPluginSigners(protocol, pkg, official, emptySet(), host, pin))
+            }
+        }
+    }
+
+    @Test
     fun replaceFileSafelyPreservesExistingTargetOnFailureAndReplacesCleanlyOnSuccess() {
         val dir = Files.createTempDirectory("v4war-replace-test").toFile()
         try {

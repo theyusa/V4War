@@ -18,6 +18,7 @@ import io.nekohasekai.sagernet.Key
 import io.nekohasekai.sagernet.R
 import io.nekohasekai.sagernet.database.*
 import io.nekohasekai.sagernet.outbound.config.DnsServers
+import io.nekohasekai.sagernet.outbound.link.Hosts
 import io.nekohasekai.sagernet.outbound.types.ByeDpi
 import io.nekohasekai.sagernet.ui.profile.ByeDpiSettingsActivity
 import kotlinx.coroutines.*
@@ -743,7 +744,7 @@ internal class StrategyTools(val host: ByeDpiSettingsActivity) {
         val remote = DnsServers.splitDnsAddresses(DataStore.remoteDns).firstOrNull()
         val resolver = remote?.let { DnsServers.parseDnsAddress(it).address }?.takeIf {
             it.type in setOf("tcp", "udp", "https", "tls") &&
-                android.util.Patterns.IP_ADDRESS.matcher(it.server).matches()
+                Hosts.isIpAddress(it.server)
         }
         val dns = RadioGroup(host)
         fun dnsOption(label: String) = RadioButton(host).apply {

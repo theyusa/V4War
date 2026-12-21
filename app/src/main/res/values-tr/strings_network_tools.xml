@@ -452,4 +452,6 @@
     <string name="sni_certificate">CT kaynağı</string>
     <string name="sni_direct">Doğrudan</string>
     <string name="sni_default_route">Varsayılan</string>
+    <string name="plugin_signer_invalid">APK imzası güvenilen eklenti anahtarıyla eşleşmiyor.</string>
+    <string name="plugin_signer_changed">APK imzası kurulu eklentinin imzasıyla eşleşmiyor. Güncelleme durduruldu.</string>
 </resources>

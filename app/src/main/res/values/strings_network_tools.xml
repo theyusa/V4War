@@ -452,4 +452,6 @@
     <string name="sni_certificate">CT source</string>
     <string name="sni_direct">Direct</string>
     <string name="sni_default_route">Default</string>
+    <string name="plugin_signer_invalid">The APK signature does not match the trusted plugin signing key.</string>
+    <string name="plugin_signer_changed">The APK signature does not match the installed plugin. The update was stopped.</string>
 </resources>

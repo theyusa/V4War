@@ -89,6 +89,25 @@ object PluginManager {
         PluginCatalogEntry("tor", "Tor", listOf("tor"), "Onion routing daemon via pluggable transports", "Onion"),
     )
 
+    // Both application variants use the same separately signed protocol APKs.
+    internal const val PLUGIN_RELEASE_SHA256 =
+        "f84f9597aeb22db18d7d030df08b3a2f764b03aea3cfc55260a719fccdb3791d"
+
+    internal fun officialPackage(protocol: String): String? =
+        findCatalogEntry(protocol)?.let { "tr.theyusa.v4war.plugin." + it.protocolType }
+
+    internal fun isTrustedSigner(
+        protocol: String,
+        packageName: String,
+        pluginSigners: Set<String>,
+        hostSigners: Set<String>,
+    ): Boolean {
+        if (packageName.startsWith("tr.theyusa.v4war.plugin.")) {
+            return packageName == officialPackage(protocol) && pluginSigners == setOf(PLUGIN_RELEASE_SHA256)
+        }
+        return hostSigners.isNotEmpty() && pluginSigners == hostSigners
+    }
+
     @JvmStatic
     fun findCatalogEntry(protocolType: String): PluginCatalogEntry? {
         val target = protocolType.trim().lowercase()
@@ -208,8 +227,7 @@ object PluginManager {
                 val pkg = compInfo.packageName ?: continue
                 val (versionName, versionCode) = resolveVersionInfo(pm, pkg)
                 val pluginSigners = signerCache.getOrPut(pkg) { signerDigests(pm, pkg) }
-                val trusted = hostSigners.isNotEmpty() && pluginSigners.isNotEmpty() && pluginSigners == hostSigners
-                val plugin = parsePlugin(
+                val parsed = parsePlugin(
                     packageName = pkg,
                     label = info.loadLabel(pm).toString().ifBlank { pkg },
                     meta = compInfo.metaData,
@@ -218,8 +236,10 @@ object PluginManager {
                     versionCode = versionCode,
                     settingsActivity = resolveSettingsActivity(pm, pkg),
                     signerSha256 = pluginSigners,
-                    trustedSigner = trusted,
                 ) ?: continue
+                val trusted = isTrustedSigner(parsed.protocolType, pkg, pluginSigners, hostSigners)
+                if (pkg.startsWith("tr.theyusa.v4war.plugin.") && !trusted) continue
+                val plugin = parsed.copy(trustedSigner = trusted)
                 val key = plugin.packageName to plugin.protocolType
                 if (key !in seen) {
                     seen[key] = actionIndex
@@ -390,7 +410,7 @@ object PluginManager {
     fun isSafeBinaryName(binaryName: String): Boolean {
         val trimmed = binaryName.trim()
         if (trimmed.isEmpty() || trimmed == "." || trimmed == "..") return false
-        if (trimmed.contains('/') || trimmed.contains('\\') || trimmed.contains("..") || trimmed.contains(' ')) {
+        if (trimmed.contains('/') || trimmed.contains('\\') || trimmed.contains("..") || trimmed.contains('\u0000')) {
             return false
         }
         return true
