@@ -67,6 +67,12 @@ class NativeInterface internal constructor(
     companion object {
         private const val DEFAULT_RETRY_DELAY_MS = 100L
         private const val MAX_PROBE_ATTEMPTS = 10
+
+        // Never infer ownership from a port alone. Retry only the original UDP tuple.
+        internal inline fun lookupOwnerUid(udp: Boolean, lookup: () -> Int): Int {
+            val uid = lookup()
+            return if (uid == Process.INVALID_UID && udp) lookup() else uid
+        }
     }
 
     private val retryScope = CoroutineScope(SupervisorJob() + retryDispatcher)
@@ -102,11 +108,11 @@ class NativeInterface internal constructor(
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) {
             error("android: connection owner lookup requires API 29")
         }
-        val uid = SagerNet.connectivity.getConnectionOwnerUid(
-            ipProtocol,
-            InetSocketAddress(sourceAddress, sourcePort),
-            InetSocketAddress(destinationAddress, destinationPort),
-        )
+        val source = InetSocketAddress(sourceAddress, sourcePort)
+        val destination = InetSocketAddress(destinationAddress, destinationPort)
+        val uid = lookupOwnerUid(ipProtocol == android.system.OsConstants.IPPROTO_UDP) {
+            SagerNet.connectivity.getConnectionOwnerUid(ipProtocol, source, destination)
+        }
         if (uid == Process.INVALID_UID) error("android: connection owner not found")
         return ConnectionOwner().apply {
             userId = uid

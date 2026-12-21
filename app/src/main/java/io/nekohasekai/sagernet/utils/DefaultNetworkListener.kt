@@ -70,6 +70,7 @@ internal class NetworkListenerEngine(
         val listeners = mutableMapOf<Any, (Network?) -> Unit>()
         var registered = false
         var network: Network? = null
+        var lastUpdateLog: Long? = null
         val pendingRequests = arrayListOf<NetworkMessage.Get>()
         for (message in channel) when (message) {
             is NetworkMessage.Start -> {
@@ -146,7 +147,11 @@ internal class NetworkListenerEngine(
                         logWarn(e)
                     }
                 }
-                logDebug("DefaultNetworkListener Update network=${describeNetwork(message.network)} listeners=${listeners.size} elapsed=${elapsedRealtime() - start}ms thread=${Thread.currentThread().name}")
+                val end = elapsedRealtime()
+                if (lastUpdateLog == null || end - lastUpdateLog >= 60_000L || end - start >= 100L) {
+                    logDebug("DefaultNetworkListener Update network=${describeNetwork(message.network)} listeners=${listeners.size} elapsed=${end - start}ms thread=${Thread.currentThread().name}")
+                    lastUpdateLog = end
+                }
             }
 
             is NetworkMessage.Lost -> if (network === message.network || network == message.network) {
@@ -288,8 +293,6 @@ object DefaultNetworkListener : DefaultNetworkMonitor {
             network: Network, networkCapabilities: NetworkCapabilities
         ) { // it's a good idea to refresh capabilities
             if (!isActive()) return
-            // Storm source: debug per event (info would flood the log)
-            Logs.d("DefaultNetworkListener onCapabilitiesChanged enter network=$network thread=${Thread.currentThread().name}")
             engine.postUpdate(network)
         }
 

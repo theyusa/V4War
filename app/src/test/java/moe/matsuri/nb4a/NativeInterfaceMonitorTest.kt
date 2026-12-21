@@ -17,6 +17,19 @@ import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicInteger
 
 class NativeInterfaceMonitorTest {
+    @Test
+    fun onlyMissedUdpOwnerIsRetriedOnce() {
+        var calls = 0
+        assertEquals(42, NativeInterface.lookupOwnerUid(true) { if (++calls == 1) -1 else 42 })
+        assertEquals(2, calls)
+        assertEquals(-1, NativeInterface.lookupOwnerUid(false) { calls++; -1 })
+        assertEquals(3, calls)
+        assertEquals(-1, NativeInterface.lookupOwnerUid(true) { calls++; -1 })
+        assertEquals(5, calls)
+        assertEquals(7, NativeInterface.lookupOwnerUid(true) { calls++; 7 })
+        assertEquals(6, calls)
+    }
+
 
     private fun stubNetwork(): Network {
         val unsafeField = Class.forName("sun.misc.Unsafe").getDeclaredField("theUnsafe")
