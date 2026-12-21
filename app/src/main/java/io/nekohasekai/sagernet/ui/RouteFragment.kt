@@ -29,6 +29,8 @@ import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.textfield.TextInputEditText
 import com.google.android.material.textfield.TextInputLayout
 import io.nekohasekai.sagernet.R
+import io.nekohasekai.sagernet.utils.setHapticClickListener
+import io.nekohasekai.sagernet.utils.HapticHelper
 import io.nekohasekai.sagernet.SagerNet
 import io.nekohasekai.sagernet.database.DataStore
 import io.nekohasekai.sagernet.database.GroupRepo
@@ -168,7 +170,7 @@ class RouteFragment : ToolbarFragment(R.layout.layout_route), Toolbar.OnMenuItem
                     ),
                 )
             }
-            tile.setOnClickListener { handleAction(spec.actionId) }
+            tile.setHapticClickListener { handleAction(spec.actionId) }
         }
     }
 
@@ -222,12 +224,13 @@ class RouteFragment : ToolbarFragment(R.layout.layout_route), Toolbar.OnMenuItem
         editor.launch(Intent(requireContext(), RouteProfileActivity::class.java).putExtra(RouteProfileActivity.EXTRA_PROFILE_ID, id))
     }
 
-    private fun select(profile: RouteProfile) {
+    private fun select(profile: RouteProfile, row: View) {
         if (profile.is_raw) {
             snackbar(R.string.route_raw_not_usable).show()
             return
         }
         if (profile.id == adapter.currentId) return
+        HapticHelper.perform(row.context, row, HapticHelper.HapticKind.SELECTION)
         adapter.setCurrent(profile.id)
         viewLifecycleOwner.lifecycleScope.launch {
             val kept = RouteQuickSwitch.switchTo(profile.id)
@@ -675,7 +678,7 @@ class RouteFragment : ToolbarFragment(R.layout.layout_route), Toolbar.OnMenuItem
             binding.profileRemote.isVisible = notes.isNotEmpty()
             binding.profileRemote.text = notes.joinToString("\n")
             binding.updateProgress.isVisible = profile.id in updating
-            itemView.setOnClickListener { select(profile) }
+            itemView.setOnClickListener { select(profile, it) }
             if (owner != null) {
                 itemView.setOnLongClickListener {
                     snackbar(getString(R.string.route_from_subscription_info, owner)).show()
@@ -685,8 +688,8 @@ class RouteFragment : ToolbarFragment(R.layout.layout_route), Toolbar.OnMenuItem
                 itemView.setOnLongClickListener(null)
                 itemView.isLongClickable = false
             }
-            binding.edit.setOnClickListener { edit(profile.id) }
-            binding.options.setOnClickListener { showMenu(it, profile) }
+            binding.edit.setHapticClickListener { edit(profile.id) }
+            binding.options.setHapticClickListener { showMenu(it, profile) }
         }
 
         private fun showMenu(anchor: View, profile: RouteProfile) {

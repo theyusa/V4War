@@ -17,6 +17,8 @@ import androidx.preference.PreferenceDataStore
 import androidx.recyclerview.widget.RecyclerView
 import com.google.android.material.card.MaterialCardView
 import io.nekohasekai.sagernet.R
+import io.nekohasekai.sagernet.utils.setHapticClickListener
+import io.nekohasekai.sagernet.utils.HapticHelper.HapticKind
 import io.nekohasekai.sagernet.database.DataStore
 import io.nekohasekai.sagernet.database.ProxyEntity
 import io.nekohasekai.sagernet.database.SettingsRegistry
@@ -283,20 +285,20 @@ internal class ProfileRowHolder(view: View, private val adapter: ProfileListAdap
         private set
 
     init {
-        view.setOnClickListener {
+        view.setHapticClickListener(HapticKind.SELECTION) {
             boundProfile?.let { adapter.host?.onRowClick(it) }
         }
         view.setOnLongClickListener { v ->
             val profile = boundProfile
             profile != null && adapter.host?.onRowLongClick(this, profile, v.isInTouchMode) == true
         }
-        editButton.setOnClickListener {
+        editButton.setHapticClickListener {
             boundProfile?.let { adapter.host?.itemMenu?.edit(it, adapter.group) }
         }
-        shareButton.setOnClickListener { button ->
+        shareButton.setHapticClickListener { button ->
             boundProfile?.let { adapter.host?.itemMenu?.showShare(button, it) }
         }
-        moreButton.setOnClickListener { button ->
+        moreButton.setHapticClickListener { button ->
             boundProfile?.let { adapter.host?.itemMenu?.showMenu(button, it, adapter) }
         }
         val showError = View.OnClickListener {

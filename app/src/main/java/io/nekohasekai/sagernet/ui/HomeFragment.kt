@@ -54,6 +54,7 @@ import com.google.android.material.color.MaterialColors
 import com.google.android.material.progressindicator.CircularProgressIndicator
 import com.google.android.material.progressindicator.LinearProgressIndicator
 import io.nekohasekai.sagernet.R
+import io.nekohasekai.sagernet.utils.setHapticClickListener
 import io.nekohasekai.sagernet.SagerNet
 import io.nekohasekai.sagernet.aidl.LiveStatsBatch
 import io.nekohasekai.sagernet.aidl.SpeedDisplayData
@@ -385,7 +386,7 @@ class HomeFragment : ToolbarFragment(R.layout.layout_home) {
         }
         requireActivity().onBackPressedDispatcher.addCallback(viewLifecycleOwner, editor.back)
         editor.restore()
-        view.findViewById<View>(R.id.home_edit_layout)?.setOnClickListener { editor.show() }
+        view.findViewById<View>(R.id.home_edit_layout)?.setHapticClickListener { editor.show() }
         ExitIp.listener = exitIpListener
 
         lastObservedProfileId = activeTargetProfileId()
@@ -1073,8 +1074,8 @@ class HomeFragment : ToolbarFragment(R.layout.layout_home) {
             }
         }
         cardNetworkEgress?.setOnClickListener { v -> launchActivity(v, IpLookupActivity::class.java) }
-        networkPrivacyBtn?.setOnClickListener {
-            val ctx = context ?: return@setOnClickListener
+        networkPrivacyBtn?.setHapticClickListener(HapticHelper.HapticKind.TOGGLE) {
+            val ctx = context ?: return@setHapticClickListener
             isNetworkIpMasked = !isNetworkIpMasked
             ctx.getSharedPreferences(PREFS_HOME_UI, Context.MODE_PRIVATE)
                 .edit()

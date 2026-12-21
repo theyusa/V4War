@@ -23,6 +23,9 @@ import androidx.core.widget.NestedScrollView
 import com.google.android.material.bottomsheet.BottomSheetDialog
 import com.google.android.material.button.MaterialButton
 import io.nekohasekai.sagernet.R
+import io.nekohasekai.sagernet.utils.setHapticClickListener
+import io.nekohasekai.sagernet.utils.HapticHelper.HapticKind
+import io.nekohasekai.sagernet.ktx.animationsEnabled
 import io.nekohasekai.sagernet.database.DataStore
 import io.nekohasekai.sagernet.ktx.dp2px
 import io.nekohasekai.sagernet.ktx.getColorAttr
@@ -64,6 +67,10 @@ internal class HomeCardEditor(
     private fun settings() = HomeLayout.decode(DataStore.homeCardLayout, defaults.associate { it.key to it.initialWidth })
 
     private val scroll = container.parent as NestedScrollView
+    private fun scrollToCard(top: Int) {
+        if (animationsEnabled()) scroll.smoothScrollTo(0, top) else scroll.scrollTo(0, top)
+    }
+
     private val nestedScrolling = scroll.isNestedScrollingEnabled
     private val root = scroll.parent as LinearLayout
     private val accent = context.getColorAttr(android.R.attr.colorAccent)
@@ -123,7 +130,7 @@ internal class HomeCardEditor(
         val value = android.util.TypedValue()
         context.theme.resolveAttribute(android.R.attr.selectableItemBackgroundBorderless, value, true)
         setBackgroundResource(value.resourceId)
-        setOnClickListener { action() }
+        setHapticClickListener { action() }
     }
 
     fun show() {
@@ -144,12 +151,12 @@ internal class HomeCardEditor(
             setIconResource(R.drawable.ic_home_plus)
             iconGravity = MaterialButton.ICON_GRAVITY_TEXT_START
             isAllCaps = false
-            setOnClickListener { chooseCards() }
+            setHapticClickListener { chooseCards() }
         }, LinearLayout.LayoutParams(0, -2, 1f).apply { marginEnd = dp2px(8) })
         actions.addView(MaterialButton(context).apply {
             setText(R.string.save)
             isAllCaps = false
-            setOnClickListener { finish(true) }
+            setHapticClickListener { finish(true) }
         })
         controls.addView(actions)
         controls.addView(TextView(context).apply {
@@ -265,7 +272,7 @@ internal class HomeCardEditor(
                             setCompoundDrawablesRelative(symbol(card.icon, tint, 21), null, symbol(state, tint, 19), null)
                         }
                         showChoice()
-                        setOnClickListener {
+                        setHapticClickListener(HapticKind.TOGGLE) {
                             if (!choices.add(key)) choices.remove(key)
                             showChoice()
                             updateSection()
@@ -283,7 +290,7 @@ internal class HomeCardEditor(
         footer.addView(MaterialButton(context, null, com.google.android.material.R.attr.materialButtonOutlinedStyle).apply {
             setText(R.string.home_restore)
             isAllCaps = false
-            setOnClickListener {
+            setHapticClickListener {
                 draft.clear()
                 draft.addAll(HomeLayout.decode("", defaults.associate { it.key to it.initialWidth }))
                 dialog.dismiss()
@@ -291,14 +298,14 @@ internal class HomeCardEditor(
                 scroll.scrollTo(0, 0)
             }
         })
-        applyButton.setOnClickListener {
+        applyButton.setHapticClickListener {
             val added = draft.firstOrNull { !it.visible && it.key in choices }
             draft.forEach { it.visible = it.key in choices }
             dialog.dismiss()
             render(draft)
             if (added != null) container.doOnPreDraw {
                 val frame = frames[added.key] ?: return@doOnPreDraw
-                scroll.smoothScrollTo(0, (frame.parent as View).top)
+                scrollToCard((frame.parent as View).top)
             }
         }
         footer.addView(applyButton, LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = dp2px(10) })
@@ -398,7 +405,7 @@ internal class HomeCardEditor(
                 }
             }
             isFocusable = true
-            setOnClickListener {
+            setHapticClickListener(HapticKind.SELECTION) {
                 HomeLayout.resize(tile)
                 render(draft)
             }
@@ -494,7 +501,7 @@ internal class HomeCardEditor(
                         container.doOnPreDraw {
                             val row = frames[source.key]?.parent as? View ?: return@doOnPreDraw
                             if (row.top < scroll.scrollY || row.bottom > scroll.scrollY + scroll.height - scroll.paddingBottom) {
-                                scroll.smoothScrollTo(0, row.top)
+                                scrollToCard(row.top)
                             }
                         }
                     }

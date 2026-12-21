@@ -17,6 +17,7 @@ import androidx.recyclerview.widget.ItemTouchHelper
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import io.nekohasekai.sagernet.R
+import io.nekohasekai.sagernet.utils.setHapticClickListener
 import io.nekohasekai.sagernet.database.GroupRepo
 import io.nekohasekai.sagernet.database.ProfileManager
 import io.nekohasekai.sagernet.database.ProxyEntity
@@ -218,7 +219,7 @@ class ProfileListFragment : Fragment(R.layout.layout_profile_list) {
         }
         emptyHint.findViewById<View>(R.id.profiles_empty_update).apply {
             isVisible = subscription && host?.select != true
-            setOnClickListener { adapter.group?.let(GroupActions::updateSubscription) }
+            setHapticClickListener { adapter.group?.let(GroupActions::updateSubscription) }
         }
     }
 

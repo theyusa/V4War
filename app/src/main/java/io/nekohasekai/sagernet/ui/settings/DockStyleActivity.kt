@@ -11,6 +11,7 @@ import androidx.core.widget.NestedScrollView
 import com.google.android.material.card.MaterialCardView
 import com.google.android.material.radiobutton.MaterialRadioButton
 import io.nekohasekai.sagernet.R
+import io.nekohasekai.sagernet.utils.setHapticClickListener
 import io.nekohasekai.sagernet.bg.BaseService.State
 import io.nekohasekai.sagernet.database.DataStore
 import io.nekohasekai.sagernet.databinding.DockToolbarBinding
@@ -88,10 +89,10 @@ class DockStyleActivity : ThemedActivity() {
         preview.root.isSaveFromParentEnabled = false
         column.addView(preview.root, LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT))
         val dock = DockController(preview, style)
-        dock.tabs.forEachIndexed { index, tab -> tab.setOnClickListener { dock.select(index) } }
+        dock.tabs.forEachIndexed { index, tab -> tab.setHapticClickListener(HapticHelper.HapticKind.SELECTION) { dock.select(index) } }
         var state = State.Idle
         preview.fab.changeState(state, state, false)
-        preview.fab.setOnClickListener {
+        preview.fab.setHapticClickListener(HapticHelper.HapticKind.HEAVY) {
             val previous = state
             state = if (state == State.Connected) State.Idle else State.Connected
             preview.fab.changeState(state, previous, true)

@@ -22,6 +22,7 @@ import androidx.dynamicanimation.animation.SpringForce
 import com.google.android.material.color.MaterialColors
 import com.google.android.material.shape.MaterialShapeDrawable
 import io.nekohasekai.sagernet.R
+import io.nekohasekai.sagernet.ktx.animationsEnabled
 import io.nekohasekai.sagernet.bg.BaseService
 import io.nekohasekai.sagernet.database.DataStore
 import io.nekohasekai.sagernet.databinding.DockToolbarBinding
@@ -80,6 +81,7 @@ class DockController(
     private val onSecondary = MaterialColors.getColor(bar, MaterialR.attr.colorOnSecondaryContainer, primary)
     private val muted = MaterialColors.getColor(bar, MaterialR.attr.colorOnSurfaceVariant, primary)
     private val tertiary = MaterialColors.getColor(bar, MaterialR.attr.colorTertiary, muted)
+    private val overshoot = OvershootInterpolator(.6f)
     private val springs = tabs.map { button ->
         listOf(SpringAnimation(button, SpringAnimation.SCALE_X, 1f), SpringAnimation(button, SpringAnimation.SCALE_Y, 1f))
             .onEach { it.spring.dampingRatio = SpringForce.DAMPING_RATIO_LOW_BOUNCY }
@@ -217,7 +219,7 @@ class DockController(
 
     fun select(index: Int, animate: Boolean = true) {
         if (active == index && animate) return
-        val moving = animate && active >= 0 && bar.isShown && style != DockStyle.CLASSIC
+        val moving = animate && active >= 0 && bar.isShown && style != DockStyle.CLASSIC && animationsEnabled()
         val previous = active
         val generation = ++layoutGeneration
         active = index
@@ -232,6 +234,15 @@ class DockController(
             else -> tertiary
         }
         tabs.forEachIndexed { i, button ->
+            if (!moving || i == previous) {
+                springs[i].forEach { it.cancel() }
+                button.scaleX = 1f
+                button.scaleY = 1f
+            }
+            if (!moving) {
+                button.animate().cancel()
+                button.translationX = 0f
+            }
             if (animate && i != previous && i != index) return@forEachIndexed
             val selected = i == index
             button.isChecked = selected
@@ -270,7 +281,7 @@ class DockController(
                 tabs.forEachIndexed { i, tab ->
                     tab.translationX = centers[i] - tab.left - tab.width / 2f
                     tab.animate().translationX(0f).setDuration(210)
-                        .setInterpolator(OvershootInterpolator(.6f)).start()
+                        .setInterpolator(overshoot).start()
                 }
             }
         }
@@ -278,6 +289,7 @@ class DockController(
     }
 
     fun connection(next: BaseService.State, animate: Boolean) {
+        if (animate && next == state) return
         val connected = next == BaseService.State.Connected
         val color = ContextCompat.getColor(context, when (next) {
             BaseService.State.Connected -> R.color.material_green_500
@@ -288,6 +300,7 @@ class DockController(
         val core = style == DockStyle.CORE
         val capsule = style == DockStyle.CAPSULE
         val target = if (connected) 1f else 0f
+        val moving = animate && bar.isShown && animationsEnabled()
         state = next
         views.fabProgress.setIndicatorColor(if (core) Color.BLACK else color)
         fab.backgroundTintList = ColorStateList.valueOf(if (classic) color else Color.TRANSPARENT)
@@ -328,7 +341,7 @@ class DockController(
         val startAmount = connectionAmount
         val startFill = coreFill ?: fill
         coreFill = if (core) fill else null
-        if (animate && !classic && bar.isShown && (startAmount != target || startFill != fill)) {
+        if (moving && !classic && (startAmount != target || startFill != fill)) {
             morph = ValueAnimator.ofFloat(0f, 1f).apply {
                 duration = if (core) 300 else 220
                 addUpdateListener {
@@ -343,11 +356,14 @@ class DockController(
                 start()
             }
         } else shape(target)
-        if (animate && bar.isShown) {
-            power.animate().cancel()
+        power.animate().cancel()
+        if (moving) {
             power.scaleX = .92f
             power.scaleY = .92f
-            power.animate().scaleX(1f).scaleY(1f).setDuration(200).setInterpolator(OvershootInterpolator(.6f)).start()
+            power.animate().scaleX(1f).scaleY(1f).setDuration(200).setInterpolator(overshoot).start()
+        } else {
+            power.scaleX = 1f
+            power.scaleY = 1f
         }
     }
 }

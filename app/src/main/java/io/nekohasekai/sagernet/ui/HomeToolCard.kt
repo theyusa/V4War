@@ -26,6 +26,8 @@ import android.widget.TextView
 import androidx.core.graphics.ColorUtils
 import com.google.android.material.card.MaterialCardView
 import io.nekohasekai.sagernet.R
+import io.nekohasekai.sagernet.utils.setHapticClickListener
+import io.nekohasekai.sagernet.utils.HapticHelper.HapticKind
 import io.nekohasekai.sagernet.ktx.dp2px
 import io.nekohasekai.sagernet.ktx.getColorAttr
 import io.nekohasekai.sagernet.ui.settings.ExpressiveSettingsHelper
@@ -98,9 +100,9 @@ internal class HomeToolCard(
         strokeColor = Theme.resolveCardStrokeColor(context, false)
         strokeWidth = Theme.resolveCardStrokeWidthPx(context, false).toInt().coerceAtLeast(1)
         addView(body, LayoutParams(-1, -1))
-        setOnClickListener { toggleTest() }
-        address.setOnClickListener { if (job == null) editTarget() else stop() }
-        action.setOnClickListener { toggleTest() }
+        setHapticClickListener(HapticKind.TOGGLE) { toggleTest() }
+        address.setHapticClickListener { if (job == null) editTarget() else stop() }
+        action.setHapticClickListener(HapticKind.TOGGLE) { toggleTest() }
         action.setOnLongClickListener { if (job == null) editTarget(); true }
     }
 
@@ -282,7 +284,7 @@ internal class HomeToolCard(
                 orientation = LinearLayout.VERTICAL
                 gravity = Gravity.CENTER
                 background = surface(accent, if (i == 0) 32 else 19, 10)
-                setOnClickListener { if (reading != null && job == null) report() else toggleTest() }
+                setHapticClickListener { if (reading != null && job == null) report() else toggleTest() }
             }
             cell.addView(label(10f, secondary).apply { text = metrics[i] }, -1, -2)
             val number = label(if (compact) 11f else 12f, ink).apply {

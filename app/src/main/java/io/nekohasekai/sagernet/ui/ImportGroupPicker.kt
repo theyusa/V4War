@@ -15,6 +15,8 @@ import io.nekohasekai.sagernet.ktx.dp2px
 import io.nekohasekai.sagernet.ktx.onMainDispatcher
 import io.nekohasekai.sagernet.ktx.runOnDefaultDispatcher
 import io.nekohasekai.sagernet.ktx.showExpressive
+import io.nekohasekai.sagernet.utils.HapticHelper.HapticKind
+import io.nekohasekai.sagernet.utils.setHapticClickListener
 
 /**
  * Lets the user choose where imported profile(s) go — Default empty/local group, the currently
@@ -63,15 +65,15 @@ object ImportGroupPicker {
                     .setNegativeButton(android.R.string.cancel, null)
                     .showExpressive()
 
-                binding.choiceDefault.setOnClickListener {
+                binding.choiceDefault.setHapticClickListener(HapticKind.SELECTION) {
                     dialog.dismiss()
                     onSelected(defaultGroup.id, defaultGroup.id != currentGroup.id)
                 }
-                binding.choiceCurrent.setOnClickListener {
+                binding.choiceCurrent.setHapticClickListener(HapticKind.SELECTION) {
                     dialog.dismiss()
                     onSelected(currentGroup.id, false)
                 }
-                binding.choiceNew.setOnClickListener {
+                binding.choiceNew.setHapticClickListener {
                     dialog.dismiss()
                     promptNewGroup(activity, suggestedNewGroupName, onSelected)
                 }

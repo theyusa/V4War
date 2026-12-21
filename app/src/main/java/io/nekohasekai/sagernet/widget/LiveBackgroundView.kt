@@ -15,12 +15,14 @@ import android.view.View
 import android.view.ViewGroup
 import android.view.ViewOutlineProvider
 import android.view.Window
+import android.view.animation.AnimationUtils
 import android.view.animation.LinearInterpolator
 import android.widget.FrameLayout
 import androidx.annotation.StringRes
 import androidx.core.graphics.ColorUtils
 import com.google.android.material.color.MaterialColors
 import io.nekohasekai.sagernet.R
+import io.nekohasekai.sagernet.ktx.animationsEnabled
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.hypot
@@ -220,7 +222,6 @@ class LiveBackgroundView @JvmOverloads constructor(
     }
 
     private var phase = 0f
-    private var lastTickNs = 0L
     private var animator: ValueAnimator? = null
 
     private val octaVerts = arrayOf(
@@ -320,22 +321,21 @@ class LiveBackgroundView @JvmOverloads constructor(
     private fun updateAnimatorState() {
         val shouldRun = styleMode != STYLE_OFF &&
             isAttachedToWindow &&
-            visibility == VISIBLE &&
-            ValueAnimator.areAnimatorsEnabled()
+            isShown && windowVisibility == VISIBLE &&
+            animationsEnabled()
         if (!shouldRun) {
             stopAnimator()
             return
         }
         if (animator?.isRunning == true) return
-        lastTickNs = System.nanoTime()
+        val clock = BackgroundFrameClock(AnimationUtils.currentAnimationTimeMillis())
         animator = ValueAnimator.ofFloat(0f, 1f).apply {
             duration = 60_000L
             repeatCount = ValueAnimator.INFINITE
             interpolator = LinearInterpolator()
             addUpdateListener {
-                val now = System.nanoTime()
-                val dt = ((now - lastTickNs).coerceIn(0L, 100_000_000L)) / 1_000_000_000f
-                lastTickNs = now
+                val dt = clock.advance(AnimationUtils.currentAnimationTimeMillis())
+                if (dt == 0f) return@addUpdateListener
                 phase += dt
                 invalidate()
             }
@@ -759,5 +759,21 @@ class LiveBackgroundView @JvmOverloads constructor(
                 }
             }
         }
+    }
+}
+
+/** Use the display frame timestamp to avoid scheduling jitter and keep motion at real-time speed. */
+internal class BackgroundFrameClock(private val startMs: Long) {
+    private var frame = 0L
+    private var lastMs = startMs
+
+    fun advance(nowMs: Long): Float {
+        // Allow 1 ms for display timestamps truncated to milliseconds, without cumulative drift.
+        val next = ((nowMs - startMs) * 30 + 30) / 1000
+        if (next <= frame) return 0f
+        frame = next
+        val elapsedMs = (nowMs - lastMs).coerceAtMost(100L)
+        lastMs = nowMs
+        return elapsedMs / 1000f
     }
 }

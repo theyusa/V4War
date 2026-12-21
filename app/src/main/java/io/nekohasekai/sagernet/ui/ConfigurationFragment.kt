@@ -48,6 +48,9 @@ import io.nekohasekai.sagernet.database.ProxyGroup
 import io.nekohasekai.sagernet.database.preference.OnPreferenceDataStoreChangeListener
 import io.nekohasekai.sagernet.group.SubscriptionClient
 import io.nekohasekai.sagernet.ktx.animationsEnabled
+import io.nekohasekai.sagernet.utils.HapticHelper
+import io.nekohasekai.sagernet.utils.HapticHelper.HapticKind
+import io.nekohasekai.sagernet.utils.setHapticClickListener
 import io.nekohasekai.sagernet.ktx.dp2px
 import io.nekohasekai.sagernet.ktx.needReload
 import io.nekohasekai.sagernet.ktx.onMainDispatcher
@@ -297,6 +300,8 @@ class ConfigurationFragment : ToolbarFragment(R.layout.layout_group_list),
         pager.offscreenPageLimit = 1
         mediator = TabLayoutMediator(tabLayout, pager, true, animationsEnabled()) { tab, position ->
             pagerAdapter.groups.getOrNull(position)?.let { tab.text = tabLabel(it) }
+            // TabView selects itself in performClick. Only give feedback for direct clicks.
+            tab.view.setOnClickListener { HapticHelper.perform(it.context, it, HapticKind.SELECTION) }
             tab.view.setOnLongClickListener {
                 if (!select) pagerAdapter.groups.getOrNull(tab.position)?.let(::editGroup)
                 true
@@ -513,7 +518,7 @@ class ConfigurationFragment : ToolbarFragment(R.layout.layout_group_list),
             }
         }
         // a tap on the toolbar brings the selected profile into view (or goes back to the top)
-        toolbar.setOnClickListener { currentList()?.scrollToProfile(pickedOrSelectedId()) }
+        toolbar.setHapticClickListener { currentList()?.scrollToProfile(pickedOrSelectedId()) }
         toolbar.setOnLongClickListener {
             showActiveProfile()
             true
@@ -1033,10 +1038,12 @@ class ConfigurationFragment : ToolbarFragment(R.layout.layout_group_list),
         header?.statusWanted = !text.isNullOrEmpty()
         val pick = runtimeStatus.findViewById<View>(R.id.runtime_status_select)
         pick.isSelected = active
-        pick.setOnClickListener(if (onSelect == null) null else View.OnClickListener { onSelect() })
+        if (onSelect == null) pick.setOnClickListener(null)
+        else pick.setHapticClickListener(HapticKind.SELECTION) { onSelect() }
         pick.isClickable = onSelect != null
         pick.isFocusable = onSelect != null
-        runtimeStatusAction.setOnClickListener(if (onManage == null) null else View.OnClickListener { onManage() })
+        if (onManage == null) runtimeStatusAction.setOnClickListener(null)
+        else runtimeStatusAction.setHapticClickListener { onManage() }
         if (text.isNullOrEmpty()) return
         runtimeStatus.findViewById<android.widget.ImageView>(R.id.runtime_status_icon).setImageResource(
             if (active) R.drawable.ic_baseline_check_circle_24 else R.drawable.ic_baseline_alt_route_24

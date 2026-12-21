@@ -25,6 +25,7 @@ import io.nekohasekai.sagernet.database.DataStore
 import io.nekohasekai.sagernet.utils.Theme
 import com.google.android.material.progressindicator.LinearProgressIndicator
 import io.nekohasekai.sagernet.R
+import io.nekohasekai.sagernet.utils.setHapticClickListener
 import io.nekohasekai.sagernet.database.ProxyGroup
 import io.nekohasekai.sagernet.database.SubUserInfo
 import io.nekohasekai.sagernet.ktx.getColorAttr
@@ -133,9 +134,9 @@ internal class SubscriptionInfoCard(val view: View) {
 
     init {
         quotaBar.trackColor = ColorUtils.setAlphaComponent(context.getColorAttr(android.R.attr.textColorPrimary), 0x1F)
-        portal.setOnClickListener { portalUri?.let(::open) }
-        support.setOnClickListener { supportUri?.let(::open) }
-        announce.setOnClickListener { showAnnouncement() }
+        portal.setHapticClickListener { portalUri?.let(::open) }
+        support.setHapticClickListener { supportUri?.let(::open) }
+        announce.setHapticClickListener { showAnnouncement() }
     }
 
     /** [group]: the current tab's, null for none (the picker). Also redraws the time left. */

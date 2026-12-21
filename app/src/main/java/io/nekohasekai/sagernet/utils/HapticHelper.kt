@@ -16,11 +16,13 @@ import io.nekohasekai.sagernet.database.DataStore
  */
 object HapticHelper {
 
-    enum class HapticKind {
-        TAP,
-        TOGGLE,
-        SELECTION,
-        HEAVY,
+    enum class HapticKind(private val pulses: Array<Pair<Long, Int>>) {
+        TAP(arrayOf(10L to 58, 17L to 115, 26L to 190)),
+        TOGGLE(arrayOf(14L to 75, 24L to 145, 36L to 225)),
+        SELECTION(arrayOf(8L to 48, 14L to 96, 22L to 165)),
+        HEAVY(arrayOf(20L to 105, 34L to 185, 52L to 255));
+
+        internal fun pulse(strength: Int) = pulses[strength.coerceIn(STRENGTH_LIGHT, STRENGTH_STRONG) - 1]
     }
 
     const val STRENGTH_LIGHT = 1
@@ -38,10 +40,10 @@ object HapticHelper {
         forceStrength: Int? = null,
     ) {
         if (forceStrength == null && !DataStore.hapticEnabled) return
-        val strength = (forceStrength ?: DataStore.hapticStrength).coerceIn(STRENGTH_LIGHT, STRENGTH_STRONG)
+        val strength = forceStrength ?: DataStore.hapticStrength
         val ctx = context ?: view?.context ?: return
 
-        val (durationMs, amplitude) = resolvePulse(kind, strength)
+        val (durationMs, amplitude) = kind.pulse(strength)
         val vibrator = resolveVibrator(ctx)
         if (vibrator != null && vibrator.hasVibrator()) {
             try {
@@ -83,16 +85,6 @@ object HapticHelper {
         }
     }
 
-    private fun resolvePulse(kind: HapticKind, strength: Int): Pair<Long, Int> {
-        val idx = strength - 1
-        return when (kind) {
-            HapticKind.SELECTION -> longArrayOf(8L, 14L, 22L)[idx] to intArrayOf(48, 96, 165)[idx]
-            HapticKind.TAP -> longArrayOf(10L, 17L, 26L)[idx] to intArrayOf(58, 115, 190)[idx]
-            HapticKind.TOGGLE -> longArrayOf(14L, 24L, 36L)[idx] to intArrayOf(75, 145, 225)[idx]
-            HapticKind.HEAVY -> longArrayOf(20L, 34L, 52L)[idx] to intArrayOf(105, 185, 255)[idx]
-        }
-    }
-
     private fun resolveVibrator(context: Context): Vibrator? {
         return try {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
@@ -120,5 +112,16 @@ object HapticHelper {
             HapticKind.HEAVY -> HapticFeedbackConstants.LONG_PRESS
         }
         view.performHapticFeedback(constant)
+    }
+}
+
+/** Trigger feedback on a completed click, including keyboard and accessibility activation. */
+internal fun View.setHapticClickListener(
+    kind: HapticHelper.HapticKind = HapticHelper.HapticKind.TAP,
+    action: (View) -> Unit,
+) {
+    setOnClickListener { view ->
+        HapticHelper.perform(view.context, view, kind)
+        action(view)
     }
 }

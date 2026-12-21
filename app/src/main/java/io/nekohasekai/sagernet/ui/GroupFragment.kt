@@ -21,6 +21,8 @@ import androidx.recyclerview.widget.ItemTouchHelper
 import androidx.recyclerview.widget.RecyclerView
 import androidx.room.InvalidationTracker
 import io.nekohasekai.sagernet.R
+import io.nekohasekai.sagernet.utils.setHapticClickListener
+import io.nekohasekai.sagernet.utils.HapticHelper
 import io.nekohasekai.sagernet.SagerNet
 import io.nekohasekai.sagernet.database.DataStore
 import io.nekohasekai.sagernet.database.GroupRepo
@@ -342,14 +344,15 @@ class GroupFragment : ToolbarFragment(R.layout.layout_group), Toolbar.OnMenuItem
             bindQuota(group)
             bindState()
 
-            binding.root.setOnClickListener { edit(group) }
-            binding.edit.setOnClickListener { edit(group) }
+            binding.root.setHapticClickListener { edit(group) }
+            binding.edit.setHapticClickListener { edit(group) }
             val update = View.OnClickListener {
+                HapticHelper.perform(it.context, it)
                 runOnDefaultDispatcher { SubscriptionClient.refreshGroup(group.id, true) }
             }
             binding.groupUpdate.setOnClickListener(update)
             binding.groupRefresh.setOnClickListener(update)
-            binding.options.setOnClickListener { anchor ->
+            binding.options.setHapticClickListener { anchor ->
                 val popup = PopupMenu(requireContext(), anchor)
                 popup.menuInflater.inflate(R.menu.group_action_menu, popup.menu)
                 val menu = popup.menu
