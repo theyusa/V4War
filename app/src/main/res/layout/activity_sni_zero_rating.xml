@@ -53,267 +53,156 @@
                     android:padding="16dp">
 
                     <LinearLayout
+                        android:id="@+id/host_box"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:gravity="center_vertical"
-                        android:orientation="horizontal">
+                        android:paddingStart="16dp"
+                        android:paddingEnd="4dp">
 
                         <ImageView
-                            android:id="@+id/icon_sni_scanner"
-                            android:layout_width="40dp"
-                            android:layout_height="40dp"
-                            android:layout_marginEnd="12dp"
-                            android:importantForAccessibility="no" />
+                            android:id="@+id/host_icon"
+                            android:layout_width="22dp"
+                            android:layout_height="22dp"
+                            android:importantForAccessibility="no"
+                            android:src="@drawable/ic_baseline_link_24" />
 
-                        <LinearLayout
+                        <EditText
+                            android:id="@+id/edit_host"
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
                             android:layout_weight="1"
-                            android:orientation="vertical">
+                            android:background="@null"
+                            android:hint="@string/sni_host_hint"
+                            android:imeOptions="actionGo"
+                            android:inputType="textUri"
+                            android:minHeight="56dp"
+                            android:paddingHorizontal="12dp"
+                            android:singleLine="true"
+                            android:text="chatgpt.com"
+                            android:textColor="?android:attr/textColorPrimary"
+                            android:textSize="16sp" />
 
-                            <TextView
-                                android:layout_width="match_parent"
-                                android:layout_height="wrap_content"
-                                android:fontFamily="sans-serif-medium"
-                                android:text="@string/tools_sni_scanner"
-                                android:textColor="?android:attr/textColorPrimary"
-                                android:textSize="15.5sp"
-                                android:textStyle="bold" />
-
-                            <TextView
-                                android:layout_width="match_parent"
-                                android:layout_height="wrap_content"
-                                android:layout_marginTop="2dp"
-                                android:text="@string/tools_row_sni_scanner_summary"
-                                android:textColor="?android:attr/textColorSecondary"
-                                android:textSize="12.5sp" />
-                        </LinearLayout>
+                        <ImageButton
+                            android:id="@+id/clear_host"
+                            android:layout_width="48dp"
+                            android:layout_height="48dp"
+                            android:background="?attr/selectableItemBackgroundBorderless"
+                            android:contentDescription="@string/sni_clear_host"
+                            android:padding="14dp"
+                            android:scaleType="fitCenter"
+                            android:src="@drawable/ic_navigation_close"
+                            app:tint="?android:attr/textColorSecondary" />
                     </LinearLayout>
 
-                    <com.google.android.material.materialswitch.MaterialSwitch
-                        android:id="@+id/batch_mode"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:text="@string/sni_batch" />
-
-                    <LinearLayout
-                        android:id="@+id/batch_options"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:orientation="vertical"
-                        android:visibility="gone">
-
-                        <EditText
-                            android:id="@+id/batch_hosts"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:background="@drawable/bg_ping_box"
-                            android:gravity="top|start"
-                            android:hint="@string/sni_targets"
-                            android:inputType="textMultiLine|textNoSuggestions"
-                            android:maxLines="8"
-                            android:minLines="3"
-                            android:padding="12dp"
-                            android:textSize="14sp" />
-
-                        <LinearLayout
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:gravity="center_vertical">
-                            <TextView
-                                android:layout_width="0dp"
-                                android:layout_height="wrap_content"
-                                android:layout_weight="1"
-                                android:text="@string/sni_ports" />
-                            <com.google.android.material.button.MaterialButton
-                                android:id="@+id/reset_batch"
-                                style="@style/Widget.Material3.Button.TextButton"
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:text="@string/sni_reset" />
-                        </LinearLayout>
-
-                        <com.google.android.material.chip.ChipGroup
-                            android:id="@+id/batch_ports"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            app:singleSelection="false" />
-
-                        <CheckBox
-                            android:id="@+id/all_ports"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:text="@string/sni_all" />
-
-                        <com.google.android.material.materialswitch.MaterialSwitch
-                            android:id="@+id/verify_ip"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:text="@string/sni_verify" />
-                    </LinearLayout>
-
-                    <EditText
-                        android:id="@+id/edit_host"
-                        android:layout_width="match_parent"
-                        android:layout_height="52dp"
-                        android:layout_marginTop="12dp"
-                        android:background="@drawable/bg_ping_box"
-                        android:drawablePadding="10dp"
-                        android:hint="@string/sni_host_hint"
-                        android:imeOptions="actionGo"
-                        android:inputType="textUri"
-                        android:maxLines="1"
-                        android:paddingHorizontal="14dp"
-                        android:text="chatgpt.com"
-                        android:textColor="?android:attr/textColorPrimary"
-                        android:textColorHint="?android:attr/textColorSecondary"
-                        android:textSize="14.5sp"
-                        app:drawableStartCompat="@drawable/ic_baseline_security_24"
-                        app:drawableTint="?android:attr/textColorSecondary" />
-
-                    <!-- Parameters Outer Box (HTTP Method & Port) -->
                     <LinearLayout
                         android:id="@+id/box_params_container"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="12dp"
-                        android:background="@drawable/bg_ping_card_outer"
-                        android:orientation="vertical"
-                        android:padding="12dp">
+                        android:layout_marginTop="10dp"
+                        android:orientation="vertical">
 
-                        <!-- Method Row -->
                         <LinearLayout
+                            android:id="@+id/track_method"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:gravity="center_vertical"
                             android:orientation="horizontal">
 
                             <TextView
-                                android:layout_width="56dp"
+                                android:layout_width="70dp"
                                 android:layout_height="wrap_content"
-                                android:text="@string/tools_param_mode"
+                                android:text="@string/sni_method"
                                 android:textColor="?android:attr/textColorSecondary"
-                                android:textSize="13sp" />
+                                android:textSize="13sp"
+                                android:fontFamily="sans-serif-medium" />
 
-                            <LinearLayout
-                                android:id="@+id/track_method"
-                                android:layout_width="0dp"
-                                android:layout_height="38dp"
-                                android:layout_weight="1"
-                                android:background="@drawable/bg_ping_pill_track"
-                                android:orientation="horizontal"
-                                android:padding="3dp">
+                            <com.google.android.material.button.MaterialButton
+                                android:id="@+id/opt_method_get"
+                                style="@style/SniSegment"
+                                android:text="GET" />
 
-                                <TextView
-                                    android:id="@+id/opt_method_get"
-                                    android:layout_width="0dp"
-                                    android:layout_height="match_parent"
-                                    android:layout_weight="1"
-                                    android:background="@drawable/bg_ping_pill_selected"
-                                    android:clickable="true"
-                                    android:focusable="true"
-                                    android:gravity="center"
-                                    android:text="GET"
-                                    android:textColor="?android:attr/textColorPrimary"
-                                    android:textSize="13sp"
-                                    android:textStyle="bold" />
-
-                                <TextView
-                                    android:id="@+id/opt_method_head"
-                                    android:layout_width="0dp"
-                                    android:layout_height="match_parent"
-                                    android:layout_weight="1"
-                                    android:clickable="true"
-                                    android:focusable="true"
-                                    android:gravity="center"
-                                    android:text="HEAD"
-                                    android:textColor="?android:attr/textColorSecondary"
-                                    android:textSize="13sp" />
-                            </LinearLayout>
+                            <com.google.android.material.button.MaterialButton
+                                android:id="@+id/opt_method_head"
+                                style="@style/SniSegment"
+                                android:text="HEAD" />
                         </LinearLayout>
 
-                        <!-- Port Row -->
                         <LinearLayout
+                            android:id="@+id/track_port"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:layout_marginTop="8dp"
                             android:gravity="center_vertical"
                             android:orientation="horizontal">
 
                             <TextView
-                                android:layout_width="56dp"
+                                android:layout_width="70dp"
                                 android:layout_height="wrap_content"
-                                android:text="@string/ping_port_hint"
+                                android:text="@string/sni_port_label"
                                 android:textColor="?android:attr/textColorSecondary"
-                                android:textSize="13sp" />
+                                android:textSize="13sp"
+                                android:fontFamily="sans-serif-medium" />
 
-                            <LinearLayout
-                                android:id="@+id/track_port"
-                                android:layout_width="0dp"
-                                android:layout_height="38dp"
-                                android:layout_weight="1"
-                                android:background="@drawable/bg_ping_pill_track"
-                                android:orientation="horizontal"
-                                android:padding="3dp">
+                            <com.google.android.material.button.MaterialButton
+                                android:id="@+id/opt_port_443"
+                                style="@style/SniSegment"
+                                android:text="443" />
 
-                                <TextView
-                                    android:id="@+id/opt_port_443"
-                                    android:layout_width="0dp"
-                                    android:layout_height="match_parent"
-                                    android:layout_weight="1"
-                                    android:background="@drawable/bg_ping_pill_selected"
-                                    android:clickable="true"
-                                    android:focusable="true"
-                                    android:gravity="center"
-                                    android:text="443"
-                                    android:textColor="?android:attr/textColorPrimary"
-                                    android:textSize="13sp"
-                                    android:textStyle="bold" />
+                            <com.google.android.material.button.MaterialButton
+                                android:id="@+id/opt_port_80"
+                                style="@style/SniSegment"
+                                android:text="80" />
 
-                                <TextView
-                                    android:id="@+id/opt_port_80"
-                                    android:layout_width="0dp"
-                                    android:layout_height="match_parent"
-                                    android:layout_weight="1"
-                                    android:clickable="true"
-                                    android:focusable="true"
-                                    android:gravity="center"
-                                    android:text="80"
-                                    android:textColor="?android:attr/textColorSecondary"
-                                    android:textSize="13sp" />
+                            <com.google.android.material.button.MaterialButton
+                                android:id="@+id/opt_port_8443"
+                                style="@style/SniSegment"
+                                android:text="8443" />
 
-                                <TextView
-                                    android:id="@+id/opt_port_8443"
-                                    android:layout_width="0dp"
-                                    android:layout_height="match_parent"
-                                    android:layout_weight="1"
-                                    android:clickable="true"
-                                    android:focusable="true"
-                                    android:gravity="center"
-                                    android:text="8443"
-                                    android:textColor="?android:attr/textColorSecondary"
-                                    android:textSize="13sp" />
-
-                                <ImageView
-                                    android:id="@+id/opt_port_custom"
-                                    android:layout_width="0dp"
-                                    android:layout_height="match_parent"
-                                    android:layout_weight="1"
-                                    android:clickable="true"
-                                    android:contentDescription="@string/mux_state_custom"
-                                    android:focusable="true"
-                                    android:padding="8dp"
-                                    android:src="@drawable/ic_image_edit"
-                                    app:tint="?android:attr/textColorSecondary" />
-                            </LinearLayout>
+                            <com.google.android.material.button.MaterialButton
+                                android:id="@+id/opt_port_custom"
+                                style="@style/SniSegment"
+                                android:text=""
+                                app:icon="@drawable/ic_image_edit" />
                         </LinearLayout>
+
+                        <LinearLayout
+                            android:id="@+id/track_ct"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:gravity="center_vertical"
+                            android:orientation="horizontal">
+
+                            <TextView
+                                android:layout_width="70dp"
+                                android:layout_height="wrap_content"
+                                android:text="@string/sni_certificate"
+                                android:textColor="?android:attr/textColorSecondary"
+                                android:textSize="13sp"
+                                android:fontFamily="sans-serif-medium" />
+
+                            <com.google.android.material.button.MaterialButton
+                                android:id="@+id/use_crt"
+                                style="@style/SniSegment"
+                                android:text="crt.sh" />
+
+                            <com.google.android.material.button.MaterialButton
+                                android:id="@+id/use_cert_spotter"
+                                style="@style/SniSegment"
+                                android:text="Cert Spotter" />
+                        </LinearLayout>
+
+                        <com.google.android.material.materialswitch.MaterialSwitch
+                            android:id="@+id/use_headers"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="6dp"
+                            android:drawableStart="@drawable/ic_baseline_tune_24"
+                            android:drawablePadding="10dp"
+                            android:drawableTint="?android:attr/textColorSecondary"
+                            android:minHeight="52dp"
+                            android:text="@string/sni_headers"
+                            android:textSize="14sp" />
                     </LinearLayout>
-
-                    <CheckBox
-                        android:id="@+id/use_headers"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:text="@string/sni_headers" />
 
                     <EditText
                         android:id="@+id/custom_headers"
@@ -332,12 +221,6 @@
                         android:textSize="14sp"
                         android:visibility="gone" />
 
-                    <CheckBox
-                        android:id="@+id/use_cert_spotter"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:text="@string/sni_cert_spotter" />
-
                     <!-- Direct Physical Toggle + Inspect Button -->
                     <LinearLayout
                         android:layout_width="match_parent"
@@ -349,7 +232,8 @@
                         <LinearLayout
                             android:id="@+id/btn_direct_physical"
                             android:layout_width="0dp"
-                            android:layout_height="44dp"
+                            android:layout_height="wrap_content"
+                            android:minHeight="52dp"
                             android:layout_weight="1"
                             android:background="@drawable/bg_ping_pill_track"
                             android:clickable="true"
@@ -374,7 +258,7 @@
                                 android:layout_marginStart="6dp"
                                 android:ellipsize="end"
                                 android:maxLines="1"
-                                android:text="@string/ping_bypass_vpn"
+                                android:text="@string/sni_direct"
                                 android:textColor="?android:attr/textColorSecondary"
                                 android:textSize="13sp" />
                         </LinearLayout>
@@ -388,12 +272,13 @@
                             style="@style/Widget.SagerNet.Button"
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
-                            android:layout_weight="1.15"
+                            android:layout_weight="1.4"
                             android:insetTop="0dp"
                             android:insetBottom="0dp"
-                            android:minHeight="44dp"
+                            android:minHeight="52dp"
+                            app:cornerRadius="18dp"
                             android:text="@string/sni_scan_start"
-                            app:icon="@drawable/ic_baseline_security_24"
+                            app:icon="@drawable/ic_baseline_play_arrow_24"
                             app:iconGravity="textStart" />
                     </LinearLayout>
                 </LinearLayout>

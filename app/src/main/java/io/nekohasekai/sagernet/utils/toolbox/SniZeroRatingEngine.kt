@@ -209,7 +209,7 @@ object SniZeroRatingEngine {
         }
     }.flowOn(Dispatchers.IO)
 
-    internal fun buildHttpClient(directPhysical: Boolean, connectivity: ConnectivityManager?): OkHttpClient {
+    private fun buildHttpClient(directPhysical: Boolean, connectivity: ConnectivityManager?): OkHttpClient {
         val useProxy = !directPhysical && DataStore.serviceState.connected
         val baseClient = newHttpClient(viaProxy = useProxy, timeoutSeconds = 8)
             .newBuilder()

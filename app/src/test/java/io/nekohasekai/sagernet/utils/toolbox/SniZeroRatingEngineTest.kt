@@ -1,11 +1,5 @@
 package io.nekohasekai.sagernet.utils.toolbox
 
-import kotlinx.coroutines.flow.toList
-import kotlinx.coroutines.runBlocking
-import okhttp3.OkHttpClient
-import okhttp3.Protocol
-import okhttp3.Response
-import okhttp3.ResponseBody.Companion.toResponseBody
 import org.json.JSONArray
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
@@ -52,42 +46,6 @@ class SniZeroRatingEngineTest {
         val body = """//assets.example.org/a https:\/\/img.example.org\/x https://example.org/"""
         val links = listOf("Link" to "<https://assets.example.org/a>")
         assertEquals(listOf("assets.example.org", "img.example.org"), SniZeroRatingEngine.pageHosts("example.org", body, links))
-    }
-
-    @Test
-    fun batchInputsIgnoreCommentsAndDuplicates() {
-        assertEquals(listOf("example.org"), HttpsChecks.targets("EXAMPLE.org # test\n# line\nexample.org"))
-        listOf("a.example:1234", "https://example.org", " ", "127.0.0.1", (1..9).joinToString("\n") { "site$it.example" }).forEach {
-            check(runCatching { HttpsChecks.targets(it) }.isFailure)
-        }
-    }
-
-    @Test
-    fun missingTraceIsNotAnIpMismatch() {
-        val trace = HttpsChecks.parseTrace("ip=192.0.2.1\ncolo=IST\n")
-        assertEquals("IST", trace?.colo)
-        assertEquals(HttpsChecks.Status.MATCH, HttpsChecks.compare("192.0.2.1", trace))
-        assertEquals(HttpsChecks.Status.MISMATCH, HttpsChecks.compare("192.0.2.2", trace))
-        assertEquals(HttpsChecks.Status.UNAVAILABLE, HttpsChecks.compare(null, trace))
-        assertNull(HttpsChecks.parseTrace("ip=not-an-ip"))
-    }
-
-    @Test
-    fun batchUsesOneReferenceAndKeepsGoingAfterDnsFailure() = runBlocking {
-        val calls = mutableListOf<String>()
-        val client = OkHttpClient.Builder().addInterceptor { chain ->
-            val req = chain.request()
-            calls.add(req.url.toString())
-            check(req.url.encodedPath == "/cdn-cgi/trace")
-            check(req.header("Authorization") == null)
-            if (req.url.host == "bad.example") throw java.net.UnknownHostException()
-            Response.Builder().request(req).protocol(Protocol.HTTP_1_1).code(200).message("OK")
-                .body("ip=192.0.2.1\ncolo=IST".toResponseBody()).build()
-        }.build()
-        val results = HttpsChecks.run(client, listOf("bad.example", "good.example"), listOf(443, 8443), true).toList()
-        assertEquals(5, calls.size)
-        assertEquals(listOf(HttpsChecks.Status.DNS_ERROR, HttpsChecks.Status.DNS_ERROR,
-            HttpsChecks.Status.MATCH, HttpsChecks.Status.MATCH), results.map { it.status })
     }
 
     @Test

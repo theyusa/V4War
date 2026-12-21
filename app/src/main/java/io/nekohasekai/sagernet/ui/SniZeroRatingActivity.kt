@@ -9,9 +9,9 @@ import android.text.TextUtils
 import android.view.Gravity
 import android.view.View
 import androidx.core.view.isVisible
-import com.google.android.material.chip.Chip
-import io.nekohasekai.sagernet.utils.toolbox.HttpsChecks
-import io.nekohasekai.sagernet.utils.toolbox.HttpsChecks.Status
+import androidx.core.widget.doAfterTextChanged
+import android.view.inputmethod.EditorInfo
+import com.google.android.material.shape.ShapeAppearanceModel
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
@@ -62,12 +62,37 @@ class SniZeroRatingActivity : ThemedActivity() {
 
         styleUi()
         setupTracks()
-        setupInspectionModes()
+        binding.useHeaders.setOnCheckedChangeListener { _, enabled ->
+            binding.customHeaders.isVisible = enabled
+        }
         setupDirectPhysicalButton()
 
         binding.btnStartStop.setOnClickListener {
             if (inspectJob?.isActive == true) stopInspection() else startInspection()
         }
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        outState.putInt("customPort", customPort ?: 0)
+        outState.putBoolean("direct", directPhysicalEnabled)
+        super.onSaveInstanceState(outState)
+    }
+
+    override fun onRestoreInstanceState(savedInstanceState: Bundle) {
+        super.onRestoreInstanceState(savedInstanceState)
+        customPort = savedInstanceState.getInt("customPort").takeIf { it > 0 }
+        directPhysicalEnabled = savedInstanceState.getBoolean("direct", true)
+        selectedMethod = if (binding.optMethodHead.isChecked) SniHttpMethod.HEAD else SniHttpMethod.GET
+        selectedPortOption = when {
+            binding.optPort80.isChecked -> PortOption.PORT_80
+            binding.optPort8443.isChecked -> PortOption.PORT_8443
+            binding.optPortCustom.isChecked -> PortOption.PORT_CUSTOM
+            else -> PortOption.PORT_443
+        }
+        updatePortTrack()
+        updateMethodTrack()
+        updateDirectPhysicalButton()
+        (if (binding.useCertSpotter.isChecked) binding.useCertSpotter else binding.useCrt).performClick()
     }
 
     override fun onDestroy() {
@@ -77,26 +102,24 @@ class SniZeroRatingActivity : ThemedActivity() {
 
     private fun styleUi() {
         binding.scrollSniScanner.applyListInsets()
-        ExpressiveSettingsHelper.styleExpressiveCard(binding.cardControls, cornerRadiusDp = 20f)
+        ExpressiveSettingsHelper.styleExpressiveCard(binding.cardControls, cornerRadiusDp = 28f)
         ExpressiveSettingsHelper.styleExpressiveCard(binding.cardEmptyState, cornerRadiusDp = 20f)
-        ExpressiveSettingsHelper.applySquircleIcon(binding.iconSniScanner, R.drawable.ic_baseline_security_24)
         ExpressiveSettingsHelper.applySquircleIcon(binding.iconEmptySni, R.drawable.ic_action_lock)
         ExpressiveSettingsHelper.stylePrimaryButton(binding.btnStartStop)
 
-        val pad = dp2px(14)
-        ExpressiveSettingsHelper.styleExpressiveNestedBox(binding.editHost, cornerRadiusDp = 16f)
-        binding.editHost.setPadding(pad, 0, pad, 0)
-        ExpressiveSettingsHelper.styleExpressiveNestedBox(
-            binding.boxParamsContainer,
-            cornerRadiusDp = 20f,
-            strokeAlpha = 140,
-        )
-
-        val trackBgColor = ColorUtils.setAlphaComponent(getColorAttr(android.R.attr.textColorPrimary), 16)
-        val trackTint = ColorStateList.valueOf(trackBgColor)
-        listOf(binding.trackMethod, binding.trackPort).forEach { it.backgroundTintList = trackTint }
-
         val accent = ExpressiveSettingsHelper.resolveAccentColor(this)
+        binding.hostIcon.imageTintList = ColorStateList.valueOf(accent)
+        listOf(binding.hostBox, binding.customHeaders).forEach {
+            ExpressiveSettingsHelper.styleExpressiveNestedBox(it, cornerRadiusDp = 18f)
+        }
+        binding.clearHost.setOnClickListener { binding.editHost.text.clear(); binding.editHost.requestFocus() }
+        binding.editHost.doAfterTextChanged { binding.clearHost.isVisible = !it.isNullOrEmpty() }
+        binding.editHost.setOnEditorActionListener { _, action, _ ->
+            if (action != EditorInfo.IME_ACTION_GO) false else {
+                if (inspectJob?.isActive != true) startInspection()
+                true
+            }
+        }
         updateDirectPhysicalButton()
         binding.progressIndicator.setIndicatorColor(accent)
         binding.progressIndicator.trackColor = ColorUtils.setAlphaComponent(accent, 45)
@@ -122,6 +145,7 @@ class SniZeroRatingActivity : ThemedActivity() {
             }
         }
 
+        setupPair(binding.useCrt, binding.useCertSpotter)
         updateMethodTrack()
         updatePortTrack()
     }
@@ -140,34 +164,52 @@ class SniZeroRatingActivity : ThemedActivity() {
             PortOption.PORT_8443 -> binding.optPort8443
             PortOption.PORT_CUSTOM -> binding.optPortCustom
         }
+        binding.optPortCustom.apply {
+            text = customPort?.toString().orEmpty()
+            if (customPort == null) setIconResource(R.drawable.ic_image_edit) else icon = null
+            contentDescription = getString(R.string.mux_state_custom) + " " + text
+        }
         updatePillTrackSelection(views, selected)
     }
 
-    private fun updatePillTrackSelection(views: List<View>, selectedView: View) {
-        val accent = ExpressiveSettingsHelper.resolveAccentColor(this)
-        val selectedBgColor = ColorUtils.setAlphaComponent(accent, 45)
-        val secondaryInk = getColorAttr(android.R.attr.textColorSecondary)
+    private fun setupPair(first: MaterialButton, second: MaterialButton) {
+        val buttons = listOf(first, second)
+        buttons.forEach { button ->
+            button.setOnClickListener { updatePillTrackSelection(buttons, button) }
+        }
+        updatePillTrackSelection(buttons, first)
+    }
 
-        views.forEach { v ->
-            val isSelected = (v == selectedView)
-            if (isSelected) {
-                v.setBackgroundResource(R.drawable.bg_ping_pill_selected)
-                v.backgroundTintList = ColorStateList.valueOf(selectedBgColor)
-                if (v is TextView) {
-                    v.setTextColor(accent)
-                    v.setTypeface(null, Typeface.BOLD)
-                } else if (v is ImageView) {
-                    v.imageTintList = ColorStateList.valueOf(accent)
-                }
-            } else {
-                v.background = null
-                v.backgroundTintList = null
-                if (v is TextView) {
-                    v.setTextColor(secondaryInk)
-                    v.setTypeface(null, Typeface.NORMAL)
-                } else if (v is ImageView) {
-                    v.imageTintList = ColorStateList.valueOf(secondaryInk)
-                }
+    private fun updatePillTrackSelection(
+        buttons: List<MaterialButton>,
+        selected: MaterialButton,
+    ) {
+        val accent = ExpressiveSettingsHelper.resolveAccentColor(this)
+        val secondary = getColorAttr(android.R.attr.textColorSecondary)
+        val surface = Theme.resolveNestedBoxBackground(this)
+        val rtl = binding.root.layoutDirection == View.LAYOUT_DIRECTION_RTL
+        buttons.forEachIndexed { index, button ->
+            val active = button === selected
+            val color = if (active) ColorUtils.blendARGB(surface, accent, 0.22f)
+                else ColorUtils.blendARGB(surface, secondary, 0.07f)
+            val ink = if (active) accent else secondary
+            val outer = dp2px(24).toFloat()
+            val inner = dp2px(6).toFloat()
+            val left = if (active || index == (if (rtl) buttons.lastIndex else 0)) outer else inner
+            val right = if (active || index == (if (rtl) 0 else buttons.lastIndex)) outer else inner
+            button.shapeAppearanceModel = ShapeAppearanceModel.builder()
+                .setTopLeftCornerSize(left).setBottomLeftCornerSize(left)
+                .setTopRightCornerSize(right).setBottomRightCornerSize(right).build()
+            button.backgroundTintList = ColorStateList.valueOf(color)
+            button.iconTint = ColorStateList.valueOf(ink)
+            button.setTextColor(ink)
+            button.setTypeface(null, if (active) Typeface.BOLD else Typeface.NORMAL)
+            button.isChecked = active
+            button.isSelected = active
+            if (index != 0) {
+                val params = button.layoutParams as LinearLayout.LayoutParams
+                params.marginStart = dp2px(3)
+                button.layoutParams = params
             }
         }
     }
@@ -182,6 +224,9 @@ class SniZeroRatingActivity : ThemedActivity() {
     private fun updateDirectPhysicalButton() {
         val accent = ExpressiveSettingsHelper.resolveAccentColor(this)
         val secondaryInk = getColorAttr(android.R.attr.textColorSecondary)
+        binding.textDirectPhysical.setText(if (directPhysicalEnabled) R.string.sni_direct else R.string.sni_default_route)
+        binding.btnDirectPhysical.isSelected = directPhysicalEnabled
+        binding.btnDirectPhysical.contentDescription = getString(if (directPhysicalEnabled) R.string.ping_bypass_vpn else R.string.sni_default_route)
         if (directPhysicalEnabled) {
             binding.btnDirectPhysical.setBackgroundResource(R.drawable.bg_ping_pill_selected)
             binding.btnDirectPhysical.backgroundTintList =
@@ -274,65 +319,9 @@ class SniZeroRatingActivity : ThemedActivity() {
         dialog.show()
     }
 
-    private fun setupInspectionModes() = with(binding) {
-        val chips = HttpsChecks.ports.map { port ->
-            Chip(this@SniZeroRatingActivity).apply {
-                isCheckable = true
-                text = port.toString()
-                tag = port
-                isChecked = port == 443
-                batchPorts.addView(this)
-            }
-        }
-        allPorts.setOnClickListener {
-            val checked = allPorts.isChecked
-            chips.forEach { it.isChecked = checked }
-        }
-        batchPorts.setOnCheckedStateChangeListener { _, ids -> allPorts.isChecked = ids.size == chips.size }
-        resetBatch.setOnClickListener {
-            batchHosts.text.clear()
-            chips.forEach { it.isChecked = it.tag == 443 }
-            verifyIp.isChecked = false
-        }
-        useHeaders.setOnCheckedChangeListener { _, enabled -> customHeaders.isVisible = enabled && !batchMode.isChecked }
-        batchMode.setOnCheckedChangeListener { _, batch ->
-            stopInspection()
-            batchOptions.isVisible = batch
-            editHost.isVisible = !batch
-            boxParamsContainer.isVisible = !batch
-            useCertSpotter.isVisible = !batch
-            useHeaders.isVisible = !batch
-            customHeaders.isVisible = !batch && useHeaders.isChecked
-            containerSections.removeAllViews()
-            cardEmptyState.isVisible = !batch
-        }
-    }
-
     private fun startInspection() {
         val cm = getSystemService(ConnectivityManager::class.java)
         val direct = directPhysicalEnabled
-        if (binding.batchMode.isChecked) {
-            val hosts = runCatching { HttpsChecks.targets(binding.batchHosts.text.toString()) }.getOrNull()
-            if (hosts == null) {
-                binding.batchHosts.error = getString(R.string.sni_targets)
-                return
-            }
-            val ports = binding.batchPorts.checkedChipIds.map { binding.batchPorts.findViewById<Chip>(it).tag as Int }
-            if (ports.isEmpty()) {
-                Toast.makeText(this, R.string.sni_pick, Toast.LENGTH_SHORT).show()
-                return
-            }
-            val verify = binding.verifyIp.isChecked
-            val client = SniZeroRatingEngine.buildHttpClient(direct, cm)
-            inspect {
-                val appendResult = startChecks(hosts.size * ports.size)
-                HttpsChecks.run(client, hosts, ports, verify).collect {
-                    appendResult(it)
-                }
-            }
-            return
-        }
-
         val url = SniZeroRatingEngine.targetUrl(binding.editHost.text.toString(), selectedPort())
         if (url == null) {
             binding.editHost.error = getString(R.string.sni_bad_target)
@@ -357,6 +346,7 @@ class SniZeroRatingActivity : ThemedActivity() {
         binding.cardEmptyState.isVisible = false
         binding.containerSections.isVisible = true
         binding.progressIndicator.isVisible = true
+        binding.btnStartStop.setIconResource(R.drawable.ic_notification_stop)
         binding.btnStartStop.setText(R.string.ping_stop)
         inspectJob = lifecycleScope.launch {
             try {
@@ -375,61 +365,8 @@ class SniZeroRatingActivity : ThemedActivity() {
 
     private fun finishInspection() {
         binding.progressIndicator.isVisible = false
+        binding.btnStartStop.setIconResource(R.drawable.ic_baseline_play_arrow_24)
         binding.btnStartStop.setText(R.string.sni_scan_start)
-    }
-
-    private fun startChecks(total: Int): (HttpsChecks.Result) -> Unit {
-        val success = mutableListOf<String>()
-        var completed = 0
-        val root = binding.containerSections
-        root.removeAllViews()
-        val pad = dp2px(12)
-        val accent = ExpressiveSettingsHelper.resolveAccentColor(this)
-        val summary = TextView(this).apply {
-            text = getString(R.string.sni_summary, 0, total, 0)
-            setPadding(pad, pad, pad, pad)
-            setTypeface(null, Typeface.BOLD)
-        }
-        root.addView(summary)
-        val copy = MaterialButton(this).apply {
-            setText(R.string.sni_copy)
-            ExpressiveSettingsHelper.styleOutlinedButton(this)
-            isEnabled = false
-            setOnClickListener { SagerNet.trySetPrimaryClip(success.joinToString("\n")) }
-        }
-        root.addView(copy)
-        return { result ->
-            val ok = result.status == Status.CONNECTED || result.status == Status.MATCH
-            if (ok) success.add(result.url.host + ":" + result.url.port)
-            copy.isEnabled = success.isNotEmpty()
-            summary.text = getString(R.string.sni_summary, ++completed, total, success.size)
-            result.reference?.let { summary.append("\n" + getString(R.string.sni_reference, it)) }
-            val label = when (result.status) {
-                Status.CONNECTED -> R.string.sni_connected
-                Status.MATCH -> R.string.sni_match
-                Status.MISMATCH -> R.string.sni_mismatch
-                Status.UNAVAILABLE -> R.string.sni_unknown
-                Status.DNS_ERROR -> R.string.sni_dns
-                Status.FAILED -> R.string.sni_failed
-            }
-            val card = MaterialCardView(this)
-            ExpressiveSettingsHelper.styleExpressiveCard(card, cornerRadiusDp = 16f)
-            card.addView(TextView(this).apply {
-                setPadding(pad, pad, pad, pad)
-                text = buildString {
-                    appendLine(result.url.host + ":" + result.url.port)
-                    append(getString(label))
-                    result.code?.let { append(" · HTTP " + it) }
-                    result.trace?.let { trace ->
-                        append("\n" + trace.ip)
-                        trace.colo?.let { append(" · " + it) }
-                    }
-                }
-                if (ok) setTextColor(accent)
-                setTextIsSelectable(true)
-            })
-            root.addView(card, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp2px(6) })
-        }
     }
 
     private fun renderReport(report: SniInspectionReport) {
