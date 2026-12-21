@@ -57,10 +57,13 @@ class Snell : Outbound("snell") {
         if ((!url.isValid && !url.invalidPortOnly) || url.host.isEmpty()) return false
         val q = url.query
         super.parseFromLink(url)
-        psk = when {
-            url.password.isNotEmpty() -> "${url.userName}:${url.password}"
-            url.userName.isNotEmpty() -> url.userName
-            q.has("psk") -> q.valueFully("psk")
+        // Multi-user links put the per-user key in userinfo and the shared PSK in the query.
+        val userInfo = if (url.password.isNotEmpty()) "${url.userName}:${url.password}" else url.userName
+        val shared = q.valueFully("psk")
+        psk = shared.ifEmpty { userInfo }
+        userkey = when {
+            q.has("userkey") -> q.valueFully("userkey")
+            shared.isNotEmpty() && userInfo != shared -> userInfo
             else -> ""
         }
 
@@ -71,7 +74,6 @@ class Snell : Outbound("snell") {
         }
         if (!supportedVersion(version)) return false
 
-        if (q.has("userkey")) userkey = q.valueFully("userkey")
         if (q.has("reuse")) {
             val raw = q.value("reuse").trim()
             reuse = raw.isEmpty() || (raw != "0" && !raw.equals("false", ignoreCase = true))

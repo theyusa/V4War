@@ -16,6 +16,19 @@ import org.junit.Test
 class Phase2B1SnellAndMasqueTest {
 
     @Test
+    fun snellMultiUserKeysSurviveImportAndExport() {
+        for (version in listOf(4, 6)) {
+            val link = "snell://client-key@server.example:1234?psk=shared-key&version=$version"
+            val node = OutboundFactory.parseLink(link) as Snell
+            val restored = OutboundFactory.parseLink(node.exportToLink()) as Snell
+            val config = restored.buildChecked(BuildContext.DEFAULT).json
+            assertEquals("client-key", config.string("userkey"))
+            assertEquals("shared-key", config.string("psk"))
+            assertEquals(version, config.int("version"))
+        }
+    }
+
+    @Test
     fun snellVersionAliasCannotSilentlyDowngrade() {
         assertFalse(Snell().parseFromLink("snell://secret@example.com:443?v=5"))
         val node = Snell()
