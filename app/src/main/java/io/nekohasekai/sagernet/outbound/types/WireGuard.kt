@@ -106,6 +106,9 @@ class WireGuard : Outbound("wireguard") {
         if (pub.isNotEmpty()) peer_public_key = pub
         val psk = q.valueFully("presharedkey").ifEmpty { q.valueFully("pre_shared_key") }
         if (psk.isNotEmpty()) pre_shared_key = psk
+        if (q.has("listen_port")) {
+            listen_port = q.value("listen_port").toIntOrNull()?.takeIf { it in 0..65535 } ?: return false
+        }
         if (q.has("mtu")) mtu = QtStrings.toInt(q.value("mtu"))
         if (q.has("reserved")) reserved = q.valueFully("reserved").trim()
         val keepalive = q.value("persistent_keepalive_interval").ifEmpty { q.value("keepalive") }
@@ -269,6 +272,7 @@ class WireGuard : Outbound("wireguard") {
         if (address.isNotEmpty()) url.addQueryItem("address", address.joinToString(","))
         if (peer_public_key.isNotEmpty()) url.addQueryItem("publickey", peer_public_key)
         if (pre_shared_key.isNotEmpty()) url.addQueryItem("presharedkey", pre_shared_key)
+        if (listen_port > 0) url.addQueryItem("listen_port", listen_port.toString())
         if (mtu > 0) url.addQueryItem("mtu", mtu.toString())
         if (reserved.isNotEmpty()) url.addQueryItem("reserved", reserved)
         if (persistent_keepalive_interval.isNotEmpty()) url.addQueryItem("keepalive", persistent_keepalive_interval)

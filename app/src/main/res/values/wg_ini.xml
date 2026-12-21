@@ -1,0 +1,4 @@
+<resources>
+    <string name="wg_ini_invalid">Invalid or incomplete WireGuard section at line %1$d. Each peer needs Endpoint, PublicKey and AllowedIPs.</string>
+    <string name="wg_ini_skipped">Unsupported settings such as DNS or system commands were skipped. Check DNS in the app.</string>
+</resources>

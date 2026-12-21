@@ -18,6 +18,7 @@ import io.nekohasekai.sagernet.outbound.link.LinkParser
 import io.nekohasekai.sagernet.outbound.types.Custom
 import io.nekohasekai.sagernet.outbound.types.OpenConnect
 import io.nekohasekai.sagernet.outbound.types.OpenVpn
+import io.nekohasekai.sagernet.outbound.types.WireGuard
 import io.nekohasekai.sagernet.outbound.types.Shadowsocks
 import io.nekohasekai.sagernet.outbound.types.Vless
 import io.nekohasekai.sagernet.plugin.PluginManager
@@ -823,13 +824,16 @@ object ProfileImport {
             return network.isEmpty() || network == "tcp" || network == "grpc"
         }
 
-        /** WireGuard INI config requires an installable WireGuard plugin. */
-        private fun wireguardFile(@Suppress("UNUSED_PARAMETER") text: String, overrideName: String) {
-            report(
-                { namedFileSource(vtr(R.string.validation_import_kind_wireguard), overrideName) },
-                false,
-                listOf(parserError("WireGuard requires an installable protocol plugin.")),
-            )
+        private fun wireguardFile(text: String, overrideName: String) {
+            val names = extractWireGuardNames(text)
+            val title = names.explicitName.ifEmpty { overrideName }.ifEmpty { names.peerComment }
+            val issues = ArrayList<Issue>()
+            val profile = WireGuard()
+            val parsed = ParseDiag.scoped(issues) {
+                WireGuardIni.parse(text, issues)?.let(profile::parseFromJson) == true
+            }
+            profile.name = title
+            accept(profile, parsed, issues) { namedFileSource(vtr(R.string.validation_import_kind_wireguard), title) }
         }
 
         /** Parser::openVpnFile (SubscriptionParser.cpp). */
@@ -1151,7 +1155,7 @@ object ProfileImport {
     private val OPENCONNECT_FILE = Regex("""[ \t]*protocol[ \t]*=[ \t]*(?:anyconnect|nc|gp|pulse|f5|fortinet)[ \t]*""")
 
     /** hasWireGuardSections (SubscriptionParser.cpp:103-106): shared by document and vpnLink so both agree on what a WireGuard conf is. */
-    private fun hasWireGuardSections(text: String): Boolean = text.contains("[Interface]") && text.contains("[Peer]")
+    private fun hasWireGuardSections(text: String): Boolean = text.contains("[Interface]", ignoreCase = true) && text.contains("[Peer]", ignoreCase = true)
 
     // PCRE2's \s and \w spelled out: Unicode-wide where the desktop sets UseUnicodePropertiesOption, ASCII elsewhere.
     // java.util.regex (ASCII by default) and Android's ICU engine (Unicode) would each get one of them wrong.
@@ -1195,7 +1199,7 @@ object ProfileImport {
             val line = Scan.trim(raw)
             val isComment = line.isNotEmpty() && (line[0] == '#' || line[0] == ';')
             if (!isComment) {
-                // Assigned on every [Peer]: the name comes from the last peer, the one WireGuard.parseFromLink keeps.
+                // Assigned on every [Peer]: use the last peer comment as a fallback name.
                 if (line.startsWith("[peer]", ignoreCase = true)) out.peerComment = lastComment
                 lastComment = ""
                 return@forEachLine true

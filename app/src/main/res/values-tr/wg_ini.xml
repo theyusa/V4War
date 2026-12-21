@@ -1,0 +1,4 @@
+<resources>
+    <string name="wg_ini_invalid">%1$d. satırda WireGuard bölümü eksik veya hatalı. Her eş için Endpoint, PublicKey ve AllowedIPs gerekli.</string>
+    <string name="wg_ini_skipped">DNS veya sistem komutları gibi desteklenmeyen ayarlar atlandı. Uygulamadaki DNS ayarlarını kontrol edin.</string>
+</resources>
