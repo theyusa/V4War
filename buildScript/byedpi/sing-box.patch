@@ -1,0 +1,538 @@
+diff --git a/protocol/byedpi/desync.go b/protocol/byedpi/desync.go
+index 89ef07e6b..b12011f49 100644
+--- a/protocol/byedpi/desync.go
++++ b/protocol/byedpi/desync.go
+@@ -3,18 +3,28 @@ package byedpi
+ import (
+ 	"bytes"
+ 	"encoding/binary"
++	"io"
+ 	"net"
+ 	"sort"
+ 	"sync"
+ 	"syscall"
++
++	N "github.com/sagernet/sing/common/network"
+ )
+ 
++// Follow only transparent writers (e.g. route.trackedConn), never a tunnel or TLS layer.
++type socketWriter interface {
++	io.Writer
++	syscall.Conn
++}
++
+ type desyncConn struct {
+ 	net.Conn
+-	strategy   *Strategy
+-	mu         sync.Mutex
+-	roundCount int
+-	ttlInit    bool
++	strategy    *Strategy
++	mu          sync.Mutex
++	roundCount  int
++	ttlInit     bool
++	hostAllowed bool
+ }
+ 
+ func wrapConn(conn net.Conn, strategy *Strategy) net.Conn {
+@@ -33,6 +43,10 @@ func (c *desyncConn) Write(p []byte) (int, error) {
+ 	}
+ 	c.mu.Lock()
+ 	round := c.roundCount
++	if round == 0 {
++		c.hostAllowed = c.strategy.matchesHost(p)
++	}
++	allowed := c.hostAllowed
+ 	if round < c.strategy.Rounds {
+ 		c.roundCount++
+ 	}
+@@ -42,6 +56,9 @@ func (c *desyncConn) Write(p []byte) (int, error) {
+ 	}
+ 	c.mu.Unlock()
+ 
++	if !allowed {
++		return c.Conn.Write(p)
++	}
+ 	if !ttlInit {
+ 		if tcpConn, ok := c.Conn.(*net.TCPConn); ok {
+ 			_ = tcpConn.SetNoDelay(true)
+@@ -51,11 +68,14 @@ func (c *desyncConn) Write(p []byte) (int, error) {
+ 		}
+ 	}
+ 
+-	if round >= c.strategy.Rounds || !matchesProto(c.strategy.Proto, p) {
++	if round+1 < c.strategy.first || round >= c.strategy.Rounds || !matchesProto(c.strategy.Proto, p) {
+ 		return c.Conn.Write(p)
+ 	}
+ 
+ 	payload := append([]byte(nil), p...)
++	if v := c.strategy.minor; v != nil && len(payload) >= 5 && payload[0] == 22 && payload[1] == 3 {
++		payload[2] = *v
++	}
+ 	payload = applyHTTPMods(payload, c.strategy.ModHTTP)
+ 	if len(c.strategy.TLSRecOffsets) > 0 {
+ 		payload = splitTLSRecords(payload, c.strategy.TLSRecOffsets)
+@@ -82,7 +102,20 @@ func (c *desyncConn) Write(p []byte) (int, error) {
+ 		if cut <= start || cut >= len(payload) {
+ 			continue
+ 		}
+-		if _, err := writeAll(c.Conn, payload[start:cut]); err != nil {
++		var err error
++		urgent := false
++		for _, spec := range c.strategy.OOBOffsets {
++			if pos, ok := resolveOffset(payload, spec); ok && pos == cut {
++				urgent = true
++				break
++			}
++		}
++		if urgent {
++			err = writeUrgent(c.Conn, payload[start:cut], c.strategy.OOBData)
++		} else {
++			_, err = writeAll(c.Conn, payload[start:cut])
++		}
++		if err != nil {
+ 			return 0, err
+ 		}
+ 		start = cut
+@@ -188,6 +221,10 @@ func splitTLSRecords(payload []byte, specs []offsetSpec) []byte {
+ 	}
+ 	cut := 0
+ 	for _, spec := range specs {
++		// Absolute record offsets are relative to the TLS body, not its header.
++		if spec.anchor == anchorStart && spec.offset > 0 {
++			spec.offset += 5
++		}
+ 		if pos, ok := resolveOffset(payload[:5+recLen], spec); ok && pos > 5 && pos < 5+recLen {
+ 			cut = pos
+ 			break
+@@ -294,6 +331,9 @@ func writeAll(conn net.Conn, data []byte) (int, error) {
+ 	written := 0
+ 	for written < len(data) {
+ 		n, err := conn.Write(data[written:])
++		if n == 0 && err == nil {
++			return written, io.ErrNoProgress
++		}
+ 		written += n
+ 		if err != nil {
+ 			return written, err
+@@ -303,7 +343,8 @@ func writeAll(conn net.Conn, data []byte) (int, error) {
+ }
+ 
+ func setConnTTL(conn net.Conn, ttl int) (int, bool) {
+-	scConn, ok := conn.(syscall.Conn)
++	writer, _ := N.UnwrapCountWriter(conn, nil)
++	scConn, ok := writer.(socketWriter)
+ 	if !ok {
+ 		return 0, false
+ 	}
+@@ -356,6 +397,9 @@ func wrapPacketConn(pc net.PacketConn, strategy *Strategy) net.PacketConn {
+ }
+ 
+ func (c *desyncPacketConn) WriteTo(p []byte, addr net.Addr) (int, error) {
++	if !c.strategy.allows(0, addr) || len(c.strategy.Hosts) > 0 {
++		return c.PacketConn.WriteTo(p, addr)
++	}
+ 	key := ""
+ 	if addr != nil {
+ 		key = addr.String()
+@@ -379,3 +423,40 @@ func (c *desyncPacketConn) WriteTo(p []byte, addr net.Addr) (int, error) {
+ 	}
+ 	return c.PacketConn.WriteTo(p, addr)
+ }
++
++// MSG_OOB marks only the final byte as urgent. Keep the caller's buffer intact.
++func writeUrgent(conn net.Conn, data []byte, marker byte) error {
++	writer, counters := N.UnwrapCountWriter(conn, nil)
++	sock, ok := writer.(socketWriter)
++	if !ok {
++		return syscall.EOPNOTSUPP
++	}
++	raw, err := sock.SyscallConn()
++	if err != nil {
++		return err
++	}
++	buf := make([]byte, len(data)+1)
++	copy(buf, data)
++	buf[len(data)] = marker
++	var sendErr error
++	err = raw.Write(func(fd uintptr) bool {
++		n, e := sendUrgent(fd, buf)
++		if e == syscall.EAGAIN || e == syscall.EINTR {
++			return false
++		}
++		sendErr = e
++		if e == nil && n != len(buf) {
++			sendErr = io.ErrShortWrite
++		}
++		return true
++	})
++	if err != nil {
++		return err
++	}
++	if sendErr == nil {
++		for _, count := range counters {
++			count(int64(len(data)))
++		}
++	}
++	return sendErr
++}
+diff --git a/protocol/byedpi/filters.go b/protocol/byedpi/filters.go
+new file mode 100644
+index 000000000..a4a745fc6
+--- /dev/null
++++ b/protocol/byedpi/filters.go
+@@ -0,0 +1,132 @@
++package byedpi
++
++import (
++	"bytes"
++	"encoding/binary"
++	"fmt"
++	"net"
++	"net/netip"
++	"strconv"
++	"strings"
++)
++
++type filters struct {
++	first, low, high int
++	minor            *byte
++	networks         []netip.Prefix
++}
++
++func interval(value string, limit int) (int, int, bool) {
++	a, b, pair := strings.Cut(value, "-")
++	if !pair {
++		b = a
++	}
++	lo, e := strconv.Atoi(a)
++	hi, f := strconv.Atoi(b)
++	return lo, hi, e == nil && f == nil && lo > 0 && lo <= hi && hi <= limit
++}
++
++func (s *Strategy) check(name, value string) error {
++	bad := func() error { return fmt.Errorf("invalid value for --%s", name) }
++	switch name {
++	case "round", "pf":
++		lo, hi, ok := interval(value, 65535)
++		if !ok {
++			return bad()
++		}
++		if name == "round" {
++			s.first = lo
++			s.Rounds = hi
++		} else {
++			s.low = lo
++			s.high = hi
++		}
++	case "tlsminor":
++		n, err := strconv.ParseUint(value, 10, 8)
++		if err != nil {
++			return bad()
++		}
++		v := byte(n)
++		s.minor = &v
++	case "hosts", "ipset":
++		// Imported profiles cannot request arbitrary reads from the app's filesystem.
++		if !strings.HasPrefix(value, ":") || len(strings.Fields(value[1:])) == 0 {
++			return fmt.Errorf("--%s requires an inline :list", name)
++		}
++		if name == "ipset" {
++			for _, entry := range strings.Fields(value[1:]) {
++				p, err := netip.ParsePrefix(entry)
++				if err != nil {
++					ip, e := netip.ParseAddr(entry)
++					if e != nil {
++						return bad()
++					}
++					p = netip.PrefixFrom(ip, ip.BitLen())
++				}
++				s.networks = append(s.networks, p)
++			}
++		}
++	case "split", "tlsrec", "disorder", "oob", "disoob", "fake", "fake-offset":
++		if _, ok := parseOffsetSpec(value); !ok {
++			return bad()
++		}
++	case "ttl", "def-ttl", "udp-fake":
++		n, err := strconv.Atoi(value)
++		if err != nil || n < 1 || n > 255 || (name == "udp-fake" && n > 32) {
++			return bad()
++		}
++	}
++	return nil
++}
++
++func (s *Strategy) allows(port uint16, remote net.Addr) bool {
++	if s.low == 0 && len(s.networks) == 0 {
++		return true
++	}
++	var addr netip.AddrPort
++	if remote != nil {
++		addr, _ = netip.ParseAddrPort(remote.String())
++	}
++	if port == 0 {
++		port = addr.Port()
++	}
++	if s.low != 0 && (int(port) < s.low || int(port) > s.high) {
++		return false
++	}
++	for _, p := range s.networks {
++		if p.Contains(addr.Addr().Unmap()) {
++			return true
++		}
++	}
++	return len(s.networks) == 0
++}
++
++func (s *Strategy) matchesHost(data []byte) bool {
++	if len(s.Hosts) == 0 {
++		return true
++	}
++	var host string
++	if i, ok := findTLSSNI(data); ok {
++		n := int(binary.BigEndian.Uint16(data[i-2 : i]))
++		if i+n > len(data) {
++			return false
++		}
++		host = string(data[i : i+n])
++	} else if i, ok := findHTTPHost(data); ok && isHTTPPayload(data) {
++		v := data[i:]
++		if end := bytes.IndexAny(v, "\r\n"); end >= 0 {
++			v = v[:end]
++		}
++		host, _, _ = strings.Cut(strings.TrimSpace(string(v)), ":")
++	}
++	host = strings.ToLower(strings.TrimSuffix(host, "."))
++	for _, list := range s.Hosts {
++		for _, d := range strings.Fields(strings.TrimPrefix(list, ":")) {
++			d = strings.ToLower(strings.Trim(d, "."))
++			if d != "" && (host == d || strings.HasSuffix(host, "."+d)) {
++				return true
++			}
++		}
++	}
++	return false
++}
+diff --git a/protocol/byedpi/filters_test.go b/protocol/byedpi/filters_test.go
+new file mode 100644
+index 000000000..a06a19203
+--- /dev/null
++++ b/protocol/byedpi/filters_test.go
+@@ -0,0 +1,42 @@
++package byedpi
++
++import (
++	"net"
++	"testing"
++)
++
++func TestFilterLimits(t *testing.T) {
++	s, e := ParseStrategy("--hosts ':example.org example.net' --pf 443-444 --ipset :192.0.2.0/24 --round 2-3 --tlsminor 2")
++	if e != nil {
++		t.Fatal(e)
++	}
++	a := &net.TCPAddr{IP: net.ParseIP("192.0.2.8"), Port: 443}
++	if !s.allows(443, a) || s.allows(80, a) || s.allows(443, nil) || s.matchesHost(buildTestClientHello("badexample.org")) {
++		t.Fatal("filter mismatch")
++	}
++	c := &chunkRecorderConn{}
++	w := wrapConn(c, s)
++	for i, v := range []byte{1, 2, 2, 1} {
++		p := buildTestClientHello("cdn.example.org")
++		if _, e = w.Write(p); e != nil || c.writes[i][2] != v || p[2] != 1 {
++			t.Fatal(i, e)
++		}
++	}
++	for _, bad := range []string{"--pf 0", "--round 4-1", "--ipset :bad", "--tlsminor 256", "--hosts /tmp/example", "--split nonsense"} {
++		if _, e := ParseStrategy(bad); e == nil {
++			t.Fatal(bad)
++		}
++	}
++}
++
++func TestRecordBodyPosition(t *testing.T) {
++	p := buildTestClientHello("example.org")
++	s, err := ParseStrategy("--tlsrec 2")
++	if err != nil {
++		t.Fatal(err)
++	}
++	out := splitTLSRecords(p, s.TLSRecOffsets)
++	if len(out) != len(p)+5 || out[3] != 0 || out[4] != 2 {
++		t.Fatal("wrong first record size")
++	}
++}
+diff --git a/protocol/byedpi/outbound.go b/protocol/byedpi/outbound.go
+index cf1c01e13..13c3d958e 100644
+--- a/protocol/byedpi/outbound.go
++++ b/protocol/byedpi/outbound.go
+@@ -20,7 +20,7 @@ func RegisterOutbound(registry *outbound.Registry) {
+ }
+ 
+ var (
+-	_ N.Dialer        = (*Outbound)(nil)
++	_ N.Dialer         = (*Outbound)(nil)
+ 	_ adapter.Outbound = (*Outbound)(nil)
+ )
+ 
+@@ -36,6 +36,9 @@ func NewOutbound(ctx context.Context, router adapter.Router, logger log.ContextL
+ 	if err != nil {
+ 		return nil, err
+ 	}
++	if strategy.TFO {
++		options.DialerOptions.TCPFastOpen = true
++	}
+ 	outboundDialer, err := dialer.New(ctx, options.DialerOptions, true)
+ 	if err != nil {
+ 		return nil, err
+@@ -59,6 +62,9 @@ func (o *Outbound) DialContext(ctx context.Context, network string, destination
+ 	}
+ 	switch N.NetworkName(network) {
+ 	case N.NetworkTCP:
++		if !o.strategy.allows(destination.Port, conn.RemoteAddr()) {
++			return conn, nil
++		}
+ 		return wrapConn(conn, o.strategy), nil
+ 	default:
+ 		return conn, nil
+diff --git a/protocol/byedpi/sockopt_unix.go b/protocol/byedpi/sockopt_unix.go
+index 23ba25e26..cd4dba745 100644
+--- a/protocol/byedpi/sockopt_unix.go
++++ b/protocol/byedpi/sockopt_unix.go
+@@ -11,3 +11,7 @@ func getsockoptInt(fd uintptr, level, opt int) (int, error) {
+ func setsockoptInt(fd uintptr, level, opt, value int) error {
+ 	return syscall.SetsockoptInt(int(fd), level, opt, value)
+ }
++
++func sendUrgent(fd uintptr, buf []byte) (int, error) {
++	return syscall.SendmsgN(int(fd), buf, nil, nil, syscall.MSG_OOB)
++}
+diff --git a/protocol/byedpi/sockopt_windows.go b/protocol/byedpi/sockopt_windows.go
+index 166f7415b..22cca7336 100644
+--- a/protocol/byedpi/sockopt_windows.go
++++ b/protocol/byedpi/sockopt_windows.go
+@@ -11,3 +11,10 @@ func getsockoptInt(fd uintptr, level, opt int) (int, error) {
+ func setsockoptInt(fd uintptr, level, opt, value int) error {
+ 	return syscall.SetsockoptInt(syscall.Handle(fd), level, opt, value)
+ }
++
++func sendUrgent(fd uintptr, buf []byte) (int, error) {
++	var n uint32
++	data := syscall.WSABuf{Len: uint32(len(buf)), Buf: &buf[0]}
++	err := syscall.WSASend(syscall.Handle(fd), &data, 1, &n, 1, nil, nil)
++	return int(n), err
++}
+diff --git a/protocol/byedpi/strategy.go b/protocol/byedpi/strategy.go
+index 57258bb91..0675523bc 100644
+--- a/protocol/byedpi/strategy.go
++++ b/protocol/byedpi/strategy.go
+@@ -24,6 +24,8 @@ type offsetSpec struct {
+ 
+ // Strategy holds the parsed CIADPI-compatible desynchronization options for an outbound.
+ type Strategy struct {
++	filters
++
+ 	SplitOffsets    []offsetSpec
+ 	DisorderOffsets []offsetSpec
+ 	OOBOffsets      []offsetSpec
+@@ -66,6 +68,9 @@ func ParseStrategy(rawArgs string) (*Strategy, error) {
+ 				i++
+ 				val = tokens[i]
+ 			}
++			if err := s.check(name, val); err != nil {
++				return nil, err
++			}
+ 			s.applyOption(name, val)
+ 			continue
+ 		}
+@@ -81,6 +86,9 @@ func ParseStrategy(rawArgs string) (*Strategy, error) {
+ 							i++
+ 							val = tokens[i]
+ 						}
++						if err := s.check(longName, val); err != nil {
++							return nil, err
++						}
+ 						s.applyOption(longName, val)
+ 						break
+ 					}
+@@ -157,13 +165,6 @@ func (s *Strategy) applyOption(name, val string) {
+ 		if n, err := strconv.Atoi(strings.TrimSpace(val)); err == nil && n > 0 && n <= 32 {
+ 			s.UDPFake = n
+ 		}
+-	case "round":
+-		if end := strings.TrimSpace(val); end != "" {
+-			first := strings.SplitN(end, "-", 2)[0]
+-			if n, err := strconv.Atoi(first); err == nil && n > 0 {
+-				s.Rounds = n
+-			}
+-		}
+ 	case "mod-http":
+ 		for _, part := range strings.Split(val, ",") {
+ 			if p := strings.ToLower(strings.TrimSpace(part)); p != "" {
+diff --git a/protocol/byedpi/urgent_test.go b/protocol/byedpi/urgent_test.go
+new file mode 100644
+index 000000000..ea06c93e6
+--- /dev/null
++++ b/protocol/byedpi/urgent_test.go
+@@ -0,0 +1,61 @@
++package byedpi
++
++import (
++	"io"
++	"net"
++	"testing"
++	"time"
++
++	"github.com/sagernet/sing/common/bufio"
++	N "github.com/sagernet/sing/common/network"
++)
++
++// Model route.trackedConn, which exposes its upstream but hides syscall.Conn.
++type trackedTestConn struct{ net.Conn }
++
++func (c trackedTestConn) Upstream() any           { return c.Conn }
++func (c trackedTestConn) WriterReplaceable() bool { return true }
++
++func TestOOBPresetStream(t *testing.T) {
++	t.Run("direct", func(t *testing.T) { testOOBStream(t, false) })
++	t.Run("tracked", func(t *testing.T) { testOOBStream(t, true) })
++}
++
++func testOOBStream(t *testing.T, tracked bool) {
++	s, err := ParseStrategy("-o1 -s4 -s6 -a1")
++	if err != nil || len(s.OOBOffsets) != 1 || len(s.SplitOffsets) != 2 || s.UDPFake != 1 {
++		t.Fatal(s, err)
++	}
++	ln, err := net.Listen("tcp4", "127.0.0.1:0")
++	if err != nil {
++		t.Fatal(err)
++	}
++	defer ln.Close()
++	client, err := net.Dial("tcp4", ln.Addr().String())
++	if err != nil {
++		t.Fatal(err)
++	}
++	defer client.Close()
++	peer, err := ln.Accept()
++	if err != nil {
++		t.Fatal(err)
++	}
++	defer peer.Close()
++	peer.SetReadDeadline(time.Now().Add(3 * time.Second))
++	var written int64
++	if tracked {
++		client = bufio.NewCounterConn(trackedTestConn{client}, nil, []N.CountFunc{func(n int64) { written += n }})
++	}
++	const msg = "abcdefghij"
++	n, err := wrapConn(client, s).Write([]byte(msg))
++	if err != nil || n != len(msg) {
++		t.Fatal(n, err)
++	}
++	if tracked && written != int64(len(msg)) {
++		t.Fatal("wrong byte count", written)
++	}
++	buf := make([]byte, len(msg))
++	if _, err := io.ReadFull(peer, buf); err != nil || string(buf) != msg {
++		t.Fatal(string(buf), err)
++	}
++}

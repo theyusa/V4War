@@ -1,0 +1,176 @@
+diff --git a/core/internal/probe/strategy.go b/core/internal/probe/strategy.go
+new file mode 100644
+index 0000000..8bb9e52
+--- /dev/null
++++ b/core/internal/probe/strategy.go
+@@ -0,0 +1,82 @@
++package probe
++
++import (
++	"context"
++	"errors"
++	"fmt"
++	"io"
++	"net"
++	"net/http"
++	"net/http/httptrace"
++	"net/url"
++	"sync/atomic"
++	"time"
++
++	"github.com/sagernet/sing-box/adapter"
++	"github.com/sagernet/sing/service"
++)
++
++// CheckStrategy returns an elapsed time in milliseconds or a diagnostic.
++// A redirect is not proof that the selected site was reached.
++func CheckStrategy(ctx context.Context, i Box, tag, target string) string {
++	out, ok := i.Outbound().Outbound(tag)
++	if !ok {
++		return "CONFIG"
++	}
++	u, err := url.Parse(target)
++	if err != nil || u.Scheme != "https" || u.Hostname() == "" || u.User != nil {
++		return "URL"
++	}
++	// The outbound resolver wraps platform errors, including NXDOMAIN, in non-net errors.
++	if router := service.FromContext[adapter.DNSRouter](i.Context()); router != nil && net.ParseIP(u.Hostname()) == nil {
++		if addresses, e := router.Lookup(ctx, u.Hostname(), adapter.DNSQueryOptions{}); e != nil || len(addresses) == 0 {
++			return "DNS"
++		}
++	}
++	client, closeClient := outboundHTTPClient(ctx, i, tag, out)
++	defer closeClient()
++	client.CheckRedirect = func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }
++	return checkHTTP(ctx, client, target)
++}
++
++func checkHTTP(ctx context.Context, client *http.Client, target string) string {
++	var stage atomic.Value
++	stage.Store("TCP")
++	trace := &httptrace.ClientTrace{
++		TLSHandshakeStart: func() { stage.Store("TLS") },
++		WroteRequest: func(info httptrace.WroteRequestInfo) {
++			if info.Err == nil {
++				stage.Store("HTTP")
++			}
++		},
++	}
++	req, err := http.NewRequestWithContext(httptrace.WithClientTrace(ctx, trace), http.MethodGet, target, nil)
++	if err != nil || req.URL.Scheme != "https" || req.URL.User != nil || req.URL.Hostname() == "" {
++		return "URL"
++	}
++	start := time.Now()
++	resp, err := client.Do(req)
++	if err != nil {
++		var dns *net.DNSError
++		if errors.As(err, &dns) {
++			return "DNS"
++		}
++		if ctx.Err() != nil {
++			return fmt.Sprint(stage.Load(), " timeout")
++		}
++		return stage.Load().(string)
++	}
++	defer resp.Body.Close()
++	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
++		return fmt.Sprintf("HTTP %d", resp.StatusCode)
++	}
++	elapsed := time.Since(start).Milliseconds()
++	// Keep the same reachability contract for every user-selected URL.
++	// Verify a bounded prefix when the response advertises a non-empty body.
++	if resp.ContentLength > 0 {
++		if _, err := io.CopyN(io.Discard, resp.Body, min(resp.ContentLength, 512)); err != nil {
++			return "HTTP content"
++		}
++	}
++	return fmt.Sprint(elapsed)
++}
+diff --git a/core/internal/probe/strategy_test.go b/core/internal/probe/strategy_test.go
+new file mode 100644
+index 0000000..056d605
+--- /dev/null
++++ b/core/internal/probe/strategy_test.go
+@@ -0,0 +1,39 @@
++package probe
++
++import (
++	"context"
++	"net/http"
++	"net/http/httptest"
++	"strconv"
++	"testing"
++)
++
++func TestStrategyStatus(t *testing.T) {
++	for _, status := range []int{200, 204, 403, 451, 503} {
++		s := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { w.WriteHeader(status) }))
++		answer := checkHTTP(context.Background(), s.Client(), s.URL)
++		s.Close()
++		_, err := strconv.Atoi(answer)
++		if (err == nil) != (status < 300) {
++			t.Fatalf("%d: %s", status, answer)
++		}
++	}
++}
++
++func TestStrategyArbitraryContent(t *testing.T) {
++	s := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
++		if r.URL.Path == "/truncated" {
++			w.Header().Set("Content-Length", "100")
++		}
++		w.Write([]byte("generic response"))
++	}))
++	defer s.Close()
++	for _, path := range []string{"/", "/api/check", "/other"} {
++		if _, err := strconv.Atoi(checkHTTP(context.Background(), s.Client(), s.URL+path)); err != nil {
++			t.Fatal(path, err)
++		}
++	}
++	if got := checkHTTP(context.Background(), s.Client(), s.URL+"/truncated"); got != "HTTP content" {
++		t.Fatal(got)
++	}
++}
+diff --git a/core/mobile/strategy.go b/core/mobile/strategy.go
+new file mode 100644
+index 0000000..94deba9
+--- /dev/null
++++ b/core/mobile/strategy.go
+@@ -0,0 +1,37 @@
++package mobile
++
++import (
++	"V4WarLiteCore/internal/probe"
++	"context"
++	"time"
++)
++
++// StrategyProbe owns only its temporary outbound. Cancelling it never stops other tests.
++type StrategyProbe struct {
++	ctx      context.Context
++	cancel   context.CancelFunc
++	box      *boxHandle
++	closeBox func()
++}
++
++func OpenStrategyProbe(platform PlatformInterface, config string) (*StrategyProbe, error) {
++	r := &TestRequest{CoreConfig: config}
++	r.AddOutboundTag("candidate")
++	env, err := prepareTestEnv(nil, false, platform, r)
++	if err != nil {
++		return nil, err
++	}
++	ctx, cancel := context.WithCancel(context.Background())
++	return &StrategyProbe{ctx, cancel, env.Box, func() { env.Close() }}, nil
++}
++
++func (p *StrategyProbe) Check(target string, ms int32) string {
++	if ms < 1 || ms > 30000 {
++		return "TIMEOUT"
++	}
++	ctx, cancel := context.WithTimeout(p.ctx, time.Duration(ms)*time.Millisecond)
++	defer cancel()
++	return probe.CheckStrategy(ctx, p.box, "candidate", target)
++}
++func (p *StrategyProbe) Cancel() { p.cancel() }
++func (p *StrategyProbe) Close()  { p.cancel(); p.closeBox() }

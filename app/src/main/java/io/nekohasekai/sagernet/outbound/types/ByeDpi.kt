@@ -129,6 +129,7 @@ class ByeDpi : Outbound("byedpi") {
                     }
                 } else if (tok.startsWith("-") && tok.length >= 2 && !tok[1].isDigit()) {
                     for (c in tok.substring(1)) {
+                        if (c in "ALuyBKHVRsdoqfntlOQeMrmagWj") break
                         if (c in LISTENER_SHORT_FLAGS) {
                             return vtr(R.string.validation_byedpi_listener_flag)
                         }

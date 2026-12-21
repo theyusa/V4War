@@ -8,6 +8,8 @@ import io.nekohasekai.sagernet.validation.Validation
 
 /** Native ByeDPI DPI-desynchronization profile editor with sing-box connection/dial options. */
 class ByeDpiSettingsActivity : BindingSettingsActivity<ByeDpi>() {
+    private val tools = io.nekohasekai.sagernet.byedpi.StrategyTools(this)
+
     override fun createEntity() = ByeDpi()
     override val preferencesResource = R.xml.byedpi_preferences
 
@@ -19,7 +21,11 @@ class ByeDpiSettingsActivity : BindingSettingsActivity<ByeDpi>() {
 
     override fun PreferenceFragmentCompat.onPreferencesCreated() {
         multilineInput("args")
+        tools.attach(this)
     }
+
+    internal fun validatedDraft(): ByeDpi? =
+        if (form?.validateAll() == true) validationOutbound() else null
 
     override fun ValidationForm.bindValidation() {
         bind("args", ByeDpi::validateArgsSyntax)

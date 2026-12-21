@@ -72,6 +72,7 @@ data class ServiceProbeResult(
 )
 
 object ConnectivityChecker {
+    const val DISCORD_WEB = "https://discord.com/"
 
     private val aiRestricted = setOf("CN", "HK", "MO", "RU", "BY", "IR", "KP", "SY", "CU")
     private val grokRestricted = setOf("CN", "HK", "MO", "RU", "BY", "IR", "KP")
@@ -97,7 +98,7 @@ object ConnectivityChecker {
 
         // Social
         ServiceProbeSpec("telegram", "Telegram", ConnectivityCategory.SOCIAL, ServiceProbeSpec.ProbeKind.TELEGRAM, "https://t.me/", tcpHost = "91.108.56.100", tcpPort = 443, iconRes = R.drawable.ic_platform_telegram),
-        ServiceProbeSpec("discord", "Discord", ConnectivityCategory.SOCIAL, ServiceProbeSpec.ProbeKind.CF_TRACE, "https://gateway.discord.gg/cdn-cgi/trace", restrictedRegions = setOf("CN", "IR", "KP"), iconRes = R.drawable.ic_platform_discord),
+        ServiceProbeSpec("discord", "Discord", ConnectivityCategory.SOCIAL, ServiceProbeSpec.ProbeKind.HTTP_GET, DISCORD_WEB, iconRes = R.drawable.ic_platform_discord),
         ServiceProbeSpec("x_twitter", "X (Twitter)", ConnectivityCategory.SOCIAL, ServiceProbeSpec.ProbeKind.HTTP_GET, "https://x.com/", iconRes = R.drawable.ic_platform_x, adaptDarkTint = true),
         ServiceProbeSpec("reddit", "Reddit", ConnectivityCategory.SOCIAL, ServiceProbeSpec.ProbeKind.HTTP_GET, "https://www.reddit.com/", iconRes = R.drawable.ic_platform_reddit),
 
@@ -170,7 +171,7 @@ object ConnectivityChecker {
         }
     }
 
-    private suspend fun probeHttpGet(spec: ServiceProbeSpec, client: OkHttpClient, startNs: Long): ServiceProbeResult {
+    internal suspend fun probeHttpGet(spec: ServiceProbeSpec, client: OkHttpClient, startNs: Long): ServiceProbeResult {
         return try {
             val req = Request.Builder()
                 .url(spec.url)
@@ -189,6 +190,9 @@ object ConnectivityChecker {
                 }.getOrDefault("")
 
                 val status = when {
+                    spec.id == "discord" && (resp.request.url.scheme != "https" ||
+                        resp.request.url.host !in setOf("discord.com", "www.discord.com")) -> ConnectivityStatus.PARTIAL
+                    spec.id == "discord" && code in 300..399 -> ConnectivityStatus.PARTIAL
                     code == 403 || code == 451 -> ConnectivityStatus.BLOCKED
                     code in 200..399 -> ConnectivityStatus.AVAILABLE
                     else -> ConnectivityStatus.PARTIAL
@@ -298,8 +302,8 @@ object ConnectivityChecker {
     }
 
     private fun buildClient(viaProxy: Boolean, physical: Network?): OkHttpClient {
-        val useProxy = viaProxy && DataStore.serviceState.connected && !DataStore.mixedInboundDisabled
-        if (useProxy) {
+        // newHttpClient also binds to the VPN network when the mixed inbound is disabled.
+        if (viaProxy && DataStore.serviceState.connected) {
             return newHttpClient(viaProxy = true, timeoutSeconds = 10)
         }
         val base = newHttpClient(viaProxy = false, timeoutSeconds = 10)

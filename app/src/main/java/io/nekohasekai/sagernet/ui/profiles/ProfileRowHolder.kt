@@ -84,7 +84,9 @@ internal class RowContent(
             val showTraffic = !brief && profile.rx + profile.tx != 0L
             val up = Formatter.formatShortFileSize(context, profile.tx)
             val down = Formatter.formatShortFileSize(context, profile.rx)
-            val address = profile.cardAddress(brief, adapter.host?.alwaysShowAddress == true)
+            val address = profile.cardAddress(brief, adapter.host?.alwaysShowAddress == true).ifBlank {
+                if (!brief && profile.type == "byedpi") context.getString(R.string.dpi_no_strategy) else ""
+            }
 
             val phase = adapter.phaseOf(profile.id)
             val latency = profile.latency
