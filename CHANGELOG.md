@@ -1,3 +1,15 @@
+#### 3.0.3
+
+* Release V4War 3.0.3 on the stable channel (`VERSION_CODE=135`, Android build `135999`).
+* Choose from three navigation dock styles and preview each one before applying it.
+* Inspect a single URL with custom HTTP headers, a port selector and a choice of crt.sh or Cert Spotter. View TLS certificate details even when the transparency log is unavailable.
+* Improve CDN detection for links in HTTP headers and page content.
+* Redesign the ByeDPI strategy editor, improve connection checks and add DNS fallback.
+* Retry timed-out probes and protect profiles from removal after temporary network failures.
+* Fix Mieru 1.2.0 endpoint resolution, preserve Snell multi-user credentials and keep paired ShadowTLS subscription hops together.
+* Respect TLS certificate pins, validate imported profiles and retry missing Android UDP owner lookups.
+* Update V4WarCore to `d0c1727` and remove the local ByeDPI patches.
+
 #### 3.0.2
 
 * Bump release version to `3.0.2` (`VERSION_CODE=134`)

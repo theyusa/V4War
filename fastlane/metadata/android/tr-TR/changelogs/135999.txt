@@ -1,0 +1,5 @@
+- Üç farklı alt menü stilini önizleyip seçebilirsiniz.
+- Özel HTTP başlıklarıyla bir adresi denetleyebilir, crt.sh veya Cert Spotter kullanabilirsiniz. Kayıt servisine ulaşılamasa da TLS sertifikası görüntülenir.
+- ByeDPI düzenleyicisi yenilendi ve yedek DNS desteği eklendi.
+- Geçici bağlantı hatalarında profiller korunuyor.
+- Mieru, Snell ve ShadowTLS içe aktarma sorunları giderildi. TLS sertifika sabitlemesi iyileştirildi.

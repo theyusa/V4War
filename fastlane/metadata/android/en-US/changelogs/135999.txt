@@ -1,0 +1,5 @@
+- Preview three navigation dock styles.
+- Inspect a URL with custom headers and choose crt.sh or Cert Spotter. TLS details remain available if the log service fails.
+- Try the redesigned ByeDPI editor and DNS fallback.
+- Keep profiles when connection tests fail temporarily.
+- Fix Mieru, Snell and ShadowTLS imports and improve TLS pin handling.
