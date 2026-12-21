@@ -1,6 +1,6 @@
 # ByeDPI çekirdeği ve Android doğrulaması
 
-Android istemcisinde `Mobile.openStrategyProbe` gerekli. Mevcut sabitlenmiş sürümün hazır AAR dosyasında bu metot bulunmuyor. Android derleme iş akışı bu nedenle ilk derlemede yamaları geçici bir kaynak kopyasına uygular. Önbellek anahtarı yamaların içeriğini kapsar.
+Android istemcisi strateji testleri için `Mobile.openStrategyProbe` kullanır. `core` alt modülünün sürümü ile `nb4a.properties` içindeki `V4WAR_CORE_REF` aynı olmalıdır. Derleme iş akışı bu sürümün hazır AAR dosyasını indirir veya kaynak koddan derler.
 
 ## Yerel derleme
 
@@ -9,15 +9,10 @@ Proje kökünde Git Bash veya Bash ile çalıştırın. Android SDK, NDK, JDK, G
 ```bash
 set -e
 root="$PWD"
-stage="$(mktemp -d)"
-git clone --no-hardlinks core "$stage/core-src"
-git -C "$stage/core-src" checkout --detach "$(git rev-parse HEAD:core)"
-bash buildScript/byedpi/prepare.sh "$stage/core-src"
-(cd "$stage/core-src" && DEST="$root/app/libs" bash script/build_android.sh)
+git submodule update --init core
+(cd core && DEST="$root/app/libs" bash script/build_android.sh)
 ./gradlew :app:testOssDebugUnitTest :app:assembleOssDebug
 ```
-
-`prepare.sh` yalnızca ayrılmış derleme dizininde kullanılmalıdır. Go modül önbelleğini değiştirmez. Sabitlenmiş çekirdek ve sing-box kaynakları bu değişiklikleri yayımladığında yama adımını ve iki yamayı birlikte kaldırın. AAR içindeki `StrategyProbe.class` kontrolünü koruyun.
 
 ## Ölçüm kapsamı
 

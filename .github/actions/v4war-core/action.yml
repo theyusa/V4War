@@ -25,10 +25,10 @@ runs:
         path: |
           app/libs/V4WarCore.aar
           app/src/main/assets/schema/sing-box.json
-        key: v4war-core-${{ env.V4WAR_CORE_REF }}-${{ env.V4WAR_CORE_SHA }}-${{ hashFiles('.github/actions/v4war-core/action.yml', 'buildScript/byedpi/**') }}
+        key: v4war-core-${{ env.V4WAR_CORE_REF }}-${{ env.V4WAR_CORE_SHA }}-${{ hashFiles('.github/actions/v4war-core/action.yml') }}
     - name: Download prebuilt V4WarCore release
       id: release
-      if: steps.cache.outputs.cache-hit != 'true' && hashFiles('buildScript/byedpi/lite-core.patch') == ''
+      if: steps.cache.outputs.cache-hit != 'true'
       shell: bash
       env:
         GH_TOKEN: ${{ github.token }}
@@ -110,10 +110,6 @@ runs:
         go install github.com/sagernet/gomobile/cmd/gomobile@v0.1.13
         go install github.com/sagernet/gomobile/cmd/gobind@v0.1.13
         echo "$(go env GOPATH)/bin" >> "$GITHUB_PATH"
-    - name: Prepare local ByeDPI changes
-      if: steps.cache.outputs.cache-hit != 'true' && hashFiles('buildScript/byedpi/lite-core.patch') != ''
-      shell: bash
-      run: bash buildScript/byedpi/prepare.sh "$CORE_DIR"
     - name: Build V4WarCore AAR
       if: steps.cache.outputs.cache-hit != 'true' && steps.release.outputs.downloaded != 'true'
       shell: bash
