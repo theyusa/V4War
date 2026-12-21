@@ -355,6 +355,32 @@ class Phase1CriticalFixesTest {
     }
 
     @Test
+    fun rootCaptureRequiresExplicitModeAndRedirectRequiresVpn() {
+        val node = Trojan().apply {
+            name = "test"
+            server = "tun.example.com"
+            serverPort = 443
+            password = "secret"
+            tls.enabled = true
+        }
+        val provider = ProfileProvider { id -> if (id == 1L) node else null }
+        fun inbound(settings: GeneratorSettings): JsonObject {
+            val result = makeGenerator(provider, settings).build(1L)
+            assertTrue(result.error, result.ok)
+            return JsonInput.parseObject(result.coreConfig).array("inbounds")
+                .filterIsInstance<JsonObject>().single { it.string("type") in listOf("tun", "root_tproxy") }
+        }
+        val vpn = GeneratorSettings(vpnMode = true)
+        assertFalse(inbound(vpn).contains("auto_redirect"))
+        assertTrue(inbound(GeneratorSettings(vpnMode = true, rootVpnRedirect = true)).bool("auto_redirect"))
+        val root = inbound(GeneratorSettings(vpnMode = true, rootMode = true, rootVpnRedirect = true,
+            rootHideInterface = true, tunStack = "system"))
+        assertFalse(root.contains("auto_redirect"))
+        assertEquals("gvisor", root.string("stack"))
+        assertEquals("root_tproxy", inbound(GeneratorSettings(vpnMode = true, rootMode = true, rootTproxy = true)).string("type"))
+    }
+
+    @Test
     fun configGeneratorEmitsExactlyOnePerAppPackageList() {
         val trojan = Trojan().apply {
             name = "TunNode"

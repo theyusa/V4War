@@ -28,7 +28,7 @@ import java.util.concurrent.Executors
  * routing input. The UI process (config export) and the :bg process (running instances, URL / speed tests) map them
  * identically, except that only :bg, where the core is loaded, lets the core check auto-selector members.
  * Every desktop key maps onto the field that names it; the Android-only inputs are the service mode, the per-app
- * lists and the system HTTP proxy switch and bypass list.
+ * lists, the system HTTP proxy switch and bypass list and the root options (hidden interface, TPROXY, VPN + root).
  */
 object SettingsMapper {
 
@@ -67,6 +67,7 @@ object SettingsMapper {
     /** The DNS fields come from [dns], the routing profile's own DNS (RouteDns::Current), when given. */
     fun generatorSettings(dns: RouteDns? = null): GeneratorSettings {
         val mixedEnabled = !DataStore.mixedInboundDisabled
+        val rootMode = DataStore.rootMode
         val clashApi = DataStore.coreBoxClashApi
         val routeDns = dns ?: RouteDnsSettings.global()
         val effectiveLogLevel = if (DataStore.coreLogsVerbose && !SettingsRegistry.logAllows(DataStore.logLevel, "debug")) {
@@ -100,7 +101,11 @@ object SettingsMapper {
                 DataStore.hotspotShareMethod,
             ),
             shareSocksPort = 2088,
-            vpnMode = DataStore.serviceMode == Key.MODE_VPN,
+            vpnMode = DataStore.serviceMode == Key.MODE_VPN || rootMode,
+            rootMode = rootMode,
+            rootHideInterface = DataStore.rootHideInterface,
+            rootTproxy = DataStore.rootTproxy,
+            rootVpnRedirect = DataStore.rootVpnRedirect,
             tunMtu = DataStore.vpnMtu,
             tunStack = DataStore.vpnTunStack,
             ownPackageName = SagerNet.application.packageName,
@@ -171,10 +176,10 @@ object SettingsMapper {
             warpMasqueIfcAddrs = DataStore.warpMasqueIfcAddrs,
             warpMasqueSni = DataStore.warpMasqueSni,
             warpMasqueHttpMode = DataStore.warpMasqueHttpMode,
-            tproxyInboundEnabled = DataStore.tproxyInboundEnable,
+            tproxyInboundEnabled = !rootMode && DataStore.tproxyInboundEnable,
             tproxyInboundPort = DataStore.tproxyInboundPort,
             tproxyInboundNetwork = DataStore.tproxyInboundNetwork,
-            redirectInboundEnabled = DataStore.redirectInboundEnable,
+            redirectInboundEnabled = !rootMode && DataStore.redirectInboundEnable,
             redirectInboundPort = DataStore.redirectInboundPort,
             lxWgIdleSuspend = DataStore.lxWgIdleSuspend,
             lxWgIdleTeardown = DataStore.lxWgIdleTeardown,

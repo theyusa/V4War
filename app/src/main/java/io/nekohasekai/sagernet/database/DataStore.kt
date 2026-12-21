@@ -130,6 +130,18 @@ object DataStore : OnPreferenceDataStoreChangeListener {
     var materialSeedColor by configurationStore.int("material_seed_color") { 0xFF30A370.toInt() }
     var appLanguage by configurationStore.string(Key.APP_LANGUAGE) { "" }
     var serviceMode by configurationStore.string(Key.SERVICE_MODE) { Key.MODE_VPN }
+    val rootMode: Boolean get() = serviceMode == Key.MODE_ROOT
+
+    var rootHideInterface by configurationStore.boolean(Key.ROOT_HIDE_INTERFACE) { true }
+    var rootInterfaceName by configurationStore.string(Key.ROOT_INTERFACE_NAME) { "ifb9" }
+    var rootPortLock by configurationStore.boolean(Key.ROOT_PORT_LOCK) { true }
+    var rootDnsAllApps by configurationStore.boolean(Key.ROOT_DNS_ALL_APPS) { true }
+    var rootOtherUsers by configurationStore.boolean(Key.ROOT_OTHER_USERS)
+    var rootTether by configurationStore.boolean(Key.ROOT_TETHER)
+    var rootHotspotOnly by configurationStore.boolean(Key.ROOT_HOTSPOT_ONLY)
+    var rootVpnRedirect by configurationStore.boolean(Key.ROOT_VPN_REDIRECT)
+    var rootTproxy by configurationStore.boolean(Key.ROOT_TPROXY)
+    var rootHideVpnService by configurationStore.boolean(Key.ROOT_HIDE_VPN_SERVICE)
 
     var showGroupInNotification by configurationStore.boolean(Key.SHOW_GROUP_IN_NOTIFICATION)
     var showDirectSpeed by configurationStore.boolean(Key.SHOW_DIRECT_SPEED) { true }
@@ -251,7 +263,7 @@ object DataStore : OnPreferenceDataStoreChangeListener {
     var hotspotShareStatusUpdatedAt by SettingsRegistry.HOTSPOT_SHARE_STATUS_UPDATED_AT
     var hotspotShareLogEnabled by SettingsRegistry.HOTSPOT_SHARE_LOG_ENABLED
 
-    /** disable_mixed_inbound only applies in VPN mode: the proxy-only service mode needs the mixed inbound. */
+    /** disable_mixed_inbound only applies in VPN mode: the proxy-only and Root service modes need the mixed inbound. */
     val mixedInboundDisabled: Boolean
         get() = disableMixedInbound && serviceMode == Key.MODE_VPN
 

@@ -1,0 +1,27 @@
+<resources>
+    <string name="service_mode_root">Root (deneysel)</string>
+    <string name="root_settings">Root (deneysel)</string>
+    <string name="root_hide_interface">Arayüzü gizle</string>
+    <string name="root_interface_name">Arayüz adı</string>
+    <string name="root_port_lock">Yerel portları gizle</string>
+    <string name="root_dns_all_apps">Tüm uygulamalar için DNS</string>
+    <string name="root_other_users">Diğer kullanıcıların uygulamaları</string>
+    <string name="root_tether">Bağlantıyı paylaşan cihazlar</string>
+    <string name="root_hotspot_only">Yalnızca erişim noktası</string>
+    <string name="root_tether_offload">İnternet paylaşımı için donanım hızlandırmayı kapat</string>
+    <string name="root_tether_offload_summary">Erişim noktası yeniden başlatılınca uygulanır</string>
+    <string name="root_status_granted">Root erişimi verildi</string>
+    <string name="root_no_access">Root erişimi yok</string>
+    <string name="root_service_died">Root servisi durdu</string>
+    <string name="root_vpn_active">Başka bir VPN etkin</string>
+    <string name="root_vpn_redirect">VPN modunda kullan</string>
+    <string name="root_tproxy">Arayüzsüz (TPROXY)</string>
+    <string name="root_hide_vpn_service">VPN servisini gizle</string>
+    <string name="root_battery_exemptions">Pil kısıtlamaları</string>
+    <string name="root_battery_exempt">Muaf</string>
+    <string name="root_battery_optimized">Pil optimizasyonu açık</string>
+    <string name="root_battery_restricted">Arka plan kısıtlı</string>
+    <string name="root_battery_standby">Bekleme grubu %1$s</string>
+    <string name="root_tproxy_unavailable">Bu çekirdek TPROXY desteklemiyor</string>
+    <string name="root_tether_conflict">Root üzerinden paylaşım ve Hotspot Paylaşımı aynı anda çalışamaz. Önce birini kapatın.</string>
+</resources>

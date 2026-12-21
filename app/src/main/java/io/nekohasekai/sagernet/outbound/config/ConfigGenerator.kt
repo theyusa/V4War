@@ -141,6 +141,7 @@ class ConfigGenerator @JvmOverloads constructor(
             autoSelector = state.autoSelector,
             routeRuleOrigins = ArrayList(state.routeRuleOrigins),
             outboundNames = outboundNames(state, profile),
+            rootTproxy = if (settings.tproxyRoot) rootTproxyCapture(state) else null,
         )
     }
 
@@ -361,8 +362,22 @@ class ConfigGenerator @JvmOverloads constructor(
     }
 
     /**
-     * The landing / front proxies the main path dials: the given pair (none for a started auto-selector) and, with an
-     * auto-selector started or as a chain hop, those of the groups its built members came from, each once.
+     * Root mode without an interface (TPROXY) has no tun inbound to carry what the root helper captures: the per-app
+     * lists, IPv6, and the tun's route_exclude_address minus the tun's own subnets.
+     */
+    private fun rootTproxyCapture(state: BuildState): RootTproxyCapture {
+        val packages = perAppList()
+        return RootTproxyCapture(
+            includePackages = if (settings.perAppBypass) emptyList() else packages,
+            excludePackages = if (settings.perAppBypass) packages else emptyList(),
+            bypass = routeExcludeAddresses(state, tunSubnets = false),
+            ipv6 = settings.ipv6Enabled,
+        )
+    }
+
+    /**
+     * The landing / front proxies the main path dials: the given pair and, with an auto-selector started or as a chain
+     * hop, those of the groups its built members came from, each once.
      */
     private fun groupProxyIds(landingProxyId: Long, frontProxyId: Long, plan: AutoSelectorPlan?): Collection<Long> {
         val ids = linkedSetOf(frontProxyId, landingProxyId)
@@ -800,7 +815,10 @@ class ConfigGenerator @JvmOverloads constructor(
         state.coreConfig["certificate"] = jsonObjectOf("store" to if (settings.useMozillaCerts) "mozilla" else "system")
     }
 
-    /** buildInboundSection (:1118-1210): dns-in, mixed-in, tun-in, then the custom inbounds; bridges come later. */
+    /**
+     * buildInboundSection (:1118-1210): dns-in, mixed-in, tun-in (tproxy-in in Root mode without an interface), then
+     * the custom inbounds; bridges come later.
+     */
     private fun buildInboundSection(state: BuildState) {
         if (state.forTest) return
         val inbounds = JsonArray()
@@ -854,17 +872,32 @@ class ConfigGenerator @JvmOverloads constructor(
                 state.error = vtr(R.string.vpn_app_list_no_installed)
                 return
             }
-            inbounds.add(buildTunInbound(state))
+            if (settings.tproxyRoot) buildTproxyInbound(state)?.let { inbounds.add(it) }
+            else inbounds.add(buildTunInbound(state))
         }
         for (item in JsonInput.parseObject(settings.customInboundJson).array("inbounds")) inbounds.add(item)
         state.coreConfig["inbounds"] = inbounds
     }
 
     /**
-     * The tun inbound of :1141-1180 with the Android field set of design §2.4: fixed interface_name ("tun0") to skip
-     * netlink interface probing on CoreLifecycle, no auto_redirect (the platform opens the device), per-app package
-     * lists instead of uid rules, the opt-in system HTTP proxy handed to the VpnService builder through
-     * `platform.http_proxy`, and an explicit 1.14 `dns_mode`. No `stack`: sing-tun's default, as on the desktop.
+     * Root mode without an interface: the root helper TPROXYs the captured traffic into this listener, which takes the
+     * tun's place in the rules. Its port is leased with the bridge ports, a free one each start.
+     */
+    private fun buildTproxyInbound(state: BuildState): JsonObject? {
+        val port = state.ports.reserve(1, "::")[0].takeIf { it > 0 } ?: state.ports.reserve(1, "0.0.0.0")[0]
+        if (port <= 0) {
+            state.error = "No free port for the TPROXY inbound"
+            return null
+        }
+        return jsonObjectOf("tag" to Tags.TPROXY_IN, "type" to ROOT_TPROXY_TYPE, "listen" to "::", "listen_port" to port)
+    }
+
+    /**
+     * The tun inbound of :1141-1180 with the Android field set of design §2.4: no interface_name (the platform opens
+     * the device), auto_redirect only for VPN + root (root runs it for the platform), per-app package lists instead of
+     * uid rules, the opt-in system HTTP proxy handed to the VpnService builder through `platform.http_proxy`, and an
+     * explicit 1.14 `dns_mode`. No `stack`: sing-tun's default, as on the desktop, except for Root mode's tun without
+     * an address.
      */
     private fun buildTunInbound(state: BuildState): JsonObject {
         val tun = JsonObject()
@@ -874,7 +907,10 @@ class ConfigGenerator @JvmOverloads constructor(
         // which Android 11+ SELinux blocks; VpnService.Builder opens the real tunX FD independently.
         tun["interface_name"] = "tun0"
         tun["auto_route"] = true
-        tun["mtu"] = settings.tunMtu
+        if (settings.vpnRedirect) tun["auto_redirect"] = true
+        tun["mtu"] = if (settings.hiddenRootTun) ROOT_HIDDEN_TUN_MTU else settings.tunMtu
+        // The system stack answers TCP from the tun's own address, which the kernel only takes while it is assigned.
+        if (settings.hiddenRootTun) tun["stack"] = "gvisor"
         tun["strict_route"] = settings.tunStrictRoute
         // External plugin binaries run under V4War's UID, which VpnService excludes from TUN; the kernel-backed
         // system/mixed TCP listener drops SYN-ACKs across that UID boundary, so force pure-userspace gvisor stack.
@@ -882,7 +918,7 @@ class ConfigGenerator @JvmOverloads constructor(
             (settings.perAppEnabled && settings.perAppBypass && settings.ownPackageName.isNotEmpty() &&
                 settings.perAppPackages.any { it.trim() == settings.ownPackageName })
         val effectiveStack = when {
-            excludesSelf -> "gvisor"
+            settings.hiddenRootTun || excludesSelf -> "gvisor"
             settings.tunStack.isNotEmpty() -> settings.tunStack
             else -> ""
         }
@@ -896,12 +932,12 @@ class ConfigGenerator @JvmOverloads constructor(
         // and connections to it are hijacked into the DNS module; "disabled" would leave apps on the LAN resolver,
         // which the bypassed private ranges keep outside the tun (fork docs/configuration/inbound/tun.md, dns_mode).
         tun["dns_mode"] = "hijack"
-        if (settings.perAppEnabled) {
-            val packages = JsonValues.stringArray(settings.perAppPackages.map { it.trim() })
-            if (packages.isNotEmpty()) tun[if (settings.perAppBypass) "exclude_package" else "include_package"] = packages
+        val packages = perAppList()
+        if (packages.isNotEmpty()) {
+            tun[if (settings.perAppBypass) "exclude_package" else "include_package"] = JsonValues.stringArray(packages)
         }
         // ProxyInfo carries no credentials: apps would only get 407 from a mixed inbound with users.
-        if (settings.mixedInboundEnabled && settings.httpProxyEnabled && !settings.mixedAuth) {
+        if (!settings.rootMode && settings.mixedInboundEnabled && settings.httpProxyEnabled && !settings.mixedAuth) {
             val httpProxy = jsonObjectOf("enabled" to true, "server" to "127.0.0.1", "server_port" to settings.mixedPort)
             val bypass = JsonValues.stringArray(settings.httpProxyBypassDomains.map { it.trim() })
             if (bypass.isNotEmpty()) httpProxy["bypass_domain"] = bypass
@@ -910,13 +946,20 @@ class ConfigGenerator @JvmOverloads constructor(
         return tun
     }
 
+    /** The inbound of the platform's captured traffic: tun-in, or tproxy-in in Root mode without an interface. */
+    private val captureInbound: String get() = if (settings.tproxyRoot) Tags.TPROXY_IN else Tags.TUN_IN
+
+    /** The per-app packages, empty while the per-app mode is off. */
+    private fun perAppList(): List<String> =
+        if (settings.perAppEnabled) settings.perAppPackages.map { it.trim() }.filter { it.isNotEmpty() } else emptyList()
+
     /**
      * route_exclude_address (:1158-1178): loopback, broadcast and the bypassed private ranges while the bypass is on,
      * plus the direct ip_cidr values with enable_tun_routing. Never route_exclude_address_set: the Android tun ignores
      * address sets (D13). The desktop cuts the tun subnet out only on macOS; Android needs it too, since the tun DNS
      * address (tun address + 1) lies in 172.16.0.0/12 and an excluded one takes every query out of the tunnel (D13).
      */
-    private fun routeExcludeAddresses(state: BuildState): List<String> {
+    private fun routeExcludeAddresses(state: BuildState, tunSubnets: Boolean = true): List<String> {
         val pre = state.prerequisites
         var excluded: List<String> = ArrayList<String>().apply {
             if (settings.bypassLan) {
@@ -935,6 +978,7 @@ class ConfigGenerator @JvmOverloads constructor(
                 }
             }
         }
+        if (!tunSubnets) return excluded
         excluded = Cidrs.subtract(excluded, settings.tunIPv4Cidr)
         if (settings.ipv6Enabled) excluded = Cidrs.subtract(excluded, settings.tunIPv6Cidr)
         return excluded
@@ -1289,7 +1333,6 @@ class ConfigGenerator @JvmOverloads constructor(
             state.coreConfig["dns"] = dns
             return
         }
-        var independentCache = false
         val servers = JsonArray()
         val rules = JsonArray()
         // Merged in front of `rules` at the end.
@@ -1503,16 +1546,15 @@ class ConfigGenerator @JvmOverloads constructor(
             )
         }
 
-        if (settings.fakeDns || (!state.forTest && state.usesTorPlugin)) {
+        if (settings.fakeIp || (!state.forTest && state.usesTorPlugin)) {
             val fakeServer = jsonObjectOf("tag" to Tags.DNS_FAKE, "type" to "fakeip", "inet4_range" to "198.18.0.0/15")
             // No inet6_range makes the transport answer AAAA empty itself; the rule stays on both types.
             // Not fc00::/18: the Tun's fc00::/7 private-range bypass would route fake addresses outside it.
             if (!settings.fakeIpDisableIpv6) fakeServer["inet6_range"] = "2001:db8::/32"
             servers.add(fakeServer)
-            if (settings.fakeDns) {
+            if (settings.fakeIp) {
                 rules.add(jsonObjectOf("query_type" to JsonArray.of("A", "AAAA"), "action" to "route", "server" to Tags.DNS_FAKE))
             }
-            independentCache = true
         }
 
         // Below the fakeip rule, which keeps answering A / AAAA for these sites as on the desktop (R6 §3.5).
@@ -1561,7 +1603,6 @@ class ConfigGenerator @JvmOverloads constructor(
         if (settings.dnsDisableCache) dns["disable_cache"] = true
         if (settings.dnsDisableExpire) dns["disable_expire"] = true
         if (settings.dnsReverseMapping) dns["reverse_mapping"] = true
-        if (independentCache) dns["independent_cache"] = true
         val queryTimeout = validDuration(settings.dnsQueryTimeout)
         if (queryTimeout.isNotEmpty()) dns["timeout"] = queryTimeout
         // The core refuses the config outright when optimistic meets either cache switch.
@@ -1608,7 +1649,7 @@ class ConfigGenerator @JvmOverloads constructor(
      * while the tun has no IPv6 address: Android then keeps VPN apps off IPv6, and A-less answers would cut them off.
      */
     private fun appFamilyGuard(state: BuildState): JsonObject? {
-        if (state.forTest || settings.fakeDns) return null
+        if (state.forTest || settings.fakeIp) return null
         val dropped = when (settings.resolveDomainStrategy) {
             "ipv4_only" -> "AAAA"
             "ipv6_only" -> if (settings.vpnMode && !settings.ipv6Enabled) return null else "A"
@@ -1625,7 +1666,7 @@ class ConfigGenerator @JvmOverloads constructor(
         val list = JsonArray()
         if (includeDnsIn) list.add(Tags.DNS_IN)
         list.add(Tags.MIXED_IN)
-        list.add(Tags.TUN_IN)
+        list.add(captureInbound)
         if (settings.shareSocksInboundEnabled) list.add(Tags.SHARE_SOCKS_IN)
         if (settings.tproxyInboundEnabled && settings.tproxyInboundPort in 1..65535) list.add(Tags.TPROXY_IN)
         if (settings.redirectInboundEnabled && settings.redirectInboundPort in 1..65535) list.add(Tags.REDIRECT_IN)
@@ -1782,11 +1823,19 @@ class ConfigGenerator @JvmOverloads constructor(
 
         val routeObj = JsonObject()
         routeObj["rules"] = rules
-        routeObj["rule_set"] = buildRuleSetArray(state)
+        val ruleSets = buildRuleSetArray(state)
+        routeObj["rule_set"] = ruleSets
         routeObj["final"] = when (defaultOutbound) {
             OutboundIds.BLOCK -> Tags.DIRECT
             OutboundIds.WARP_BYPASS -> if (settings.enableWarp) Tags.WARP_BYPASS else Tags.PROXY
             else -> OutboundIds.toName(defaultOutbound)
+        }
+        if (ruleSets.any { it is JsonObject && it.string("type") == "remote" && !it.contains("http_client") }) {
+            val client = jsonObjectOf("tag" to "http-default")
+            val finalTag = routeObj.string("final")
+            if (finalTag != Tags.DIRECT) client["detour"] = finalTag
+            state.coreConfig["http_clients"] = JsonArray.of(client)
+            routeObj["default_http_client"] = "http-default"
         }
         if (settings.trafficStats) routeObj["find_process"] = true
         routeObj["default_domain_resolver"] = directDomainResolver(buildContext)
@@ -1866,7 +1915,7 @@ class ConfigGenerator @JvmOverloads constructor(
         // restart, which Android does on every reload, and a fresh store does not know them.
         experimental["cache_file"] = jsonObjectOf(
             "enabled" to true,
-            "store_fakeip" to (settings.dnsPersistCache || settings.fakeDns || state.usesTorPlugin),
+            "store_fakeip" to (settings.dnsPersistCache || settings.fakeIp || state.usesTorPlugin),
             "store_dns" to settings.dnsPersistCache,
         )
         state.coreConfig["experimental"] = experimental
@@ -1993,6 +2042,12 @@ class ConfigGenerator @JvmOverloads constructor(
         /** The empty binary rule-set a deferred start begins uncached sets with, relative to the core's working dir. */
         const val EMPTY_RULE_SET_PATH = "empty-rule-set.srs"
 
+        /** Root mode's hidden tun takes the default network's MTU: a connected socket's IP_MTU reports the route's. */
+        private const val ROOT_HIDDEN_TUN_MTU = 1500
+
+        /** The core's transparent listener of Root mode without an interface (Throne core/mobile). */
+        const val ROOT_TPROXY_TYPE = "root_tproxy"
+
         private val SELECTOR_PREFIXES = listOf("ruleset:", "domain:", "suffix:", "keyword:", "regex:", "ip:")
 
         /**
@@ -2048,6 +2103,15 @@ private class ChainBuildMark(private val state: BuildState) {
         state.error = ""
     }
 }
+
+/** What Root mode without an interface captures ([GeneratedConfig.rootTproxy]). */
+class RootTproxyCapture(
+    @JvmField val includePackages: List<String>,
+    @JvmField val excludePackages: List<String>,
+    /** The destinations left out of the capture, both families. */
+    @JvmField val bypass: List<String>,
+    @JvmField val ipv6: Boolean,
+)
 
 /** Records every profile id a build reads (buildProfileSink, generate.cpp:411-418). */
 private class RecordingProfiles(private val inner: ProfileProvider) : ProfileProvider {

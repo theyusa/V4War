@@ -255,6 +255,11 @@ class TetherWatchService : Service(), SagerConnection.Callback {
     }
 
     private fun startSharingSession(restart: Boolean) {
+        if (DataStore.rootMode && DataStore.rootTether) {
+            android.widget.Toast.makeText(this, io.nekohasekai.sagernet.R.string.root_tether_conflict, android.widget.Toast.LENGTH_LONG).show()
+            stopSharingSession()
+            return
+        }
         val alreadyActive = !restart &&
             lastState is ShareState.Active &&
             controller?.isPausedForVpnDrop != true
