@@ -555,8 +555,8 @@ class HomeFragment : ToolbarFragment(R.layout.layout_home) {
 
     private val accessServices by lazy {
         val catalog = ConnectivityChecker.SERVICES.associateBy { it.id }
-        listOf("openai", "netflix", "youtube", "telegram", "google", "github",
-            "discord", "spotify", "claude", "reddit", "steam", "cloudflare").mapNotNull(catalog::get)
+        listOf("openai", "gemini", "claude", "youtube", "netflix", "telegram",
+            "google", "github", "discord", "spotify", "reddit", "cloudflare").mapNotNull(catalog::get)
     }
     private val quickTargets get() = accessServices.take(
         when (cardDiagConnectivity?.findViewById<HomePanel>(R.id.home_panel_access)?.diagnosticSpan) {
