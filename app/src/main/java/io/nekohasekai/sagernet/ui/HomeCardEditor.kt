@@ -417,12 +417,16 @@ internal class HomeCardEditor(
             frame.addView(icon(R.drawable.ic_navigation_close, context.getString(R.string.home_hide_card, title)) {
                 tile.visible = false
                 render(draft)
-                io.nekohasekai.sagernet.ui.settings.ExpressiveSettingsHelper.styleExpressiveSnackbar(
-                    com.google.android.material.snackbar.Snackbar.make(
+                val message = context.getString(R.string.home_hide_card, title)
+                val snackbar = (context as? MainActivity)?.snackbar(message)
+                    ?.setDuration(com.google.android.material.snackbar.Snackbar.LENGTH_SHORT)
+                    ?: com.google.android.material.snackbar.Snackbar.make(
                         root,
-                        context.getString(R.string.home_hide_card, title),
+                        message,
                         com.google.android.material.snackbar.Snackbar.LENGTH_SHORT,
-                    ).setAction(R.string.undo) {
+                    )
+                io.nekohasekai.sagernet.ui.settings.ExpressiveSettingsHelper.styleExpressiveSnackbar(
+                    snackbar.setAction(R.string.undo) {
                         if (!back.isEnabled) return@setAction
                         tile.visible = true
                         render(draft)

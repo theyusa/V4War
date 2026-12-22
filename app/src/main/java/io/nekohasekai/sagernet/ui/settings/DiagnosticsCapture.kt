@@ -237,6 +237,7 @@ object DiagnosticsCapture {
                 "fake_dns" to dns.fakeDns,
                 "route_custom_dns" to routeOwnsDns,
                 "enable_tun_routing" to SettingsRegistry.ENABLE_TUN_ROUTING.read(store),
+                "log_redaction" to DataStore.logExportRedact,
             )
         )
     }
