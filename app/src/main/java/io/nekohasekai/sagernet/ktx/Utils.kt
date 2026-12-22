@@ -69,15 +69,25 @@ val shortAnimTime by lazy {
 }
 
 fun View.crossFadeFrom(other: View) {
+    animate().setListener(null).cancel()
+    other.animate().setListener(null).cancel()
     clearAnimation()
     other.clearAnimation()
-    if (isVisible && other.isGone) return
+    if (isVisible && other.isGone) {
+        alpha = 1F
+        return
+    }
     alpha = 0F
     visibility = View.VISIBLE
-    animate().alpha(1F).duration = shortAnimTime
+    animate().alpha(1F).setListener(null).duration = shortAnimTime
     other.animate().alpha(0F).setListener(object : AnimatorListenerAdapter() {
+        private var cancelled = false
+        override fun onAnimationCancel(animation: Animator) {
+            cancelled = true
+        }
+
         override fun onAnimationEnd(animation: Animator) {
-            other.visibility = View.GONE
+            if (!cancelled) other.visibility = View.GONE
         }
     }).duration = shortAnimTime
 }

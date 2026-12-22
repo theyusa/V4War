@@ -109,8 +109,8 @@ class GeneralSettingsFragment : SettingsScreenFragment(R.xml.settings_general) {
         proxyApps = pref(Key.PROXY_APPS)
         proxyApps.setOnPreferenceChangeListener { _, newValue ->
             if (newValue as Boolean) {
+                DataStore.proxyApps = true
                 startActivity(Intent(activity, AppManagerActivity::class.java))
-                return@setOnPreferenceChangeListener false
             }
             true
         }
