@@ -1,6 +1,7 @@
 package io.nekohasekai.sagernet.utils.toolbox
 
 import android.net.Network
+import io.nekohasekai.sagernet.outbound.common.IpListEntry
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
@@ -171,6 +172,10 @@ object ResolverScannerEngine {
         }
         return out.toList()
     }
+
+    /** Expands resolver candidates from a saved [IpListEntry]. */
+    fun expandFromIpList(entry: IpListEntry, maxHosts: Int = 256): List<String> =
+        expandCandidates(entry.entries.joinToString("\n"), maxHosts)
 
     fun normalizeResolverHostPort(raw: String): String {
         val s = raw.trim()

@@ -97,6 +97,48 @@ class RouteProfile {
         return true
     }
 
+    /** Result summary returned by [appendSimpleAddressRules]. */
+    data class BulkRuleImportResult(
+        val added: Int,
+        val skipped: Int,
+        val rejected: List<String>,
+    )
+
+    /**
+     * Parses multi-line (or comma/semicolon-separated) simple address rules such as
+     * `domain:example.com`, `suffix:example.org`, `ip:1.1.1.1/32`, or `ruleset:geoip-tr`.
+     * Blank lines and `#` comments are ignored.
+     */
+    fun appendSimpleAddressRules(
+        rawText: String,
+        outbound: Long,
+        catalog: RuleSetCatalog? = null,
+    ): BulkRuleImportResult {
+        var added = 0
+        var skipped = 0
+        val rejected = ArrayList<String>()
+        for (rawLine in rawText.lineSequence()) {
+            val trimmed = rawLine.trim()
+            if (trimmed.isEmpty() || trimmed.startsWith('#')) {
+                skipped++
+                continue
+            }
+            for (token in trimmed.split(',', ';')) {
+                val entry = token.trim()
+                if (entry.isEmpty() || entry.startsWith('#')) {
+                    skipped++
+                    continue
+                }
+                if (appendSimpleAddressRule(entry, outbound, catalog)) {
+                    added++
+                } else {
+                    rejected.add(entry)
+                }
+            }
+        }
+        return BulkRuleImportResult(added = added, skipped = skipped, rejected = rejected)
+    }
+
     /** ActiveDns: the DNS this profile imposes; null while the global settings apply. */
     fun activeDns(): RouteDns? = if (custom_dns) dns else null
 

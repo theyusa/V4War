@@ -1,6 +1,7 @@
 package io.nekohasekai.sagernet.utils.toolbox
 
 import android.net.Network
+import io.nekohasekai.sagernet.outbound.common.IpListEntry
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
@@ -173,6 +174,23 @@ object WarpEndpointScanner {
             }
         }
         return out.toList()
+    }
+
+    /** Parses endpoints from a saved [IpListEntry] using the same rules as [parseCustomCandidates]. */
+    fun candidatesFromIpList(
+        entry: IpListEntry,
+        mode: WarpScanMode,
+        maxPerCidr: Int = 64,
+        random: Random = Random.Default,
+    ): List<WarpEndpointCandidate> =
+        parseCustomCandidates(entry.entries.joinToString("\n"), mode, maxPerCidr, random)
+
+    /** Returns only candidates whose IPv4 falls inside official Cloudflare WARP / MASQUE prefixes. */
+    fun filterCloudflareNodes(candidates: List<WarpEndpointCandidate>): List<WarpEndpointCandidate> {
+        val allowed = WIREGUARD_IPV4_PREFIXES + MASQUE_IPV4_PREFIXES
+        return candidates.filter { candidate ->
+            allowed.any { prefix -> candidate.ip.startsWith("$prefix.") }
+        }
     }
 
     fun sortResults(results: List<WarpEndpointResult>): List<WarpEndpointResult> =
