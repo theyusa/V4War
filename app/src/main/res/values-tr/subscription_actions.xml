@@ -1,0 +1,20 @@
+<resources>
+    <string name="validation_hwid_required">%1$s cihaz kimliği (HWID) istiyor. Profiller korundu. Bu aboneliğin HWID ayarını kontrol edin.</string>
+    <string name="validation_hwid_send_action">Abonelik ayarlarını aç</string>
+    <string name="validation_hwid_limit">%1$s için cihaz sınırına ulaşıldı. Profiller korundu.</string>
+    <string name="validation_hwid_blocked">%1$s bu cihazı engelledi. Profiller korundu.</string>
+    <string name="validation_hwid_rejected">%1$s cihaz kimliğini reddetti. Profiller korundu.</string>
+    <string name="validation_hwid_import_required">Sağlayıcı cihaz kimliği istiyor. Abonelik ayarlarında HWID seçeneğini kontrol edin.</string>
+    <string name="validation_hwid_import_limit">Cihaz sınırına ulaşıldı.</string>
+    <string name="validation_hwid_import_blocked">Bu cihaz engellendi.</string>
+    <string name="validation_hwid_import_rejected">Cihaz kimliği reddedildi.</string>
+    <string name="subs_traffic_resets_log">%1$s kotası %2$s tarihinde yenilenecek</string>
+    <string name="subinfo_traffic_resets_on">Kota yenileme tarihi %1$s</string>
+    <string name="sub_linked_found">Bağlı abonelikler bulundu. Eklemek istediklerinizi seçin.</string>
+    <string name="sub_provider_skipped">Bazı sağlayıcılar için geçerli bir HTTP veya HTTPS adresi bulunamadı.</string>
+    <plurals name="validation_import_add_linked">
+        <item quantity="one">%d aboneliği incele</item>
+        <item quantity="other">%d aboneliği incele</item>
+    </plurals>
+    <string name="sub_linked_limit">Tek seferde yalnızca ilk 64 farklı abonelik seçilebilir.</string>
+</resources>

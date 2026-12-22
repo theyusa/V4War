@@ -1,6 +1,12 @@
 package io.nekohasekai.sagernet.outbound.import
 
+import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
+import io.nekohasekai.sagernet.outbound.link.LinkParser
+import io.nekohasekai.sagernet.outbound.link.LinkCodec
 import io.nekohasekai.sagernet.R
+import io.nekohasekai.sagernet.outbound.json.JsonArray
+import io.nekohasekai.sagernet.outbound.json.JsonInput
+import io.nekohasekai.sagernet.outbound.json.JsonObject
 import io.nekohasekai.sagernet.validation.Issue
 import io.nekohasekai.sagernet.validation.Severity
 import io.nekohasekai.sagernet.validation.vplural
@@ -16,7 +22,101 @@ class ParseReport(
     @JvmField val imported: Boolean,
     @JvmField val issues: List<Issue>,
     @JvmField val document: Boolean = false,
+    /** Subscriptions the item points at instead of carrying profiles (clash proxy-providers, wrapped links). */
+    @JvmField val subscriptions: List<LinkedSubscription> = emptyList(),
 )
+
+/** LinkedSubscription (SubscriptionParser.hpp): a subscription an import found but did not download. */
+class LinkedSubscription private constructor(@JvmField val name: String, @JvmField val url: String) {
+    companion object {
+        fun fromUrl(name: String, raw: String): LinkedSubscription? {
+            val value = raw.trim()
+            if (value.length > 4096 || value.any { it.isISOControl() }) return null
+            if (!value.startsWith("https://", true) && !value.startsWith("http://", true)) return null
+            val parsed = value.toHttpUrlOrNull() ?: return null
+            if (parsed.username.isNotEmpty() || parsed.password.isNotEmpty()) return null
+            val normalized = parsed.newBuilder().fragment(null).build().toString()
+            if (normalized.length > 4096) return null
+            val label = name.trim().filterNot { it.isISOControl() || it.category == CharCategory.FORMAT }.take(80)
+            return LinkedSubscription(label.ifEmpty { parsed.host }, normalized)
+        }
+
+        fun unwrap(line: String): LinkedSubscription? {
+            val scheme = line.substringBefore("://").lowercase()
+            if (scheme !in setOf("clash", "clashmeta", "sing-box", "happ", "hiddify", "streisand", "throne", "v4war")) return null
+            val body = line.substringAfter("://", "")
+            val command = body.takeWhile { it != '/' && it != '?' }.lowercase()
+            val query = LinkParser.parseQuery(body.substringAfter('?', "").substringBefore('#'))
+            val name = query.valueFully("name").ifBlank { LinkCodec.decodeFully(body.substringAfter('#', "")) }
+            val raw = when (command) {
+                "addsub", "install-config", "import-remote-profile", "subscription" -> query.valueFully("url")
+                "add", "import" -> {
+                    if (scheme == "throne" || scheme == "v4war") return null
+                    val path = body.substringAfter('/', "").substringBefore('#')
+                    if (body.substringAfter(command).startsWith('/')) {
+                        if (path.startsWith("http", true) && path.contains("://")) path else LinkCodec.decodeFully(path)
+                    } else query.valueFully("url")
+                }
+                else -> return null
+            }
+            return fromUrl(name, raw)
+        }
+    }
+}
+
+/**
+ * ImportReport::Action: a button of the report box. The box may be shown by another process than the one that made
+ * the report, so an action is a [kind] with its data rather than code.
+ */
+class ReportAction(
+    @JvmField val label: String,
+    @JvmField val kind: Int,
+    @JvmField val gid: Long = 0L,
+    @JvmField val subscriptions: List<LinkedSubscription> = emptyList(),
+) {
+    companion object {
+        /** Open the HWID settings for group [gid] without changing consent. */
+        const val HWID_SETTINGS = 1
+
+        /** Choose which of [subscriptions] to add. */
+        const val ADD_SUBSCRIPTIONS = 2
+
+        @JvmStatic
+        fun toJson(actions: List<ReportAction>): String {
+            if (actions.isEmpty()) return ""
+            val out = JsonArray()
+            for (action in actions) {
+                val subscriptions = JsonArray()
+                for (sub in action.subscriptions) {
+                    subscriptions.add(JsonObject().also {
+                        it["name"] = sub.name
+                        it["url"] = sub.url
+                    })
+                }
+                out.add(JsonObject().also {
+                    it["label"] = action.label
+                    it["kind"] = action.kind.toLong()
+                    it["gid"] = action.gid
+                    it["subscriptions"] = subscriptions
+                })
+            }
+            return out.toCompact()
+        }
+
+        @JvmStatic
+        fun fromJson(text: String?): List<ReportAction> {
+            if (text.isNullOrEmpty()) return emptyList()
+            val array = JsonInput.parseValue(text) as? JsonArray ?: return emptyList()
+            return array.mapNotNull { item ->
+                val obj = item as? JsonObject ?: return@mapNotNull null
+                val subscriptions = obj.array("subscriptions").mapNotNull { sub ->
+                    (sub as? JsonObject)?.let { LinkedSubscription.fromUrl(it.string("name"), it.string("url")) }
+                }
+                ReportAction(obj.string("label"), obj.int("kind"), obj.integer("gid"), subscriptions)
+            }
+        }
+    }
+}
 
 /**
  * ImportReport (include/configs/sub/ImportReport.hpp, src/configs/sub/ImportReport.cpp): aggregates per-item parse
@@ -38,6 +138,12 @@ class ImportReport {
     private val fatal = ArrayList<String>()
     private val groups = ArrayList<Group>()
     private val groupIndex = HashMap<String, Int>()
+    private val linked = ArrayList<LinkedSubscription>()
+    private val actionList = ArrayList<ReportAction>()
+
+    /** Subscriptions the parsed items point at, once per URL. */
+    val linkedSubscriptions: List<LinkedSubscription> get() = linked
+    val actions: List<ReportAction> get() = actionList
 
     fun add(report: ParseReport) {
         if (!report.document) {
@@ -66,6 +172,15 @@ class ImportReport {
             }
             if (example.isNotEmpty() && example !in group.examples) group.examples.add(example)
         }
+        for (subscription in report.subscriptions) {
+            if (linked.any { it.url == subscription.url }) continue
+            // Keep the report and its UTF-16 URLs under the Binder transaction budget.
+            if (linked.size >= 64) {
+                addFatal(vtr(R.string.sub_linked_limit))
+                break
+            }
+            linked.add(subscription)
+        }
     }
 
     fun addAll(reports: List<ParseReport>) {
@@ -79,6 +194,16 @@ class ImportReport {
 
     fun setImported(count: Int) {
         importedCount = count
+    }
+
+    fun addAction(action: ReportAction) {
+        actionList.add(action)
+    }
+
+    /** offerLinkedSubscriptions (GroupUpdater.cpp): open a picker for linked subscriptions. */
+    fun offerLinkedSubscriptions() {
+        if (linked.isEmpty() || actionList.any { it.kind == ReportAction.ADD_SUBSCRIPTIONS }) return
+        addAction(ReportAction(vplural(R.plurals.validation_import_add_linked, linked.size), ReportAction.ADD_SUBSCRIPTIONS, subscriptions = linked.toList()))
     }
 
     fun hasProblems(): Boolean = failedCount > 0 || warnedCount > 0 || fatal.isNotEmpty() || groups.isNotEmpty()

@@ -21,6 +21,7 @@ import io.nekohasekai.sagernet.outbound.Outbound
 import io.nekohasekai.sagernet.outbound.types.Shadowsocks
 import io.nekohasekai.sagernet.outbound.`import`.ImportReport
 import io.nekohasekai.sagernet.outbound.`import`.ProfileImport
+import io.nekohasekai.sagernet.outbound.`import`.ReportAction
 import io.nekohasekai.sagernet.validation.vplural
 import io.nekohasekai.sagernet.validation.vtr
 import kotlinx.coroutines.delay
@@ -257,9 +258,11 @@ internal object SubscriptionRefresh {
         val diffPopup = surface == Surface.Diff && DataStore.subShowChangePopup
         var diffBody = changeText.trim().ifEmpty { str(R.string.subs_nothing) }
         if (diffPopup && report.hasProblems()) diffBody += "\n\n" + vtr(R.string.validation_import_problems) + "\n" + report.text()
-        SubscriptionQueue.report(gid, str(R.string.subs_change_of, group.name), diffBody, diffPopup)
+        if (diffPopup) report.offerLinkedSubscriptions()
+        SubscriptionQueue.report(gid, str(R.string.subs_change_of, group.name), diffBody, diffPopup, report.actions)
         if (!diffPopup && surface != Surface.Log && report.hasProblems()) {
-            SubscriptionQueue.report(gid, reportTitle(surface, group.name), report.text(), true)
+            report.offerLinkedSubscriptions()
+            SubscriptionQueue.report(gid, reportTitle(surface, group.name), report.text(), true, report.actions)
         }
         val stopped = stoppedRunning
         if (stopped != null) reconnectSuccessor(gid, stopped) else updatedRunning?.let(::reconnectUpdated)
@@ -304,6 +307,11 @@ internal object SubscriptionRefresh {
         val gid = group.id
         val identity = RequestIdentity.resolve(group)
         val fetched = SubscriptionFetch.fetch(url, group.name, identity)
+        if (fetched.hwid.refused()) {
+            if (urlChanged(gid, url)) return null
+            hwidRefusal(group, identity.sendHwid, fetched.hwid, fetched.subInfo, surface, notifyErrors)
+            return null
+        }
         if (fetched.error != null) {
             if (surface == Surface.Report) {
                 // The group is stored before the download: a failed one is fixed through its own TLS, HTTP and User Agent settings.
@@ -345,7 +353,8 @@ internal object SubscriptionRefresh {
             val message = str(R.string.subs_empty_aborted)
             probe.addFatal(message)
             Logs.w("${group.name}: " + probe.text())
-            if (surface != Surface.Log) SubscriptionQueue.report(gid, reportTitle(surface, group.name), probe.text(), true)
+            probe.offerLinkedSubscriptions()
+            if (surface != Surface.Log) SubscriptionQueue.report(gid, reportTitle(surface, group.name), probe.text(), true, probe.actions)
             else if (notifyErrors) SubscriptionQueue.error(gid, message)
             return null
         }
@@ -516,8 +525,47 @@ internal object SubscriptionRefresh {
         }
         // The logged summary already carries the count.
         logImportReport(report)
-        SubscriptionQueue.report(target, vtr(R.string.validation_import_title), report.text(), true)
+        report.offerLinkedSubscriptions()
+        SubscriptionQueue.report(target, vtr(R.string.validation_import_title), report.text(), true, report.actions)
         return ImportResult(target, count, reported = true)
+    }
+
+    /** hwidRefusal (GroupUpdater.cpp): the body is the panel's placeholder or an error, so the group keeps its profiles. */
+    private suspend fun hwidRefusal(
+        group: ProxyGroup,
+        sentHwid: Boolean,
+        hwid: SubscriptionFetch.HwidAnswer,
+        info: SubUserInfo,
+        surface: Surface,
+        notifyErrors: Boolean,
+    ) {
+        val report = ImportReport()
+        val message = when {
+            !sentHwid && hwid.required() && !hwid.limitReached && !hwid.blocked -> {
+                report.addAction(ReportAction(vtr(R.string.validation_hwid_send_action), ReportAction.HWID_SETTINGS, group.id))
+                vtr(R.string.validation_hwid_required, group.name)
+            }
+
+            hwid.limitReached -> vtr(R.string.validation_hwid_limit, group.name)
+            hwid.blocked -> vtr(R.string.validation_hwid_blocked, group.name)
+            else -> vtr(R.string.validation_hwid_rejected, group.name)
+        }
+        report.addFatal(message)
+        if (info.valid) {
+            if (info.announce.isNotEmpty()) report.addFatal(str(R.string.subs_announcement_from, group.name, info.announce))
+            saveMetadata(group, info)
+        }
+        logImportReport(report)
+        if (surface != Surface.Log) SubscriptionQueue.report(group.id, reportTitle(surface, group.name), report.text(), true, report.actions)
+        else if (notifyErrors) SubscriptionQueue.error(group.id, message)
+    }
+
+    /** hwidImportRefusal (GroupUpdater.cpp): a one-off download has no group to send the HWID for. */
+    fun hwidImportRefusal(sentHwid: Boolean, hwid: SubscriptionFetch.HwidAnswer): String = when {
+        !sentHwid && hwid.required() && !hwid.blocked && !hwid.limitReached -> vtr(R.string.validation_hwid_import_required)
+        hwid.limitReached -> vtr(R.string.validation_hwid_import_limit)
+        hwid.blocked -> vtr(R.string.validation_hwid_import_blocked)
+        else -> vtr(R.string.validation_hwid_import_rejected)
     }
 
     /** afterCountryTest (GroupUpdater.cpp): the final pass of the country rules, then the URL test it held back. */

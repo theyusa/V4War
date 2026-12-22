@@ -449,7 +449,7 @@ object ProfileImport {
         }
 
         private fun documentBody(text: String, needParse: Boolean, depth: Int, overrideName: String) {
-            if (text.contains("proxies:")) {
+            if (text.contains("proxies:") || text.contains("proxy-providers:")) {
                 clash(text)
                 return
             }
@@ -735,8 +735,20 @@ object ProfileImport {
             try {
                 val doc = ClashYaml.document(text)
                 val proxies = doc.proxies
+                val providers = doc.proxyProviders
+                if (!providers.isNullOrEmpty()) {
+                    val links = providers.mapNotNull { provider ->
+                        if (!provider.type.equals("http", true)) return@mapNotNull null
+                        LinkedSubscription.fromUrl(provider.name, provider.url)
+                    }
+                    val issues = ArrayList<Issue>()
+                    if (links.isNotEmpty()) issues.add(parserWarning(vtr(R.string.sub_linked_found)))
+                    if (links.size < providers.size) issues.add(parserWarning(vtr(R.string.sub_provider_skipped)))
+                    reports.add(ParseReport("", false, issues, document = true, subscriptions = links))
+                    if (proxies.isNullOrEmpty()) return
+                }
                 if (proxies.isNullOrEmpty()) {
-                    val message = if (doc.mapping && doc.proxyProviders) vtr(R.string.validation_import_clash_providers)
+                    val message = if (doc.mapping && doc.proxyProviders != null) vtr(R.string.validation_import_clash_providers)
                     else vtr(R.string.validation_import_clash_no_proxies)
                     reportDocument("", listOf(parserError(message)))
                     return
@@ -943,6 +955,11 @@ object ProfileImport {
         }
 
         private fun linkBody(line: String, depth: Int, overrideName: String) {
+            LinkedSubscription.unwrap(line)?.let {
+                reports.add(ParseReport("", false, listOf(parserWarning(vtr(R.string.sub_linked_found))),
+                    document = true, subscriptions = listOf(it)))
+                return
+            }
             if (line.startsWith("//") || line.startsWith("#") || line.length < 2) return
             if (line.startsWith("json://")) {
                 jsonLink(line, false)

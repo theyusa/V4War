@@ -137,6 +137,15 @@
 
         </LinearLayout>
 
+        <TextView
+            android:id="@+id/sub_card_refill"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:textAppearance="?android:attr/textAppearanceSmall"
+            android:textColor="?android:attr/textColorSecondary"
+            android:visibility="gone" />
+
         <!-- Two lines at most; the whole text opens in a dialog. -->
         <LinearLayout
             android:id="@+id/sub_card_announce"

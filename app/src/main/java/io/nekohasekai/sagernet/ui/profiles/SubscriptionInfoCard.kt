@@ -90,6 +90,7 @@ internal class SubscriptionInfoCard(val view: View) {
                 )
             }
             if (info.expire > 0) parts.add(expiryText(context, info.expire))
+            if (info.refill > 0) parts.add(context.getString(R.string.subinfo_traffic_resets_on, displayTime(info.refill)))
             return parts.joinToString(" · ")
         }
 
@@ -113,6 +114,7 @@ internal class SubscriptionInfoCard(val view: View) {
     private val expiryLabel: TextView = view.findViewById(R.id.sub_card_expiry_text)
     private val portal: View = view.findViewById(R.id.sub_card_portal)
     private val support: View = view.findViewById(R.id.sub_card_support)
+    private val refill: TextView = view.findViewById(R.id.sub_card_refill)
     private val quota: View = view.findViewById(R.id.sub_card_quota)
     private val quotaBar: LinearProgressIndicator = view.findViewById(R.id.sub_card_quota_bar)
     private val quotaLabel: TextView = view.findViewById(R.id.sub_card_quota_text)
@@ -179,6 +181,9 @@ internal class SubscriptionInfoCard(val view: View) {
             }
         }
 
+        refill.isVisible = info.refill > 0
+        if (info.refill > 0) refill.text = context.getString(R.string.subinfo_traffic_resets_on, displayTime(info.refill))
+
         expiry.isVisible = info.expire > 0
         if (info.expire > 0) {
             val urgent = (info.expire - now) / 86400 <= 3
@@ -204,7 +209,7 @@ internal class SubscriptionInfoCard(val view: View) {
         announce.isVisible = fullAnnounce.isNotEmpty()
         announceLabel.text = fullAnnounce.replace(WHITESPACE, " ")
 
-        return info.hasQuota || info.expire > 0 || portalUri != null || supportUri != null ||
+        return info.hasQuota || info.refill > 0 || info.expire > 0 || portalUri != null || supportUri != null ||
             fullAnnounce.isNotEmpty() || provider != null
     }
 

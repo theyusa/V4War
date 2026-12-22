@@ -1883,6 +1883,15 @@
 
                                 </LinearLayout>
 
+                                <TextView
+                                    android:id="@+id/home_sub_refill"
+                                    android:layout_width="match_parent"
+                                    android:layout_height="wrap_content"
+                                    android:layout_marginTop="4dp"
+                                    android:textAppearance="?android:attr/textAppearanceSmall"
+                                    android:textColor="?android:attr/textColorSecondary"
+                                    android:visibility="gone" />
+
                                 <LinearLayout
                                     android:id="@+id/home_sub_quota_container"
                                     android:layout_width="match_parent"

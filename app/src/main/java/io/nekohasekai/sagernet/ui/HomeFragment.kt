@@ -295,6 +295,7 @@ class HomeFragment : ToolbarFragment(R.layout.layout_home) {
     private var subSwitchBtn: MaterialButton? = null
     private var subQuotaContainer: LinearLayout? = null
     private var subProgressBar: LinearProgressIndicator? = null
+    private var subRefillText: TextView? = null
     private var subQuotaText: TextView? = null
     private var subRemainingText: TextView? = null
 
@@ -533,6 +534,7 @@ class HomeFragment : ToolbarFragment(R.layout.layout_home) {
         subSwitchBtn = null
         subQuotaContainer = null
         subProgressBar = null
+        subRefillText = null
         subQuotaText = null
         subRemainingText = null
         cardDiagStun = null
@@ -836,6 +838,7 @@ class HomeFragment : ToolbarFragment(R.layout.layout_home) {
         subSwitchBtn = view.findViewById(R.id.home_sub_switch_btn)
         subQuotaContainer = view.findViewById(R.id.home_sub_quota_container)
         subProgressBar = view.findViewById(R.id.home_sub_progress)
+        subRefillText = view.findViewById(R.id.home_sub_refill)
         subQuotaText = view.findViewById(R.id.home_sub_quota_text)
         subRemainingText = view.findViewById(R.id.home_sub_remaining_text)
 
@@ -2114,6 +2117,10 @@ class HomeFragment : ToolbarFragment(R.layout.layout_home) {
             portalUri = if (hasSubMeta) parseHttpUri(info.webUrl) else null
             subPortalBtn?.isVisible = portalUri != null
 
+            subRefillText?.apply {
+                isVisible = hasSubMeta && info.refill > 0L
+                if (isVisible) text = getString(R.string.subinfo_traffic_resets_on, SubscriptionInfoCard.displayTime(info.refill))
+            }
             val showQuota = hasSubMeta && info.hasQuota
             subQuotaContainer?.isVisible = showQuota
             if (showQuota) {
@@ -2667,8 +2674,10 @@ class HomeFragment : ToolbarFragment(R.layout.layout_home) {
                 if (view == null) return@launch
                 val currentCtx = context ?: return@launch
                 when {
-                    report.hasProblems() ->
-                        SubscriptionReportDialog.show(currentCtx, getString(R.string.validation_import_title), report.text())
+                    report.hasProblems() -> {
+                        report.offerLinkedSubscriptions()
+                        SubscriptionReportDialog.show(currentCtx, getString(R.string.validation_import_title), report.text(), report.actions)
+                    }
 
                     outbounds.isEmpty() -> snackbar(R.string.no_proxies_found_in_file).show()
                     else -> snackbar(resources.getQuantityString(R.plurals.added, outbounds.size, outbounds.size)).show()

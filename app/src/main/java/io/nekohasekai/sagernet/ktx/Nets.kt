@@ -157,8 +157,18 @@ class HttpGetOptions(
     @JvmField val http2: Boolean = true,
 )
 
-/** HTTPResponse: [error] is empty on success; [data] also holds the body of an HTTP error status. */
-class HttpGetResponse(@JvmField val data: ByteArray, private val headers: Headers?, @JvmField val error: String) {
+/** Strip device identifiers on the first cross-origin redirect and every subsequent hop. */
+internal fun withoutDeviceHeaders(headers: Headers): Headers = headers.newBuilder().apply {
+    for (key in listOf("x-hwid", "x-device-os", "x-ver-os", "x-device-model")) removeAll(key)
+}.build()
+
+/** [status] is the HTTP status code of the final response, 0 when none arrived. */
+class HttpGetResponse(
+    @JvmField val data: ByteArray,
+    private val headers: Headers?,
+    @JvmField val error: String,
+    @JvmField val status: Int = 0,
+) {
     val ok: Boolean get() = error.isEmpty()
 
     /** GetHeader: case-insensitive, "" when absent. */
@@ -237,7 +247,7 @@ fun httpGet(url: String, options: HttpGetOptions = HttpGetOptions()): HttpGetRes
     val headers = Headers.Builder()
         .addUnsafeNonAscii("User-Agent", options.userAgent.ifEmpty { appUserAgent() })
     for ((name, value) in options.headers) headers.addUnsafeNonAscii(name, value)
-    val requestHeaders = headers.build()
+    var requestHeaders = headers.build()
 
     try {
         var target = url.toHttpUrl()
@@ -267,6 +277,7 @@ fun httpGet(url: String, options: HttpGetOptions = HttpGetOptions()): HttpGetRes
                     // Like OkHttp's own redirects: the credentials never follow a hop to another scheme, host or port.
                     if (location.scheme != target.scheme || location.host != target.host || location.port != target.port) {
                         authorization = null
+                        requestHeaders = withoutDeviceHeaders(requestHeaders)
                     }
                     target = location
                     continue
@@ -277,11 +288,12 @@ fun httpGet(url: String, options: HttpGetOptions = HttpGetOptions()): HttpGetRes
                     ?: return HttpGetResponse(
                         ByteArray(0), it.headers,
                         app.getString(R.string.subs_response_too_large, options.maxBytes / (1024 * 1024)),
+                        it.code,
                     )
                 val error = if (it.isSuccessful) "" else app.getString(
                     R.string.subs_http_error, target.toString(), "${it.code} ${it.message}".trim(),
                 )
-                return HttpGetResponse(body, it.headers, error)
+                return HttpGetResponse(body, it.headers, error, it.code)
             }
         }
     } catch (e: Exception) {

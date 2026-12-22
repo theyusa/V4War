@@ -544,7 +544,8 @@ class MainActivity : ThemedActivity(),
             val report = result.report()
             onMainDispatcher {
                 if (report.hasProblems()) {
-                    SubscriptionReportDialog.show(this@MainActivity, getString(R.string.validation_import_title), report.text())
+                    report.offerLinkedSubscriptions()
+                    SubscriptionReportDialog.show(this@MainActivity, getString(R.string.validation_import_title), report.text(), report.actions)
                 } else {
                     alert(getString(R.string.no_proxies_found)).show()
                 }

@@ -1,20 +1,26 @@
 package io.nekohasekai.sagernet.ui
 
 import android.content.Context
+import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.core.widget.NestedScrollView
 import androidx.core.widget.TextViewCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
+import com.google.android.material.button.MaterialButton
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import io.nekohasekai.sagernet.ktx.showExpressive
 import io.nekohasekai.sagernet.R
 import io.nekohasekai.sagernet.SagerNet
 import io.nekohasekai.sagernet.database.GroupRepo
 import io.nekohasekai.sagernet.group.SubscriptionClient
+import io.nekohasekai.sagernet.ktx.Logs
 import io.nekohasekai.sagernet.ktx.dp2px
 import io.nekohasekai.sagernet.ktx.needReload
+import io.nekohasekai.sagernet.ktx.onMainDispatcher
+import io.nekohasekai.sagernet.ktx.runOnDefaultDispatcher
+import io.nekohasekai.sagernet.outbound.`import`.ReportAction
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -25,7 +31,8 @@ import kotlinx.coroutines.withContext
  */
 object SubscriptionReportDialog {
 
-    fun show(context: Context, title: CharSequence, text: String) {
+    /** The first of [actions] (ImportReport's action buttons) is the positive button, any others sit under the text. */
+    fun show(context: Context, title: CharSequence, text: String, actions: List<ReportAction> = emptyList()) {
         val body = text.trim().ifEmpty { context.getString(R.string.grp_nothing) }
         val textView = TextView(context).apply {
             TextViewCompat.setTextAppearance(this, com.google.android.material.R.style.TextAppearance_MaterialComponents_Body2)
@@ -33,12 +40,78 @@ object SubscriptionReportDialog {
             setTextIsSelectable(true)
             setPadding(dp2px(24), dp2px(8), dp2px(24), dp2px(8))
         }
-        val scroll = NestedScrollView(context).apply { addView(textView) }
-        MaterialAlertDialogBuilder(context)
+        val content = LinearLayout(context).apply {
+            orientation = LinearLayout.VERTICAL
+            addView(textView)
+        }
+        val scroll = NestedScrollView(context).apply { addView(content) }
+        val builder = MaterialAlertDialogBuilder(context)
             .setTitle(title)
             .setView(scroll)
-            .setPositiveButton(android.R.string.ok, null)
             .setNeutralButton(R.string.action_copy) { _, _ -> SagerNet.trySetPrimaryClip(body) }
+        val first = actions.firstOrNull()
+        if (first == null) {
+            builder.setPositiveButton(android.R.string.ok, null)
+        } else {
+            builder.setPositiveButton(first.label) { _, _ -> perform(context, first) }
+            builder.setNegativeButton(android.R.string.ok, null)
+        }
+        val dialog = builder.showExpressive()
+        for (action in actions.drop(1)) {
+            content.addView(MaterialButton(context, null, androidx.appcompat.R.attr.borderlessButtonStyle).apply {
+                setText(action.label)
+                setOnClickListener {
+                    dialog.dismiss()
+                    perform(context, action)
+                }
+            })
+        }
+    }
+
+    private fun perform(context: Context, action: ReportAction) {
+        if (action.kind == ReportAction.HWID_SETTINGS) {
+            context.startActivity(android.content.Intent(context, GroupSettingsActivity::class.java).apply {
+                putExtra(GroupSettingsActivity.EXTRA_GROUP_ID, action.gid)
+            })
+            return
+        }
+        if (action.kind != ReportAction.ADD_SUBSCRIPTIONS || action.subscriptions.isEmpty()) return
+        val chosen = BooleanArray(action.subscriptions.size + 1)
+        val labels = action.subscriptions.map { sub ->
+            val uri = android.net.Uri.parse(sub.url)
+            val origin = "${uri.scheme}://${uri.authority}"
+            if (sub.name == uri.host) origin else "${sub.name} ($origin)"
+        }.toTypedArray() + context.getString(R.string.grp_auto_update)
+        MaterialAlertDialogBuilder(context)
+            .setTitle(action.label)
+            .setMultiChoiceItems(labels, chosen) { _, index, checked -> chosen[index] = checked }
+            .setNegativeButton(android.R.string.cancel, null)
+            .setPositiveButton(android.R.string.ok) { _, _ ->
+                val autoUpdate = chosen.last()
+                val selected = action.subscriptions.filterIndexed { i, _ -> chosen[i] }
+                if (selected.isEmpty()) return@setPositiveButton
+                runOnDefaultDispatcher {
+                    try {
+                        var last = -1L
+                        val existing = GroupRepo.all().associateBy { it.url.trim() }
+                        for (subscription in selected) {
+                            val previous = existing[subscription.url]
+                            if (previous != null) {
+                                last = previous.id
+                                continue
+                            }
+                            val gid = SubscriptionClient.subscribeUrl(subscription.url, subscription.name, autoUpdate = autoUpdate)
+                            if (gid > 0) last = gid
+                        }
+                        if (last > 0) {
+                            GroupRepo.setCurrent(last)
+                            onMainDispatcher { (context as? MainActivity)?.showGroup(last) }
+                        }
+                    } catch (e: Exception) {
+                        Logs.w("Subscription selection failed (${e.javaClass.simpleName})")
+                    }
+                }
+            }
             .showExpressive()
     }
 
@@ -71,7 +144,7 @@ object SubscriptionReportDialog {
                     val groupName = withContext(Dispatchers.IO) { GroupRepo.get(report.gid)?.displayName() }
                     activity.getString(R.string.grp_change_of, groupName.orEmpty())
                 }
-                show(activity, title, report.text)
+                show(activity, title, report.text, report.actions)
             }
 
             report.title.isEmpty() && report.text.isNotBlank() -> activity.snackbar(report.text).show()

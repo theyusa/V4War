@@ -46,6 +46,11 @@ internal object SubscriptionMetadata {
             info.announce = it
             info.valid = true
         }
+        // Unix seconds of the next traffic reset (Remnawave).
+        header("subscription-refill-date").trim().toLongOrNull()?.takeIf { it in 1..253402300799999L }?.let {
+            info.refill = if (it >= 1_000_000_000_000L) it / 1000 else it
+            info.valid = true
+        }
 
         ProfileImport.Scan.forEachLine(metadataHead(body)) { rawLine ->
             val line = ProfileImport.Scan.trim(rawLine)

@@ -41,8 +41,11 @@ fun vtr(@StringRes id: Int, vararg args: Any): String = try {
     if (args.isEmpty()) "res#$id" else "res#$id:${args.joinToString(",")}"
 }
 
-fun vplural(@PluralsRes id: Int, count: Int, vararg args: Any): String =
+fun vplural(@PluralsRes id: Int, count: Int, vararg args: Any): String = try {
     app.resources.getQuantityString(id, count, *(if (args.isEmpty()) arrayOf<Any>(count) else args))
+} catch (_: UninitializedPropertyAccessException) {
+    "res#$id:$count"
+}
 
 /**
  * The shared field grammar (include/global/Validation.hpp, src/global/Validation.cpp). Every check returns an empty
