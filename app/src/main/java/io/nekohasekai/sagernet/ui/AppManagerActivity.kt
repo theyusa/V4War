@@ -4,9 +4,9 @@ import android.annotation.SuppressLint
 import android.content.Intent
 import android.content.pm.ApplicationInfo
 import android.content.pm.PackageManager
+import android.graphics.Rect
 import android.graphics.drawable.Drawable
 import android.os.Bundle
-import android.text.TextUtils
 import android.util.SparseBooleanArray
 import android.view.KeyEvent
 import android.view.Menu
@@ -32,9 +32,10 @@ import io.nekohasekai.sagernet.database.DataStore
 import io.nekohasekai.sagernet.databinding.LayoutAppsBinding
 import io.nekohasekai.sagernet.databinding.LayoutAppsItemBinding
 import io.nekohasekai.sagernet.ktx.Logs
-import io.nekohasekai.sagernet.ktx.app
 import io.nekohasekai.sagernet.ktx.confirmAction
 import io.nekohasekai.sagernet.ktx.crossFadeFrom
+import io.nekohasekai.sagernet.ktx.onMainDispatcher
+import io.nekohasekai.sagernet.ktx.runOnDefaultDispatcher
 import io.nekohasekai.sagernet.route.RouteRule
 import io.nekohasekai.sagernet.utils.PackageCache
 import io.nekohasekai.sagernet.widget.applyListInsets
@@ -43,11 +44,11 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import moe.matsuri.nb4a.utils.NGUtil
 import kotlin.coroutines.coroutineContext
 
 /**
- * Per-app proxy. Installed apps are selected by uid; stored packages the list cannot show (hidden, without INTERNET,
+ * Per-app proxy (based on upstream ThroneForAndroid).
+ * Installed apps are selected by uid; stored packages the list cannot show (hidden, without INTERNET,
  * not installed, restored from a backup) are kept as rows of their own and written back untouched.
  */
 class AppManagerActivity : ThemedActivity() {
@@ -57,7 +58,7 @@ class AppManagerActivity : ThemedActivity() {
         private const val SWITCH = "switch"
 
         private fun cachedApps(cache: PackageCache.Snapshot = PackageCache.snapshot()) =
-            cache.installedPackages.filterKeys { it in cache.installedApps }.toMutableMap().apply {
+            cache.installedPackages.toMutableMap().apply {
                 remove(BuildConfig.APPLICATION_ID)
             }
     }
@@ -81,7 +82,7 @@ class AppManagerActivity : ThemedActivity() {
         private lateinit var item: ProxiedApp
 
         init {
-            binding.root.setOnClickListener(this)
+            binding.content.setOnClickListener(this)
         }
 
         fun bind(app: ProxiedApp) {
@@ -160,11 +161,7 @@ class AppManagerActivity : ThemedActivity() {
                         constraint, true
                     ) || it.uid.toString().contains(constraint)
                 }
-                if (selectedOnly) {
-                    val chosen = draft.lineSequence().map { it.trim() }.toHashSet()
-                    filteredApps = filteredApps.filter { it.packageName in chosen }
-                }
-                else if (!sysApps) filteredApps = filteredApps.filter { !it.sys || it.byName }
+                if (!sysApps) filteredApps = filteredApps.filter { !it.sys || it.byName }
                 count = filteredApps.size
                 values = filteredApps
             }
@@ -189,15 +186,17 @@ class AppManagerActivity : ThemedActivity() {
     private lateinit var binding: LayoutAppsBinding
     private val proxiedUids = SparseBooleanArray()
     private val extraSelected = LinkedHashSet<String>()
-    @Volatile private var draft = ""
-    private val mode get() = binding.bypassGroup.checkedChipId
-    @Volatile private var selectedOnly = false
     private var selectionLoaded = false
     private var loader: Job? = null
     private var apps = emptyList<ProxiedApp>()
     private val appsAdapter = AppsAdapter()
 
-    private fun initProxiedUids(cache: PackageCache.Snapshot, str: String = draft) {
+    private var initialProxyApps = false
+    private var initialBypass = true
+    private var initialIndividual = ""
+    private var reloadDispatched = false
+
+    private fun initProxiedUids(cache: PackageCache.Snapshot, str: String = DataStore.individual) {
         proxiedUids.clear()
         extraSelected.clear()
         val apps = cachedApps(cache)
@@ -213,28 +212,27 @@ class AppManagerActivity : ThemedActivity() {
     /** Selected listed apps, then the selected rows the list only knows by name. */
     private fun saveSelection() {
         val listed = apps.filter { !it.byName && isProxiedApp(it) }.map { it.packageName }
-        draft = (listed + extraSelected).distinct().joinToString("\n")
-        refreshSummary()
-        if (selectedOnly) refilter()
-    }
-
-    private fun installedCount() = AppSelection.installedCount(draft, PackageCache.installedApps.keys)
-
-    private fun refreshSummary() {
-        if (!selectionLoaded) return
-        val installed = PackageCache.installedApps
-        val missing = extraSelected.count { it !in installed }
-        binding.modeHelp.text = getString(when (mode) {
-            R.id.appProxyModeOn -> R.string.apps_include_hint
-            R.id.appProxyModeBypass -> R.string.apps_exclude_hint
-            else -> R.string.apps_off_hint
-        }) + "\n" + getString(R.string.apps_counts, installedCount(), missing)
-        binding.autoSelectProxyApps.isEnabled = mode != R.id.appProxyModeDisable
-        binding.removeMissing.visibility = if (missing > 0) View.VISIBLE else View.GONE
+        DataStore.individual = (listed + extraSelected).distinct().joinToString("\n")
     }
 
     private fun sorted(list: List<ProxiedApp>) =
-        list.sortedWith(compareBy({ !isProxiedApp(it) }, { it.installed }, { it.name.toString() }))
+        list.sortedWith(compareBy({ !isProxiedApp(it) }, { it.name.toString() }))
+
+    private fun setMode(bypass: Boolean) {
+        DataStore.bypass = bypass
+        DataStore.proxyApps = true
+    }
+
+    private fun reloadIfChanged() {
+        if (reloadDispatched) return
+        val changed = initialProxyApps != DataStore.proxyApps ||
+            initialBypass != DataStore.bypass ||
+            initialIndividual != DataStore.individual
+        if (changed && DataStore.serviceState.connected) {
+            reloadDispatched = true
+            SagerNet.reloadService()
+        }
+    }
 
     private fun refilter() = appsAdapter.filter.filter(binding.search.text?.toString() ?: "")
 
@@ -245,7 +243,6 @@ class AppManagerActivity : ThemedActivity() {
             loading.crossFadeFrom(binding.list)
             val adapter = binding.list.adapter as AppsAdapter
             withContext(Dispatchers.IO) { adapter.reload() }
-            refreshSummary()
             refilter()
             if (apps.isEmpty()) {
                 binding.list.visibility = View.GONE
@@ -281,25 +278,29 @@ class AppManagerActivity : ThemedActivity() {
             setHomeAsUpIndicator(R.drawable.ic_navigation_close)
         }
 
-        draft = savedInstanceState?.getString("packages") ?: DataStore.individual
-        binding.bypassGroup.check(savedInstanceState?.getInt("mode") ?: when {
-            !DataStore.proxyApps -> R.id.appProxyModeDisable
-            DataStore.bypass -> R.id.appProxyModeBypass
-            else -> R.id.appProxyModeOn
-        })
-        binding.bypassGroup.setOnCheckedStateChangeListener { _, _ -> refreshSummary() }
-        binding.selectedOnly.setOnCheckedChangeListener { _, checked ->
-            selectedOnly = checked
-            refilter()
+        initialProxyApps = DataStore.proxyApps
+        initialBypass = DataStore.bypass
+        initialIndividual = DataStore.individual
+
+        binding.bypassGroup.check(
+            when {
+                !DataStore.proxyApps -> R.id.appProxyModeDisable
+                DataStore.bypass -> R.id.appProxyModeBypass
+                else -> R.id.appProxyModeOn
+            }
+        )
+        binding.bypassGroup.setOnCheckedStateChangeListener { _, checkedIds ->
+            when (checkedIds.firstOrNull()) {
+                R.id.appProxyModeDisable -> DataStore.proxyApps = false
+                R.id.appProxyModeOn -> setMode(bypass = false)
+                R.id.appProxyModeBypass -> setMode(bypass = true)
+            }
         }
-        binding.removeMissing.setOnClickListener {
-            val installed = PackageCache.installedApps.keys
-            extraSelected.removeAll { it !in installed }
-            saveSelection()
-            loadApps()
+        binding.bypassGroup.post {
+            val chip = findViewById<View>(binding.bypassGroup.checkedChipId) ?: return@post
+            chip.requestRectangleOnScreen(Rect(0, 0, chip.width, chip.height), true)
         }
-        binding.autoSelectProxyApps.isEnabled = false
-        binding.autoSelectProxyApps.setOnClickListener { if (loader?.isActive != true) selectProxyApp() }
+        binding.autoSelectProxyApps.setOnClickListener { selectProxyApp() }
 
         binding.list.layoutManager = LinearLayoutManager(this, RecyclerView.VERTICAL, false)
         binding.list.itemAnimator = DefaultItemAnimator()
@@ -322,16 +323,9 @@ class AppManagerActivity : ThemedActivity() {
         loadApps()
     }
 
-    override fun onSaveInstanceState(outState: Bundle) {
-        outState.putString("packages", draft)
-        outState.putInt("mode", mode)
-        super.onSaveInstanceState(outState)
-    }
-
     private var sysApps = true
 
     override fun onCreateOptionsMenu(menu: Menu): Boolean {
-        menu.add(0, R.id.save_app_selection, 0, R.string.save).setShowAsAction(MenuItem.SHOW_AS_ACTION_ALWAYS)
         menuInflater.inflate(R.menu.per_app_proxy_menu, menu)
         return true
     }
@@ -341,41 +335,36 @@ class AppManagerActivity : ThemedActivity() {
             finish()
             return true
         }
-        if (loader?.isActive == true) return true
         when (item.itemId) {
-            R.id.save_app_selection -> {
-                if (mode == R.id.appProxyModeOn && installedCount() == 0) {
-                    Snackbar.make(binding.list, R.string.error_apps, Snackbar.LENGTH_LONG).show()
-                    return true
-                }
-                if (mode == R.id.appProxyModeDisable) DataStore.proxyApps = false
-                DataStore.individual = draft
-                if (mode != R.id.appProxyModeDisable) {
-                    DataStore.bypass = mode == R.id.appProxyModeBypass
-                    DataStore.proxyApps = true
-                }
-                DataStore.dirty = true
-                finish()
-                return true
-            }
             R.id.action_invert_selections -> {
-                val before = proxiedUids.clone()
-                for (app in apps) {
-                    if (app.byName) continue
-                    if (before.contains(app.uid)) proxiedUids.delete(app.uid) else proxiedUids[app.uid] = true
+                runOnDefaultDispatcher {
+                    val proxiedUidsOld = proxiedUids.clone()
+                    for (app in apps) {
+                        if (app.byName) continue
+                        if (proxiedUidsOld.contains(app.uid)) {
+                            proxiedUids.delete(app.uid)
+                        } else {
+                            proxiedUids[app.uid] = true
+                        }
+                    }
+                    saveSelection()
+                    apps = sorted(apps)
+                    onMainDispatcher {
+                        refilter()
+                    }
                 }
-                saveSelection()
-                apps = sorted(apps)
-                refilter()
                 return true
             }
+
             R.id.action_clear_selections -> {
                 proxiedUids.clear()
                 extraSelected.clear()
-                draft = ""
-                loadApps()
+                DataStore.individual = ""
+                apps = sorted(apps.filterNot { it.byName })
+                refilter()
                 return true
             }
+
             R.id.action_add_package -> {
                 PackageNameInput.show(this) { names -> addPackages(names) }
                 return true
@@ -383,7 +372,7 @@ class AppManagerActivity : ThemedActivity() {
 
             R.id.action_export_clipboard -> {
                 val success =
-                    SagerNet.trySetPrimaryClip("${mode == R.id.appProxyModeBypass}\n$draft")
+                    SagerNet.trySetPrimaryClip("${DataStore.bypass}\n${DataStore.individual}")
                 io.nekohasekai.sagernet.ui.settings.ExpressiveSettingsHelper.styleExpressiveSnackbar(
                     Snackbar.make(
                         binding.list,
@@ -410,7 +399,7 @@ class AppManagerActivity : ThemedActivity() {
                 if (bypass != null) {
                     binding.bypassGroup.check(if (bypass) R.id.appProxyModeBypass else R.id.appProxyModeOn)
                 }
-                draft = packages.distinct().joinToString("\n")
+                DataStore.individual = packages.distinct().joinToString("\n")
                 io.nekohasekai.sagernet.ui.settings.ExpressiveSettingsHelper.styleExpressiveSnackbar(
                     Snackbar.make(binding.list, R.string.action_import_msg, Snackbar.LENGTH_LONG),
                 ).show()
@@ -440,26 +429,18 @@ class AppManagerActivity : ThemedActivity() {
             R.string.confirm_replace,
         ) {
             try {
-                val needProxyAppsList = getAutoProxyApps("")
-                val bypass = mode == R.id.appProxyModeBypass
+                val needProxyAppsList = assets.open("proxy_packagename.txt").bufferedReader().useLines { lines ->
+                    lines.map { it.trim() }.filter { it.isNotEmpty() }.toHashSet()
+                }
+                val bypass = DataStore.bypass
                 proxiedUids.clear()
                 extraSelected.clear()
-                for (app in cachedApps()) {
-                    val needProxy =
-                        needProxyAppsList.contains(app.key) || (app.value.applicationInfo?.uid
-                            ?: 0) == 1000
-                    if (needProxy) {
-                        if (!bypass) {
-                            app.value.applicationInfo?.apply {
-                                proxiedUids[uid] = true
-                            }
-                        }
-                    } else {
-                        if (bypass) {
-                            app.value.applicationInfo?.apply {
-                                proxiedUids[uid] = true
-                            }
-                        }
+                for ((pkg, info) in cachedApps()) {
+                    val uid = info.applicationInfo?.uid ?: continue
+                    // Shared system UID (1000) maps to dozens of unrelated system apps at once.
+                    val needProxy = uid != 1000 && pkg in needProxyAppsList
+                    if (needProxy != bypass) {
+                        proxiedUids[uid] = true
                     }
                 }
                 saveSelection()
@@ -471,28 +452,17 @@ class AppManagerActivity : ThemedActivity() {
         }
     }
 
-    private fun getAutoProxyApps(content: String): List<String> {
-        var list = listOf<String>()
-        try {
-            val proxyApps = if (TextUtils.isEmpty(content)) {
-                NGUtil.readTextFromAssets(app, "proxy_packagename.txt")
-            } else {
-                content
-            }
-            if (!TextUtils.isEmpty(proxyApps)) {
-                list = proxyApps.split("\n")
-            }
-        } catch (_: Exception) {
-        }
-        return list
-    }
-
     override fun supportNavigateUpTo(upIntent: Intent) =
         super.supportNavigateUpTo(upIntent.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP))
 
     override fun onKeyUp(keyCode: Int, event: KeyEvent?) = if (keyCode == KeyEvent.KEYCODE_MENU) {
         if (binding.toolbar.isOverflowMenuShowing) binding.toolbar.hideOverflowMenu() else binding.toolbar.showOverflowMenu()
     } else super.onKeyUp(keyCode, event)
+
+    override fun finish() {
+        reloadIfChanged()
+        super.finish()
+    }
 
     override fun onDestroy() {
         instance = null

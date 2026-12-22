@@ -187,6 +187,13 @@ abstract class SagerDatabase : RoomDatabase() {
             override fun onCreate(db: SupportSQLiteDatabase) {
                 insertDefaultGroup(db)
             }
+
+            override fun onOpen(db: SupportSQLiteDatabase) {
+                super.onOpen(db)
+                runCatching {
+                    db.query("PRAGMA busy_timeout = 5000").close()
+                }
+            }
         }
 
         private fun insertDefaultGroup(db: SupportSQLiteDatabase) {

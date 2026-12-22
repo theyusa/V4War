@@ -379,8 +379,8 @@ internal class HomeCardEditor(
 
             override fun onInterceptTouchEvent(event: MotionEvent): Boolean =
                 event.actionMasked == MotionEvent.ACTION_DOWN &&
-                    (tile.key == "status" || event.y > dp2px(44) ||
-                        (if (layoutDirection == View.LAYOUT_DIRECTION_RTL) event.x else width - event.x) > dp2px(48))
+                    (tile.key == "status" || event.y > dp2px(32) ||
+                        (if (layoutDirection == View.LAYOUT_DIRECTION_RTL) event.x else width - event.x) > dp2px(36))
         }
         frames[tile.key] = frame
         val title = context.getString(card.label)
@@ -417,6 +417,17 @@ internal class HomeCardEditor(
             frame.addView(icon(R.drawable.ic_navigation_close, context.getString(R.string.home_hide_card, title)) {
                 tile.visible = false
                 render(draft)
+                io.nekohasekai.sagernet.ui.settings.ExpressiveSettingsHelper.styleExpressiveSnackbar(
+                    com.google.android.material.snackbar.Snackbar.make(
+                        root,
+                        context.getString(R.string.home_hide_card, title),
+                        com.google.android.material.snackbar.Snackbar.LENGTH_SHORT,
+                    ).setAction(R.string.undo) {
+                        if (!back.isEnabled) return@setAction
+                        tile.visible = true
+                        render(draft)
+                    }
+                ).show()
             }.apply {
                 val fill = GradientDrawable().apply {
                     shape = GradientDrawable.OVAL
@@ -424,13 +435,13 @@ internal class HomeCardEditor(
                         context, com.google.android.material.R.attr.colorSecondaryContainer, accent,
                     ))
                 }
-                background = android.graphics.drawable.InsetDrawable(fill, dp2px(11), dp2px(2), dp2px(11), dp2px(20))
+                background = android.graphics.drawable.InsetDrawable(fill, dp2px(3), dp2px(2), dp2px(3), dp2px(4))
                 setColorFilter(com.google.android.material.color.MaterialColors.getColor(
                     this, com.google.android.material.R.attr.colorOnSecondaryContainer, ink,
                 ))
                 scaleType = android.widget.ImageView.ScaleType.FIT_CENTER
-                setPadding(dp2px(16), dp2px(7), dp2px(16), dp2px(25))
-            }, FrameLayout.LayoutParams(dp2px(48), dp2px(48), Gravity.END))
+                setPadding(dp2px(8), dp2px(7), dp2px(8), dp2px(9))
+            }, FrameLayout.LayoutParams(dp2px(32), dp2px(32), Gravity.END))
 
         }
         return frame

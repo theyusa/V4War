@@ -1,5 +1,6 @@
 package io.nekohasekai.sagernet.database.preference
 
+import android.database.sqlite.SQLiteDatabaseLockedException
 import androidx.preference.PreferenceDataStore
 import io.nekohasekai.sagernet.Key
 import io.nekohasekai.sagernet.database.SagerDatabase
@@ -41,7 +42,7 @@ class SettingsStore(
 
     fun getRaw(key: String): String? {
         if (shouldBypassCache(key)) {
-            return dao[key]
+            return retryOnLocked { dao[key] }
         }
         val now = System.nanoTime()
         rawCache[key]?.let { cached ->
@@ -49,19 +50,21 @@ class SettingsStore(
                 return cached.value
             }
         }
-        val value = dao[key]
+        val value = retryOnLocked { dao[key] }
         rawCache[key] = CachedRawValue(value, System.nanoTime())
         return value
     }
 
     /** Every stored row, sorted by key. */
-    fun all(): Map<String, String> = dao.all().associateTo(LinkedHashMap()) { it.key to it.value }
+    fun all(): Map<String, String> = retryOnLocked { dao.all() }.associateTo(LinkedHashMap()) { it.key to it.value }
 
     /** Upserts [values] in one transaction; listeners are not notified (bulk restores restart the app). */
     fun putAll(values: Map<String, String>) {
         if (values.isEmpty()) return
-        database.runInTransaction {
-            dao.putAll(values.map { (key, value) -> SettingEntry(key, value) })
+        retryOnLocked {
+            database.runInTransaction {
+                dao.putAll(values.map { (key, value) -> SettingEntry(key, value) })
+            }
         }
         val now = System.nanoTime()
         for ((key, value) in values) {
@@ -74,12 +77,12 @@ class SettingsStore(
     }
 
     fun reset() {
-        dao.reset()
+        retryOnLocked { dao.reset() }
         rawCache.clear()
     }
 
     fun remove(key: String) {
-        dao.delete(key)
+        retryOnLocked { dao.delete(key) }
         if (shouldBypassCache(key)) {
             rawCache.remove(key)
         } else {
@@ -89,7 +92,7 @@ class SettingsStore(
     }
 
     private fun write(key: String, value: String) {
-        dao.put(SettingEntry(key, value))
+        retryOnLocked { dao.put(SettingEntry(key, value)) }
         if (shouldBypassCache(key)) {
             rawCache.remove(key)
         } else {
@@ -181,6 +184,30 @@ class SettingsStore(
     companion object {
         private const val CACHE_TTL_MS = 300L
         private const val CACHE_TTL_NANOS = CACHE_TTL_MS * 1_000_000L
+        private const val SQLITE_BUSY_RETRIES = 4
+        private val SQLITE_BUSY_BACKOFF_MS = longArrayOf(25L, 50L, 100L, 150L)
+
+        /**
+         * Both processes share `sager_net.db`. When Android opens a new non-primary pool connection,
+         * `SQLiteConnection.setLocaleFromConfiguration` can fail with SQLITE_BUSY before `onOpen` runs.
+         */
+        internal inline fun <T> retryOnLocked(block: () -> T): T {
+            var attempt = 0
+            while (true) {
+                try {
+                    return block()
+                } catch (e: SQLiteDatabaseLockedException) {
+                    if (attempt >= SQLITE_BUSY_RETRIES) throw e
+                    try {
+                        Thread.sleep(SQLITE_BUSY_BACKOFF_MS[attempt])
+                    } catch (_: InterruptedException) {
+                        Thread.currentThread().interrupt()
+                        throw e
+                    }
+                    attempt++
+                }
+            }
+        }
 
         @JvmStatic
         internal fun shouldBypassCache(key: String): Boolean =

@@ -5,6 +5,8 @@ import android.content.Context
 import android.content.res.ColorStateList
 import android.graphics.Color
 import android.graphics.drawable.GradientDrawable
+import android.graphics.drawable.LayerDrawable
+import android.graphics.drawable.StateListDrawable
 import android.text.TextUtils
 import android.util.AttributeSet
 import android.view.Gravity
@@ -95,8 +97,26 @@ class DockController(
     private var connectionAmount = 0f
     private var coreFill: Int? = null
     private var morph: ValueAnimator? = null
+    private val focusOuter = GradientDrawable().apply {
+        shape = GradientDrawable.RECTANGLE
+        setColor(Color.TRANSPARENT)
+        setStroke(dp(3), 0x99000000.toInt())
+    }
+    private val focusInner = GradientDrawable().apply {
+        shape = GradientDrawable.RECTANGLE
+        setColor(Color.TRANSPARENT)
+        setStroke(dp(2), Color.WHITE)
+    }
+    private val focusRing = StateListDrawable().apply {
+        val inset = dp(3)
+        val layers = LayerDrawable(arrayOf(focusOuter, focusInner)).apply {
+            setLayerInset(1, inset, inset, inset, inset)
+        }
+        addState(intArrayOf(android.R.attr.state_focused), layers)
+    }
 
     init {
+        fab.foreground = focusRing
         fab.initProgress(views.fabProgress)
         row.addOnLayoutChangeListener { _, left, _, right, _, _, _, _, _ ->
             if (style == DockStyle.CAPSULE) {
@@ -319,7 +339,12 @@ class DockController(
             classic -> null
             core -> GradientDrawable().apply {
                 setColor(fill)
-                setStroke(dp(2), 0xFF0D1015.toInt())
+                val edge = ColorUtils.blendARGB(
+                    fill,
+                    if (ColorUtils.calculateLuminance(fill) > .4) Color.BLACK else Color.WHITE,
+                    .25f,
+                )
+                setStroke(dp(1), ColorUtils.setAlphaComponent(edge, 140))
             }
             else -> panel(fill, 18, ColorUtils.setAlphaComponent(color, 155))
         }
@@ -329,15 +354,14 @@ class DockController(
         val connectedRadius = if (core) 22f else 24f
         fun shape(amount: Float) {
             connectionAmount = amount
-            background?.cornerRadius = (restingRadius + (connectedRadius - restingRadius) * amount) * density
+            val radiusPx = if (classic) 20f * density
+                else (restingRadius + (connectedRadius - restingRadius) * amount) * density
+            background?.cornerRadius = radiusPx
+            focusOuter.cornerRadius = radiusPx
+            focusInner.cornerRadius = (radiusPx - dp(3)).coerceAtLeast(0f)
+            fab.shapeAppearanceModel = fab.shapeAppearanceModel.withCornerSize(radiusPx)
         }
         morph?.cancel()
-        val radius = when {
-            classic -> 20f
-            connected -> connectedRadius
-            else -> restingRadius
-        }
-        fab.shapeAppearanceModel = fab.shapeAppearanceModel.withCornerSize(radius * density)
         val startAmount = connectionAmount
         val startFill = coreFill ?: fill
         coreFill = if (core) fill else null
