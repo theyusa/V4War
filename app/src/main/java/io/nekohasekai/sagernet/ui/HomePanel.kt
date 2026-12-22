@@ -51,6 +51,11 @@ class HomePanel(context: Context, attrs: AttributeSet) : LinearLayout(context, a
         }
     }
 
+    private fun shortServiceName(serviceId: String, fallback: String = serviceId): String {
+        val name = ConnectivityChecker.SERVICES.firstOrNull { it.id == serviceId }?.name ?: return fallback
+        return name.substringBefore(" / ").substringBefore(" (").removePrefix("Google ")
+    }
+
     private fun resultColor(value: String): Int = when (value) {
         context.getString(R.string.service_status_failed),
         context.getString(R.string.service_status_blocked) ->
@@ -145,7 +150,7 @@ class HomePanel(context: Context, attrs: AttributeSet) : LinearLayout(context, a
                     ellipsize = android.text.TextUtils.TruncateAt.END
                 }
                 val caption = when {
-                    service != null -> service.name.substringBefore(" / ").substringBefore(" (")
+                    service != null -> shortServiceName(service.id, name)
                     id == R.id.home_panel_stun && columns == 2 ->
                         name.substringBefore(':').split('.').dropLast(1).lastOrNull()?.replaceFirstChar { it.uppercase() } ?: name
                     else -> name
@@ -329,8 +334,7 @@ class HomePanel(context: Context, attrs: AttributeSet) : LinearLayout(context, a
                 val display = when {
                     !grid -> value
                     failed -> "×"
-                    diagnosticSpan == 4 && value == "—" ->
-                        ConnectivityChecker.SERVICES.firstOrNull { it.id == label }?.name?.substringBefore(" / ") ?: label
+                    diagnosticSpan == 4 && value == "—" -> shortServiceName(label)
                     value == "…" || value == "—" -> value
                     value == context.getString(R.string.service_status_partial) -> "±"
                     diagnosticSpan == 4 && value.endsWith(" ms") -> value
