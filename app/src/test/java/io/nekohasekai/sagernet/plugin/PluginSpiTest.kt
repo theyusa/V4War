@@ -853,6 +853,291 @@ class PluginSpiTest {
         assertEquals("gvisor", findTag(JSONObject(ssBypassSelf.coreConfig).getJSONArray("inbounds"), "tun-in")!!.getString("stack"))
     }
 
+    @Test
+    fun tcpOnlyProxyQuicRejectRespectsExplicitAppRoutes() {
+        PluginManager.setPluginsForTest(
+            listOf(
+                ProtocolPlugin(
+                    "tr.theyusa.v4war.plugin.tor",
+                    "Tor", "tor", listOf("tor"),
+                    "libtor.so", "1.1.1",
+                ),
+            ),
+        )
+
+        val tor = PluginOutbound().apply {
+            protocolType = "tor"
+            localPort = 46211
+        }
+
+        val profile = io.nekohasekai.sagernet.route.RouteProfile().apply {
+            default_outbound_id = io.nekohasekai.sagernet.route.OutboundIds.PROXY
+
+            rules.add(io.nekohasekai.sagernet.route.RouteRule().apply {
+                name = "Direct app"
+                package_name.add("com.example.direct")
+                outbound_id = io.nekohasekai.sagernet.route.OutboundIds.DIRECT
+            })
+
+            rules.add(io.nekohasekai.sagernet.route.RouteRule().apply {
+                name = "Proxy app"
+                package_name.add("com.example.proxy")
+                outbound_id = io.nekohasekai.sagernet.route.OutboundIds.PROXY
+            })
+        }
+
+        val gen = ConfigGenerator(
+            profiles = ProfileProvider { id -> if (id == 1L) tor else null },
+            settings = GeneratorSettings(vpnMode = true),
+            routing = RoutingInput(
+                profile = profile,
+                catalog = RoutingInput.DEFAULT.catalog,
+                selectors = RoutingInput.DEFAULT.selectors,
+            ),
+        ).build(1L)
+
+        assertTrue("Config build failed: ${gen.error}", gen.ok)
+
+        val arr = JSONObject(gen.coreConfig)
+            .getJSONObject("route").getJSONArray("rules")
+        val rules = (0 until arr.length()).map { arr.getJSONObject(it) }
+
+        val directIndex = rules.indexOfFirst {
+            it.optString("outbound") == "direct" &&
+                it.optJSONArray("package_name")?.toString()?.contains("com.example.direct") == true
+        }
+
+        val proxyIndex = rules.indexOfFirst {
+            it.optString("outbound") == "proxy" &&
+                it.optJSONArray("package_name")?.toString()?.contains("com.example.proxy") == true
+        }
+
+        val defaultRejectIndex = rules.indexOfFirst {
+            it.optString("protocol") == "quic" &&
+                it.optString("action") == "reject"
+        }
+
+        assertTrue("Direct app rule missing", directIndex >= 0)
+        assertTrue("Proxy app rule missing", proxyIndex > directIndex)
+        assertTrue("Default QUIC reject must follow app rules", defaultRejectIndex > proxyIndex)
+
+        val scopedReject = rules[proxyIndex - 1]
+        assertEquals("logical", scopedReject.optString("type"))
+        assertEquals("and", scopedReject.optString("mode"))
+        assertEquals("reject", scopedReject.optString("action"))
+        assertFalse(scopedReject.has("outbound"))
+
+        val conditions = scopedReject.getJSONArray("rules")
+        assertEquals(2, conditions.length())
+        assertTrue(conditions.getJSONObject(0)
+            .getJSONArray("package_name").toString().contains("com.example.proxy"))
+        assertEquals("quic", conditions.getJSONObject(1).getString("protocol"))
+    }
+
+    @Test
+    fun alternativeTcpOnlyOutboundRejectsQuicWithoutBlockingUdpOutbound() {
+        PluginManager.setPluginsForTest(
+            listOf(
+                ProtocolPlugin(
+                    "tr.theyusa.v4war.plugin.dnstt",
+                    "DNSTT", "dnstt", listOf("dnstt"),
+                    "libdnstt.so", "1.1.1",
+                ),
+            ),
+        )
+
+        val main = Shadowsocks().apply {
+            name = "Main UDP"
+            server = "main.example.com"
+            serverPort = 443
+            method = "aes-128-gcm"
+            password = "pw"
+        }
+
+        val tcp = PluginOutbound().apply {
+            name = "Alternative TCP"
+            protocolType = "dnstt"
+            server = "tcp.example.com"
+            localPort = 46212
+        }
+
+        val udp = Shadowsocks().apply {
+            name = "Alternative UDP"
+            server = "udp.example.com"
+            serverPort = 443
+            method = "aes-128-gcm"
+            password = "pw"
+        }
+
+        val profile = io.nekohasekai.sagernet.route.RouteProfile().apply {
+            default_outbound_id = io.nekohasekai.sagernet.route.OutboundIds.PROXY
+
+            rules.add(io.nekohasekai.sagernet.route.RouteRule().apply {
+                name = "UDP app"
+                package_name.add("com.example.udp")
+                outbound_id = 3L
+            })
+
+            rules.add(io.nekohasekai.sagernet.route.RouteRule().apply {
+                name = "TCP app"
+                package_name.add("com.example.tcp")
+                outbound_id = 2L
+            })
+        }
+
+        val gen = ConfigGenerator(
+            profiles = ProfileProvider { id ->
+                when (id) {
+                    1L -> main
+                    2L -> tcp
+                    3L -> udp
+                    else -> null
+                }
+            },
+            settings = GeneratorSettings(vpnMode = true),
+            routing = RoutingInput(
+                profile = profile,
+                catalog = RoutingInput.DEFAULT.catalog,
+                selectors = RoutingInput.DEFAULT.selectors,
+            ),
+        ).build(1L)
+
+        assertTrue("Config build failed: ${gen.error}", gen.ok)
+
+        val root = JSONObject(gen.coreConfig)
+        val arr = root.getJSONObject("route").getJSONArray("rules")
+        val rules = (0 until arr.length()).map { arr.getJSONObject(it) }
+
+        val udpIndex = rules.indexOfFirst {
+            it.optString("action") == "route" &&
+                it.optJSONArray("package_name")?.toString()?.contains("com.example.udp") == true
+        }
+
+        val tcpIndex = rules.indexOfFirst {
+            it.optString("action") == "route" &&
+                it.optJSONArray("package_name")?.toString()?.contains("com.example.tcp") == true
+        }
+
+        assertTrue("UDP route missing", udpIndex >= 0)
+        assertTrue("TCP route missing", tcpIndex > udpIndex)
+
+        val outbounds = root.getJSONArray("outbounds")
+        val tcpTag = rules[tcpIndex].getString("outbound")
+        val udpTag = rules[udpIndex].getString("outbound")
+
+        assertNotEquals("proxy", tcpTag)
+        assertNotEquals("proxy", udpTag)
+        assertNotEquals(tcpTag, udpTag)
+
+        assertEquals("tcp", findTag(outbounds, tcpTag)!!.getString("network"))
+        assertEquals("shadowsocks", findTag(outbounds, udpTag)!!.getString("type"))
+
+        val rejects = rules.filter {
+            it.optString("action") == "reject" &&
+                (it.optString("protocol") == "quic" ||
+                    it.optJSONArray("rules")?.toString()?.contains("quic") == true)
+        }
+
+        assertEquals("Only TCP route should reject QUIC", 1, rejects.size)
+
+        val reject = rules[tcpIndex - 1]
+        assertEquals(rejects.single(), reject)
+        assertEquals("logical", reject.getString("type"))
+        assertEquals("and", reject.getString("mode"))
+
+        val conditions = reject.getJSONArray("rules")
+        assertTrue(conditions.getJSONObject(0)
+            .getJSONArray("package_name").toString().contains("com.example.tcp"))
+        assertEquals("quic", conditions.getJSONObject(1).getString("protocol"))
+    }
+
+    @Test
+    fun tcpOnlyQuicRejectPreservesLogicalInvertAndCatchAll() {
+        PluginManager.setPluginsForTest(
+            listOf(
+                ProtocolPlugin(
+                    "tr.theyusa.v4war.plugin.tor",
+                    "Tor", "tor", listOf("tor"),
+                    "libtor.so", "1.1.1",
+                ),
+            ),
+        )
+
+        val tor = PluginOutbound().apply {
+            protocolType = "tor"
+            localPort = 46213
+        }
+
+        val profile = io.nekohasekai.sagernet.route.RouteProfile().apply {
+            default_outbound_id = io.nekohasekai.sagernet.route.OutboundIds.DIRECT
+
+            rules.add(io.nekohasekai.sagernet.route.RouteRule().apply {
+                name = "Inverted app match"
+                package_name.add("com.example.app")
+                package_name_regex.add("com.example.*")
+                invert = true
+                outbound_id = io.nekohasekai.sagernet.route.OutboundIds.PROXY
+            })
+
+            rules.add(io.nekohasekai.sagernet.route.RouteRule().apply {
+                name = "Catch all"
+                outbound_id = io.nekohasekai.sagernet.route.OutboundIds.PROXY
+            })
+        }
+
+        val gen = ConfigGenerator(
+            profiles = ProfileProvider { id -> if (id == 1L) tor else null },
+            settings = GeneratorSettings(vpnMode = true),
+            routing = RoutingInput(
+                profile = profile,
+                catalog = RoutingInput.DEFAULT.catalog,
+                selectors = RoutingInput.DEFAULT.selectors,
+            ),
+        ).build(1L)
+
+        assertTrue("Config build failed: ${gen.error}", gen.ok)
+
+        val route = JSONObject(gen.coreConfig).getJSONObject("route")
+        val arr = route.getJSONArray("rules")
+        val rules = (0 until arr.length()).map { arr.getJSONObject(it) }
+
+        val logicalIndex = rules.indexOfFirst {
+            it.optString("action") == "route" &&
+                it.optString("outbound") == "proxy" &&
+                it.optString("type") == "logical" &&
+                it.optBoolean("invert")
+        }
+
+        assertTrue("Inverted logical route missing", logicalIndex > 0)
+
+        val scoped = rules[logicalIndex - 1]
+        assertEquals("logical", scoped.getString("type"))
+        assertEquals("and", scoped.getString("mode"))
+        assertEquals("reject", scoped.getString("action"))
+        assertFalse(scoped.optBoolean("invert"))
+
+        val children = scoped.getJSONArray("rules")
+        val original = children.getJSONObject(0)
+
+        assertTrue(original.getBoolean("invert"))
+        assertFalse(original.has("action"))
+        assertFalse(original.has("outbound"))
+        assertEquals("quic", children.getJSONObject(1).getString("protocol"))
+
+        val catchAllIndex = rules.indexOfFirst {
+            it.optString("action") == "route" &&
+                it.optString("outbound") == "proxy" &&
+                it.length() == 2
+        }
+
+        assertTrue("Catch-all route missing", catchAllIndex > logicalIndex)
+
+        val catchAllReject = rules[catchAllIndex - 1]
+        assertEquals("reject", catchAllReject.getString("action"))
+        assertEquals("quic", catchAllReject.getString("protocol"))
+        assertEquals("direct", route.getString("final"))
+    }
+
     private fun findTag(arr: JSONArray, tag: String): JSONObject? {
         for (i in 0 until arr.length()) {
             val obj = arr.getJSONObject(i)

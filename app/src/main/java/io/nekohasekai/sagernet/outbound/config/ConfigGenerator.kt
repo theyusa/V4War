@@ -314,8 +314,17 @@ class ConfigGenerator @JvmOverloads constructor(
             else -> true
         }
 
+        var routeSuffix = 0
         for (group in state.prerequisites.routeOutboundGroups) {
-            for (id in group.hopIds) reads.get(id)?.let(::recordPluginFlags)
+            val tag = hopTag(Tags.ROUTE_CHAIN_PREFIX, routeSuffix)
+            for (id in group.hopIds) {
+                val hop = reads.get(id) ?: continue
+                recordPluginFlags(hop)
+                if (!hopSupportsUdp(hop)) state.tcpOnlyRouteTags.add(tag)
+            }
+            routeSuffix += group.hopIds.sumOf {
+                1 + (reads.get(it)?.dial?.clashDialers?.size ?: 0)
+            }
         }
 
         if (profile is AutoSelector && plan != null) {
@@ -1806,6 +1815,38 @@ class ConfigGenerator @JvmOverloads constructor(
         val storedIndexes = routing.profile?.rules?.withIndex()?.filter { !it.value.disabled }?.map { it.index }.orEmpty()
         for ((i, rule) in profileRules.withIndex()) {
             if (rule == dnsHijackRule) continue
+
+            val target = (rule as? JsonObject)?.string("outbound").orEmpty()
+            val tcpOnly = target in state.tcpOnlyRouteTags ||
+                (!state.proxySupportsUdp &&
+                    (target == Tags.PROXY || target == Tags.WARP_BYPASS))
+
+            if (!state.forTest && rule is JsonObject && rule.string("action") == "route" && tcpOnly) {
+                val match = rule.copy()
+                for (key in listOf(
+                    "action", "outbound", "method", "no_drop",
+                    "override_address", "override_port",
+                    "tls_fragment", "tls_fragment_fallback_delay",
+                    "tls_record_fragment", "tls_spoof",
+                    "tls_spoof_method", "override_destination", "strategy",
+                )) {
+                    match.remove(key)
+                }
+
+                val quic = jsonObjectOf("protocol" to "quic")
+                val reject = if (match.isEmpty()) {
+                    quic
+                } else {
+                    jsonObjectOf(
+                        "type" to "logical",
+                        "mode" to "and",
+                        "rules" to JsonArray.of(match, quic),
+                    )
+                }
+                reject["action"] = "reject"
+                append(reject, RouteRuleOriginKind.QUIC_REJECT)
+            }
+
             rules.add(rule)
             val source = sourceIndexes[i]
             origins.add(
