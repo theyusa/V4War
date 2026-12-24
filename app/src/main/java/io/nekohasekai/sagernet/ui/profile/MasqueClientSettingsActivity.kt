@@ -12,6 +12,9 @@ import io.nekohasekai.sagernet.outbound.types.Masque
 import io.nekohasekai.sagernet.outbound.types.MasqueClient
 import io.nekohasekai.sagernet.outbound.types.MasqueClientChecks
 import io.nekohasekai.sagernet.ui.ValidationForm
+import io.nekohasekai.sagernet.ui.warp.WarpClient
+import io.nekohasekai.sagernet.ui.warp.WarpGenerate
+import io.nekohasekai.sagernet.ui.warp.setFieldText
 
 /** MASQUE IP endpoint (sing-box masque-client): sign-in, path and HTTP version up front, the rest under Advanced. */
 class MasqueClientSettingsActivity : BindingSettingsActivity<MasqueClient>() {
@@ -80,11 +83,27 @@ class MasqueClientSettingsActivity : BindingSettingsActivity<MasqueClient>() {
         TlsBlock.setup(this, mustTls = true)
         QuicBlock.setup(this)
 
+        var selectedProfile = findPreference<androidx.preference.ListPreference>("profile")?.value.orEmpty()
+        var selectedVersion = findPreference<androidx.preference.ListPreference>("version")?.value ?: "0"
+        var fixedVersion = findPreference<androidx.preference.TwoStatePreference>("disable_version_fallback")?.isChecked == true
+        fun updateTransportRows() {
+            val h3 = selectedVersion == "0" || selectedVersion == "3"
+            val detour = findPreference<EditTextPreference>("handshake_detour")
+            val hasDetour = !detour?.text.isNullOrBlank()
+            val canH2 = selectedProfile != "standard" && (selectedVersion == "2" || (h3 && (!fixedVersion || hasDetour)))
+            setVisible(selectedProfile == "cloudflare", "warpGenerate")
+            setVisible(canH2, "http2_connect_mode")
+            setVisible((selectedProfile == "cloudflare" && h3) || hasDetour, "handshake_detour")
+            setVisible(!h3, "tls.utls.fingerPrint")
+            findPreference<Preference>("quicCategory")?.isVisible = selectedVersion != "1"
+            setVisible(h3, "quic.initial_packet_size", "quic.disable_path_mtu_discovery", "dial.quic_opener")
+        }
         val versionMenu = findPreference<androidx.preference.ListPreference>("version")
         if (versionMenu != null) {
             val allEntries = versionMenu.entries.copyOf()
             val allValues = versionMenu.entryValues.copyOf()
             onMenu("profile") { profile ->
+                selectedProfile = profile
                 for (key in arrayOf("private_key", "public_key", "handshake_detour")) {
                     findPreference<EditTextPreference>(key)?.let {
                         it.isVisible = profile == "cloudflare" ||
@@ -93,7 +112,6 @@ class MasqueClientSettingsActivity : BindingSettingsActivity<MasqueClient>() {
                     }
                 }
                 findPreference<Preference>("disable_version_fallback")?.isVisible = profile != "standard"
-                findPreference<Preference>("http2_connect_mode")?.isVisible = profile != "standard"
                 presetTextSummary("protocol", "", if (profile == "cloudflare") "cf-connect-ip" else MASQUE_CLIENT_DEFAULT_PROTOCOL)
                 presetTextSummary("mtu", "", if (profile == "cloudflare") "1300" else MASQUE_CLIENT_DEFAULT_MTU.toString())
                 val allowed = when (profile) {
@@ -108,15 +126,38 @@ class MasqueClientSettingsActivity : BindingSettingsActivity<MasqueClient>() {
                     versionMenu.value = "0"
                     versionMenu.callChangeListener("0")
                 }
+                selectedVersion = versionMenu.value ?: "0"
+                updateTransportRows()
             }
         }
 
-        // HTTP/1.1 reads no QUIC or HTTP/2 fields, HTTP/2 only the HTTP/2 ones.
         onMenu("version") { version ->
-            findPreference<Preference>("http2_connect_mode")?.isEnabled = version != "1"
-            findPreference<Preference>("quicCategory")?.isEnabled = version != "1"
-            for (key in arrayOf("quic.initial_packet_size", "quic.disable_path_mtu_discovery", "dial.quic_opener")) {
-                findPreference<Preference>(key)?.isEnabled = version != "2"
+            selectedVersion = version
+            updateTransportRows()
+        }
+        onSwitch("disable_version_fallback") { fixed ->
+            fixedVersion = fixed
+            updateTransportRows()
+        }
+        WarpGenerate.bindEditorRow(
+            this@MasqueClientSettingsActivity,
+            this,
+            WarpClient.TUNNEL_MASQUE,
+            R.string.warp_masque_profile_name,
+        ) { identity ->
+            identity.endpointHostPort()?.let { (host, port) ->
+                setFieldText("server", host)
+                setFieldText("serverPort", port)
+            }
+            findPreference<androidx.preference.ListPreference>("profile")?.let {
+                it.value = "cloudflare"
+                it.callChangeListener("cloudflare")
+            }
+            setFieldText("private_key", identity.privateKey)
+            setFieldText("public_key", identity.peerPublicKey)
+            setFieldText("address", MasqueClient.hostPrefixed(listOf(identity.ipv4, identity.ipv6)).joinToString("\n"))
+            findPreference<EditTextPreference>("tls.server_name")?.let { sni ->
+                if (sni.text.isNullOrBlank()) sni.text = Masque.DEFAULT_CLOUDFLARE_SNI
             }
         }
     }

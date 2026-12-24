@@ -51,6 +51,12 @@
             app:entryValues="@array/masque_client_lx_profile_values"
             app:defaultValue=""
             app:useSimpleSummaryProvider="true" />
+        <Preference
+            app:icon="@drawable/ic_file_cloud_queue"
+            app:key="warpGenerate"
+            app:persistent="false"
+            app:summary="@string/warp_generate_identity_masque_sum"
+            app:title="@string/warp_generate_identity" />
         <EditTextPreference
             app:icon="@drawable/ic_baseline_vpn_key_24" app:key="private_key"
             app:title="@string/warp_private_key"
