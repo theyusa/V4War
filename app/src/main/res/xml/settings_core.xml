@@ -199,6 +199,7 @@
             app:summary="@string/lx_wg_connected_socket_sum"
             app:title="@string/lx_wg_connected_socket" />
         <SwitchPreference
+            app:icon="@drawable/ic_baseline_timelapse_24"
             app:key="lx_fast_fail"
             app:title="@string/lx_fast_fail"
             app:summary="@string/lx_fast_fail_sum" />

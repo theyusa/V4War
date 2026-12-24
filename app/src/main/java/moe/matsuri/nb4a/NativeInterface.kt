@@ -69,6 +69,7 @@ class NativeInterface internal constructor(
         val name: String,
         val index: Int,
         val isExpensive: Boolean,
+        val addresses: List<String> = emptyList(),
     )
 
     companion object {
@@ -231,6 +232,7 @@ class NativeInterface internal constructor(
         var index: Int = Int.MIN_VALUE
         var network: Network? = null
         var isExpensive: Boolean = false
+        var addresses: List<String> = emptyList()
 
         // Survives clearInterface: the first network after a loss is a switch too, only the very first report is not.
         var reported = false
@@ -267,6 +269,7 @@ class NativeInterface internal constructor(
         state.index = Int.MIN_VALUE
         state.network = null
         state.isExpensive = false
+        state.addresses = emptyList()
         listener.updateDefaultInterface("", -1, false, false)
     }
 
@@ -285,7 +288,8 @@ class NativeInterface internal constructor(
             it.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR) ||
                 !it.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_METERED)
         } ?: false
-        return InterfaceSnapshot(interfaceName, interfaceIndex, isExpensive)
+        return InterfaceSnapshot(interfaceName, interfaceIndex, isExpensive,
+            linkProperties.linkAddresses.map { it.toString() }.sorted())
     }
 
     private fun applySnapshot(
@@ -298,13 +302,14 @@ class NativeInterface internal constructor(
             (state.network === network || state.network == network)
         // Capability-change storms repeat the same interface; skip them without a JNI round trip. A metering change
         // alone (a Wi-Fi marked metered) is still reported so the core re-reads its interfaces, but is no switch.
-        if (sameInterface && state.isExpensive == snapshot.isExpensive) return
+        if (sameInterface && state.isExpensive == snapshot.isExpensive && state.addresses == snapshot.addresses) return
         val changed = !sameInterface && state.reported
         state.reported = true
         state.name = snapshot.name
         state.index = snapshot.index
         state.network = network
         state.isExpensive = snapshot.isExpensive
+        state.addresses = snapshot.addresses
         listener.updateDefaultInterface(snapshot.name, snapshot.index, snapshot.isExpensive, false)
         if (changed) onDefaultInterfaceChanged(network)
     }

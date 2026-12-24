@@ -4,6 +4,7 @@ import android.annotation.TargetApi
 import android.net.ConnectivityManager
 import android.net.Network
 import android.net.NetworkCapabilities
+import android.net.LinkProperties
 import android.net.NetworkRequest
 import android.os.Build
 import android.os.Handler
@@ -292,6 +293,11 @@ object DefaultNetworkListener : DefaultNetworkMonitor {
         override fun onCapabilitiesChanged(
             network: Network, networkCapabilities: NetworkCapabilities
         ) { // it's a good idea to refresh capabilities
+            if (!isActive()) return
+            engine.postUpdate(network)
+        }
+
+        override fun onLinkPropertiesChanged(network: Network, linkProperties: LinkProperties) {
             if (!isActive()) return
             engine.postUpdate(network)
         }
