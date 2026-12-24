@@ -1802,10 +1802,6 @@ class ConfigGenerator @JvmOverloads constructor(
                 RouteRuleOriginKind.TOR_ONION,
             )
         }
-        if (!state.forTest && !state.proxySupportsUdp) {
-            // Fast-reject QUIC on TCP-only exits so Chrome/Firefox fall back to TCP/HTTP2 in 0ms instead of stalling.
-            append(jsonObjectOf("protocol" to "quic", "action" to "reject"), RouteRuleOriginKind.QUIC_REJECT)
-        }
         // The build copy lacks the disabled rules; an origin names a rule by its place in the stored profile.
         val storedIndexes = routing.profile?.rules?.withIndex()?.filter { !it.value.disabled }?.map { it.index }.orEmpty()
         for ((i, rule) in profileRules.withIndex()) {
@@ -1818,6 +1814,12 @@ class ConfigGenerator @JvmOverloads constructor(
             )
         }
         val defaultOutbound = route.default_outbound_id
+        // Reject QUIC on the TCP-only default proxy after explicit routing rules.
+        if (!state.forTest && !state.proxySupportsUdp &&
+            (defaultOutbound == OutboundIds.PROXY || defaultOutbound == OutboundIds.WARP_BYPASS)
+        ) {
+            append(jsonObjectOf("protocol" to "quic", "action" to "reject"), RouteRuleOriginKind.QUIC_REJECT)
+        }
         // A block default is a direct final that nothing reaches (:2064-2068, :2126-2128).
         if (defaultOutbound == OutboundIds.BLOCK) append(jsonObjectOf("action" to "reject"), RouteRuleOriginKind.BLOCK_FINAL)
 
