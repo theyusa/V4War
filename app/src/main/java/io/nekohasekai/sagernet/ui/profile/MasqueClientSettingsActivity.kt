@@ -23,6 +23,12 @@ class MasqueClientSettingsActivity : BindingSettingsActivity<MasqueClient>() {
         pbm.text("name")
         pbm.text("server")
         pbm.int("serverPort")
+        pbm.text("profile")
+        pbm.text("private_key")
+        pbm.text("public_key")
+        pbm.text("network_list")
+        pbm.text("tunnel_idle_timeout")
+        pbm.text("handshake_detour")
         pbm.text("username")
         pbm.text("password")
         pbm.text("path")
@@ -47,6 +53,8 @@ class MasqueClientSettingsActivity : BindingSettingsActivity<MasqueClient>() {
     }
 
     override fun MasqueClient.readUnboundFromCache() {
+        profile = profile.trim()
+        network_list = ArrayList(network_list.flatMap { it.split(',') }.map { it.trim() }.filter { it.isNotEmpty() }.distinct())
         protocol = protocol.trim()
         // Comma-separated addresses are accepted too, and bare ones are saved with /32 or /128.
         address = MasqueClient.hostPrefixed(address.flatMap { it.replace(" ", "").split(',') })
@@ -60,6 +68,8 @@ class MasqueClientSettingsActivity : BindingSettingsActivity<MasqueClient>() {
         portInput("serverPort")
         numberInput("mtu")
         passwordSummary("password")
+        passwordSummary("private_key")
+        multilineInput("network_list")
         multilineInput("address", "headers")
         presetTextSummary("path", "", MASQUE_CLIENT_DEFAULT_PATH)
         presetTextSummary("protocol", "", MASQUE_CLIENT_DEFAULT_PROTOCOL)

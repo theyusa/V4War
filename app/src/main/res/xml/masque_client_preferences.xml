@@ -44,6 +44,34 @@
 
     <PreferenceCategory
         app:title="@string/cag_advanced">
+        <moe.matsuri.nb4a.ui.SimpleMenuPreference
+            app:key="profile"
+            app:title="@string/masque_profile"
+            app:entries="@array/masque_client_lx_profiles"
+            app:entryValues="@array/masque_client_lx_profile_values"
+            app:defaultValue=""
+            app:useSimpleSummaryProvider="true" />
+        <EditTextPreference
+            app:key="private_key"
+            app:title="@string/warp_private_key"
+            app:dialogLayout="@layout/layout_password_dialog" />
+        <EditTextPreference
+            app:key="public_key"
+            app:title="@string/warp_peer_public_key"
+            app:useSimpleSummaryProvider="true" />
+        <EditTextPreference
+            app:key="network_list"
+            app:title="@string/masque_network_list"
+            app:dialogMessage="@string/one_per_line"
+            app:useSimpleSummaryProvider="true" />
+        <EditTextPreference
+            app:key="tunnel_idle_timeout"
+            app:title="@string/masque_client_lx_idle"
+            app:useSimpleSummaryProvider="true" />
+        <EditTextPreference
+            app:key="handshake_detour"
+            app:title="@string/masque_client_lx_detour"
+            app:useSimpleSummaryProvider="true" />
         <SwitchPreference
             app:icon="@drawable/ic_action_settings"
             app:key="disable_version_fallback"

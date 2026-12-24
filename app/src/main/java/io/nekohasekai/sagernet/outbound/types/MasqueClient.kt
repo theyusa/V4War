@@ -132,6 +132,12 @@ object MasqueClientChecks {
  * [username] and [password].
  */
 class MasqueClient : Outbound("masque-client") {
+    @JvmField var profile: String = ""
+    @JvmField var private_key: String = ""
+    @JvmField var public_key: String = ""
+    @JvmField var network_list: MutableList<String> = ArrayList()
+    @JvmField var tunnel_idle_timeout: String = ""
+    @JvmField var handshake_detour: String = ""
     @JvmField var username: String = ""
     @JvmField var password: String = ""
     /** Empty is connect-ip. */
@@ -166,10 +172,38 @@ class MasqueClient : Outbound("masque-client") {
     /** HTTP/3 dials through qtls, which takes neither uTLS nor REALITY. */
     fun usesQuic(): Boolean = version == 0 || version == 3
 
-    fun dialsTcp(): Boolean = version == 1 || version == 2 || !disable_version_fallback
+    fun dialsTcp(): Boolean = profile != "standard" &&
+        (version == 1 || version == 2 || !disable_version_fallback)
 
     override fun validate(issues: MutableList<Issue>, ctx: BuildContext) {
         super.validate(issues, ctx)
+        issues.addIssue(Severity.Error, "profile", Validation.oneOf(profile, listOf("cloudflare", "standard")), profile)
+        if (profile == "standard" && version != 0 && version != 3) {
+            issues.addIssue(Severity.Error, "version", Validation.oneOf(version.toString(), listOf("0", "3")), version.toString())
+        }
+        if (profile == "cloudflare") {
+            if (version == 1) issues.addIssue(Severity.Error, "version", Validation.oneOf("1", listOf("0", "2", "3")), "1")
+            if (private_key.isBlank()) issues.addIssue(Severity.Error, "private_key", vtr(R.string.validation_required))
+            if (public_key.isBlank()) issues.addIssue(Severity.Error, "public_key", vtr(R.string.validation_required))
+            if (address.isEmpty()) issues.addIssue(Severity.Error, "address", vtr(R.string.validation_masque_address_required))
+        }
+        if (profile.isEmpty() && (private_key.isNotEmpty() || public_key.isNotEmpty())) {
+            issues.addIssue(Severity.Error, "profile", vtr(R.string.validation_required))
+        }
+        if (handshake_detour.isNotEmpty() && profile != "cloudflare") {
+            issues.addIssue(Severity.Error, "profile", Validation.oneOf(profile, listOf("cloudflare"), io.nekohasekai.sagernet.validation.Empty.Required), profile)
+        }
+        if (handshake_detour.isNotEmpty() && (version == 1 || version == 2)) {
+            issues.addIssue(Severity.Error, "version", Validation.oneOf(version.toString(), listOf("0", "3")), version.toString())
+        }
+        if (private_key.isNotEmpty() && (tls.client_certificate.isNotEmpty() || tls.client_key.isNotEmpty() ||
+                tls.client_certificate_path.isNotEmpty() || tls.client_key_path.isNotEmpty())) {
+            issues.addIssue(Severity.Error, "private_key", "private_key conflicts with explicit TLS client credentials")
+        }
+        for (network in network_list) {
+            issues.addIssue(Severity.Error, "network_list", Validation.oneOf(network, listOf("tcp", "udp"), io.nekohasekai.sagernet.validation.Empty.Required), network)
+        }
+        issues.addIssue(Severity.Error, "tunnel_idle_timeout", Validation.duration(tunnel_idle_timeout), tunnel_idle_timeout)
         issues.addIssue(Severity.Error, "path", MasqueClientChecks.path(path), path)
         val versionText = version.toString()
         issues.addIssue(Severity.Error, "version", Validation.oneOf(versionText, MasqueClientChecks.VERSIONS), versionText)
@@ -246,6 +280,12 @@ class MasqueClient : Outbound("masque-client") {
     override fun parseFromJson(obj: JsonObject): Boolean {
         if (obj.isEmpty() || obj.string("type") != "masque-client") return false
         super.parseFromJson(obj)
+        if (obj.contains("profile")) profile = obj.string("profile")
+        if (obj.contains("private_key")) private_key = obj.string("private_key")
+        if (obj.contains("public_key")) public_key = obj.string("public_key")
+        if (obj.contains("network_list")) network_list = ArrayList(jsonStringList(obj["network_list"], "network_list"))
+        if (obj.contains("tunnel_idle_timeout")) tunnel_idle_timeout = obj.string("tunnel_idle_timeout")
+        if (obj.contains("handshake_detour")) handshake_detour = obj.string("handshake_detour")
         if (obj.contains("username")) username = obj.string("username")
         if (obj.contains("password")) password = obj.string("password")
         if (obj.contains("protocol")) protocol = obj.string("protocol").trim()
@@ -263,7 +303,11 @@ class MasqueClient : Outbound("masque-client") {
                 http2_connect_mode = mode
             }
         }
-        if (obj.contains("capsule_include_context_id")) capsule_include_context_id = obj.bool("capsule_include_context_id")
+        capsule_include_context_id = if (obj.contains("capsule_include_context_id")) {
+            obj.bool("capsule_include_context_id")
+        } else {
+            profile != "cloudflare"
+        }
         // Listable: the core accepts a bare string as well as an array.
         if (obj.contains("address")) address = MasqueClient.hostPrefixed(jsonStringList(obj["address"], "address"))
         if (ParseDiag.active()) address = address.filterTo(ArrayList()) { acceptOptional("address", Validation.cidr(it), it) }
@@ -298,6 +342,11 @@ class MasqueClient : Outbound("masque-client") {
 
     /** The 3x-ui form: the credentials go back into a Basic Authorization header, ahead of the extra headers. */
     override fun exportToLink(): String {
+        // LX profiles cannot be represented by the Basic MASQUE URI format.
+        if (profile.isNotEmpty() || private_key.isNotEmpty() || public_key.isNotEmpty() ||
+            network_list.isNotEmpty() || tunnel_idle_timeout.isNotEmpty() || handshake_detour.isNotEmpty()) {
+            return exportJsonLink()
+        }
         val url = LinkBuilder("masque")
         url.host = server
         url.port = serverPort
@@ -370,6 +419,12 @@ class MasqueClient : Outbound("masque-client") {
     }
 
     private fun writeFields(obj: JsonObject) {
+        if (profile.isNotEmpty()) obj["profile"] = profile
+        if (private_key.isNotEmpty()) obj["private_key"] = private_key
+        if (public_key.isNotEmpty()) obj["public_key"] = public_key
+        if (network_list.isNotEmpty()) obj["network_list"] = JsonValues.stringArray(network_list)
+        if (tunnel_idle_timeout.isNotEmpty()) obj["tunnel_idle_timeout"] = tunnel_idle_timeout
+        if (handshake_detour.isNotEmpty()) obj["handshake_detour"] = handshake_detour
         if (username.isNotEmpty()) obj["username"] = username
         if (password.isNotEmpty()) obj["password"] = password
         if (protocol.isNotEmpty()) obj["protocol"] = protocol
@@ -379,7 +434,7 @@ class MasqueClient : Outbound("masque-client") {
         if (version != 0) obj["version"] = version
         if (disable_version_fallback) obj["disable_version_fallback"] = true
         if (http2_connect_mode.isNotEmpty()) obj["http2_connect_mode"] = http2_connect_mode
-        if (!capsule_include_context_id) obj["capsule_include_context_id"] = false
+        if (profile == "cloudflare" || !capsule_include_context_id) obj["capsule_include_context_id"] = capsule_include_context_id
         if (address.isNotEmpty()) obj["address"] = JsonValues.stringArray(address)
         if (mtu > 0) obj["mtu"] = mtu
     }
@@ -393,8 +448,13 @@ class MasqueClient : Outbound("masque-client") {
     override fun supportsCredentialStrip(): Boolean = true
 
     override fun stripCredentials() {
+        private_key = ""
         username = ""
         password = ""
+        tls.client_key.clear()
+        tls.client_key_path = ""
+        tls.client_certificate.clear()
+        tls.client_certificate_path = ""
         val kept = ArrayList<String>()
         for (i in 0 until headers.size - 1 step 2) {
             if (isAuthorization(headers[i])) continue

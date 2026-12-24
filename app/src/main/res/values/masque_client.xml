@@ -20,4 +20,12 @@
     <string name="validation_http2_version_tls">HTTP/2 without fallback needs TLS.</string>
     <string name="validation_http_version_path">Only HTTP/1.1 sends a path or a Host header; choose Auto or HTTP/1.1.</string>
     <string name="validation_ikev2_file_paths">Paste the certificate or key into the profile. File paths cannot be imported.</string>
+    <string name="masque_client_lx_idle">Tunnel idle timeout</string>
+    <string name="masque_client_lx_detour">Handshake detour tag</string>
+    <string-array name="masque_client_lx_profiles">
+        <item>Generic</item><item>Cloudflare</item><item>Standard</item>
+    </string-array>
+    <string-array name="masque_client_lx_profile_values" translatable="false">
+        <item></item><item>cloudflare</item><item>standard</item>
+    </string-array>
 </resources>

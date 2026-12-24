@@ -231,7 +231,7 @@ object OutboundFactory {
      */
     @JvmStatic
     fun fromJson(data: JsonObject): Outbound? {
-        val isXrayProtocol = data.contains("protocol")
+        val isXrayProtocol = data.contains("protocol") && data.string("type") != "masque-client"
         val proto = if (isXrayProtocol) data.string("protocol").lowercase() else ""
         if (isXrayProtocol && proto != "vless" && !data.contains("server") &&
             (data.contains("settings") || data.contains("streamSettings"))

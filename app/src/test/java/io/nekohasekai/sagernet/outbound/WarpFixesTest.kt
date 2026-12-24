@@ -53,9 +53,10 @@ class WarpFixesTest {
         val built = gen.build(1L)
         assertTrue(built.error.orEmpty(), built.ok)
         val cfg = JsonInput.parseObject(built.coreConfig)
-        val masque = cfg.array("outbounds").mapNotNull { it as? JsonObject }.first { it.string("tag") == "proxy" }
-        assertEquals("masque", masque.string("type"))
-        assertEquals("h2", masque.string("vhttp"))
+        val masque = cfg.array("endpoints").mapNotNull { it as? JsonObject }.first { it.string("tag") == "proxy" }
+        assertEquals("masque-client", masque.string("type"))
+        assertEquals(2, masque.int("version"))
+        assertTrue(masque.bool("disable_version_fallback"))
         assertEquals("warp-bypass", masque.string("detour"))
         assertTrue(masque.string("public_key").isNotEmpty())
 
@@ -119,7 +120,7 @@ class WarpFixesTest {
         val built = gen.build(1L)
         assertTrue(built.error.orEmpty(), built.ok)
         val cfg = JsonInput.parseObject(built.coreConfig)
-        val proxy = cfg.array("outbounds").mapNotNull { it as? JsonObject }.first { it.string("tag") == "proxy" }
+        val proxy = cfg.array("endpoints").mapNotNull { it as? JsonObject }.first { it.string("tag") == "proxy" }
         assertFalse(proxy.contains("detour"))
         val remoteDns = cfg.obj("dns").array("servers").mapNotNull { it as? JsonObject }.first { it.string("tag") == "dns-remote" }
         assertFalse(remoteDns.contains("detour"))

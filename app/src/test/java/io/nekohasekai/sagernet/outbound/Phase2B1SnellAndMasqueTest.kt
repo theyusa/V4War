@@ -147,19 +147,25 @@ class Phase2B1SnellAndMasqueTest {
         val built = masque.build(BuildContext.DEFAULT)
         assertTrue(built.ok)
         val json = built.json
-        assertEquals("masque", json.string("type"))
+        assertEquals("masque-client", json.string("type"))
         assertFalse("MASQUEOutboundOptions must not have root tls_fragment", json.contains("tls_fragment"))
         assertEquals("cloudflare", json.string("profile"))
-        assertEquals("h3", json.string("vhttp"))
+        assertEquals(3, json.int("version"))
+        assertTrue(json.bool("disable_version_fallback"))
         assertEquals(priv, json.string("private_key"))
         assertEquals(pub, json.string("public_key"))
-        assertEquals("172.16.0.2/32", json.string("ip"))
-        assertEquals("2606:4700:110::2/128", json.string("ipv6"))
+        assertEquals(listOf("172.16.0.2/32", "2606:4700:110::2/128"), json.array("address").strings())
+        assertFalse(json.contains("ipv6"))
+        assertFalse(json.contains("ip"))
+        assertEquals("30s", json.string("tunnel_idle_timeout"))
+        assertEquals("15s", json.string("keep_alive_period"))
         assertEquals(1280, json.int("mtu"))
         assertEquals("udp", json.string("network_list"))
         assertEquals("consumer-masque.cloudflareclient.com", json.obj("tls").string("server_name"))
 
-        val reparsed = Masque().apply { assertTrue(parseFromJson(json)) }
+        val stored = masque.exportToJson()
+        assertEquals("masque", stored.string("type"))
+        val reparsed = Masque().apply { assertTrue(parseFromJson(stored)) }
         assertEquals(masque.private_key, reparsed.private_key)
         assertEquals(masque.public_key, reparsed.public_key)
         assertEquals(masque.ip, reparsed.ip)
@@ -190,8 +196,10 @@ class Phase2B1SnellAndMasqueTest {
         val stdBuilt = stdValid.build(BuildContext.DEFAULT)
         assertTrue(stdBuilt.ok)
         assertEquals("standard", stdBuilt.json.string("profile"))
-        assertEquals("h3", stdBuilt.json.string("vhttp"))
-        assertEquals("https://masque.example.com/.well-known/masque/ip/", stdBuilt.json.string("uri"))
+        assertEquals(3, stdBuilt.json.int("version"))
+        assertTrue(stdBuilt.json.bool("disable_version_fallback"))
+        assertEquals("/.well-known/masque/ip/", stdBuilt.json.string("path"))
+        assertEquals("masque.example.com", stdBuilt.json.obj("headers").string("Host"))
         assertEquals(1450, stdBuilt.json.int("mtu"))
     }
 
@@ -275,8 +283,8 @@ class Phase2B1SnellAndMasqueTest {
         assertFalse(built.json.contains("tls_fragment"))
         assertFalse(built.json.obj("tls").contains("reality"))
 
-        // MASQUE is an outbound (not endpoint) in v4war-core
-        assertFalse(fromLegacy.isEndpoint())
+        // Legacy MASQUE profiles now build RC11 client endpoints.
+        assertTrue(fromLegacy.isEndpoint())
         val customMasque = Custom().apply {
             subtype = Custom.CUSTOM_OUTBOUND
             config = """{"type":"masque","server":"162.159.198.2"}"""
@@ -322,9 +330,11 @@ class Phase2B1SnellAndMasqueTest {
 
             val built = out.build(BuildContext.DEFAULT)
             assertTrue(built.ok)
-            assertEquals("masque", built.json.string("type"))
+            assertEquals("masque-client", built.json.string("type"))
             assertEquals("warp", out.name)
-            assertEquals(expectedVhttp, built.json.string("vhttp"))
+            assertEquals(if (httpMode == 2) 2 else 3, built.json.int("version"))
+            assertEquals(httpMode != 0, built.json.bool("disable_version_fallback"))
+            assertTrue(out.isEndpoint())
         }
     }
 }

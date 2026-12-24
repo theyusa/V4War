@@ -52,9 +52,11 @@ class Masque : Outbound("masque") {
     override fun serverPortOptional(): Boolean = true
     override fun displayType(): String = "MASQUE"
 
+    override fun isEndpoint(): Boolean = true
+
     /** The peer key pins the Cloudflare endpoint certificate; standard profile falls back to TLS status. */
     override fun security(): SecurityInfo =
-        if (public_key.isNotEmpty()) SecurityInfo("TLS", "", SecurityLevel.Secure) else securityFromTls("")
+        if (profile != "standard" && public_key.isNotEmpty() && !tls.insecure) SecurityInfo("TLS", "", SecurityLevel.Secure) else securityFromTls("")
 
     override fun exportIdentity(): JsonObject {
         val obj = super.exportIdentity()
@@ -234,39 +236,82 @@ class Masque : Outbound("masque") {
     }
 
     override fun build(ctx: BuildContext): BuildResult {
-        if (profile == "standard") {
-            if (uri.isBlank()) {
-                return BuildResult(JsonObject(), "${displayTypeAndName()}: uri is required for the standard profile")
-            }
-        } else {
-            if (private_key.isBlank() || public_key.isBlank()) {
-                return BuildResult(JsonObject(), "${displayTypeAndName()}: private_key and public_key are required")
-            }
+        if (profile != "standard") return buildCloudflareEndpoint(ctx)
+        if (vhttp == "h2") return BuildResult(JsonObject(), "${displayTypeAndName()}: standard MASQUE requires HTTP/3")
+        if (network_list.isNotBlank() && network_list !in VALID_NETWORK_LISTS) return BuildResult(JsonObject(), "${displayTypeAndName()}: invalid network_list")
+        val addresses = MasqueClient.hostPrefixed(listOf(ip, ipv6))
+        if (addresses.isEmpty()) return BuildResult(JsonObject(), "${displayTypeAndName()}: at least one local address is required")
+        val target = runCatching { java.net.URI(uri) }.getOrNull()
+        if (target == null || !target.scheme.equals("https", ignoreCase = true) || target.host.isNullOrBlank() || target.rawUserInfo != null || target.rawFragment != null) {
+            return BuildResult(JsonObject(), "${displayTypeAndName()}: valid HTTPS URI is required")
         }
-        if (ip.isBlank() && ipv6.isBlank()) {
-            return BuildResult(JsonObject(), "${displayTypeAndName()}: at least one local address is required")
-        }
-
         val obj = JsonObject()
-        obj["type"] = "masque"
+        obj["type"] = "masque-client"
         val base = baseBuild(ctx)
-        // MASQUEOutboundOptions sets `additionalProperties: false` and carries fragment inside `tls`.
         base.remove("tls_fragment")
         obj.merge(base)
-        if (profile.isNotEmpty()) obj["profile"] = profile
-        if (vhttp.isNotEmpty()) obj["vhttp"] = vhttp
+        obj["profile"] = "standard"
+        obj["version"] = 3
+        obj["disable_version_fallback"] = true
+        val headers = JsonObject()
+        headers["Host"] = target.rawAuthority
+        obj["headers"] = headers
+        obj["path"] = target.rawPath.orEmpty().ifEmpty { "/" } + (target.rawQuery?.let { "?$it" } ?: "")
+        obj["address"] = io.nekohasekai.sagernet.outbound.json.JsonValues.stringArray(addresses)
+        if (network_list.isNotBlank()) obj["network_list"] = network_list
         if (private_key.isNotEmpty()) obj["private_key"] = private_key
         if (public_key.isNotEmpty()) obj["public_key"] = public_key
-        if (ip.isNotEmpty()) obj["ip"] = ip
-        if (ipv6.isNotEmpty()) obj["ipv6"] = ipv6
-        if (uri.isNotEmpty()) obj["uri"] = uri
         if (mtu > 0) obj["mtu"] = mtu
-        if (idle_timeout.isNotEmpty()) obj["idle_timeout"] = idle_timeout
+        if (idle_timeout.isNotBlank()) obj["tunnel_idle_timeout"] = idle_timeout
         if (keep_alive_period.isNotEmpty()) obj["keep_alive_period"] = keep_alive_period
-        if (network_list in VALID_NETWORK_LISTS) obj["network_list"] = network_list
         tls.enabled = true
         val tlsObj = tls.build(ctx)
         tlsObj.remove("reality")
+        tlsObj.remove("utls")
+        if (tlsObj.isNotEmpty()) obj["tls"] = tlsObj
+        return BuildResult(obj)
+    }
+
+    private fun buildCloudflareEndpoint(ctx: BuildContext): BuildResult {
+        if (private_key.isBlank() || public_key.isBlank()) {
+            return BuildResult(JsonObject(), "${displayTypeAndName()}: private_key and public_key are required")
+        }
+        val addresses = MasqueClient.hostPrefixed(listOf(ip, ipv6))
+        if (addresses.isEmpty()) {
+            return BuildResult(JsonObject(), "${displayTypeAndName()}: at least one local address is required")
+        }
+        val target = if (uri.isNotBlank()) runCatching { java.net.URI(uri) }.getOrNull() else null
+        if (uri.isNotBlank() && (target == null || !target.scheme.equals("https", ignoreCase = true) || target.host.isNullOrBlank() || target.rawUserInfo != null || target.rawFragment != null)) {
+            return BuildResult(JsonObject(), "${displayTypeAndName()}: valid HTTPS URI is required")
+        }
+        if (network_list.isNotBlank() && network_list !in VALID_NETWORK_LISTS) return BuildResult(JsonObject(), "${displayTypeAndName()}: invalid network_list")
+        val obj = JsonObject()
+        obj["type"] = "masque-client"
+        val base = baseBuild(ctx)
+        base.remove("tls_fragment")
+        obj.merge(base)
+        obj["profile"] = "cloudflare"
+        if (target != null) {
+            val headers = JsonObject()
+            headers["Host"] = target.rawAuthority
+            obj["headers"] = headers
+            obj["path"] = target.rawPath.orEmpty().ifEmpty { "/" } + (target.rawQuery?.let { "?$it" } ?: "")
+        }
+        if (idle_timeout.isNotBlank()) obj["tunnel_idle_timeout"] = idle_timeout
+        obj["private_key"] = private_key
+        obj["public_key"] = public_key
+        obj["address"] = io.nekohasekai.sagernet.outbound.json.JsonValues.stringArray(addresses)
+        if (network_list.isNotBlank()) obj["network_list"] = network_list
+        obj["version"] = if (vhttp == "h2") 2 else 3
+        if (vhttp == "h2" || vhttp == "h3") {
+            obj["disable_version_fallback"] = true
+        }
+        if (mtu > 0) obj["mtu"] = mtu
+        if (keep_alive_period.isNotEmpty()) obj["keep_alive_period"] = keep_alive_period
+        tls.enabled = true
+        val tlsObj = tls.build(ctx)
+        tlsObj.remove("reality")
+        if (vhttp != "h2") tlsObj.remove("utls")
         if (tlsObj.isNotEmpty()) obj["tls"] = tlsObj
         return BuildResult(obj)
     }
