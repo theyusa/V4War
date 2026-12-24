@@ -85,6 +85,14 @@ class MasqueClientSettingsActivity : BindingSettingsActivity<MasqueClient>() {
             val allEntries = versionMenu.entries.copyOf()
             val allValues = versionMenu.entryValues.copyOf()
             onMenu("profile") { profile ->
+                for (key in arrayOf("private_key", "public_key", "handshake_detour")) {
+                    findPreference<EditTextPreference>(key)?.let {
+                        it.isVisible = profile == "cloudflare" ||
+                            (profile == "standard" && key != "handshake_detour") ||
+                            !it.text.isNullOrEmpty()
+                    }
+                }
+                findPreference<Preference>("disable_version_fallback")?.isVisible = profile != "standard"
                 presetTextSummary("protocol", "", if (profile == "cloudflare") "cf-connect-ip" else MASQUE_CLIENT_DEFAULT_PROTOCOL)
                 presetTextSummary("mtu", "", if (profile == "cloudflare") "1300" else MASQUE_CLIENT_DEFAULT_MTU.toString())
                 val allowed = when (profile) {
