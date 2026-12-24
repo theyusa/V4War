@@ -1,0 +1,29 @@
+<resources>
+    <string name="masque_client_http2_connect_mode">HTTP/2 CONNECT modu</string>
+    <string name="masque_client_connect_extended">Genişletilmiş</string>
+    <string name="masque_client_connect_plain">Standart</string>
+    <string name="masque_client_capsule_context_id">Kapsüllere bağlam kimliği ekle</string>
+    <string name="masque_client_capsule_context_id_sum">Kapsüllerde ham IP paketleri gönderen sunucular için kapatın.</string>
+    <string name="masque_client_protocol">Protokol belirteci</string>
+    <string name="masque_client_address">Statik adresler</string>
+    <string name="masque_client_address_auto">Sunucu tarafından atanır</string>
+    <string name="masque_client_headers">Ek başlıklar</string>
+    <string name="validation_masque_link_sign_in">Bu bağlantı Basic dışında bir kimlik doğrulama başlığı kullanıyor. MASQUE IP profili oluşturun ve başlığı Ek başlıklar alanına ekleyin.</string>
+    <string name="validation_masque_client_path_slash">/ ile başlamalıdır.</string>
+    <string name="validation_masque_client_path_chars">Boşluk içermeyen, yazdırılabilir ASCII karakterleri kullanın.</string>
+    <string name="validation_masque_client_path_expression">Her {ifadeyi} kapatın, içinde bir değişken belirtin ve + # . / veya ; işleçlerini kullanmayın.</string>
+    <string name="validation_masque_client_auth_header">Kullanıcı adı ve parola bu Authorization başlığının yerine geçer.</string>
+    <string name="validation_masque_client_utls_quic">HTTP/3, uTLS parmak izini desteklemez. Kullanmak için HTTP/2 veya HTTP/1.1 seçin.</string>
+    <string name="validation_masque_client_dropped">İçe aktarılmadı; V4War tüneli kendi ağ yığınında çalıştırır ve rota duyurmaz.</string>
+    <string name="validation_http_version_tls">HTTP/3 için TLS gereklidir.</string>
+    <string name="validation_http2_version_tls">Geri dönüş seçeneği olmayan HTTP/2 için TLS gereklidir.</string>
+    <string name="validation_http_version_path">Yalnızca HTTP/1.1 yol veya Host başlığı gönderir. Otomatik veya HTTP/1.1 seçin.</string>
+    <string name="validation_ikev2_file_paths">Sertifikayı veya anahtarı profile yapıştırın. Dosya yolları içe aktarılamaz.</string>
+    <string name="masque_client_lx_idle">Tünel boşta kalma zaman aşımı</string>
+    <string name="masque_client_lx_detour">El sıkışma çıkış etiketi</string>
+    <string-array name="masque_client_lx_profiles">
+        <item>Genel</item>
+        <item>Cloudflare</item>
+        <item>Standart</item>
+    </string-array>
+</resources>
