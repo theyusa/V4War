@@ -72,8 +72,8 @@ class MasqueClientSettingsActivity : BindingSettingsActivity<MasqueClient>() {
         multilineInput("network_list")
         multilineInput("address", "headers")
         presetTextSummary("path", "", MASQUE_CLIENT_DEFAULT_PATH)
-        presetTextSummary("protocol", "", MASQUE_CLIENT_DEFAULT_PROTOCOL)
-        presetTextSummary("mtu", "", MASQUE_CLIENT_DEFAULT_MTU.toString())
+        // Profile-specific summaries are updated by the profile menu below.
+
         findPreference<EditTextPreference>("address")?.summaryProvider = Preference.SummaryProvider<EditTextPreference> {
             it.text.orEmpty().trim().ifEmpty { it.context.getString(R.string.masque_client_address_auto) }
         }
@@ -85,6 +85,8 @@ class MasqueClientSettingsActivity : BindingSettingsActivity<MasqueClient>() {
             val allEntries = versionMenu.entries.copyOf()
             val allValues = versionMenu.entryValues.copyOf()
             onMenu("profile") { profile ->
+                presetTextSummary("protocol", "", if (profile == "cloudflare") "cf-connect-ip" else MASQUE_CLIENT_DEFAULT_PROTOCOL)
+                presetTextSummary("mtu", "", if (profile == "cloudflare") "1300" else MASQUE_CLIENT_DEFAULT_MTU.toString())
                 val allowed = when (profile) {
                     "cloudflare" -> setOf("0", "2", "3")
                     "standard" -> setOf("0", "3")
