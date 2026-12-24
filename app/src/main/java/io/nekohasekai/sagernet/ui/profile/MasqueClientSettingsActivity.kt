@@ -35,7 +35,7 @@ class MasqueClientSettingsActivity : BindingSettingsActivity<MasqueClient>() {
         pbm.int("version")
         pbm.bool("disable_version_fallback")
         pbm.text("http2_connect_mode")
-        pbm.bool("capsule_include_context_id")
+        pbm.tri("capsule_include_context_id", "capsule_context_unspecified")
         pbm.text("protocol")
         pbm.text("address")
         pbm.int("mtu")
@@ -45,10 +45,10 @@ class MasqueClientSettingsActivity : BindingSettingsActivity<MasqueClient>() {
         DialBlock.bindQuicOpener(pbm)
     }
 
-    // The menus list "" for Extended; 0 shows as empty, the core's default.
+    // Preserve explicit CONNECT mode; zero MTU uses the profile default.
     override fun MasqueClient.writeUnboundToCache() {
         val store = DataStore.profileCacheStore
-        store.putString("http2_connect_mode", if (http2_connect_mode == "plain") "plain" else "")
+        if (capsule_context_unspecified) store.putString("capsule_include_context_id", "0")
         if (store.getString("mtu") == "0") store.putString("mtu", "")
     }
 

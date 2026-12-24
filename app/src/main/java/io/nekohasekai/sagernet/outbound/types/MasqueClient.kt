@@ -151,6 +151,7 @@ class MasqueClient : Outbound("masque-client") {
     /** Empty is extended. */
     @JvmField var http2_connect_mode: String = ""
     @JvmField var capsule_include_context_id: Boolean = true
+    @JvmField var capsule_context_unspecified: Boolean = true
     /** Empty: the server assigns them. */
     @JvmField var address: MutableList<String> = ArrayList()
     /** 0 is the core's 1280. */
@@ -303,7 +304,8 @@ class MasqueClient : Outbound("masque-client") {
                 http2_connect_mode = mode
             }
         }
-        capsule_include_context_id = if (obj.contains("capsule_include_context_id")) {
+        capsule_context_unspecified = !obj.contains("capsule_include_context_id")
+        capsule_include_context_id = if (!capsule_context_unspecified) {
             obj.bool("capsule_include_context_id")
         } else {
             profile != "cloudflare"
@@ -434,7 +436,7 @@ class MasqueClient : Outbound("masque-client") {
         if (version != 0) obj["version"] = version
         if (disable_version_fallback) obj["disable_version_fallback"] = true
         if (http2_connect_mode.isNotEmpty()) obj["http2_connect_mode"] = http2_connect_mode
-        if (profile == "cloudflare" || !capsule_include_context_id) obj["capsule_include_context_id"] = capsule_include_context_id
+        if (!capsule_context_unspecified) obj["capsule_include_context_id"] = capsule_include_context_id
         if (address.isNotEmpty()) obj["address"] = JsonValues.stringArray(address)
         if (mtu > 0) obj["mtu"] = mtu
     }

@@ -84,11 +84,14 @@
             app:entryValues="@array/masque_client_connect_mode_value"
             app:defaultValue=""
             app:useSimpleSummaryProvider="true" />
-        <SwitchPreference
+        <moe.matsuri.nb4a.ui.SimpleMenuPreference
             app:icon="@drawable/ic_baseline_layers_24"
             app:key="capsule_include_context_id"
             app:title="@string/masque_client_capsule_context_id"
-            app:summary="@string/masque_client_capsule_context_id_sum" />
+            app:entries="@array/tri_state_entry"
+            app:entryValues="@array/int_array_3"
+            app:defaultValue="0"
+            app:useSimpleSummaryProvider="true" />
         <EditTextPreference
             app:icon="@drawable/ic_baseline_legend_toggle_24"
             app:key="protocol"

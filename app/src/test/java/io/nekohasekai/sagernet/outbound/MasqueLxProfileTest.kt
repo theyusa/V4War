@@ -37,6 +37,13 @@ class MasqueLxProfileTest {
 
     @Test fun cloudflareCapsuleDefaultAndExplicitTrue() {
         assertFalse(profile().capsule_include_context_id)
+        assertTrue(profile().capsule_context_unspecified)
+        assertFalse(profile().exportToJson().contains("capsule_include_context_id"))
+        assertFalse(profile().build(BuildContext.DEFAULT).json.contains("capsule_include_context_id"))
+        val explicitFalse = profile(", \"capsule_include_context_id\":false")
+        assertFalse(explicitFalse.capsule_context_unspecified)
+        assertTrue(explicitFalse.exportToJson().contains("capsule_include_context_id"))
+        assertFalse(explicitFalse.exportToJson().bool("capsule_include_context_id"))
         val node = profile(", \"capsule_include_context_id\":true")
         assertTrue(node.capsule_include_context_id)
         assertTrue(node.exportToJson().bool("capsule_include_context_id"))
