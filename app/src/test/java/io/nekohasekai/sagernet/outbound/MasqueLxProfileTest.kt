@@ -65,4 +65,26 @@ class MasqueLxProfileTest {
         node.disable_version_fallback = false
         assertFalse(node.dialsTcp())
     }
+    @Test fun advancedGenericLinkPreservesAllStoredFields() {
+        val node = MasqueClient().apply {
+            server = "example.com"
+            username = "account"
+            password = "secret"
+            version = 3
+            disable_version_fallback = true
+            mtu = 1400
+            quic.keep_alive_period = "20s"
+            address.add("10.0.0.2/32")
+        }
+        val link = node.exportToLink()
+        assertTrue(link.startsWith("v4war://add/"))
+        val restored = OutboundFactory.parseLink(link) as MasqueClient
+        assertEquals(node.exportToJson().toCompact(), restored.exportToJson().toCompact())
+    }
+
+    @Test fun warpIdentityDistinguishesRegistrationKeys() {
+        val first = profile()
+        val second = profile().apply { private_key = "another-key" }
+        assertNotEquals(first.exportIdentity().toCompact(), second.exportIdentity().toCompact())
+    }
 }

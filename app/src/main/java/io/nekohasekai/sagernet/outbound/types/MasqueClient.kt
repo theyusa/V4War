@@ -201,6 +201,14 @@ class MasqueClient : Outbound("masque-client") {
                 tls.client_certificate_path.isNotEmpty() || tls.client_key_path.isNotEmpty())) {
             issues.addIssue(Severity.Error, "private_key", "private_key conflicts with explicit TLS client credentials")
         }
+        if (profile == "cloudflare" && tls.certificate_public_key_sha256.isNotEmpty()) {
+            issues.addIssue(Severity.Error, "tls.certificate_public_key_sha256", "public_key conflicts with explicit TLS public key pins")
+        }
+        for ((field, key) in listOf("private_key" to private_key, "public_key" to public_key)) {
+            if (key.isNotEmpty() && (key.length % 4 != 0 || Validation.base64(key).isNotEmpty())) {
+                issues.addIssue(Severity.Error, field, vtr(R.string.validation_masque_key))
+            }
+        }
         for (network in network_list) {
             issues.addIssue(Severity.Error, "network_list", Validation.oneOf(network, listOf("tcp", "udp"), io.nekohasekai.sagernet.validation.Empty.Required), network)
         }
@@ -376,7 +384,10 @@ class MasqueClient : Outbound("masque-client") {
         }
         url.addQueryItems(baseLinkQuery())
         if (name.isNotEmpty()) url.fragment = name
-        return url.build()
+        val link = url.build()
+        val restored = MasqueClient()
+        return if (restored.parseFromLink(link) &&
+            restored.exportToJson().toCompact() == exportToJson().toCompact()) link else exportJsonLink()
     }
 
     override fun exportToJson(): JsonObject {
@@ -393,6 +404,10 @@ class MasqueClient : Outbound("masque-client") {
     override fun exportIdentity(): JsonObject {
         val obj = super.exportIdentity()
         if (username.isNotEmpty()) obj["username"] = username
+        if (profile.isNotEmpty()) obj["profile"] = profile
+        if (private_key.isNotEmpty()) obj["private_key"] = private_key
+        if (public_key.isNotEmpty()) obj["public_key"] = public_key
+        if (path.isNotEmpty()) obj["path"] = path
         return obj
     }
 
