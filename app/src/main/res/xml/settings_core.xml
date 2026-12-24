@@ -198,6 +198,10 @@
             app:key="lx_wg_connected_socket"
             app:summary="@string/lx_wg_connected_socket_sum"
             app:title="@string/lx_wg_connected_socket" />
+        <SwitchPreference
+            app:key="lx_fast_fail"
+            app:title="@string/lx_fast_fail"
+            app:summary="@string/lx_fast_fail_sum" />
         <EditTextPreference
             app:dialogMessage="@string/duration_dialog_message"
             app:icon="@drawable/ic_baseline_timelapse_24"

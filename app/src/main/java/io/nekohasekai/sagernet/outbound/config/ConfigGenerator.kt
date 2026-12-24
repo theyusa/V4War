@@ -804,6 +804,9 @@ class ConfigGenerator @JvmOverloads constructor(
             lx["sniff_guard"] = sg
         }
 
+        if (settings.lxFastFail && settings.vpnMode && settings.ipv6Enabled && !lx.contains("fast_fail")) {
+            lx["fast_fail"] = jsonObjectOf("auto" to jsonObjectOf("ip_version" to true, "allowed_ips" to false, "network" to false), "ipv6_probe" to true)
+        }
         if (lx.isNotEmpty()) state.coreConfig["lx"] = lx
     }
 
@@ -1784,7 +1787,12 @@ class ConfigGenerator @JvmOverloads constructor(
                 RouteRuleOriginKind.XRAY_BRIDGE,
             )
         }
-        append(jsonObjectOf("action" to "sniff"), RouteRuleOriginKind.SNIFF)
+        val sniff = jsonObjectOf("action" to "sniff")
+        if (!state.forTest && settings.lxFastFail && settings.vpnMode && settings.ipv6Enabled &&
+            (settings.lxCustomJson.isBlank() || !JsonInput.parseObject(settings.lxCustomJson).contains("fast_fail"))) {
+            sniff["tcp_lookahead"] = jsonObjectOf("ip_version" to JsonArray.of(6))
+        }
+        append(sniff, RouteRuleOriginKind.SNIFF)
         if (settings.resolveDomainStrategy.isNotEmpty()) {
             append(
                 jsonObjectOf("inbound" to appFacingInbounds(), "action" to "resolve", "strategy" to settings.resolveDomainStrategy),

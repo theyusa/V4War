@@ -186,6 +186,7 @@ object SettingsMapper {
             lxWgLazyBuild = DataStore.lxWgLazyBuild,
             lxWgConnectedSocket = DataStore.lxWgConnectedSocket,
             lxMasqueIdleTimeout = DataStore.lxMasqueIdleTimeout,
+            lxFastFail = DataStore.lxFastFail,
             lxTrustTunnelIdleTimeout = DataStore.lxTrustTunnelIdleTimeout,
             lxSniffGuardTlsMethod = DataStore.lxSniffGuardTlsMethod,
             lxCustomJson = DataStore.lxCustomJson,

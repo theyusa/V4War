@@ -15,6 +15,74 @@ import java.io.File
 
 class Phase2B5LxAndTransparentInboundTest {
 
+    private fun fastFailConfig(settings: GeneratorSettings): JSONObject {
+        val result = ConfigGenerator(profiles = testProfiles(), settings = settings,
+            buildContext = BuildContext.DEFAULT).build(1L)
+        assertTrue("Config build: ${result.error}", result.ok)
+        return JSONObject(result.coreConfig)
+    }
+
+    private fun assertNoLookahead(core: JSONObject) {
+        val rules = core.getJSONObject("route").getJSONArray("rules")
+        for (i in 0 until rules.length()) {
+            assertFalse(rules.getJSONObject(i).has("tcp_lookahead"))
+        }
+    }
+
+    @Test
+    fun fastFailDefaultsOff() {
+        val core = fastFailConfig(GeneratorSettings())
+        assertFalse(core.optJSONObject("lx")?.has("fast_fail") == true)
+        assertNoLookahead(core)
+    }
+
+    @Test
+    fun fastFailEnabledForIpv6Vpn() {
+        val core = fastFailConfig(GeneratorSettings(lxFastFail = true, vpnMode = true, ipv6Enabled = true))
+        val fastFail = core.getJSONObject("lx").getJSONObject("fast_fail")
+        val auto = fastFail.getJSONObject("auto")
+        assertTrue(auto.getBoolean("ip_version"))
+        assertFalse(auto.getBoolean("allowed_ips"))
+        assertFalse(auto.getBoolean("network"))
+        assertTrue(fastFail.getBoolean("ipv6_probe"))
+        val rules = core.getJSONObject("route").getJSONArray("rules")
+        val sniff = (0 until rules.length()).map { rules.getJSONObject(it) }
+            .single { it.optString("action") == "sniff" }
+        val versions = sniff.getJSONObject("tcp_lookahead").getJSONArray("ip_version")
+        assertEquals(1, versions.length())
+        assertEquals(6, versions.getInt(0))
+    }
+
+    @Test
+    fun fastFailOmittedWithoutIpv6() {
+        val core = fastFailConfig(GeneratorSettings(lxFastFail = true, vpnMode = true, ipv6Enabled = false))
+        assertFalse(core.optJSONObject("lx")?.has("fast_fail") == true)
+        assertNoLookahead(core)
+    }
+
+    @Test
+    fun fastFailOmittedOutsideVpn() {
+        val core = fastFailConfig(GeneratorSettings(lxFastFail = true, vpnMode = false, ipv6Enabled = true))
+        assertFalse(core.optJSONObject("lx")?.has("fast_fail") == true)
+        assertNoLookahead(core)
+    }
+
+    @Test
+    fun fastFailPreservesCustomDisabled() {
+        val core = fastFailConfig(GeneratorSettings(lxFastFail = true, vpnMode = true, ipv6Enabled = true,
+            lxCustomJson = """{"fast_fail":false}"""))
+        assertFalse(core.getJSONObject("lx").getBoolean("fast_fail"))
+        assertNoLookahead(core)
+    }
+
+    @Test
+    fun fastFailPreservesCustomEnabled() {
+        val core = fastFailConfig(GeneratorSettings(lxFastFail = true, vpnMode = true, ipv6Enabled = true,
+            lxCustomJson = """{"fast_fail":true}"""))
+        assertTrue(core.getJSONObject("lx").getBoolean("fast_fail"))
+        assertNoLookahead(core)
+    }
+
     private fun testProfiles(): ProfileProvider {
         val socks = Socks().apply {
             name = "test-socks"

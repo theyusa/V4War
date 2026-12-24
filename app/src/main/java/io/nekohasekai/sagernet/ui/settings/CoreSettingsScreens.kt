@@ -489,6 +489,7 @@ class CoreSettingsFragment : SettingsScreenFragment(R.xml.settings_core) {
             SettingsRegistry.LX_WG_LAZY_BUILD.key,
             SettingsRegistry.LX_WG_CONNECTED_SOCKET.key,
             SettingsRegistry.LX_SNIFF_GUARD_TLS_METHOD.key,
+            SettingsRegistry.LX_FAST_FAIL.key,
             SettingsRegistry.LX_CUSTOM_JSON.key,
         )
     }

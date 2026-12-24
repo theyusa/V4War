@@ -479,6 +479,7 @@ object DataStore : OnPreferenceDataStoreChangeListener {
     var lxWgLazyBuild by SettingsRegistry.LX_WG_LAZY_BUILD
     var lxWgConnectedSocket by SettingsRegistry.LX_WG_CONNECTED_SOCKET
     var lxMasqueIdleTimeout by SettingsRegistry.LX_MASQUE_IDLE_TIMEOUT
+    var lxFastFail by SettingsRegistry.LX_FAST_FAIL
     var lxTrustTunnelIdleTimeout by SettingsRegistry.LX_TRUSTTUNNEL_IDLE_TIMEOUT
     var lxSniffGuardTlsMethod by SettingsRegistry.LX_SNIFF_GUARD_TLS_METHOD
     var lxCustomJson by SettingsRegistry.LX_CUSTOM_JSON
