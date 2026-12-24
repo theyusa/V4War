@@ -257,7 +257,7 @@ class RouteRule {
     }
 
     /** Whether the match depends on the connection's app, which DNS rules and tun routes cannot follow. */
-    fun matchesByApp(): Boolean = !blank(package_name) || !blank(package_name_regex)
+    fun matchesByApp(): Boolean = !blank(process_name) || !blank(process_path) || !blank(process_path_regex) || !blank(package_name) || !blank(package_name_regex)
 
     /** The conditions on the current network (type, metering, Wi-Fi) as rule keys; DNS rules take the same keys. */
     fun networkConditions(): JsonObject {
