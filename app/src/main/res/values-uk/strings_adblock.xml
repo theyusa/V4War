@@ -82,7 +82,6 @@
     <string name="adblock_apps_badge_system">СИСТЕМНИЙ</string>
     <string name="adblock_apps_badge_user">ДОДАТОК</string>
     <string name="adblock_apps_empty">Жоден установлений додаток не відповідає цьому фільтру.</string>
-    <string name="adblock_apps_reconnect_hint">Перепідключіть VPN, щоб застосувати зміни винятків для додатків.</string>
     <string name="adblock_log_search_hint">Пошук запитуваних доменів…</string>
     <string name="adblock_log_filter_all">Усі</string>
     <string name="adblock_log_filter_blocked">Заблоковані</string>

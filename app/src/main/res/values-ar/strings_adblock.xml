@@ -82,7 +82,6 @@
     <string name="adblock_apps_badge_system">النظام</string>
     <string name="adblock_apps_badge_user">تطبيق</string>
     <string name="adblock_apps_empty">لا توجد تطبيقات مثبتة تطابق هذا الفلتر.</string>
-    <string name="adblock_apps_reconnect_hint">أعد توصيل VPN لتطبيق تغيير تجاوز التطبيقات.</string>
     <string name="adblock_log_search_hint">بحث في النطاقات المستعلم عنها…</string>
     <string name="adblock_log_filter_all">الكل</string>
     <string name="adblock_log_filter_blocked">محظور</string>

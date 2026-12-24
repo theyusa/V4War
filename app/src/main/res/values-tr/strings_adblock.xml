@@ -90,7 +90,6 @@
     <string name="adblock_apps_badge_system">SİSTEM</string>
     <string name="adblock_apps_badge_user">UYGULAMA</string>
     <string name="adblock_apps_empty">Eşleşen uygulama bulunamadı.</string>
-    <string name="adblock_apps_reconnect_hint">Uygulama bypass değişikliğini uygulamak için VPN\'i yeniden bağlayın.</string>
 
     <string name="adblock_log_search_hint">Sorgulanan alan adlarında ara…</string>
     <string name="adblock_log_filter_all">Tümü</string>

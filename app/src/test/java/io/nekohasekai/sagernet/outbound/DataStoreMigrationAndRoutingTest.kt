@@ -177,6 +177,8 @@ class DataStoreMigrationAndRoutingTest {
         assertTrue(SettingsStore.shouldBypassCache(Key.START_WITHOUT_RULE_SETS))
         assertTrue(SettingsStore.shouldBypassCache(VPN_MTU_RESET_1500_V1_KEY))
         assertTrue(SettingsStore.shouldBypassCache(FRAGMENT_DEFAULT_RESET_V1_KEY))
+        assertTrue(SettingsStore.shouldBypassCache(SettingsRegistry.ADBLOCK_BYPASS_APPS.key))
+        assertTrue(SettingsStore.shouldBypassCache(SettingsRegistry.ADBLOCK_ENABLE.key))
 
         assertFalse(SettingsStore.shouldBypassCache(SettingsRegistry.VPN_MTU.key))
         assertFalse(SettingsStore.shouldBypassCache(SettingsRegistry.REMOTE_DNS.key))

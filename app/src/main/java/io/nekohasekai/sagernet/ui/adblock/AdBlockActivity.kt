@@ -593,9 +593,6 @@ class AdBlockActivity : ThemedActivity() {
             }
             renderAppsList()
             updateAppsBypassBadge()
-            if (DataStore.serviceState.connected) {
-                snackbar(R.string.adblock_apps_reconnect_hint).show()
-            }
         }
         ap.recyclerApps.layoutManager = LinearLayoutManager(this)
         ap.recyclerApps.adapter = appAdapter

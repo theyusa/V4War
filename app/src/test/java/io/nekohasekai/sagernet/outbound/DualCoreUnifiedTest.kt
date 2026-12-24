@@ -137,7 +137,7 @@ class DualCoreUnifiedTest {
     }
 
     @Test
-    fun configGeneratorUsesGoAdblockDnsWithoutSrsRuleSet() {
+    fun configGeneratorUsesGoAdblockHookWithoutSrsRuleSet() {
         val profile = Vless().apply {
             server = "1.2.3.4"; serverPort = 443; uuid = "11111111-1111-1111-1111-111111111111"
             tls.enabled = true
@@ -147,7 +147,7 @@ class DualCoreUnifiedTest {
         }
         val gen = ConfigGenerator(
             provider,
-            GeneratorSettings(adblockEnable = true, vpnMode = false),
+            GeneratorSettings(adblockEnable = true, vpnMode = false, trafficStats = false),
             BuildContext.DEFAULT,
             RoutingInput.DEFAULT,
         )
@@ -155,13 +155,64 @@ class DualCoreUnifiedTest {
         assertTrue("Config build failed: ${cfg.error}", cfg.ok)
         val root = JsonInput.parseObject(cfg.coreConfig)
         val servers = root.obj("dns").array("servers")
-        assertTrue(servers.any { (it as? io.nekohasekai.sagernet.outbound.json.JsonObject)?.string("tag") == "adblock-dns" && it.string("type") == "adblock" })
+        assertTrue("AdBlock must use the core hook, not a separate DNS transport", servers.none {
+            val server = it as? io.nekohasekai.sagernet.outbound.json.JsonObject
+            server?.string("tag") == "adblock-dns" || server?.string("type") == "adblock"
+        })
 
         val dnsRules = root.obj("dns").array("rules")
-        val firstRule = dnsRules[0] as io.nekohasekai.sagernet.outbound.json.JsonObject
-        assertEquals("adblock-dns", firstRule.string("server"))
+        assertTrue("DNS rules must not route to adblock-dns", dnsRules.none {
+            (it as? io.nekohasekai.sagernet.outbound.json.JsonObject)?.string("server") == "adblock-dns"
+        })
+
+        assertEquals(true, root.obj("route")["find_process"])
 
         val ruleSets = root.obj("route").array("rule_set")
         assertTrue("No .srs rule_set should be emitted by default for AdBlock", ruleSets.isEmpty())
+    }
+
+    @Test
+    fun processDetectionSupportsAdblockHotReloadInVpnMode() {
+        val profile = Vless().apply {
+            server = "1.2.3.4"
+            serverPort = 443
+            uuid = "11111111-1111-1111-1111-111111111111"
+            tls.enabled = true
+        }
+
+        val provider = object : ProfileProvider {
+            override fun get(id: Long): Outbound? =
+                if (id == 1L) profile else null
+        }
+
+        for (vpnMode in listOf(false, true)) {
+            for (adblockEnabled in listOf(false, true)) {
+                for (statsEnabled in listOf(false, true)) {
+                    val gen = ConfigGenerator(
+                        provider,
+                        GeneratorSettings(
+                            vpnMode = vpnMode,
+                            adblockEnable = adblockEnabled,
+                            trafficStats = statsEnabled,
+                        ),
+                        BuildContext.DEFAULT,
+                        RoutingInput.DEFAULT,
+                    )
+
+                    val cfg = gen.build(1L)
+                    assertTrue("Config build failed: ${cfg.error}", cfg.ok)
+
+                    val root = JsonInput.parseObject(cfg.coreConfig)
+                    val expected = vpnMode || adblockEnabled || statsEnabled
+                    val actual = root.obj("route")["find_process"] == true
+
+                    assertEquals(
+                        "vpn=$vpnMode adblock=$adblockEnabled stats=$statsEnabled",
+                        expected,
+                        actual,
+                    )
+                }
+            }
+        }
     }
 }

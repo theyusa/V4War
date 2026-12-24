@@ -82,7 +82,6 @@
     <string name="adblock_apps_badge_system">SYSTEM</string>
     <string name="adblock_apps_badge_user">APP</string>
     <string name="adblock_apps_empty">Keine installierten Apps entsprechen diesem Filter.</string>
-    <string name="adblock_apps_reconnect_hint">VPN neu verbinden, um App-Bypass-Änderungen anzuwenden.</string>
     <string name="adblock_log_search_hint">Abgefragte Domains suchen…</string>
     <string name="adblock_log_filter_all">Alle</string>
     <string name="adblock_log_filter_blocked">Blockiert</string>

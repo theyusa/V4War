@@ -82,7 +82,6 @@
     <string name="adblock_apps_badge_system">SYSTEM</string>
     <string name="adblock_apps_badge_user">APP</string>
     <string name="adblock_apps_empty">Ingen installerte apper samsvarer med dette filteret.</string>
-    <string name="adblock_apps_reconnect_hint">Koble til VPN på nytt for å bruke endringer for app-omgåelse.</string>
     <string name="adblock_log_search_hint">Søk i forespurte domener…</string>
     <string name="adblock_log_filter_all">Alle</string>
     <string name="adblock_log_filter_blocked">Blokkert</string>

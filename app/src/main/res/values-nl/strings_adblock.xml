@@ -82,7 +82,6 @@
     <string name="adblock_apps_badge_system">SYSTEEM</string>
     <string name="adblock_apps_badge_user">APP</string>
     <string name="adblock_apps_empty">Geen geïnstalleerde apps komen overeen met dit filter.</string>
-    <string name="adblock_apps_reconnect_hint">Verbind de VPN opnieuw om de uitzondering per app toe te passen.</string>
     <string name="adblock_log_search_hint">Zoek opgevraagde domeinen…</string>
     <string name="adblock_log_filter_all">Alle</string>
     <string name="adblock_log_filter_blocked">Geblokkeerd</string>

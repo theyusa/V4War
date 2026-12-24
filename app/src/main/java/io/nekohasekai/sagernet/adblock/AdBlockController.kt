@@ -76,6 +76,7 @@ data class AdBlockStats(
 interface AdBlockEngineBridge {
     val isAvailable: Boolean
     fun setEnabled(enabled: Boolean)
+    fun setBypassPackages(packages: List<String>)
     fun loadLists(
         adFile: String,
         securityFile: String,
@@ -107,6 +108,28 @@ object MobileReflectionBridge : AdBlockEngineBridge {
 
     override val isAvailable: Boolean
         get() = mobileClass != null
+
+    override fun setBypassPackages(packages: List<String>) {
+        val cls = mobileClass ?: return
+        runCatching {
+            val iteratorClass = Class.forName("io.v4war.mobile.StringIterator")
+            val values = packages.toList()
+            val iterator = values.iterator()
+            val proxy = java.lang.reflect.Proxy.newProxyInstance(
+                iteratorClass.classLoader,
+                arrayOf(iteratorClass),
+            ) { _, method, _ ->
+                when (method.name) {
+                    "hasNext" -> iterator.hasNext()
+                    "next" -> iterator.next()
+                    "len" -> values.size
+                    else -> null
+                }
+            }
+            cls.getMethod("adblockSetBypassPackages", iteratorClass)
+                .invoke(null, proxy)
+        }.onFailure { Logs.w("Mobile.adblockSetBypassPackages failed", it) }
+    }
 
     override fun setEnabled(enabled: Boolean) {
         val cls = mobileClass ?: return
@@ -325,10 +348,10 @@ object AdBlockController {
         _stats.value = _stats.value.copy(enabled = enabled)
 
         if (isCoreProcessBound) {
-            bridge.setEnabled(enabled)
             if (enabled) {
                 seedAndSyncCore(appContext, enabledOverride = true)
             } else {
+                bridge.setEnabled(false)
                 writeRuntimeStatsSnapshot(appContext)
                 refreshStats(appContext)
             }
@@ -678,7 +701,7 @@ object AdBlockController {
             if (bypassed) current.add(packageName) else current.remove(packageName)
             DataStore.adblockBypassApps = current.toList().sorted()
         }
-        refreshStats(context.applicationContext)
+        hotReload(context.applicationContext)
     }
 
     fun hotReload(context: Context) {
@@ -1063,6 +1086,11 @@ object AdBlockController {
         }.getOrNull()
     }
 
+    internal fun syncEnginePolicy(packages: List<String>, enabled: Boolean) {
+        bridge.setBypassPackages(packages)
+        bridge.setEnabled(enabled)
+    }
+
     private fun seedAndSyncCore(context: Context, enabledOverride: Boolean) {
         val db = AdBlockDatabase.getInstance(context)
         FilterListSeeder.seedIfNeeded(context, db)
@@ -1076,7 +1104,7 @@ object AdBlockController {
                 customAllowFile = compiled.customAllowFile.absolutePath,
                 customBlockFile = compiled.customBlockFile.absolutePath,
             )
-            bridge.setEnabled(enabledOverride)
+            syncEnginePolicy(DataStore.adblockBypassApps.toList(), enabledOverride)
             Logs.i(
                 "AdBlock core synced: enabled=$enabledOverride, ad=${compiled.adCount}, " +
                     "security=${compiled.securityCount}, whitelist=${compiled.whitelistCount}, " +

@@ -309,16 +309,6 @@ class VpnService : BaseVpnService(),
         if (VpnPackagePolicy.shouldExcludeOwnPackage(policy, hasActivePlugins) && excludedPackages.add(packageName)) {
             builder.addDisallowedApplication(packageName)
         }
-        // Per-app AdBlock bypass: exclude bypassed apps from TUN capture when not using allowlist mode.
-        if (policy !is VpnPackagePolicy.Decision.Include && DataStore.adblockEnable) {
-            for (pkg in DataStore.adblockBypassApps) {
-                if (pkg.isBlank() || pkg == packageName || !excludedPackages.add(pkg)) continue
-                try {
-                    builder.addDisallowedApplication(pkg)
-                } catch (_: PackageManager.NameNotFoundException) {
-                }
-            }
-        }
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q && options.isHTTPProxyEnabled()) {
             builder.setHttpProxy(

@@ -82,7 +82,6 @@
     <string name="adblock_apps_badge_system">SISTEM</string>
     <string name="adblock_apps_badge_user">APL</string>
     <string name="adblock_apps_empty">Tidak ada aplikasi terpasang yang cocok dengan filter ini.</string>
-    <string name="adblock_apps_reconnect_hint">Sambungkan ulang VPN untuk menerapkan perubahan pengecualian aplikasi.</string>
     <string name="adblock_log_search_hint">Cari domain yang dikueri…</string>
     <string name="adblock_log_filter_all">Semua</string>
     <string name="adblock_log_filter_blocked">Diblokir</string>

@@ -82,7 +82,6 @@
     <string name="adblock_apps_badge_system">SISTEMA</string>
     <string name="adblock_apps_badge_user">APP</string>
     <string name="adblock_apps_empty">Nenhum app instalado corresponde a este filtro.</string>
-    <string name="adblock_apps_reconnect_hint">Reconecte a VPN para aplicar a alteração de exceção por app.</string>
     <string name="adblock_log_search_hint">Buscar domínios consultados…</string>
     <string name="adblock_log_filter_all">Todos</string>
     <string name="adblock_log_filter_blocked">Bloqueados</string>

@@ -82,7 +82,6 @@
     <string name="adblock_apps_badge_system">СІСТЭМА</string>
     <string name="adblock_apps_badge_user">ПРАГРАМА</string>
     <string name="adblock_apps_empty">Няма ўсталяваных праграм, якія адпавядаюць фільтру.</string>
-    <string name="adblock_apps_reconnect_hint">Перападключыце VPN, каб ужыць змены абходу для праграм.</string>
     <string name="adblock_log_search_hint">Пошук запытаных даменаў…</string>
     <string name="adblock_log_filter_all">Усе</string>
     <string name="adblock_log_filter_blocked">Заблакавана</string>

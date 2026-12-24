@@ -82,7 +82,6 @@
     <string name="adblock_apps_badge_system">系统</string>
     <string name="adblock_apps_badge_user">应用</string>
     <string name="adblock_apps_empty">没有符合此筛选条件的已安装应用。</string>
-    <string name="adblock_apps_reconnect_hint">重新连接 VPN 以使分应用绕过更改生效。</string>
     <string name="adblock_log_search_hint">搜索查询的域名…</string>
     <string name="adblock_log_filter_all">全部</string>
     <string name="adblock_log_filter_blocked">已拦截</string>

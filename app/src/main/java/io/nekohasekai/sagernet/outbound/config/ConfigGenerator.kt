@@ -1475,17 +1475,6 @@ class ConfigGenerator @JvmOverloads constructor(
             }
         }
 
-        if (!state.forTest && settings.adblockEnable) {
-            servers.add(jsonObjectOf("tag" to "adblock-dns", "type" to "adblock"))
-            headRules.add(
-                jsonObjectOf(
-                    "preferred_by" to JsonArray.of("adblock-dns"),
-                    "action" to "route",
-                    "server" to "adblock-dns",
-                    "disable_cache" to true,
-                ),
-            )
-        }
 
         if (!state.forTest && settings.dnsPredefinedEnable) {
             val predefined = PredefinedDns.parse(settings.dnsPredefinedRules) ?: emptyList()
@@ -1880,7 +1869,10 @@ class ConfigGenerator @JvmOverloads constructor(
             state.coreConfig["http_clients"] = JsonArray.of(client)
             routeObj["default_http_client"] = "http-default"
         }
-        if (settings.trafficStats) routeObj["find_process"] = true
+        // Keep app identity available when AdBlock is enabled during an active VPN session.
+        if (settings.trafficStats || (!state.forTest && (settings.vpnMode || settings.adblockEnable))) {
+            routeObj["find_process"] = true
+        }
         routeObj["default_domain_resolver"] = directDomainResolver(buildContext)
         if (settings.vpnMode) routeObj["auto_detect_interface"] = true
         state.coreConfig["route"] = routeObj

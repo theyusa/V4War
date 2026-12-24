@@ -90,7 +90,6 @@
     <string name="adblock_apps_badge_system">SYSTEM</string>
     <string name="adblock_apps_badge_user">APP</string>
     <string name="adblock_apps_empty">No installed apps match this filter.</string>
-    <string name="adblock_apps_reconnect_hint">Reconnect VPN to apply per-app bypass change.</string>
 
     <string name="adblock_log_search_hint">Search queried domains…</string>
     <string name="adblock_log_filter_all">All</string>

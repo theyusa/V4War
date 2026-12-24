@@ -239,6 +239,8 @@ class SettingsStore(
                 key == Key.LOG_BUF_SIZE ||
                 key == "debug_api_enabled" ||
                 key == "debug_api_port" ||
+                key == "adblock_bypass_apps" ||
+                key == "adblock_enable" ||
                 key == "debug_api_token"
 
         @JvmStatic

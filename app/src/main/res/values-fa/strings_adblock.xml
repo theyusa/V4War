@@ -82,7 +82,6 @@
     <string name="adblock_apps_badge_system">سیستمی</string>
     <string name="adblock_apps_badge_user">برنامه</string>
     <string name="adblock_apps_empty">هیچ برنامه نصب‌شده‌ای با این فیلتر مطابقت ندارد.</string>
-    <string name="adblock_apps_reconnect_hint">برای اعمال تغییر دور زدن هر برنامه، VPN را دوباره متصل کنید.</string>
     <string name="adblock_log_search_hint">جستجوی دامنه‌های پرس‌وجوشده…</string>
     <string name="adblock_log_filter_all">همه</string>
     <string name="adblock_log_filter_blocked">مسدودشده</string>

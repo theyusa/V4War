@@ -54,6 +54,8 @@ class AdBlockControllerTest {
         var cleared = false
         val fakeBridge = object : AdBlockEngineBridge {
             override val isAvailable: Boolean = true
+            override fun setBypassPackages(packages: List<String>) = Unit
+
             override fun setEnabled(enabled: Boolean) {
                 enabledState = enabled
             }
@@ -219,7 +221,14 @@ class AdBlockControllerTest {
         var loadListsCalls = 0
         var clearStatsCalls = 0
 
+        val policyCalls = mutableListOf<String>()
+
+        override fun setBypassPackages(packages: List<String>) {
+            policyCalls.add("packages:" + packages.joinToString(","))
+        }
+
         override fun setEnabled(enabled: Boolean) {
+            policyCalls.add("enabled:" + enabled)
             setEnabledCalls++
         }
 
@@ -242,5 +251,30 @@ class AdBlockControllerTest {
         override fun clearStats() {
             clearStatsCalls++
         }
+    }
+
+    @Test
+    fun enginePolicySyncReplacesAndClearsBypassPackagesInOrder() {
+        val bridge = FakeEngineBridge(isAvailable = true)
+        AdBlockController.setEngineBridgeForTesting(bridge)
+
+        AdBlockController.syncEnginePolicy(listOf("com.example.first"), true)
+        AdBlockController.syncEnginePolicy(listOf("com.example.second"), true)
+        AdBlockController.syncEnginePolicy(emptyList(), true)
+        AdBlockController.syncEnginePolicy(emptyList(), false)
+
+        assertEquals(
+            listOf(
+                "packages:com.example.first",
+                "enabled:true",
+                "packages:com.example.second",
+                "enabled:true",
+                "packages:",
+                "enabled:true",
+                "packages:",
+                "enabled:false",
+            ),
+            bridge.policyCalls,
+        )
     }
 }

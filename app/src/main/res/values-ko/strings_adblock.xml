@@ -82,7 +82,6 @@
     <string name="adblock_apps_badge_system">시스템</string>
     <string name="adblock_apps_badge_user">앱</string>
     <string name="adblock_apps_empty">이 필터와 일치하는 설치된 앱이 없습니다.</string>
-    <string name="adblock_apps_reconnect_hint">앱별 우회 변경 사항을 적용하려면 VPN을 다시 연결하세요.</string>
     <string name="adblock_log_search_hint">조회된 도메인 검색…</string>
     <string name="adblock_log_filter_all">전체</string>
     <string name="adblock_log_filter_blocked">차단됨</string>

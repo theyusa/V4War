@@ -94,6 +94,18 @@ object CoreRuntime {
     private object CoreAdBlockBridge : AdBlockEngineBridge {
         override val isAvailable: Boolean = true
 
+        override fun setBypassPackages(packages: List<String>) {
+            val values = packages.toList()
+            val iterator = values.iterator()
+            Mobile.adblockSetBypassPackages(
+                object : io.v4war.mobile.StringIterator {
+                    override fun hasNext(): Boolean = iterator.hasNext()
+                    override fun next(): String = iterator.next()
+                    override fun len(): Int = values.size
+                }
+            )
+        }
+
         override fun setEnabled(enabled: Boolean) {
             Mobile.adblockSetEnabled(enabled)
             CoreLog.write("[Info] adblock: setEnabled=$enabled")
