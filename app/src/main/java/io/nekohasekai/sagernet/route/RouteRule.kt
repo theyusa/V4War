@@ -286,7 +286,8 @@ class RouteRule {
             return blank(process_name) && blank(process_path)
         }
         return when (effectiveAction()) {
-            "route", "bypass", "reject", "hijack-dns" -> !hasMatchConditions()
+            "route", "bypass", "reject" -> false
+            "hijack-dns" -> !hasMatchConditions()
             "route-options" -> !hasMatchConditions() && !hasRouteOptions()
             else -> false
         }
