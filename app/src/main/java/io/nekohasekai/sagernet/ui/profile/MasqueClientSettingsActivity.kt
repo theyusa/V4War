@@ -75,7 +75,7 @@ class MasqueClientSettingsActivity : BindingSettingsActivity<MasqueClient>() {
         // Profile-specific summaries are updated by the profile menu below.
 
         findPreference<EditTextPreference>("address")?.summaryProvider = Preference.SummaryProvider<EditTextPreference> {
-            it.text.orEmpty().trim().ifEmpty { it.context.getString(R.string.masque_client_address_auto) }
+            it.text.orEmpty().trim().ifEmpty { it.context.getString(if (findPreference<androidx.preference.ListPreference>("profile")?.value == "cloudflare") R.string.validation_masque_address_required else R.string.masque_client_address_auto) }
         }
         TlsBlock.setup(this, mustTls = true)
         QuicBlock.setup(this)
@@ -93,6 +93,7 @@ class MasqueClientSettingsActivity : BindingSettingsActivity<MasqueClient>() {
                     }
                 }
                 findPreference<Preference>("disable_version_fallback")?.isVisible = profile != "standard"
+                findPreference<Preference>("http2_connect_mode")?.isVisible = profile != "standard"
                 presetTextSummary("protocol", "", if (profile == "cloudflare") "cf-connect-ip" else MASQUE_CLIENT_DEFAULT_PROTOCOL)
                 presetTextSummary("mtu", "", if (profile == "cloudflare") "1300" else MASQUE_CLIENT_DEFAULT_MTU.toString())
                 val allowed = when (profile) {
