@@ -80,6 +80,26 @@ class MasqueClientSettingsActivity : BindingSettingsActivity<MasqueClient>() {
         TlsBlock.setup(this, mustTls = true)
         QuicBlock.setup(this)
 
+        val versionMenu = findPreference<androidx.preference.ListPreference>("version")
+        if (versionMenu != null) {
+            val allEntries = versionMenu.entries.copyOf()
+            val allValues = versionMenu.entryValues.copyOf()
+            onMenu("profile") { profile ->
+                val allowed = when (profile) {
+                    "cloudflare" -> setOf("0", "2", "3")
+                    "standard" -> setOf("0", "3")
+                    else -> setOf("0", "1", "2", "3")
+                }
+                val indices = allValues.indices.filter { allValues[it].toString() in allowed }
+                versionMenu.entries = indices.map { allEntries[it] }.toTypedArray()
+                versionMenu.entryValues = indices.map { allValues[it] }.toTypedArray()
+                if (versionMenu.value !in allowed) {
+                    versionMenu.value = "0"
+                    versionMenu.callChangeListener("0")
+                }
+            }
+        }
+
         // HTTP/1.1 reads no QUIC or HTTP/2 fields, HTTP/2 only the HTTP/2 ones.
         onMenu("version") { version ->
             findPreference<Preference>("http2_connect_mode")?.isEnabled = version != "1"
