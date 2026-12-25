@@ -166,7 +166,7 @@ class BaseService {
 
                 Action.RESET_UPSTREAM_CONNECTIONS -> afterStart {
                     runOnDefaultDispatcher {
-                        proxy?.boxOrNull?.resetNetwork()
+                        proxy?.boxOrNull?.resetNetworkManually()
                         runOnMainDispatcher {
                             Util.collapseStatusBar(ctx)
                             Toast.makeText(ctx, "Reset upstream connections done", Toast.LENGTH_SHORT)
