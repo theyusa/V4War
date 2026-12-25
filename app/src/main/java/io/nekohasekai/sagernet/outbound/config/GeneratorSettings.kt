@@ -214,7 +214,7 @@ data class GeneratorSettings(
     val lxWgLazyBuild: Boolean = false,
     val lxWgConnectedSocket: Boolean = false,
     val lxMasqueIdleTimeout: String = "",
-    val lxFastFail: Boolean = false,
+    val lxFastFail: Boolean = true,
     val lxTrustTunnelIdleTimeout: String = "",
     val lxSniffGuardTlsMethod: String = "",
     val lxCustomJson: String = "",

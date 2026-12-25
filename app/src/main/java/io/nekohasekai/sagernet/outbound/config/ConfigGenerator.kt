@@ -805,7 +805,11 @@ class ConfigGenerator @JvmOverloads constructor(
         }
 
         if (settings.lxFastFail && settings.vpnMode && settings.ipv6Enabled && !lx.contains("fast_fail")) {
-            lx["fast_fail"] = jsonObjectOf("auto" to jsonObjectOf("ip_version" to true, "allowed_ips" to false, "network" to false), "ipv6_probe" to true)
+            lx["fast_fail"] = jsonObjectOf(
+                "auto" to jsonObjectOf("ip_version" to true, "allowed_ips" to false, "network" to false),
+                "ipv6_only" to true,
+                "ipv6_probe" to jsonObjectOf("confirmed_only" to true),
+            )
         }
         if (lx.isNotEmpty()) state.coreConfig["lx"] = lx
     }
@@ -1787,8 +1791,11 @@ class ConfigGenerator @JvmOverloads constructor(
                 RouteRuleOriginKind.XRAY_BRIDGE,
             )
         }
+        val dnsHijackRule = jsonObjectOf("protocol" to "dns", "action" to "hijack-dns")
         val sniff = jsonObjectOf("action" to "sniff")
+        // Ignore the duplicate built-in DNS rule; other profile rules may change the outbound.
         if (!state.forTest && settings.lxFastFail && settings.vpnMode && settings.ipv6Enabled &&
+            profileRules.all { it == dnsHijackRule } && settings.resolveDomainStrategy.isEmpty() && !state.usesTorPlugin &&
             (settings.lxCustomJson.isBlank() || !JsonInput.parseObject(settings.lxCustomJson).contains("fast_fail"))) {
             sniff["tcp_lookahead"] = jsonObjectOf("ip_version" to JsonArray.of(6))
         }
@@ -1799,7 +1806,6 @@ class ConfigGenerator @JvmOverloads constructor(
                 RouteRuleOriginKind.RESOLVE,
             )
         }
-        val dnsHijackRule = jsonObjectOf("protocol" to "dns", "action" to "hijack-dns")
         append(dnsHijackRule, RouteRuleOriginKind.DNS_HIJACK)
         if (!state.forTest) append(jsonObjectOf("inbound" to Tags.DNS_IN, "action" to "reject"), RouteRuleOriginKind.DNS_INBOUND_REJECT)
         if (!state.forTest && state.usesTorPlugin) {

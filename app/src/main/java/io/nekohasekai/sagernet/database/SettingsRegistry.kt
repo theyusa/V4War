@@ -456,7 +456,7 @@ object SettingsRegistry {
     @JvmField val LX_WG_LAZY_BUILD = bool("lx_wg_lazy_build", false)
     @JvmField val LX_WG_CONNECTED_SOCKET = bool("lx_wg_connected_socket", false)
     @JvmField val LX_MASQUE_IDLE_TIMEOUT = string("lx_masque_idle_timeout", "", SettingValidators::isDurationOrEmpty)
-    @JvmField val LX_FAST_FAIL = bool("lx_fast_fail", false)
+    @JvmField val LX_FAST_FAIL = bool("lx_fast_fail", true)
     @JvmField val LX_TRUSTTUNNEL_IDLE_TIMEOUT = string("lx_trusttunnel_idle_timeout", "", SettingValidators::isDurationOrEmpty)
     @JvmField val LX_SNIFF_GUARD_TLS_METHOD = oneOf("lx_sniff_guard_tls_method", "", LX_SNIFF_GUARD_TLS_METHODS)
     @JvmField val LX_CUSTOM_JSON = string("lx_custom_json", "")

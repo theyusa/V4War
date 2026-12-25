@@ -30,27 +30,51 @@ class Phase2B5LxAndTransparentInboundTest {
     }
 
     @Test
-    fun fastFailDefaultsOff() {
-        val core = fastFailConfig(GeneratorSettings())
+    fun fastFailExplicitlyDisabled() {
+        val core = fastFailConfig(GeneratorSettings(lxFastFail = false, vpnMode = true, ipv6Enabled = true))
         assertFalse(core.optJSONObject("lx")?.has("fast_fail") == true)
         assertNoLookahead(core)
     }
 
     @Test
-    fun fastFailEnabledForIpv6Vpn() {
-        val core = fastFailConfig(GeneratorSettings(lxFastFail = true, vpnMode = true, ipv6Enabled = true))
+    fun fastFailDefaultsOnForIpv6Vpn() {
+        val core = fastFailConfig(GeneratorSettings(vpnMode = true, ipv6Enabled = true))
         val fastFail = core.getJSONObject("lx").getJSONObject("fast_fail")
         val auto = fastFail.getJSONObject("auto")
         assertTrue(auto.getBoolean("ip_version"))
         assertFalse(auto.getBoolean("allowed_ips"))
         assertFalse(auto.getBoolean("network"))
-        assertTrue(fastFail.getBoolean("ipv6_probe"))
+        assertTrue(fastFail.getBoolean("ipv6_only"))
+        assertTrue(fastFail.getJSONObject("ipv6_probe").getBoolean("confirmed_only"))
         val rules = core.getJSONObject("route").getJSONArray("rules")
         val sniff = (0 until rules.length()).map { rules.getJSONObject(it) }
             .single { it.optString("action") == "sniff" }
         val versions = sniff.getJSONObject("tcp_lookahead").getJSONArray("ip_version")
         assertEquals(1, versions.length())
         assertEquals(6, versions.getInt(0))
+    }
+
+    @Test
+    fun fastFailDefersLookaheadWhenResolveEnabled() {
+        val core = fastFailConfig(GeneratorSettings(vpnMode = true, ipv6Enabled = true,
+            resolveDomainStrategy = "prefer_ipv4"))
+        assertTrue(core.getJSONObject("lx").has("fast_fail"))
+        assertNoLookahead(core)
+    }
+
+    @Test
+    fun fastFailDefersLookaheadWithDomainRouting() {
+        val profile = io.nekohasekai.sagernet.route.RouteProfile.defaultProfile()
+        assertTrue(profile.appendSimpleAddressRule("suffix:example.com", io.nekohasekai.sagernet.route.OutboundIds.DIRECT))
+        val result = ConfigGenerator(profiles = testProfiles(),
+            settings = GeneratorSettings(vpnMode = true, ipv6Enabled = true),
+            buildContext = BuildContext.DEFAULT,
+            routing = io.nekohasekai.sagernet.outbound.config.RoutingInput(profile,
+                io.nekohasekai.sagernet.outbound.config.RoutingInput.DEFAULT.catalog)).build(1L)
+        assertTrue("Config build: ${result.error}", result.ok)
+        val core = JSONObject(result.coreConfig)
+        assertTrue(core.getJSONObject("lx").has("fast_fail"))
+        assertNoLookahead(core)
     }
 
     @Test
