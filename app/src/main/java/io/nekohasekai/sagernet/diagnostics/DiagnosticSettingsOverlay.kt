@@ -5,6 +5,8 @@ import io.nekohasekai.sagernet.outbound.config.GeneratorSettings
 /** Pure configuration overlay. Never writes DataStore or changes a running VPN. */
 object DiagnosticSettingsOverlay {
     fun apply(s: GeneratorSettings, key: DiagnosticBooleanSetting, value: Boolean): GeneratorSettings = when (key) {
+        DiagnosticBooleanSetting.VPN_MODE -> s.copy(vpnMode = value)
+        DiagnosticBooleanSetting.HTTP_PROXY -> s.copy(httpProxyEnabled = value)
         DiagnosticBooleanSetting.IPV6 -> s.copy(ipv6Enabled = value)
         DiagnosticBooleanSetting.FAST_FAIL -> s.copy(lxFastFail = value)
         DiagnosticBooleanSetting.FAKE_IP -> s.copy(fakeDns = value)
@@ -20,6 +22,8 @@ object DiagnosticSettingsOverlay {
     }
 
     fun read(s: GeneratorSettings, key: DiagnosticBooleanSetting): Boolean = when (key) {
+        DiagnosticBooleanSetting.VPN_MODE -> s.vpnMode
+        DiagnosticBooleanSetting.HTTP_PROXY -> s.httpProxyEnabled
         DiagnosticBooleanSetting.IPV6 -> s.ipv6Enabled
         DiagnosticBooleanSetting.FAST_FAIL -> s.lxFastFail
         DiagnosticBooleanSetting.FAKE_IP -> s.fakeDns

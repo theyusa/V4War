@@ -31,6 +31,11 @@ object DiagnosticScenarioParser {
     private fun parseStep(value: Any?): DiagnosticStep {
         val fields = value as? Map<*, *> ?: error("Invalid step")
         require(fields.keys == setOf("action", "key", "value")) { "Invalid step fields" }
+        if (fields["action"] == "assert_config") {
+            val path = fields["key"] as? String ?: error("Missing path")
+            require(path in DiagnosticConfigCheck.allowedPaths) { "Unsupported configuration path" }
+            return DiagnosticStep.AssertConfig(path, fields["value"] as? Boolean ?: error("Expected boolean"))
+        }
         val key = DiagnosticBooleanSetting.fromWireName(fields["key"] as? String ?: "") ?: error("Unsupported setting")
         val boolean = fields["value"] as? Boolean ?: error("Expected boolean")
         return when (fields["action"]) {

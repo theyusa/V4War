@@ -15,6 +15,16 @@ object DiagnosticScenarioRunner {
                     DiagnosticStepResult(index, DiagnosticStatus.PASS, DiagnosticEvidence.CONFIGURATION,
                         "Overlay updated: ${step.key.wireName}=${step.value}")
                 }
+                is DiagnosticStep.AssertConfig -> {
+                    val status = try {
+                        if (DiagnosticConfigCheck.matches(DiagnosticConfigCheck.generate(settings), step.path, step.expected))
+                            DiagnosticStatus.PASS else DiagnosticStatus.FAIL
+                    } catch (e: Exception) {
+                        DiagnosticStatus.FAIL
+                    }
+                    DiagnosticStepResult(index, status, DiagnosticEvidence.CONFIGURATION,
+                        "Generated configuration ${step.path}: expected=${step.expected}")
+                }
                 is DiagnosticStep.AssertBoolean -> {
                     val actual = DiagnosticSettingsOverlay.read(settings, step.key)
                     DiagnosticStepResult(index,

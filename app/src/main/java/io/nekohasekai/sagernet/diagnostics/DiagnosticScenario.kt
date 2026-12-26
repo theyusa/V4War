@@ -12,11 +12,12 @@ enum class DiagnosticCategory {
 /** Initial DSL supports isolated configuration checks only. Runtime actions require a session owner. */
 sealed class DiagnosticStep {
     data class SetBoolean(val key: DiagnosticBooleanSetting, val value: Boolean) : DiagnosticStep()
+    data class AssertConfig(val path: String, val expected: Boolean) : DiagnosticStep()
     data class AssertBoolean(val key: DiagnosticBooleanSetting, val expected: Boolean) : DiagnosticStep()
 }
 
 enum class DiagnosticBooleanSetting(val wireName: String) {
-    IPV6("ipv6"), FAST_FAIL("fast_fail"), FAKE_IP("fake_ip"),
+    VPN_MODE("vpn_mode"), HTTP_PROXY("http_proxy"), IPV6("ipv6"), FAST_FAIL("fast_fail"), FAKE_IP("fake_ip"),
     DNS_ROUTING("dns_routing"), DNS_DISABLE_CACHE("dns_disable_cache"),
     DNS_PERSIST_CACHE("dns_persist_cache"), DNS_OPTIMISTIC("dns_optimistic"),
     DNS_GROUP("dns_group"), DNS_REVERSE_MAPPING("dns_reverse_mapping"),
