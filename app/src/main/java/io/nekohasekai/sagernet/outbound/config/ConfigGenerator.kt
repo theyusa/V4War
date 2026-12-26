@@ -1605,6 +1605,9 @@ class ConfigGenerator @JvmOverloads constructor(
         for (rule in headRules) allRules.add(rule)
         for (rule in rules) allRules.add(rule)
         val dns = jsonObjectOf("servers" to servers, "rules" to allRules, "cache_capacity" to settings.dnsCacheCapacity)
+        if (!state.forTest && settings.vpnMode && settings.ipv6Enabled) {
+            dns["adaptive_direct_servers"] = JsonArray.of(*directTags.toTypedArray())
+        }
         if (settings.dnsDisableCache) dns["disable_cache"] = true
         if (settings.dnsDisableExpire) dns["disable_expire"] = true
         if (settings.dnsReverseMapping) dns["reverse_mapping"] = true
@@ -1792,6 +1795,25 @@ class ConfigGenerator @JvmOverloads constructor(
             )
         }
         val dnsHijackRule = jsonObjectOf("protocol" to "dns", "action" to "hijack-dns")
+        // Address-dependent routes cannot be replayed safely after an address-family change.
+        val familyIndependentRuleKeys = setOf(
+            "action", "outbound", "domain", "domain_suffix", "domain_keyword", "domain_regex",
+            "process_name", "process_path", "process_path_regex", "package_name", "network", "port", "port_range",
+        )
+        val fallbackSafeRules = profileRules.all { rule ->
+            rule == dnsHijackRule || (rule is JsonObject &&
+                rule.string("action") in setOf("route", "reject") &&
+                rule.keys().all { it in familyIndependentRuleKeys })
+        }
+        val adaptiveDirectTags = state.coreConfig.obj("dns").array("adaptive_direct_servers")
+        if (!state.forTest && fallbackSafeRules && adaptiveDirectTags.isNotEmpty() &&
+            !settings.fakeIp && !state.usesTorPlugin && settings.resolveDomainStrategy.isEmpty() &&
+            buildContext.directDomainStrategy().isEmpty() && !buildContext.useDnsObject &&
+            settings.lxCustomJson.isBlank()) {
+            state.outbounds.filterIsInstance<JsonObject>()
+                .firstOrNull { it.string("type") == "direct" && it.string("tag") == Tags.DIRECT }
+                ?.set("adaptive_ipv4_fallback_servers", adaptiveDirectTags.copy())
+        }
         val sniff = jsonObjectOf("action" to "sniff")
         // Ignore the duplicate built-in DNS rule; other profile rules may change the outbound.
         if (!state.forTest && settings.lxFastFail && settings.vpnMode && settings.ipv6Enabled &&

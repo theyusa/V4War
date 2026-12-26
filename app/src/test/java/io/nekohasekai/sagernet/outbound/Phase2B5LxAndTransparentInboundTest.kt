@@ -30,6 +30,50 @@ class Phase2B5LxAndTransparentInboundTest {
     }
 
     @Test
+    fun adaptiveDnsUsesOnlyGeneratedDirectTagsIndependentlyOfFastFail() {
+        val dns = fastFailConfig(GeneratorSettings(vpnMode = true, ipv6Enabled = true, lxFastFail = false))
+            .getJSONObject("dns")
+        val tags = dns.getJSONArray("adaptive_direct_servers")
+        assertTrue(tags.length() > 0)
+        val servers = dns.getJSONArray("servers")
+        val serverTags = (0 until servers.length()).map { servers.getJSONObject(it).getString("tag") }.toSet()
+        for (i in 0 until tags.length()) {
+            val tag = tags.getString(i)
+            assertTrue(tag.startsWith("dns-direct"))
+            assertTrue(tag in serverTags)
+        }
+        assertFalse(fastFailConfig(GeneratorSettings(vpnMode = true, ipv6Enabled = false))
+            .getJSONObject("dns").has("adaptive_direct_servers"))
+    }
+
+    @Test
+    fun directTcpFallbackIsLimitedToFamilyIndependentRouting() {
+        fun direct(core: JSONObject): JSONObject {
+            val outbounds = core.getJSONArray("outbounds")
+            return (0 until outbounds.length()).map { outbounds.getJSONObject(it) }
+                .first { it.optString("tag") == "direct" }
+        }
+        val settings = GeneratorSettings(vpnMode = true, ipv6Enabled = true)
+        assertTrue(direct(fastFailConfig(settings)).has("adaptive_ipv4_fallback_servers"))
+        assertFalse(direct(fastFailConfig(settings.copy(fakeDns = true))).has("adaptive_ipv4_fallback_servers"))
+        assertFalse(direct(fastFailConfig(settings.copy(resolveDomainStrategy = "ipv6_only")))
+            .has("adaptive_ipv4_fallback_servers"))
+
+        fun routeCore(selector: String): JSONObject {
+            val profile = io.nekohasekai.sagernet.route.RouteProfile.defaultProfile()
+            assertTrue(profile.appendSimpleAddressRule(selector, io.nekohasekai.sagernet.route.OutboundIds.DIRECT))
+            val result = ConfigGenerator(profiles = testProfiles(), settings = settings,
+                buildContext = BuildContext.DEFAULT,
+                routing = io.nekohasekai.sagernet.outbound.config.RoutingInput(profile,
+                    io.nekohasekai.sagernet.outbound.config.RoutingInput.DEFAULT.catalog)).build(1L)
+            assertTrue("Config build: ${result.error}", result.ok)
+            return JSONObject(result.coreConfig)
+        }
+        assertTrue(direct(routeCore("suffix:example.com")).has("adaptive_ipv4_fallback_servers"))
+        assertFalse(direct(routeCore("ip:192.0.2.0/24")).has("adaptive_ipv4_fallback_servers"))
+    }
+
+    @Test
     fun fastFailExplicitlyDisabled() {
         val core = fastFailConfig(GeneratorSettings(lxFastFail = false, vpnMode = true, ipv6Enabled = true))
         assertFalse(core.optJSONObject("lx")?.has("fast_fail") == true)
