@@ -43,4 +43,8 @@
     <string name="automated_result_error">The test could not return a verified result (%1$s).</string>
     <string name="automated_report_saved">Diagnostic report saved.</string>
     <string name="automated_report_error">Cannot export the diagnostic report.</string>
+    <string name="automated_vpn_https">Active VPN HTTPS (live)</string>
+    <string name="automated_live_scope">This plan includes a live HTTPS probe through the VPN visible to V4War. It does not change profiles or settings.</string>
+    <string name="automated_live_confirm_title">Allow live VPN test?</string>
+    <string name="automated_live_confirm">A single HTTPS request will be sent to %1$s through the currently connected V4War VPN, if Android verifies that this app can use it. No VPN will be started or stopped. This does not verify other apps, an exit IP or the selected outbound.</string>
 </resources>

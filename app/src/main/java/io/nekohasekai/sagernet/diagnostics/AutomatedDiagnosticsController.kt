@@ -22,7 +22,7 @@ class DiagnosticPlanItem private constructor(val scenario: DiagnosticScenario, v
 
 /** Main-process owner, independent of a Fragment view or configuration change. */
 object AutomatedDiagnosticsController {
-    val builtIns = (DiagnosticBuiltIns.scenarios() + DiagnosticBuiltIns.nativeScenarios()).map(DiagnosticPlanItem::builtIn)
+    val builtIns = (DiagnosticBuiltIns.scenarios() + DiagnosticBuiltIns.nativeScenarios() + DiagnosticBuiltIns.liveScenarios()).map(DiagnosticPlanItem::builtIn)
 
     data class State(
         val plan: List<DiagnosticPlanItem>,
@@ -34,7 +34,7 @@ object AutomatedDiagnosticsController {
     )
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
-    private val mutableState = MutableStateFlow(State(builtIns))
+    private val mutableState = MutableStateFlow(State(builtIns.filterNot { it.scenario.requiresLiveTraffic }))
     val state = mutableState.asStateFlow()
     private var activeToken: String? = null
 
@@ -49,10 +49,11 @@ object AutomatedDiagnosticsController {
     }
 
     @MainThread
-    fun start(): Boolean {
+    fun start(confirmedLive: Boolean = false): Boolean {
         val initial = mutableState.value
         if (initial.running || initial.plan.isEmpty()) return false
         val plan = initial.plan.toList()
+        if (plan.any { it.scenario.requiresLiveTraffic } && !confirmedLive) return false
         mutableState.value = State(plan, running = true)
         scope.launch {
             val startedAt = System.currentTimeMillis()
@@ -68,7 +69,7 @@ object AutomatedDiagnosticsController {
                     try {
                         val raw = withContext(Dispatchers.IO) {
                             CoreServiceClient.callWithBindTimeout(10_000) { service ->
-                                service.runDiagnosticScenario(token, item.source.orEmpty(), if (item.source == null) item.scenario.id else "")
+                                service.runDiagnosticScenario(token, item.source.orEmpty(), if (item.source == null) item.scenario.id else "", confirmedLive && item.scenario.requiresLiveTraffic)
                             }
                         }
                         try { DiagnosticResultCodec.decode(raw, item.scenario, item.reportId) }

@@ -12,6 +12,7 @@ enum class DiagnosticCategory {
 /** Initial DSL supports isolated configuration checks only. Runtime actions require a session owner. */
 sealed class DiagnosticStep {
     object AssertCoreConfig : DiagnosticStep()
+    object AssertVpnHttps : DiagnosticStep()
     data class AddRouteRule(val rule: String, val target: DiagnosticRouteTarget) : DiagnosticStep()
     data class AssertRoute(val domain: String, val target: DiagnosticRouteTarget) : DiagnosticStep()
     data class SetBoolean(val key: DiagnosticBooleanSetting, val value: Boolean) : DiagnosticStep()
@@ -47,10 +48,12 @@ data class DiagnosticStepResult(
     val message: String,
     val durationMs: Long = 0,
     val assertion: Boolean = true,
+    val trafficAttempted: Boolean = false,
 )
 
 val DiagnosticStep.evidence: DiagnosticEvidence
     get() = when (this) {
+        DiagnosticStep.AssertVpnHttps -> DiagnosticEvidence.VPN_TRAFFIC
         DiagnosticStep.AssertCoreConfig, is DiagnosticStep.AssertRoute -> DiagnosticEvidence.LOCAL_RUNTIME
         else -> DiagnosticEvidence.CONFIGURATION
     }
@@ -60,3 +63,5 @@ val DiagnosticStep.isAssertion: Boolean
         is DiagnosticStep.SetBoolean, is DiagnosticStep.SetPackages, is DiagnosticStep.AddRouteRule -> false
         else -> true
     }
+val DiagnosticScenario.requiresLiveTraffic: Boolean
+    get() = steps.any { it.evidence == DiagnosticEvidence.VPN_TRAFFIC || it.evidence == DiagnosticEvidence.EXTERNAL_NETWORK }

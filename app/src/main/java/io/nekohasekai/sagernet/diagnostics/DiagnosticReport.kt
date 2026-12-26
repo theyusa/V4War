@@ -57,8 +57,12 @@ object DiagnosticResultCodec {
             val elapsed = item.opt("duration_ms") as? Number ?: error("Missing duration")
             val message = item.opt("message") as? String ?: error("Missing message")
             require(elapsed.toLong() >= 0 && message.length <= 512)
-            DiagnosticStepResult(index, DiagnosticStatus.valueOf(item.getString("status")), evidence, message,
-                elapsed.toLong(), step.isAssertion)
+            val status = DiagnosticStatus.valueOf(item.getString("status"))
+            val attempted = item.opt("traffic_attempted") as? Boolean ?: error("Missing traffic evidence")
+            require(!attempted || evidence == DiagnosticEvidence.VPN_TRAFFIC || evidence == DiagnosticEvidence.EXTERNAL_NETWORK)
+            require(evidence != DiagnosticEvidence.VPN_TRAFFIC || status != DiagnosticStatus.PASS || attempted)
+            DiagnosticStepResult(index, status, evidence, message,
+                elapsed.toLong(), step.isAssertion, attempted)
         }
         return DiagnosticScenarioResult(reportId, scenario.category, steps, response.optString("core_versions").take(256))
     }
@@ -71,7 +75,7 @@ object DiagnosticResultCodec {
     internal fun stepArray(steps: List<DiagnosticStepResult>) = JSONArray().apply {
         steps.forEach { step -> put(JSONObject().put("index", step.index).put("status", step.status.name)
             .put("evidence", step.evidence.name).put("message", step.message).put("duration_ms", step.durationMs)
-            .put("assertion", step.assertion)) }
+            .put("assertion", step.assertion).put("traffic_attempted", step.trafficAttempted)) }
     }
 }
 
@@ -87,7 +91,9 @@ data class DiagnosticReport(
     val assertions: List<DiagnosticStepResult> get() = scenarios.flatMap { it.steps }.filter { it.assertion }
 
     fun toJson(): String = JSONObject().put("schema_version", 1)
-        .put("scope", "isolated_config_and_route_walk").put("vpn_traffic_tested", false)
+        .put("scope", if (assertions.any { it.evidence == DiagnosticEvidence.VPN_TRAFFIC }) "configuration_route_walk_and_active_vpn_probe" else "isolated_config_and_route_walk")
+        .put("vpn_traffic_tested", assertions.any { it.evidence == DiagnosticEvidence.VPN_TRAFFIC && it.trafficAttempted })
+        .put("vpn_traffic_verified", assertions.any { it.evidence == DiagnosticEvidence.VPN_TRAFFIC && it.trafficAttempted && it.status == DiagnosticStatus.PASS })
         .put("persistent_settings_changed", false).put("rollback", "not_required")
         .put("started_at_epoch_ms", startedAtMs).put("duration_ms", durationMs)
         .put("app_version", appVersion).put("android_api", androidApi).put("abi", abi)

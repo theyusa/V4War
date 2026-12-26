@@ -5,8 +5,15 @@ import org.json.JSONObject
 
 /** Native operations are limited to a generated configuration and synthetic routing metadata. */
 interface DiagnosticNativeChecks {
+    fun checkVpnHttps(): DiagnosticProbeResult = DiagnosticProbeResult(DiagnosticStatus.BLOCKED, "Live VPN probe unavailable")
     fun checkConfig(config: JSONObject): DiagnosticStatus
     fun checkRoute(config: JSONObject, domain: String, expected: DiagnosticRouteTarget): DiagnosticStatus
+}
+
+data class DiagnosticProbeResult(val status: DiagnosticStatus, val message: String, val trafficAttempted: Boolean = false)
+
+object DiagnosticProbeTargets {
+    const val VPN_HTTPS = "https://connectivitycheck.gstatic.com/generate_204"
 }
 
 enum class DiagnosticRouteTarget(val wireName: String, val outboundId: Long) {

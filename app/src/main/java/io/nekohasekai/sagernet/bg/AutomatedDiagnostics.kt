@@ -10,6 +10,7 @@ object AutomatedDiagnostics {
     private val gate = DiagnosticRunGate()
 
     private val nativeChecks = object : DiagnosticNativeChecks {
+        override fun checkVpnHttps() = DiagnosticVpnProbe.https()
         override fun checkConfig(config: JSONObject): DiagnosticStatus = try {
             Mobile.checkConfig(isolatedConfig(config))
             DiagnosticStatus.PASS
@@ -32,16 +33,16 @@ object AutomatedDiagnostics {
         optJSONObject("experimental")?.remove("cache_file")
     }.toString()
 
-    fun run(token: String, scenarioJson: String, builtInId: String): String {
+    fun run(token: String, scenarioJson: String, builtInId: String, allowLiveTraffic: Boolean): String {
         val run = try { gate.acquire(token) } catch (_: Exception) { return failure("invalid_scenario") }
             ?: return failure("busy")
         return try {
             val scenario = if (builtInId.isNotEmpty() && scenarioJson.isEmpty()) {
-                (DiagnosticBuiltIns.scenarios() + DiagnosticBuiltIns.nativeScenarios()).firstOrNull { it.id == builtInId }
+                (DiagnosticBuiltIns.scenarios() + DiagnosticBuiltIns.nativeScenarios() + DiagnosticBuiltIns.liveScenarios()).firstOrNull { it.id == builtInId }
                     ?: return failure("invalid_scenario")
             } else if (builtInId.isEmpty()) DiagnosticScenarioParser.parse(scenarioJson)
             else return failure("invalid_scenario")
-            val results = DiagnosticScenarioRunner.run(scenario, nativeChecks = nativeChecks, shouldStop = run::shouldStop)
+            val results = DiagnosticScenarioRunner.run(scenario, nativeChecks = nativeChecks, shouldStop = run::shouldStop, allowLiveTraffic = allowLiveTraffic)
             DiagnosticResultCodec.encode(scenario, results, runCatching { CoreRuntime.coreVersionsSummary() }.getOrDefault(""))
         } catch (_: Exception) {
             failure("scenario_failed")

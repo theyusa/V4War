@@ -44,6 +44,11 @@ object DiagnosticBuiltIns {
         )
     }
 
+    /** Live runs are opt-in and use only the already connected VPN. */
+    fun liveScenarios(): List<DiagnosticScenario> = listOf(
+        DiagnosticScenario("vpn-https", "Active VPN HTTPS", DiagnosticCategory.VPN, listOf(DiagnosticStep.AssertVpnHttps)),
+    )
+
     /** Native checks are separated from configuration-only suites. */
     fun nativeScenarios(): List<DiagnosticScenario> = listOf(
         DiagnosticScenario("core-generated", "Native core configuration", DiagnosticCategory.CORE, listOf(

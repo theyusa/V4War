@@ -12,10 +12,13 @@ object DiagnosticScenarioRunner {
         baseline: GeneratorSettings = GeneratorSettings(),
         nativeChecks: DiagnosticNativeChecks? = null,
         shouldStop: () -> Boolean = { false },
+        allowLiveTraffic: Boolean = false,
     ): List<DiagnosticStepResult> {
         val steps = scenario.steps.toList()
         require(steps.size in 1..DiagnosticScenarioParser.MAX_STEPS)
         require(steps.count { it is DiagnosticStep.AssertCoreConfig || it is DiagnosticStep.AssertRoute } <= DiagnosticScenarioParser.MAX_NATIVE_STEPS)
+        // Overlay mutations must never be interpreted as changes to a live VPN.
+        require(!scenario.requiresLiveTraffic || (scenario.category == DiagnosticCategory.VPN && steps == listOf(DiagnosticStep.AssertVpnHttps)))
         var settings = baseline
         val profile = RouteProfile.defaultProfile()
         val routing = RoutingInput(profile, RuleSetCatalog(emptyList()))
@@ -38,6 +41,12 @@ object DiagnosticScenarioRunner {
             fun result(status: DiagnosticStatus, message: String, evidence: DiagnosticEvidence = DiagnosticEvidence.CONFIGURATION) =
                 DiagnosticStepResult(index, status, evidence, message, (System.nanoTime() - started).coerceAtLeast(0) / 1_000_000, step.isAssertion)
             when (step) {
+                DiagnosticStep.AssertVpnHttps -> {
+                    val probe = if (!allowLiveTraffic || nativeChecks == null) DiagnosticProbeResult(DiagnosticStatus.BLOCKED, "Live traffic test not authorized or unavailable")
+                    else try { nativeChecks.checkVpnHttps() } catch (_: Exception) { DiagnosticProbeResult(DiagnosticStatus.INCONCLUSIVE, "Live probe unavailable") }
+                    val verifiedStatus = if (probe.status == DiagnosticStatus.PASS && !probe.trafficAttempted) DiagnosticStatus.INCONCLUSIVE else probe.status
+                    result(verifiedStatus, probe.message, DiagnosticEvidence.VPN_TRAFFIC).copy(trafficAttempted = probe.trafficAttempted)
+                }
                 is DiagnosticStep.SetBoolean -> {
                     settings = DiagnosticSettingsOverlay.apply(settings, step.key, step.value)
                     result(DiagnosticStatus.PASS, "Overlay updated: ${step.key.wireName}=${step.value}")

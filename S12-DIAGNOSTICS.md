@@ -51,3 +51,8 @@ Added bounded native configuration acceptance and synthetic route-walk checks th
 - Main-process run controller survives view recreation, shows scenario progress and supports token-scoped cooperative cancellation. A native call already in progress must finish.
 - Structured per-step timing, evidence levels and planned assertion counts; redacted JSON report can be viewed, saved or shared. Reports are held in memory until export.
 - Both targeted Gradle test tasks passed with six additional report and gate regression tests. Actual Android UI, live VPN ownership and traffic probes remain pending.
+
+### S12 opt-in active VPN HTTPS probe
+- Added a separate live test, not selected by default. Explicit consent displays the fixed HTTPS endpoint before any traffic. The test observes the existing VPN and never starts, stops or changes a profile.
+- Android 11+ must expose the app's active VPN network with V4War as owner; otherwise BLOCKED. The connection is bound to that network without redirects or fallback. A changed VPN/core/network yields INCONCLUSIVE. This verifies only this app UID's HTTPS connectivity, not routing through a specific outbound or other applications. DNS/connect timing is not an absolute end-to-end deadline.
+- Reports distinguish attempted from verified VPN traffic. Custom JSON cannot trigger the live request. Five additional targeted JVM tests passed in each variant (33/33 OSS and 33/33 F-Droid). Actual Android execution remains pending.

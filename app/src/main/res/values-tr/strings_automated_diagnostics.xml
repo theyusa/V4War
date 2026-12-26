@@ -43,4 +43,8 @@
     <string name="automated_result_error">Test doğrulanmış bir sonuç döndüremedi (%1$s).</string>
     <string name="automated_report_saved">Tanılama raporu kaydedildi.</string>
     <string name="automated_report_error">Tanılama raporu dışa aktarılamadı.</string>
+    <string name="automated_vpn_https">Aktif VPN HTTPS (canlı)</string>
+    <string name="automated_live_scope">Bu plan, V4War tarafından erişilebilen VPN üzerinden canlı HTTPS testi içerir. Profil ve ayarlar değiştirilmez.</string>
+    <string name="automated_live_confirm_title">Canlı VPN testine izin verilsin mi?</string>
+    <string name="automated_live_confirm">Android bu uygulamanın aktif V4War VPN bağlantısını kullanabildiğini doğrularsa %1$s adresine tek HTTPS isteği gönderilecek. VPN başlatılmayacak veya durdurulmayacak. Bu test diğer uygulamaları, çıkış IP adresini veya seçilen outbound bağlantısını doğrulamaz.</string>
 </resources>
