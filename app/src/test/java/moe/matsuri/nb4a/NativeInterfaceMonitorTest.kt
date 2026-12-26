@@ -300,6 +300,43 @@ class NativeInterfaceMonitorTest {
     }
 
     @Test
+    fun dnsOnlyLinkChangeRefreshesCoreWithoutRequestingAddressRecovery() {
+        val network = stubNetwork()
+        lateinit var report: (Network?) -> Unit
+        val monitor = object : DefaultNetworkMonitor {
+            override suspend fun start(key: Any, listener: (Network?) -> Unit) { report = listener }
+            override suspend fun stop(key: Any) = Unit
+        }
+        var snapshot = NativeInterface.InterfaceSnapshot("wlan0", 12, false)
+        var reports = 0
+        var resets = 0
+        val native = NativeInterface(
+            networkMonitor = monitor,
+            interfaceProbe = { snapshot },
+            onLinkAddressesChanged = { resets++ },
+        )
+        val listener = object : InterfaceUpdateListener {
+            override fun updateDefaultInterface(name: String?, index: Int, isExpensive: Boolean, isConstrained: Boolean) {
+                reports++
+            }
+            override fun updateNetworkPath(path: String?) = Unit
+        }
+        native.startDefaultInterfaceMonitor(listener)
+        try {
+            report(network)
+            snapshot = snapshot.copy(dnsServers = listOf("192.0.2.53", "192.0.2.54"))
+            report(network)
+            report(network)
+            snapshot = snapshot.copy(dnsServers = snapshot.dnsServers.reversed())
+            report(network)
+            assertEquals(3, reports)
+            assertEquals(0, resets)
+        } finally {
+            native.closeDefaultInterfaceMonitor(listener)
+        }
+    }
+
+    @Test
     fun readyInterfacePopulatesSynchronouslyBeforeStartReturns() = runBlocking {
         val engine = NetworkListenerEngine(
             registerCallback = { true },

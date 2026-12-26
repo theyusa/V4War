@@ -79,6 +79,7 @@ class NativeInterface internal constructor(
         val addresses: List<String> = emptyList(),
         val defaultRoutes: List<String> = emptyList(),
         val validated: Boolean = false,
+        val dnsServers: List<String> = emptyList(),
     )
 
     companion object {
@@ -256,6 +257,7 @@ class NativeInterface internal constructor(
         var addresses: List<String> = emptyList()
         var defaultRoutes: List<String> = emptyList()
         var validated: Boolean = false
+        var dnsServers: List<String> = emptyList()
 
         // Survives clearInterface: the first network after a loss is a switch too, only the very first report is not.
         var reported = false
@@ -295,6 +297,7 @@ class NativeInterface internal constructor(
         state.addresses = emptyList()
         state.defaultRoutes = emptyList()
         state.validated = false
+        state.dnsServers = emptyList()
         listener.updateDefaultInterface("", -1, false, false)
     }
 
@@ -317,6 +320,7 @@ class NativeInterface internal constructor(
             linkProperties.linkAddresses.map { it.toString() }.sorted(),
             linkProperties.routes.filter { it.isDefaultRoute }.map { it.toString() }.sorted(),
             capabilities?.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED) == true,
+            linkProperties.dnsServers.mapNotNull { it.hostAddress },
         )
     }
 
@@ -329,9 +333,10 @@ class NativeInterface internal constructor(
         val sameInterface = state.name == snapshot.name && state.index == snapshot.index &&
             (state.network === network || state.network == network)
         // Capability-change storms repeat the same interface; skip them without a JNI round trip. A metering change
-        // alone (a Wi-Fi marked metered) is still reported so the core re-reads its interfaces, but is no switch.
+        // alone (a Wi-Fi marked metered) or DNS server changes refresh the core snapshot without an address reset.
         if (sameInterface && state.isExpensive == snapshot.isExpensive && state.addresses == snapshot.addresses &&
-            state.defaultRoutes == snapshot.defaultRoutes && state.validated == snapshot.validated) return true
+            state.defaultRoutes == snapshot.defaultRoutes && state.validated == snapshot.validated &&
+            state.dnsServers == snapshot.dnsServers) return true
         val addressesChanged = sameInterface && state.addresses != snapshot.addresses
         val changed = !sameInterface && state.reported
         try {
@@ -348,6 +353,7 @@ class NativeInterface internal constructor(
         state.addresses = snapshot.addresses
         state.defaultRoutes = snapshot.defaultRoutes
         state.validated = snapshot.validated
+        state.dnsServers = snapshot.dnsServers
         if (changed) onDefaultInterfaceChanged(network)
         if (addressesChanged) onLinkAddressesChanged()
         return true
