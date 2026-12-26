@@ -321,6 +321,40 @@ class Phase2B5LxAndTransparentInboundTest {
     }
 
     @Test
+    fun lanBypassKeepsInvertedIpMatchesInsideTun() {
+        val profile = RouteProfile.defaultProfile()
+        profile.rules.add(RouteRule().apply {
+            ip_cidr.addAll(listOf("192.168.1.0/25", "fd12:3456::/65"))
+            invert = true
+            outbound_id = OutboundIds.BLOCK
+        })
+        fun exclusions(): List<String> {
+            val result = ConfigGenerator(
+                profiles = testProfiles(),
+                settings = GeneratorSettings(
+                    vpnMode = true, ipv6Enabled = true, bypassLan = true,
+                    privateRanges = listOf("192.168.1.0/24", "10.0.0.0/8", "fd12:3456::/64"),
+                ),
+                buildContext = BuildContext.DEFAULT,
+                routing = RoutingInput(profile, RoutingInput.DEFAULT.catalog),
+            ).build(1L)
+            assertTrue("Config build: ${result.error}", result.ok)
+            val inbounds = JSONObject(result.coreConfig).getJSONArray("inbounds")
+            val tun = (0 until inbounds.length()).map { inbounds.getJSONObject(it) }
+                .first { it.optString("type") == "tun" }
+            val ranges = tun.getJSONArray("route_exclude_address")
+            return (0 until ranges.length()).map { ranges.getString(it) }
+        }
+
+        val ranges = exclusions()
+        assertTrue(ranges.containsAll(listOf("192.168.1.0/25", "fd12:3456::/65")))
+        assertFalse(ranges.any { it in setOf("192.168.1.0/24", "10.0.0.0/8", "fd12:3456::/64") })
+
+        profile.rules.last().port.add("443")
+        assertFalse(exclusions().any { it.startsWith("192.168.") || it.startsWith("10.") || it.startsWith("fd12:") })
+    }
+
+    @Test
     fun fastFailOmittedWithoutIpv6() {
         val core = fastFailConfig(GeneratorSettings(lxFastFail = true, vpnMode = true, ipv6Enabled = false))
         assertFalse(core.optJSONObject("lx")?.has("fast_fail") == true)

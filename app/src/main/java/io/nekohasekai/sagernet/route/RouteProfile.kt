@@ -220,16 +220,35 @@ class RouteProfile {
         return exclusions.toList()
     }
 
-    /** get_hijacked_ips (RouteProfile.cpp:761-772): the CIDRs non-direct route and reject rules take away from direct. */
-    fun hijackedIps(privateRanges: List<String>): List<String> {
-        val out = ArrayList<String>()
+    /** Keep LAN prefixes subject to explicit non-Direct IP rules inside the tunnel. */
+    fun lanBypassCidrs(privateRanges: List<String>): List<String> {
+        if (privateRanges.isEmpty()) return emptyList()
+        val claimed = LinkedHashSet<String>()
+        val invertedMasks = ArrayList<List<String>>()
         for (rule in rules) {
-            if (rule.action == "route" && rule.outbound_id == OutboundIds.DIRECT) continue
-            if (rule.action != "route" && rule.action != "reject") continue
-            if (rule.ip_is_private) addPrefixed(out, "", privateRanges)
-            addPrefixed(out, "", rule.ip_cidr)
+            if (rule.disabled || rule.type == RuleType.ENDPOINT_PREFERRED_BY.id || rule.isEmpty()) continue
+            val action = rule.effectiveAction()
+            if (action == "route" && rule.outbound_id == OutboundIds.DIRECT) continue
+            if (action != "route" && action != "reject") continue
+            val ranges = rule.ip_cidr.filter(String::isNotBlank)
+            if (!rule.ip_is_private && ranges.isEmpty()) continue
+
+            if (!rule.invert) {
+                if (rule.ip_is_private) return emptyList()
+                claimed.addAll(ranges)
+                continue
+            }
+            // NOT(CIDR AND another match) can select addresses even inside the CIDR.
+            if (rule.toConfigJson(null).keys().any { it !in INVERTED_LAN_CIDR_RULE_KEYS }) return emptyList()
+            invertedMasks.add(ranges)
         }
-        return out
+
+        var remaining = privateRanges.filter { range -> claimed.none { Cidrs.overlap(range, it) } }
+        for (mask in invertedMasks) {
+            if (remaining.isEmpty()) break
+            remaining = Cidrs.intersect(remaining, mask)
+        }
+        return remaining
     }
 
     /** Extract the domain selectors that can be shared by traffic and DNS rules. */
@@ -256,6 +275,7 @@ class RouteProfile {
     companion object {
         private val TUN_EXCLUDE_RULE_KEYS = setOf("action", "outbound", "ip_cidr")
         private val TUN_CORE_CIDR_RULE_KEYS = TUN_EXCLUDE_RULE_KEYS + setOf("method", "no_drop")
+        private val INVERTED_LAN_CIDR_RULE_KEYS = TUN_CORE_CIDR_RULE_KEYS + "invert"
         private val DEFAULT_DNS_HIJACK_KEYS = setOf("action", "protocol")
         private val DNS_SITE_RULE_KEYS = setOf(
             "action", "outbound", "domain", "domain_suffix", "domain_keyword", "domain_regex", "rule_set",

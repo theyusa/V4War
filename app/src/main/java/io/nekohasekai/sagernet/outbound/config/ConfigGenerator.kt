@@ -271,17 +271,15 @@ class ConfigGenerator @JvmOverloads constructor(
         }
 
         if (settings.bypassLan) {
-            // sing-tun keeps an excluded range out of the tun entirely, so a rule aimed at one would never fire (#1741).
-            val hijacked = route.hijackedIps(settings.privateRanges)
-            for (saved in settings.privateRanges) {
-                if (saved.isBlank()) continue
+            val privateRanges = settings.privateRanges.mapNotNull { saved ->
+                if (saved.isBlank()) return@mapNotNull null
                 val range = DnsServers.routeExcludePrefix(saved)
-                if (range.isEmpty()) {
-                    if (settings.vpnMode && !state.forTest) Logs.w("Skipped the Tun private range \"${saved.trim()}\": it is not a valid IP address or CIDR.")
-                    continue
+                if (range.isEmpty() && settings.vpnMode && !state.forTest) {
+                    Logs.w("Invalid TUN private range: ${saved.trim()}")
                 }
-                if (hijacked.none { Cidrs.overlap(range, it) }) pre.bypassedPrivateRanges.add(range)
+                range.takeIf(String::isNotEmpty)
             }
+            pre.bypassedPrivateRanges.addAll(route.lanBypassCidrs(privateRanges))
         }
 
         inspectPluginAndUdpCapabilities(state, reads, profile, landingProxyId, frontProxyId, plan)

@@ -70,6 +70,22 @@ internal object Cidrs {
         return if (a.bits <= b.bits) contains(a, b) else contains(b, a)
     }
 
+    /** Keep the address space shared by both prefix lists. */
+    fun intersect(ranges: List<String>, masks: List<String>): List<String> {
+        val parsedMasks = masks.mapNotNull(::parse)
+        val out = LinkedHashSet<String>()
+        for (entry in ranges) {
+            val range = parse(entry) ?: continue
+            for (mask in parsedMasks) {
+                when {
+                    contains(mask, range) -> out.add(entry)
+                    contains(range, mask) -> out.add(format(mask))
+                }
+            }
+        }
+        return out.toList()
+    }
+
     /**
      * subtractPrefix (generate.cpp:306-328): a range inside [hole] is dropped, a range that holds it is replaced by
      * the sibling prefixes of every level between the two lengths, anything else is kept verbatim.
