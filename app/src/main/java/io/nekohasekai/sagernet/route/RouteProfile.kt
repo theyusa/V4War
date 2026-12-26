@@ -170,7 +170,13 @@ class RouteProfile {
             if (rule.disabled || rule.action != "route" || rule.invert || rule.matchesByApp()) continue
             if (rule.outbound_id != OutboundIds.DIRECT && rule.outbound_id != OutboundIds.PROXY) continue
             val sites = ruleSites(rule)
-            if (sites.isNotEmpty()) out.add(DnsSites(rule.outbound_id, rule.networkConditions(), sites))
+            if (sites.isEmpty()) continue
+            val conditions = rule.networkConditions()
+            val config = rule.toConfigJson(null)
+            // DNS sees the queried name and current network, not the eventual connection.
+            if (config.keys().any { it !in DNS_SITE_RULE_KEYS && !conditions.contains(it) }) continue
+            if (rule.rule_set.any { it.isNotBlank() && !it.trim().startsWith("geosite-") }) continue
+            out.add(DnsSites(rule.outbound_id, conditions, sites))
         }
         return out
     }
@@ -201,7 +207,7 @@ class RouteProfile {
         return out
     }
 
-    /** get_direct_sites / get_proxy_sites (RouteProfile.cpp:697-743) over the [unconditional] rules only. */
+    /** Extract the domain selectors that can be shared by traffic and DNS rules. */
     private fun ruleSites(rule: RouteRule): List<String> {
         val out = ArrayList<String>()
         for (entry in rule.rule_set) {
@@ -231,6 +237,11 @@ class RouteProfile {
     }
 
     companion object {
+        private val DNS_SITE_RULE_KEYS = setOf(
+            "action", "outbound", "domain", "domain_suffix", "domain_keyword", "domain_regex", "rule_set",
+            "tls_fragment", "tls_fragment_fallback_delay", "tls_record_fragment", "tls_spoof", "tls_spoof_method",
+        )
+
         private val RULE_IDS = Regex("-?\\d+")
 
         /** The member each Basic-tab "prefix:value" line fills (add_simple_address_rule / add_simple_process_rule). */

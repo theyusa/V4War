@@ -217,6 +217,49 @@ class Phase2B5LxAndTransparentInboundTest {
     }
 
     @Test
+    fun dnsRoutingDoesNotBroadenRulesWithTrafficOnlyConditions() {
+        val profile = RouteProfile.defaultProfile()
+        val scopedRules: Map<String, RouteRule.() -> Unit> = mapOf(
+            "port.example.com" to { port.add("443") },
+            "protocol.example.com" to { protocol = "quic" },
+            "family.example.com" to { ip_version = "6" },
+            "source.example.com" to { source_ip_cidr.add("192.0.2.0/24") },
+        )
+        for ((host, condition) in scopedRules) {
+            profile.rules.add(RouteRule().apply {
+                domain.add(host)
+                outbound_id = OutboundIds.DIRECT
+                condition()
+            })
+        }
+        profile.rules.add(RouteRule().apply {
+            domain.add("wifi.example.com")
+            network_type.add("wifi")
+            outbound_id = OutboundIds.DIRECT
+        })
+        val result = ConfigGenerator(
+            profiles = testProfiles(),
+            settings = GeneratorSettings(vpnMode = true, dnsFinalOut = "remote"),
+            buildContext = BuildContext.DEFAULT,
+            routing = RoutingInput(profile, RoutingInput.DEFAULT.catalog),
+        ).build(1L)
+        assertTrue("Config build: ${result.error}", result.ok)
+        val config = JSONObject(result.coreConfig)
+        fun domainRules(section: String): List<JSONObject> {
+            val rules = config.getJSONObject(section).getJSONArray("rules")
+            return (0 until rules.length()).map { rules.getJSONObject(it) }
+                .filter { (it.optJSONArray("domain")?.length() ?: 0) > 0 }
+        }
+
+        val trafficHosts = domainRules("route").map { it.getJSONArray("domain").getString(0) }
+        assertTrue(trafficHosts.containsAll(scopedRules.keys))
+        val dns = domainRules("dns").single()
+        assertEquals("wifi.example.com", dns.getJSONArray("domain").getString(0))
+        assertEquals("wifi", dns.getJSONArray("network_type").getString(0))
+        assertEquals("dns-direct", dns.getString("server"))
+    }
+
+    @Test
     fun fastFailOmittedWithoutIpv6() {
         val core = fastFailConfig(GeneratorSettings(lxFastFail = true, vpnMode = true, ipv6Enabled = false))
         assertFalse(core.optJSONObject("lx")?.has("fast_fail") == true)
