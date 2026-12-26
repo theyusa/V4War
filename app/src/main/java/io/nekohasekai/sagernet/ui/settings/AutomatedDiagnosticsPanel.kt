@@ -1,0 +1,271 @@
+package io.nekohasekai.sagernet.ui.settings
+
+import android.content.ClipData
+import android.content.Intent
+import android.net.Uri
+import android.text.InputFilter
+import android.text.InputType
+import android.view.View
+import android.widget.EditText
+import android.widget.FrameLayout
+import android.widget.Toast
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.core.content.FileProvider
+import androidx.core.view.isVisible
+import androidx.fragment.app.Fragment
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import io.nekohasekai.sagernet.BuildConfig
+import io.nekohasekai.sagernet.R
+import io.nekohasekai.sagernet.databinding.LayoutAutomatedDiagnosticsBinding
+import io.nekohasekai.sagernet.diagnostics.*
+import io.nekohasekai.sagernet.ui.SaveDocument
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.flow.collect
+import kotlinx.coroutines.withContext
+import java.io.ByteArrayOutputStream
+import java.io.File
+import java.nio.ByteBuffer
+
+/** Diagnostics card; neither a view nor a dialog owns the running test. */
+class AutomatedDiagnosticsPanel(private val host: Fragment) {
+    private val controller = AutomatedDiagnosticsController
+    private var binding: LayoutAutomatedDiagnosticsBinding? = null
+
+    private val openScenario = host.registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) importScenario(uri)
+    }
+    private val saveReport = host.registerForActivityResult(SaveDocument(MIME)) { uri ->
+        val report = pendingExport.also { pendingExport = null }
+        if (uri != null && report != null) exportReport(uri, report)
+    }
+
+    fun bind(view: View) {
+        val b = LayoutAutomatedDiagnosticsBinding.bind(view.findViewById(R.id.automated_diagnostics))
+        binding = b
+        b.automatedChoose.setOnClickListener { chooseTests() }
+        b.automatedCustom.setOnClickListener { chooseCustomSource() }
+        b.automatedStart.setOnClickListener { controller.start() }
+        b.automatedStop.setOnClickListener { controller.stop() }
+        b.automatedResults.setOnClickListener { controller.state.value.report?.let(::showResults) }
+        b.automatedSave.setOnClickListener {
+            controller.state.value.report?.let { report ->
+                pendingExport = report
+                try { saveReport.launch(fileName(report)) }
+                catch (_: Exception) { pendingExport = null; notify(R.string.automated_report_error) }
+            }
+        }
+        b.automatedShare.setOnClickListener { controller.state.value.report?.let(::shareReport) }
+        render(controller.state.value)
+        host.viewLifecycleOwner.lifecycleScope.launch {
+            host.viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+                controller.state.collect(::render)
+            }
+        }
+    }
+
+    fun unbind() { binding = null }
+
+    private fun render(state: AutomatedDiagnosticsController.State) {
+        val b = binding ?: return
+        val checks = state.plan.sumOf { item -> item.scenario.steps.count { it.isAssertion } }
+        b.automatedPlan.text = host.getString(R.string.automated_plan_summary, state.plan.size, checks)
+        b.automatedPlanDetails.text = state.plan.joinToString("\n") { item ->
+            val label = if (item.source == null) name(item.reportId) else item.scenario.name
+            val evidence = if (item.scenario.steps.any { it.evidence == DiagnosticEvidence.LOCAL_RUNTIME })
+                R.string.automated_evidence_native else R.string.automated_evidence_config
+            "$label · ${host.getString(evidence)}"
+        }
+        b.automatedChoose.isEnabled = !state.running
+        b.automatedCustom.isEnabled = !state.running
+        b.automatedStart.isEnabled = !state.running
+        b.automatedStop.isVisible = state.running
+        b.automatedStop.isEnabled = !state.stopping
+        b.automatedProgress.isVisible = state.running
+        b.automatedProgress.max = state.plan.size.coerceAtLeast(1)
+        b.automatedProgress.setProgressCompat(state.completed, true)
+        val report = state.report
+        b.automatedStatus.text = when {
+            state.stopping -> host.getString(R.string.automated_stopping)
+            state.running -> host.getString(R.string.automated_running,
+                (state.completed + 1).coerceAtMost(state.plan.size), state.plan.size, name(state.current?.reportId.orEmpty()))
+            report != null -> host.getString(R.string.automated_complete,
+                report.scenarios.count { it.status == DiagnosticStatus.PASS }, report.scenarios.size,
+                report.assertions.count { it.status == DiagnosticStatus.PASS }, report.plannedAssertions)
+            else -> ""
+        }
+        b.automatedStatus.isVisible = state.running || report != null
+        b.automatedResults.isVisible = report != null && !state.running
+        b.automatedExport.isVisible = report != null && !state.running
+    }
+
+    private fun chooseTests() {
+        val cases = controller.builtIns
+        val selected = controller.state.value.plan
+        val checked = BooleanArray(cases.size) { cases[it] in selected }
+        MaterialAlertDialogBuilder(host.requireContext())
+            .setTitle(R.string.automated_choose)
+            .setMultiChoiceItems(cases.map { name(it.reportId) }.toTypedArray(), checked) { _, index, value -> checked[index] = value }
+            .setNegativeButton(android.R.string.cancel, null)
+            .setPositiveButton(android.R.string.ok) { _, _ ->
+                if (!controller.select(cases.filterIndexed { index, _ -> checked[index] })) notify(R.string.automated_choose_empty)
+            }.show()
+    }
+
+    private fun chooseCustomSource() {
+        MaterialAlertDialogBuilder(host.requireContext()).setTitle(R.string.automated_custom)
+            .setItems(arrayOf(host.getString(R.string.automated_paste), host.getString(R.string.automated_import))) { _, which ->
+                if (which == 0) pasteScenario() else try { openScenario.launch(arrayOf("application/json", "text/plain")) }
+                catch (_: Exception) { notify(R.string.automated_file_error) }
+            }.show()
+    }
+
+    private fun pasteScenario() {
+        val context = host.requireContext()
+        val input = EditText(context).apply {
+            setHint(R.string.automated_json_hint)
+            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_MULTI_LINE or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
+            typeface = android.graphics.Typeface.MONOSPACE
+            minLines = 5
+            maxLines = 10
+            filters = arrayOf(InputFilter.LengthFilter(DiagnosticScenarioParser.MAX_LENGTH + 1))
+            controller.state.value.plan.singleOrNull()?.source?.let { setText(it) }
+        }
+        val container = FrameLayout(context).apply {
+            val inset = (24 * resources.displayMetrics.density).toInt()
+            setPadding(inset, 0, inset, 0)
+            addView(input, FrameLayout.LayoutParams(-1, -2))
+        }
+        val dialog = MaterialAlertDialogBuilder(context).setTitle(R.string.automated_paste).setView(container)
+            .setNegativeButton(android.R.string.cancel, null).setPositiveButton(android.R.string.ok, null).create()
+        dialog.setOnShowListener {
+            dialog.getButton(android.app.AlertDialog.BUTTON_POSITIVE).setOnClickListener {
+                val item = try { DiagnosticPlanItem.custom(input.text.toString()) } catch (_: Exception) { null }
+                if (item == null) input.error = host.getString(R.string.automated_json_invalid)
+                else { dialog.dismiss(); preview(item) }
+            }
+        }
+        dialog.show()
+    }
+
+    private fun importScenario(uri: Uri) {
+        val resolver = host.requireContext().applicationContext.contentResolver
+        host.lifecycleScope.launch {
+            val item = try {
+                withContext(Dispatchers.IO) {
+                    val input = resolver.openInputStream(uri) ?: error("Missing input")
+                    val bytes = input.use {
+                        val out = ByteArrayOutputStream()
+                        val buffer = ByteArray(4096)
+                        while (true) {
+                            val count = it.read(buffer)
+                            if (count < 0) break
+                            require(out.size() + count <= DiagnosticScenarioParser.MAX_LENGTH * 4)
+                            out.write(buffer, 0, count)
+                        }
+                        out.toByteArray()
+                    }
+                    DiagnosticPlanItem.custom(Charsets.UTF_8.newDecoder().decode(ByteBuffer.wrap(bytes)).toString())
+                }
+            } catch (_: Exception) { null }
+            if (binding != null && host.isAdded && !controller.state.value.running) {
+                if (item == null) notify(R.string.automated_file_error) else preview(item)
+            }
+        }
+    }
+
+    private fun preview(item: DiagnosticPlanItem) {
+        MaterialAlertDialogBuilder(host.requireContext()).setTitle(R.string.automated_custom_label)
+            .setMessage(host.getString(R.string.automated_custom_preview, item.scenario.name,
+                item.scenario.steps.size, item.scenario.steps.count { it.isAssertion }))
+            .setNegativeButton(android.R.string.cancel, null)
+            .setPositiveButton(R.string.automated_use_plan) { _, _ -> controller.select(listOf(item)) }.show()
+    }
+
+    private fun showResults(report: DiagnosticReport) {
+        val detail = buildString {
+            report.scenarios.forEach { result ->
+                appendLine("${name(result.id)} · ${status(result.status)}")
+                result.error?.let { appendLine(host.getString(R.string.automated_result_error, it)) }
+                result.steps.forEach { step ->
+                    appendLine(host.getString(R.string.automated_result_step, step.index + 1,
+                        host.getString(if (step.assertion) R.string.automated_check else R.string.automated_setup),
+                        status(step.status), evidence(step.evidence), step.durationMs, step.message))
+                }
+                appendLine()
+            }
+        }
+        MaterialAlertDialogBuilder(host.requireContext()).setTitle(R.string.automated_results)
+            .setMessage(detail).setPositiveButton(android.R.string.ok, null).show()
+    }
+
+    private fun exportReport(uri: Uri, report: DiagnosticReport) {
+        val context = host.requireContext().applicationContext
+        host.lifecycleScope.launch {
+            val success = withContext(Dispatchers.IO) {
+                runCatching {
+                    val output = context.contentResolver.openOutputStream(uri) ?: error("Missing output")
+                    output.use { it.write(report.toJson().toByteArray(Charsets.UTF_8)) }
+                }.isSuccess
+            }
+            Toast.makeText(context, if (success) R.string.automated_report_saved else R.string.automated_report_error, Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    private fun shareReport(report: DiagnosticReport) {
+        val context = host.requireContext()
+        host.viewLifecycleOwner.lifecycleScope.launch {
+            try {
+                val file = withContext(Dispatchers.IO) {
+                    val folder = File(context.cacheDir, "diagnostics").apply { mkdirs() }
+                    File(folder, fileName(report)).apply { writeText(report.toJson()) }
+                }
+                val uri = FileProvider.getUriForFile(context, BuildConfig.APPLICATION_ID + ".cache", file)
+                val send = Intent(Intent.ACTION_SEND).setType(MIME).putExtra(Intent.EXTRA_STREAM, uri)
+                    .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                send.clipData = ClipData.newRawUri(file.name, uri)
+                host.startActivity(Intent.createChooser(send, host.getString(R.string.share)))
+            } catch (_: Exception) { if (host.isAdded) notify(R.string.automated_report_error) }
+        }
+    }
+
+    private fun notify(resource: Int) = Toast.makeText(host.requireContext(), resource, Toast.LENGTH_SHORT).show()
+
+    private fun name(id: String): String = host.getString(when (id) {
+        "fast-fail-config" -> R.string.automated_config_fast_fail
+        "dns-cache-config" -> R.string.automated_config_dns
+        "app-proxy-config" -> R.string.automated_config_apps
+        "tun-config" -> R.string.automated_config_tun
+        "core-generated" -> R.string.automated_native_core
+        "route-walk" -> R.string.automated_native_route
+        else -> R.string.automated_custom_label
+    })
+
+    private fun status(value: DiagnosticStatus): String = host.getString(when (value) {
+        DiagnosticStatus.PASS -> R.string.automated_status_pass
+        DiagnosticStatus.FAIL -> R.string.automated_status_fail
+        DiagnosticStatus.WARN -> R.string.automated_status_warn
+        DiagnosticStatus.SKIP -> R.string.automated_status_skip
+        DiagnosticStatus.BLOCKED -> R.string.automated_status_blocked
+        DiagnosticStatus.TIMEOUT -> R.string.automated_status_timeout
+        DiagnosticStatus.INCONCLUSIVE -> R.string.automated_status_inconclusive
+        DiagnosticStatus.CANCELLED -> R.string.automated_status_cancelled
+    })
+
+    private fun evidence(value: DiagnosticEvidence): String = host.getString(when (value) {
+        DiagnosticEvidence.CONFIGURATION -> R.string.automated_evidence_config
+        DiagnosticEvidence.LOCAL_RUNTIME -> R.string.automated_evidence_native
+        DiagnosticEvidence.VPN_TRAFFIC -> R.string.automated_evidence_vpn
+        DiagnosticEvidence.EXTERNAL_NETWORK -> R.string.automated_evidence_external
+    })
+
+    private companion object {
+        const val MIME = "application/json"
+        // Keeps the selected report across recreation while the system document picker is open.
+        var pendingExport: DiagnosticReport? = null
+        fun fileName(report: DiagnosticReport) = "automated-diagnostics-${report.startedAtMs}.json"
+    }
+}

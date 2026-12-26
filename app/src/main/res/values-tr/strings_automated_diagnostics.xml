@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="automated_diagnostics_title">Otomatik tanılama</string>
+    <string name="automated_diagnostics_scope">VPN ayarlarını değiştirmeden ve test trafiği oluşturmadan üretilen yapılandırmayı ve çekirdek yönlendirmesini doğrulayın.</string>
+    <string name="automated_choose">Test seç</string>
+    <string name="automated_custom">Özel JSON</string>
+    <string name="automated_start">Tanılamayı başlat</string>
+    <string name="automated_results">Test sonuçlarını görüntüle</string>
+    <string name="automated_plan_summary">%1$d test · %2$d kontrol</string>
+    <string name="automated_running">%1$d/%2$d test çalışıyor · %3$s</string>
+    <string name="automated_stopping">Mevcut çekirdek kontrolünün bitmesi bekleniyor. İptal isteği alındıktan sonra yeni kontrol başlatılmayacak.</string>
+    <string name="automated_complete">%1$d/%2$d test başarılı · %3$d/%4$d kontrol başarılı</string>
+    <string name="automated_choose_empty">En az bir test seçin.</string>
+    <string name="automated_paste">JSON yapıştır</string>
+    <string name="automated_import">JSON dosyası içe aktar</string>
+    <string name="automated_json_hint">Senaryo JSON (şema sürümü 1)</string>
+    <string name="automated_json_invalid">Geçersiz veya desteklenmeyen senaryo JSON.</string>
+    <string name="automated_file_error">Senaryo dosyası okunamadı.</string>
+    <string name="automated_use_plan">Test planını kullan</string>
+    <string name="automated_custom_preview">%1$s\n%2$d adım · %3$d kontrol\n\nYalnızca desteklenen yalıtılmış kontroller yürütülecek.</string>
+    <string name="automated_custom_label">Özel senaryo</string>
+    <string name="automated_config_fast_fail">IPv6 Fast Fail</string>
+    <string name="automated_config_dns">DNS önbelleği ve çözümleyici ayarları</string>
+    <string name="automated_config_apps">Uygulama bazlı proxy yapılandırması</string>
+    <string name="automated_config_tun">TUN ve HTTP proxy</string>
+    <string name="automated_native_core">Yerel çekirdek doğrulaması</string>
+    <string name="automated_native_route">Çekirdek yönlendirme önceliği</string>
+    <string name="automated_evidence_config">Yapılandırma</string>
+    <string name="automated_evidence_native">Yerel çekirdek · trafik yok</string>
+    <string name="automated_evidence_vpn">VPN trafiği</string>
+    <string name="automated_evidence_external">Harici ağ</string>
+    <string name="automated_status_pass">Başarılı</string>
+    <string name="automated_status_fail">Başarısız</string>
+    <string name="automated_status_warn">Uyarı</string>
+    <string name="automated_status_skip">Atlandı</string>
+    <string name="automated_status_blocked">Engellendi</string>
+    <string name="automated_status_timeout">Zaman aşımı</string>
+    <string name="automated_status_inconclusive">Belirsiz</string>
+    <string name="automated_status_cancelled">İptal edildi</string>
+    <string name="automated_setup">Hazırlık</string>
+    <string name="automated_check">Kontrol</string>
+    <string name="automated_result_step">%1$d. %2$s · %3$s · %4$s · %5$d ms\n%6$s</string>
+    <string name="automated_result_error">Test doğrulanmış bir sonuç döndüremedi (%1$s).</string>
+    <string name="automated_report_saved">Tanılama raporu kaydedildi.</string>
+    <string name="automated_report_error">Tanılama raporu dışa aktarılamadı.</string>
+</resources>

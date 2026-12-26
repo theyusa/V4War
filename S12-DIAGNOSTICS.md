@@ -45,3 +45,9 @@ Four configuration-only suites: Fast Fail, DNS cache, per-app exact package list
 
 ### S12 native core checkpoint
 Added bounded native configuration acceptance and synthetic route-walk checks through the existing background CoreService AIDL. Generated Direct configurations are isolated from the shared cache database. Custom JSON can append ordered domain/suffix rules and assert local route outcomes. No VPN traffic or persistent preferences are changed. Native assertions without a backend are BLOCKED. Both Android variants: 22 targeted JVM tests each, all passed; actual JNI execution on Android is still unverified.
+
+### S12 UI and reporting checkpoint
+- Added a dedicated Material diagnostics card, English/Turkish labels, selectable built-in test plans, bounded custom JSON paste/import and preview. The existing performance capture stays intact.
+- Main-process run controller survives view recreation, shows scenario progress and supports token-scoped cooperative cancellation. A native call already in progress must finish.
+- Structured per-step timing, evidence levels and planned assertion counts; redacted JSON report can be viewed, saved or shared. Reports are held in memory until export.
+- Both targeted Gradle test tasks passed with six additional report and gate regression tests. Actual Android UI, live VPN ownership and traffic probes remain pending.

@@ -3,13 +3,11 @@ package io.nekohasekai.sagernet.bg
 import io.nekohasekai.sagernet.diagnostics.*
 import io.v4war.mobile.Mobile
 import io.v4war.mobile.RouteTestRequest
-import org.json.JSONArray
 import org.json.JSONObject
-import java.util.concurrent.atomic.AtomicBoolean
 
 /** Runs in :bg, never changes the selected profile, VPN settings or active core. */
 object AutomatedDiagnostics {
-    private val busy = AtomicBoolean(false)
+    private val gate = DiagnosticRunGate()
 
     private val nativeChecks = object : DiagnosticNativeChecks {
         override fun checkConfig(config: JSONObject): DiagnosticStatus = try {
@@ -34,24 +32,24 @@ object AutomatedDiagnostics {
         optJSONObject("experimental")?.remove("cache_file")
     }.toString()
 
-    fun run(scenarioJson: String, builtInId: String): String {
-        if (!busy.compareAndSet(false, true)) return failure("busy")
+    fun run(token: String, scenarioJson: String, builtInId: String): String {
+        val run = try { gate.acquire(token) } catch (_: Exception) { return failure("invalid_scenario") }
+            ?: return failure("busy")
         return try {
             val scenario = if (builtInId.isNotEmpty() && scenarioJson.isEmpty()) {
                 (DiagnosticBuiltIns.scenarios() + DiagnosticBuiltIns.nativeScenarios()).firstOrNull { it.id == builtInId }
                     ?: return failure("invalid_scenario")
             } else if (builtInId.isEmpty()) DiagnosticScenarioParser.parse(scenarioJson)
             else return failure("invalid_scenario")
-            val results = DiagnosticScenarioRunner.run(scenario, nativeChecks = nativeChecks)
-            JSONObject().put("schema_version", 1).put("scenario_id", scenario.id)
-                .put("steps", JSONArray().apply {
-                    results.forEach { item -> put(JSONObject().put("index", item.index)
-                        .put("status", item.status.name).put("evidence", item.evidence.name).put("message", item.message)) }
-                }).toString()
+            val results = DiagnosticScenarioRunner.run(scenario, nativeChecks = nativeChecks, shouldStop = run::shouldStop)
+            DiagnosticResultCodec.encode(scenario, results, runCatching { CoreRuntime.coreVersionsSummary() }.getOrDefault(""))
         } catch (_: Exception) {
             failure("scenario_failed")
-        } finally { busy.set(false) }
+        } finally { gate.release(run) }
     }
+
+    /** A currently executing synchronous JNI operation finishes; remaining steps are CANCELLED. */
+    fun cancel(token: String): Boolean = gate.cancel(token)
 
     private fun failure(code: String) = JSONObject().put("schema_version", 1).put("error", code).toString()
 }

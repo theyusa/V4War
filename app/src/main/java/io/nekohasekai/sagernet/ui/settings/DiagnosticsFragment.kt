@@ -37,6 +37,7 @@ import java.io.File
  */
 class DiagnosticsFragment : Fragment(R.layout.layout_diagnostics) {
 
+    private val automatedPanel = AutomatedDiagnosticsPanel(this)
     private var binding: LayoutDiagnosticsBinding? = null
     private var ticker: Job? = null
     private var statusColors: ColorStateList? = null
@@ -70,6 +71,7 @@ class DiagnosticsFragment : Fragment(R.layout.layout_diagnostics) {
         val binding = LayoutDiagnosticsBinding.bind(view)
         this.binding = binding
         view.applyListInsets()
+        automatedPanel.bind(view)
         statusColors = binding.diagnosticsStatus.textColors
 
         val options = DiagnosticsCapture.options
@@ -109,6 +111,7 @@ class DiagnosticsFragment : Fragment(R.layout.layout_diagnostics) {
     }
 
     override fun onDestroyView() {
+        automatedPanel.unbind()
         stopTicker()
         binding = null
         super.onDestroyView()

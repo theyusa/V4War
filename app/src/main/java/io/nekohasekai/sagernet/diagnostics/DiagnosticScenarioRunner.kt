@@ -11,6 +11,7 @@ object DiagnosticScenarioRunner {
         scenario: DiagnosticScenario,
         baseline: GeneratorSettings = GeneratorSettings(),
         nativeChecks: DiagnosticNativeChecks? = null,
+        shouldStop: () -> Boolean = { false },
     ): List<DiagnosticStepResult> {
         val steps = scenario.steps.toList()
         require(steps.size in 1..DiagnosticScenarioParser.MAX_STEPS)
@@ -26,9 +27,16 @@ object DiagnosticScenarioRunner {
             if (nativeChecks == null) DiagnosticStatus.BLOCKED else try { check(nativeChecks) }
             catch (_: Exception) { DiagnosticStatus.INCONCLUSIVE }
 
+        var stopped = false
         return steps.mapIndexed { index, step ->
+            if (stopped || shouldStop()) {
+                stopped = true
+                return@mapIndexed DiagnosticStepResult(index, DiagnosticStatus.CANCELLED, step.evidence,
+                    "Not executed", assertion = step.isAssertion)
+            }
+            val started = System.nanoTime()
             fun result(status: DiagnosticStatus, message: String, evidence: DiagnosticEvidence = DiagnosticEvidence.CONFIGURATION) =
-                DiagnosticStepResult(index, status, evidence, message)
+                DiagnosticStepResult(index, status, evidence, message, (System.nanoTime() - started).coerceAtLeast(0) / 1_000_000, step.isAssertion)
             when (step) {
                 is DiagnosticStep.SetBoolean -> {
                     settings = DiagnosticSettingsOverlay.apply(settings, step.key, step.value)

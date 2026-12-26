@@ -8,6 +8,7 @@ import android.os.IBinder
 import io.nekohasekai.sagernet.aidl.ICoreService
 import io.nekohasekai.sagernet.ktx.app
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.withTimeout
 
 // Main-process client of the :bg CoreService; each call binds for its own duration.
 object CoreServiceClient {
@@ -29,7 +30,7 @@ object CoreServiceClient {
         }
     }
 
-    private suspend fun <T> withService(block: suspend (ICoreService) -> T): T {
+    private suspend fun <T> withService(bindTimeoutMs: Long? = null, block: suspend (ICoreService) -> T): T {
         val connection = Connection()
         val bound = app.bindService(
             Intent(app, CoreService::class.java), connection, Context.BIND_AUTO_CREATE
@@ -39,7 +40,8 @@ object CoreServiceClient {
             error("cannot bind core service")
         }
         try {
-            return block(connection.service.await())
+            val service = if (bindTimeoutMs == null) connection.service.await() else withTimeout(bindTimeoutMs) { connection.service.await() }
+            return block(service)
         } finally {
             runCatching { app.unbindService(connection) }
         }
@@ -47,6 +49,10 @@ object CoreServiceClient {
 
     /** Binds for the duration of [block]; for one-shot calls such as `groupAction` or `warpRegister`. */
     suspend fun <T> call(block: (ICoreService) -> T): T = withService { service -> block(service) }
+
+    /** Bounds connection establishment only; synchronous native work is not falsely treated as cancellable. */
+    suspend fun <T> callWithBindTimeout(timeoutMs: Long, block: (ICoreService) -> T): T =
+        withService(timeoutMs) { service -> block(service) }
 
     /**
      * Keeps a binding until the returned function is called; [onConnected] runs on every (re)connection,

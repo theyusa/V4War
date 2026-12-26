@@ -44,5 +44,19 @@ data class DiagnosticStepResult(
     val index: Int,
     val status: DiagnosticStatus,
     val evidence: DiagnosticEvidence,
-    val message: String
+    val message: String,
+    val durationMs: Long = 0,
+    val assertion: Boolean = true,
 )
+
+val DiagnosticStep.evidence: DiagnosticEvidence
+    get() = when (this) {
+        DiagnosticStep.AssertCoreConfig, is DiagnosticStep.AssertRoute -> DiagnosticEvidence.LOCAL_RUNTIME
+        else -> DiagnosticEvidence.CONFIGURATION
+    }
+
+val DiagnosticStep.isAssertion: Boolean
+    get() = when (this) {
+        is DiagnosticStep.SetBoolean, is DiagnosticStep.SetPackages, is DiagnosticStep.AddRouteRule -> false
+        else -> true
+    }

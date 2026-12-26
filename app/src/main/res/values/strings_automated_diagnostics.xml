@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="automated_diagnostics_title">Automated diagnostics</string>
+    <string name="automated_diagnostics_scope">Check generated configuration and local core routing without changing VPN settings or sending test traffic.</string>
+    <string name="automated_choose">Choose tests</string>
+    <string name="automated_custom">Custom JSON</string>
+    <string name="automated_start">Run diagnostics</string>
+    <string name="automated_results">View test results</string>
+    <string name="automated_plan_summary">%1$d tests · %2$d checks</string>
+    <string name="automated_running">Running %1$d of %2$d · %3$s</string>
+    <string name="automated_stopping">Stopping after the current native check. No further checks will be started after cancellation is received.</string>
+    <string name="automated_complete">%1$d/%2$d tests passed · %3$d/%4$d checks passed</string>
+    <string name="automated_choose_empty">Select at least one test.</string>
+    <string name="automated_paste">Paste JSON</string>
+    <string name="automated_import">Import JSON file</string>
+    <string name="automated_json_hint">Scenario JSON (schema version 1)</string>
+    <string name="automated_json_invalid">Invalid or unsupported scenario JSON.</string>
+    <string name="automated_file_error">Cannot read this scenario file.</string>
+    <string name="automated_use_plan">Use test plan</string>
+    <string name="automated_custom_preview">%1$s\n%2$d steps · %3$d checks\n\nOnly isolated, supported checks will be executed.</string>
+    <string name="automated_custom_label">Custom scenario</string>
+    <string name="automated_config_fast_fail">IPv6 Fast Fail</string>
+    <string name="automated_config_dns">DNS cache and resolver settings</string>
+    <string name="automated_config_apps">Per-app proxy configuration</string>
+    <string name="automated_config_tun">TUN and HTTP proxy</string>
+    <string name="automated_native_core">Native core validation</string>
+    <string name="automated_native_route">Native routing precedence</string>
+    <string name="automated_evidence_config">Configuration</string>
+    <string name="automated_evidence_native">Local core · no traffic</string>
+    <string name="automated_evidence_vpn">VPN traffic</string>
+    <string name="automated_evidence_external">External network</string>
+    <string name="automated_status_pass">Passed</string>
+    <string name="automated_status_fail">Failed</string>
+    <string name="automated_status_warn">Warning</string>
+    <string name="automated_status_skip">Skipped</string>
+    <string name="automated_status_blocked">Blocked</string>
+    <string name="automated_status_timeout">Timed out</string>
+    <string name="automated_status_inconclusive">Inconclusive</string>
+    <string name="automated_status_cancelled">Cancelled</string>
+    <string name="automated_setup">Setup</string>
+    <string name="automated_check">Check</string>
+    <string name="automated_result_step">%1$d. %2$s · %3$s · %4$s · %5$d ms\n%6$s</string>
+    <string name="automated_result_error">The test could not return a verified result (%1$s).</string>
+    <string name="automated_report_saved">Diagnostic report saved.</string>
+    <string name="automated_report_error">Cannot export the diagnostic report.</string>
+</resources>

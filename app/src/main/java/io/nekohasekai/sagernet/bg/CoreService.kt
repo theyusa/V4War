@@ -123,8 +123,10 @@ class CoreService : Service() {
 
         override fun coreVersions(): String = CoreRuntime.coreVersionsSummary()
 
-        override fun runDiagnosticScenario(scenarioJson: String?, builtInId: String?): String =
-            AutomatedDiagnostics.run(scenarioJson.orEmpty(), builtInId.orEmpty())
+        override fun runDiagnosticScenario(token: String?, scenarioJson: String?, builtInId: String?): String =
+            AutomatedDiagnostics.run(token.orEmpty(), scenarioJson.orEmpty(), builtInId.orEmpty())
+
+        override fun cancelDiagnosticScenario(token: String?): Boolean = AutomatedDiagnostics.cancel(token.orEmpty())
     }
 
     override fun onCreate() {
