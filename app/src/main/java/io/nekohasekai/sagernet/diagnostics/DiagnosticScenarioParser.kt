@@ -1,0 +1,76 @@
+package io.nekohasekai.sagernet.diagnostics
+
+import com.google.gson.stream.JsonReader
+import com.google.gson.stream.JsonToken
+import java.io.StringReader
+
+/** Strict, bounded input. No executable code or arbitrary settings keys. */
+object DiagnosticScenarioParser {
+    const val MAX_LENGTH = 65536
+    const val MAX_STEPS = 128
+
+    fun parse(text: String): DiagnosticScenario {
+        require(text.length <= MAX_LENGTH) { "Scenario too large" }
+        return JsonReader(StringReader(text)).use { reader ->
+            reader.isLenient = false
+            val fields = readObject(reader, 0)
+            require(reader.peek() == JsonToken.END_DOCUMENT) { "Trailing input" }
+            require(fields.keys == setOf("schema_version", "id", "name", "category", "steps")) { "Invalid scenario fields" }
+            require(fields["schema_version"] == 1L) { "Unsupported schema version" }
+            val id = fields["id"] as? String ?: error("Missing ID")
+            require(id.matches(Regex("[A-Za-z0-9_-]{1,80}"))) { "Invalid ID" }
+            val name = fields["name"] as? String ?: error("Missing name")
+            require(name.isNotBlank() && name.length <= 160) { "Invalid name" }
+            val category = DiagnosticCategory.valueOf(fields["category"] as? String ?: error("Missing category"))
+            val steps = fields["steps"] as? List<*> ?: error("Missing steps")
+            require(steps.size in 1..MAX_STEPS) { "Invalid step count" }
+            DiagnosticScenario(id, name, category, steps.map { parseStep(it) })
+        }
+    }
+
+    private fun parseStep(value: Any?): DiagnosticStep {
+        val fields = value as? Map<*, *> ?: error("Invalid step")
+        require(fields.keys == setOf("action", "key", "value")) { "Invalid step fields" }
+        val key = DiagnosticBooleanSetting.fromWireName(fields["key"] as? String ?: "") ?: error("Unsupported setting")
+        val boolean = fields["value"] as? Boolean ?: error("Expected boolean")
+        return when (fields["action"]) {
+            "set_setting" -> DiagnosticStep.SetBoolean(key, boolean)
+            "assert_setting" -> DiagnosticStep.AssertBoolean(key, boolean)
+            else -> error("Unsupported action")
+        }
+    }
+
+    private fun readObject(reader: JsonReader, depth: Int): Map<String, Any> {
+        require(depth <= 4) { "Excessive nesting" }
+        val fields = linkedMapOf<String, Any>()
+        reader.beginObject()
+        while (reader.hasNext()) {
+            val key = reader.nextName()
+            require(key !in fields && fields.size < 16) { "Duplicate or excessive fields" }
+            fields[key] = readValue(reader, depth + 1)
+        }
+        reader.endObject()
+        return fields
+    }
+
+    private fun readValue(reader: JsonReader, depth: Int): Any {
+        require(depth <= 4) { "Excessive nesting" }
+        return when (reader.peek()) {
+            JsonToken.BEGIN_OBJECT -> readObject(reader, depth)
+            JsonToken.BEGIN_ARRAY -> {
+                val values = mutableListOf<Any>()
+                reader.beginArray()
+                while (reader.hasNext()) {
+                    require(values.size < MAX_STEPS) { "Too many entries" }
+                    values.add(readValue(reader, depth + 1))
+                }
+                reader.endArray()
+                values
+            }
+            JsonToken.STRING -> reader.nextString()
+            JsonToken.BOOLEAN -> reader.nextBoolean()
+            JsonToken.NUMBER -> reader.nextString().toLong()
+            else -> error("Unsupported JSON value")
+        }
+    }
+}

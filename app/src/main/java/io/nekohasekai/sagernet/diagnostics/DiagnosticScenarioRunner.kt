@@ -1,0 +1,28 @@
+package io.nekohasekai.sagernet.diagnostics
+
+import io.nekohasekai.sagernet.outbound.config.GeneratorSettings
+
+/** Runs only bounded, in-memory settings checks. No service or database access. */
+object DiagnosticScenarioRunner {
+    fun run(scenario: DiagnosticScenario, baseline: GeneratorSettings = GeneratorSettings()): List<DiagnosticStepResult> {
+        val steps = scenario.steps.toList()
+        require(steps.size in 1..DiagnosticScenarioParser.MAX_STEPS)
+        var settings = baseline
+        return steps.mapIndexed { index, step ->
+            when (step) {
+                is DiagnosticStep.SetBoolean -> {
+                    settings = DiagnosticSettingsOverlay.apply(settings, step.key, step.value)
+                    DiagnosticStepResult(index, DiagnosticStatus.PASS, DiagnosticEvidence.CONFIGURATION,
+                        "Overlay updated: ${step.key.wireName}=${step.value}")
+                }
+                is DiagnosticStep.AssertBoolean -> {
+                    val actual = DiagnosticSettingsOverlay.read(settings, step.key)
+                    DiagnosticStepResult(index,
+                        if (actual == step.expected) DiagnosticStatus.PASS else DiagnosticStatus.FAIL,
+                        DiagnosticEvidence.CONFIGURATION,
+                        "Overlay ${step.key.wireName}: expected=${step.expected}, actual=$actual")
+                }
+            }
+        }
+    }
+}

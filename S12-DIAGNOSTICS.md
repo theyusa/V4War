@@ -1,0 +1,36 @@
+# S12 Android Automated Diagnostics
+
+Status: approved for implementation. Android OSS and F-Droid only. Root, Hotspot and desktop runtime validation are outside this phase.
+
+## Architecture
+One versioned declarative JSON scenario engine for built-in and imported tests. No arbitrary shell, JavaScript or Python execution. Separate pure configuration checks from actual Android VPN traffic tests. Never report a configuration-only assertion as runtime success.
+
+## Test registry
+- CORE: lifecycle, JNI, restart, resource cleanup.
+- DIRECT: IPv4/IPv6, TCP, UDP, TLS, HTTP.
+- DNS: direct/remote/underlying DNS, bootstrap, DoH/DoT/DoQ, cache, persistence, optimistic refresh, groups, survival, FakeIP, AAAA, hosts, DNS routing, AdBlock and leak checks.
+- ROUTING: domain/IP/CIDR/rule sets, logical rules, precedence, sniffing, TUN exclusions, LAN bypass and kill switch.
+- APP-PROXY: allowlist/denylist, empty lists, missing packages, own-package handling, app routing precedence, VPN builder policy and actual traffic from a separately identified test UID where available.
+- VPN: user-selected real profiles, capability checks, compatible sing-box/Xray comparison.
+- FAST-FAIL: enabled/disabled, TCP-only vs UDP-capable outbound, explicit Direct/Proxy/Block precedence, IPv6 recovery, C10 regression.
+- QUIC: real HTTP/3, refusal, retransmission, TCP fallback and MASQUE H2/H3.
+- NETWORK: loss/recovery, Wi-Fi/mobile transitions, DNS/address changes, automatic reset policy.
+- SELECTOR: selection, chain, load balance, cooldown and failover.
+- PERF: CPU, memory, latency, throughput and resource growth.
+- SETTINGS: extendable typed allowlist for relevant GeneratorSettings and BuildContext fields, including MTU, TUN stack, DNS, IPv6, multiplexing, TLS and transport options. No unrestricted DataStore mutation.
+
+## Safety contract
+Use immutable configuration copies first. Real VPN sessions require exclusive ownership, explicit consent, durable recovery journal, mandatory rollback and verified cleanup. Never alter or delete original profiles. User supplies real server profiles through aliases; imported JSON cannot supply credentials or read arbitrary files. Restrict operations, targets, execution duration, repeats, matrix expansion and output size. Reject unknown schema versions, fields and actions. Show target endpoints and changes before execution. Security-sensitive changes require separate consent. Never silently bypass Android VPN lockdown or expose normal user traffic. Do not claim cross-UID app routing verification without an independent test UID. Unsupported prerequisites produce BLOCKED/SKIP/INCONCLUSIVE rather than PASS.
+
+## Implementation order
+1. Pure Kotlin scenario model, strict parser, typed settings registry and bounded execution engine; JVM regression tests.
+2. ConfigGenerator integration using isolated GeneratorSettings, BuildContext and RoutingInput. Built-in DNS, Fast Fail, routing and app proxy configuration assertions.
+3. Session ownership, recovery journal, rollback and cancellation tests before any live settings mutation.
+4. Android runtime probes, route evidence, user profile selection and network recovery.
+5. UI, custom JSON import/paste, matrix execution, progress and cancellation.
+6. Structured redacted report export with test IDs, evidence level, timing, build versions and rollback status. No automatic uploads.
+7. Both Android variants, unit tests, APK builds and user-operated device verification.
+
+Existing reusable components: DiagnosticsFragment, DiagnosticsCapture, CoreDiagnostics, DnsBenchmarkEngine, SettingsRegistry, SettingsMapper, GeneratorSettings, BuildContext, RoutingInput and LogRedactor. Existing URL-test BuildTestConfig does not exercise normal routing and cannot substitute for VPN runtime validation.
+
+Initial implementation must not modify production VPN settings or install APKs. Remote dependency pinning and parent gitlink remain separate release blockers. Local commits only; no push.

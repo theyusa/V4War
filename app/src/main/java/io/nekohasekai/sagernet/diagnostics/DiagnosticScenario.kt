@@ -1,0 +1,42 @@
+package io.nekohasekai.sagernet.diagnostics
+
+/** Configuration evidence must never be presented as device traffic evidence. */
+enum class DiagnosticEvidence { CONFIGURATION, LOCAL_RUNTIME, VPN_TRAFFIC, EXTERNAL_NETWORK }
+
+enum class DiagnosticStatus { PASS, FAIL, WARN, SKIP, BLOCKED, TIMEOUT, INCONCLUSIVE, CANCELLED }
+
+enum class DiagnosticCategory {
+    CORE, DIRECT, DNS, ROUTING, APP_PROXY, VPN, FAST_FAIL, QUIC, NETWORK, SELECTOR, PERF, SETTINGS
+}
+
+/** Initial DSL supports isolated configuration checks only. Runtime actions require a session owner. */
+sealed class DiagnosticStep {
+    data class SetBoolean(val key: DiagnosticBooleanSetting, val value: Boolean) : DiagnosticStep()
+    data class AssertBoolean(val key: DiagnosticBooleanSetting, val expected: Boolean) : DiagnosticStep()
+}
+
+enum class DiagnosticBooleanSetting(val wireName: String) {
+    IPV6("ipv6"), FAST_FAIL("fast_fail"), FAKE_IP("fake_ip"),
+    DNS_ROUTING("dns_routing"), DNS_DISABLE_CACHE("dns_disable_cache"),
+    DNS_PERSIST_CACHE("dns_persist_cache"), DNS_OPTIMISTIC("dns_optimistic"),
+    DNS_GROUP("dns_group"), DNS_REVERSE_MAPPING("dns_reverse_mapping"),
+    APP_PROXY("app_proxy"), APP_PROXY_BYPASS("app_proxy_bypass"), LAN_BYPASS("lan_bypass");
+
+    companion object {
+        fun fromWireName(name: String): DiagnosticBooleanSetting? = values().firstOrNull { it.wireName == name }
+    }
+}
+
+data class DiagnosticScenario(
+    val id: String,
+    val name: String,
+    val category: DiagnosticCategory,
+    val steps: List<DiagnosticStep>
+)
+
+data class DiagnosticStepResult(
+    val index: Int,
+    val status: DiagnosticStatus,
+    val evidence: DiagnosticEvidence,
+    val message: String
+)
