@@ -266,7 +266,9 @@ class ConfigGenerator @JvmOverloads constructor(
             if (chains.usesXrayCore(groupProxy)) state.proxyUsesXray = true
         }
 
-        pre.directIpCidrs.addAll(route.directIpCidrs())
+        if (settings.enableTunRouting && !settings.killSwitch) {
+            pre.directIpCidrs.addAll(route.directIpCidrs())
+        }
 
         if (settings.bypassLan) {
             // sing-tun keeps an excluded range out of the tun entirely, so a rule aimed at one would never fire (#1741).
@@ -978,13 +980,7 @@ class ConfigGenerator @JvmOverloads constructor(
             }
             // The kill switch lets nothing out around the tun and the core, so direct IPs reach the direct outbound (#2100).
             if (settings.enableTunRouting && !settings.killSwitch) {
-                // The route rule drops a bare IPv6's zone (Prefixable), so the exclusion must too; anything unparsable fails that rule anyway.
-                for (item in pre.directIpCidrs) {
-                    var text = item.trim()
-                    val zone = text.indexOf('%')
-                    if (zone > 0 && text.substring(0, zone).contains(':') && !text.contains('/')) text = text.substring(0, zone)
-                    DnsServers.routeExcludePrefix(text).takeIf { it.isNotEmpty() }?.let { add(it) }
-                }
+                addAll(pre.directIpCidrs)
             }
         }
         if (!tunSubnets) return excluded

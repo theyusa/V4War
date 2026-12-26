@@ -262,12 +262,12 @@ class Phase2B5LxAndTransparentInboundTest {
     @Test
     fun tunExcludesOnlyUnconditionalDirectDestinationRanges() {
         val profile = RouteProfile.defaultProfile()
+        assertTrue(profile.appendSimpleAddressRule("ip:203.0.113.0/24", OutboundIds.DIRECT))
         profile.rules.add(RouteRule().apply {
             ip_cidr.add("198.51.100.0/24")
             port.add("443")
             outbound_id = OutboundIds.DIRECT
         })
-        assertTrue(profile.appendSimpleAddressRule("ip:203.0.113.0/24", OutboundIds.DIRECT))
         val result = ConfigGenerator(
             profiles = testProfiles(),
             settings = GeneratorSettings(vpnMode = true, enableTunRouting = true, killSwitch = false),
@@ -283,6 +283,41 @@ class Phase2B5LxAndTransparentInboundTest {
         val ranges = (0 until excluded.length()).map { excluded.getString(it) }
         assertTrue(ranges.contains("203.0.113.0/24"))
         assertFalse(ranges.contains("198.51.100.0/24"))
+    }
+
+    @Test
+    fun tunExclusionsRespectEarlierProxyAndRejectRules() {
+        val profile = RouteProfile.defaultProfile()
+        fun add(outbound: Long, vararg ranges: String) {
+            profile.rules.add(RouteRule().apply {
+                outbound_id = outbound
+                ip_cidr.addAll(ranges)
+            })
+        }
+        add(OutboundIds.PROXY, "198.51.100.0/25", "2001:db8:1::/65")
+        add(OutboundIds.BLOCK, "203.0.113.0/25")
+        add(OutboundIds.DIRECT, "198.51.100.0/24", "203.0.113.0/24", "2001:db8:1::/64", "192.0.2.0/24")
+        add(OutboundIds.PROXY, "192.0.2.0/24")
+        profile.rules.add(RouteRule().apply {
+            outbound_id = OutboundIds.BLOCK
+            domain_suffix.add("example.org")
+        })
+        add(OutboundIds.DIRECT, "198.18.1.0/24")
+
+        val result = ConfigGenerator(
+            profiles = testProfiles(),
+            settings = GeneratorSettings(vpnMode = true, ipv6Enabled = true, enableTunRouting = true, killSwitch = false),
+            buildContext = BuildContext.DEFAULT,
+            routing = RoutingInput(profile, RoutingInput.DEFAULT.catalog),
+        ).build(1L)
+        assertTrue("Config build: ${result.error}", result.ok)
+        val inbounds = JSONObject(result.coreConfig).getJSONArray("inbounds")
+        val tun = (0 until inbounds.length()).map { inbounds.getJSONObject(it) }
+            .first { it.optString("type") == "tun" }
+        val excluded = tun.getJSONArray("route_exclude_address")
+        val ranges = (0 until excluded.length()).map { excluded.getString(it) }
+        assertTrue(ranges.containsAll(listOf("198.51.100.128/25", "203.0.113.128/25", "2001:db8:1:0:8000::/65", "192.0.2.0/24")))
+        assertFalse(ranges.any { it in setOf("198.51.100.0/24", "203.0.113.0/24", "2001:db8:1::/64", "198.18.1.0/24") })
     }
 
     @Test

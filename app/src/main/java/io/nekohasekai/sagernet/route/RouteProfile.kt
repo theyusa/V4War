@@ -1,6 +1,8 @@
 package io.nekohasekai.sagernet.route
 
 import io.nekohasekai.sagernet.R
+import io.nekohasekai.sagernet.outbound.config.Cidrs
+import io.nekohasekai.sagernet.outbound.config.DnsServers
 import io.nekohasekai.sagernet.outbound.json.JsonObject
 import io.nekohasekai.sagernet.validation.Severity
 import io.nekohasekai.sagernet.validation.vtr
@@ -181,18 +183,41 @@ class RouteProfile {
         return out
     }
 
-    /** A TUN exclusion matches destination addresses only. */
+    /** A TUN exclusion must preserve first-match precedence using destination addresses alone. */
     fun directIpCidrs(): List<String> {
-        val out = ArrayList<String>()
+        val exclusions = LinkedHashSet<String>()
+        val earlierCoreRanges = LinkedHashSet<String>()
         for (rule in rules) {
-            if (rule.disabled || rule.outbound_id != OutboundIds.DIRECT || rule.action != "route") continue
-            if (rule.ip_cidr.isEmpty()) continue
-            if (rule.toConfigJson(null).keys().any { it !in TUN_EXCLUDE_RULE_KEYS }) continue
-            for (cidr in rule.ip_cidr) {
-                if (cidr.isNotBlank()) out.add(cidr.trim())
+            if (rule.disabled || rule.type == RuleType.ENDPOINT_PREFERRED_BY.id || rule.isEmpty()) continue
+            val config = rule.toConfigJson(null)
+            // The generated DNS hijack is handled separately by the TUN configuration.
+            if (config.keys().toSet() == DEFAULT_DNS_HIJACK_KEYS &&
+                config.string("action") == "hijack-dns" && config.string("protocol") == "dns"
+            ) continue
+
+            val direct = rule.effectiveAction() == "route" && rule.outbound_id == OutboundIds.DIRECT
+            val cidrOnly = rule.ip_cidr.any { it.isNotBlank() } &&
+                config.keys().all { it in if (direct) TUN_EXCLUDE_RULE_KEYS else TUN_CORE_CIDR_RULE_KEYS }
+            // Further Direct rules cannot prove that this earlier match is disjoint.
+            if (!cidrOnly) break
+
+            val ranges = rule.ip_cidr.mapNotNull {
+                val address = it.trim()
+                val withoutZone = if (':' in address && '/' !in address) address.substringBefore('%') else address
+                DnsServers.routeExcludePrefix(withoutZone).takeIf(String::isNotEmpty)
+            }
+            if (direct) {
+                var remaining = ranges
+                for (earlier in earlierCoreRanges) {
+                    if (remaining.isEmpty()) break
+                    remaining = Cidrs.subtract(remaining, earlier)
+                }
+                exclusions.addAll(remaining)
+            } else {
+                earlierCoreRanges.addAll(ranges)
             }
         }
-        return out
+        return exclusions.toList()
     }
 
     /** get_hijacked_ips (RouteProfile.cpp:761-772): the CIDRs non-direct route and reject rules take away from direct. */
@@ -230,6 +255,8 @@ class RouteProfile {
 
     companion object {
         private val TUN_EXCLUDE_RULE_KEYS = setOf("action", "outbound", "ip_cidr")
+        private val TUN_CORE_CIDR_RULE_KEYS = TUN_EXCLUDE_RULE_KEYS + setOf("method", "no_drop")
+        private val DEFAULT_DNS_HIJACK_KEYS = setOf("action", "protocol")
         private val DNS_SITE_RULE_KEYS = setOf(
             "action", "outbound", "domain", "domain_suffix", "domain_keyword", "domain_regex", "rule_set",
             "tls_fragment", "tls_fragment_fallback_delay", "tls_record_fragment", "tls_spoof", "tls_spoof_method",
