@@ -260,6 +260,32 @@ class Phase2B5LxAndTransparentInboundTest {
     }
 
     @Test
+    fun tunExcludesOnlyUnconditionalDirectDestinationRanges() {
+        val profile = RouteProfile.defaultProfile()
+        profile.rules.add(RouteRule().apply {
+            ip_cidr.add("198.51.100.0/24")
+            port.add("443")
+            outbound_id = OutboundIds.DIRECT
+        })
+        assertTrue(profile.appendSimpleAddressRule("ip:203.0.113.0/24", OutboundIds.DIRECT))
+        val result = ConfigGenerator(
+            profiles = testProfiles(),
+            settings = GeneratorSettings(vpnMode = true, enableTunRouting = true, killSwitch = false),
+            buildContext = BuildContext.DEFAULT,
+            routing = RoutingInput(profile, RoutingInput.DEFAULT.catalog),
+        ).build(1L)
+        assertTrue("Config build: ${result.error}", result.ok)
+        val config = JSONObject(result.coreConfig)
+        val inbounds = config.getJSONArray("inbounds")
+        val tun = (0 until inbounds.length()).map { inbounds.getJSONObject(it) }
+            .first { it.optString("type") == "tun" }
+        val excluded = tun.getJSONArray("route_exclude_address")
+        val ranges = (0 until excluded.length()).map { excluded.getString(it) }
+        assertTrue(ranges.contains("203.0.113.0/24"))
+        assertFalse(ranges.contains("198.51.100.0/24"))
+    }
+
+    @Test
     fun fastFailOmittedWithoutIpv6() {
         val core = fastFailConfig(GeneratorSettings(lxFastFail = true, vpnMode = true, ipv6Enabled = false))
         assertFalse(core.optJSONObject("lx")?.has("fast_fail") == true)

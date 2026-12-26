@@ -181,16 +181,16 @@ class RouteProfile {
         return out
     }
 
-    /** get_direct_ips (RouteProfile.cpp:745-759) over the [unconditional] rules only. */
-    fun directIps(): List<String> {
+    /** A TUN exclusion matches destination addresses only. */
+    fun directIpCidrs(): List<String> {
         val out = ArrayList<String>()
         for (rule in rules) {
-            if (rule.outbound_id != OutboundIds.DIRECT || rule.action != "route" || !unconditional(rule)) continue
-            for (entry in rule.rule_set) {
-                val e = entry.trim()
-                if (e.startsWith("geoip-")) out.add("ruleset:$e")
+            if (rule.disabled || rule.outbound_id != OutboundIds.DIRECT || rule.action != "route") continue
+            if (rule.ip_cidr.isEmpty()) continue
+            if (rule.toConfigJson(null).keys().any { it !in TUN_EXCLUDE_RULE_KEYS }) continue
+            for (cidr in rule.ip_cidr) {
+                if (cidr.isNotBlank()) out.add(cidr.trim())
             }
-            addPrefixed(out, "ip:", rule.ip_cidr)
         }
         return out
     }
@@ -221,14 +221,6 @@ class RouteProfile {
         return out
     }
 
-    /**
-     * Whether the rule's sites and addresses may become DNS rules and tun routes that hold on every network for
-     * every app. Unlike the desktop, inverted rules (their values are what they do NOT match), app rules and
-     * network-dependent rules are left out; the route rule alone decides for them.
-     */
-    private fun unconditional(rule: RouteRule): Boolean =
-        !rule.invert && !rule.matchesByApp() && rule.networkConditions().isEmpty()
-
     private fun addPrefixed(out: MutableList<String>, prefix: String, values: List<String>) {
         for (value in values) {
             val v = value.trim()
@@ -237,6 +229,7 @@ class RouteProfile {
     }
 
     companion object {
+        private val TUN_EXCLUDE_RULE_KEYS = setOf("action", "outbound", "ip_cidr")
         private val DNS_SITE_RULE_KEYS = setOf(
             "action", "outbound", "domain", "domain_suffix", "domain_keyword", "domain_regex", "rule_set",
             "tls_fragment", "tls_fragment_fallback_delay", "tls_record_fragment", "tls_spoof", "tls_spoof_method",

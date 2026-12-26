@@ -266,7 +266,7 @@ class ConfigGenerator @JvmOverloads constructor(
             if (chains.usesXrayCore(groupProxy)) state.proxyUsesXray = true
         }
 
-        parseSelectorList(route.directIps()) { prefix, value -> if (prefix == "ip:") pre.directIpCidrs.add(value) }
+        pre.directIpCidrs.addAll(route.directIpCidrs())
 
         if (settings.bypassLan) {
             // sing-tun keeps an excluded range out of the tun entirely, so a rule aimed at one would never fire (#1741).
