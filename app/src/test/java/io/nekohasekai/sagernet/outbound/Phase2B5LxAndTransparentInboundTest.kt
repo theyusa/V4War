@@ -4,6 +4,10 @@ import io.nekohasekai.sagernet.outbound.config.ConfigGenerator
 import io.nekohasekai.sagernet.outbound.config.GeneratorSettings
 import io.nekohasekai.sagernet.outbound.config.ProfileProvider
 import io.nekohasekai.sagernet.outbound.types.Socks
+import io.nekohasekai.sagernet.outbound.types.Vless
+import io.nekohasekai.sagernet.route.OutboundIds
+import io.nekohasekai.sagernet.route.RouteProfile
+import io.nekohasekai.sagernet.outbound.config.RoutingInput
 import org.json.JSONArray
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
@@ -119,6 +123,63 @@ class Phase2B5LxAndTransparentInboundTest {
         val core = JSONObject(result.coreConfig)
         assertTrue(core.getJSONObject("lx").has("fast_fail"))
         assertNoLookahead(core)
+    }
+
+    @Test
+    fun directDomainRoutesBeforeDefaultQuicRejectionAndUsesDirectDns() {
+        val vless = Vless().apply {
+            server = "198.51.100.10"
+            serverPort = 443
+            uuid = "11111111-1111-1111-1111-111111111111"
+        }
+        val socks4 = Socks().apply {
+            server = "198.51.100.11"
+            serverPort = 1080
+            version = 4
+        }
+        fun rules(section: JSONObject): List<JSONObject> {
+            val rules = section.getJSONArray("rules")
+            return (0 until rules.length()).map { rules.getJSONObject(it) }
+        }
+        fun matchesTestDomain(rule: JSONObject): Boolean =
+            rule.optJSONArray("domain_suffix")?.let { suffixes ->
+                (0 until suffixes.length()).any { suffixes.getString(it) == "google.com" }
+            } == true
+
+        for ((proxy, tcpOnly) in listOf(vless to false, socks4 to true)) {
+            val profile = RouteProfile.defaultProfile()
+            assertTrue(profile.appendSimpleAddressRule("suffix:google.com", OutboundIds.DIRECT))
+            val result = ConfigGenerator(
+                profiles = ProfileProvider { id -> if (id == 1L) proxy else null },
+                settings = GeneratorSettings(vpnMode = true, ipv6Enabled = true, lxFastFail = true),
+                buildContext = BuildContext.DEFAULT,
+                routing = RoutingInput(profile, RoutingInput.DEFAULT.catalog),
+            ).build(1L)
+            assertTrue("Config build: ${result.error}", result.ok)
+            val config = JSONObject(result.coreConfig)
+            val route = config.getJSONObject("route")
+            assertEquals("proxy", route.getString("final"))
+            val routeRules = rules(route)
+            val directIndex = routeRules.indexOfFirst(::matchesTestDomain)
+            assertTrue(directIndex >= 0)
+            val direct = routeRules[directIndex]
+            assertEquals("direct", direct.getString("outbound"))
+            assertFalse(direct.has("network"))
+            assertFalse(direct.has("protocol"))
+            val rejects = routeRules.withIndex().filter { it.value.optString("action") == "reject" &&
+                it.value.optString("protocol") == "quic" }
+            if (tcpOnly) {
+                assertEquals(1, rejects.size)
+                assertTrue(rejects.single().index > directIndex)
+            } else {
+                assertTrue(rejects.isEmpty())
+            }
+            val dnsRules = rules(config.getJSONObject("dns"))
+            val directDns = dnsRules.first(::matchesTestDomain)
+            assertEquals("dns-direct", directDns.getString("server"))
+            assertTrue(dnsRules.indexOf(directDns) < dnsRules.indexOfFirst { it.optString("server") == "dns-remote" })
+            assertNoLookahead(config)
+        }
     }
 
     @Test
