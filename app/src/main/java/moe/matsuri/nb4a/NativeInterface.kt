@@ -47,6 +47,8 @@ import io.v4war.mobile.AutoRedirectHandler
 import io.v4war.mobile.AutoRedirectSession
 import kotlinx.coroutines.runBlocking
 import moe.matsuri.nb4a.net.LocalResolverImpl
+import java.net.Inet4Address
+import java.net.InetAddress
 import java.net.Inet6Address
 import java.net.InetSocketAddress
 import java.net.InterfaceAddress
@@ -61,6 +63,11 @@ class NativeInterface internal constructor(
     private val retryDelayMs: Long = DEFAULT_RETRY_DELAY_MS,
     private val maxProbeAttempts: Int = MAX_PROBE_ATTEMPTS,
     private val interfaceProbe: ((Network) -> InterfaceSnapshot?)? = null,
+    private val onLinkAddressesChanged: () -> Unit = {
+        if (DataStore.networkChangeResetConnections) {
+            DataStore.baseService?.data?.proxy?.boxOrNull?.resetNetworkIfAddressesChanged()
+        }
+    },
 ) : PlatformInterface {
 
     constructor() : this(DefaultNetworkListener)
@@ -70,11 +77,25 @@ class NativeInterface internal constructor(
         val index: Int,
         val isExpensive: Boolean,
         val addresses: List<String> = emptyList(),
+        val defaultRoutes: List<String> = emptyList(),
+        val validated: Boolean = false,
     )
 
     companion object {
         private const val DEFAULT_RETRY_DELAY_MS = 100L
         private const val MAX_PROBE_ATTEMPTS = 10
+
+        // 0 unknown, 1 unavailable, 2 configured (address and default route, not an Internet probe).
+        internal fun physicalFamilyStates(
+            addresses: List<InetAddress>, ipv4Route: Boolean, ipv6Route: Boolean, validated: Boolean,
+        ): Pair<Int, Int> {
+            val ipv4 = addresses.any { it is Inet4Address && !it.isAnyLocalAddress && !it.isLoopbackAddress && !it.isLinkLocalAddress }
+            val ipv6 = addresses.any { it is Inet6Address && (it.address[0].toInt() and 0xe0) == 0x20 }
+            val hasNonLocalIPv6 = addresses.any { it is Inet6Address && !it.isAnyLocalAddress && !it.isLoopbackAddress && !it.isLinkLocalAddress }
+            val v4 = if (ipv4 && ipv4Route) 2 else if (validated && !ipv4 && !ipv4Route) 1 else 0
+            val v6 = if (ipv6 && ipv6Route) 2 else if (validated && !hasNonLocalIPv6 && !ipv6Route) 1 else 0
+            return v4 to v6
+        }
 
         // Never infer ownership from a port alone. Retry only the original UDP tuple.
         internal inline fun lookupOwnerUid(udp: Boolean, lookup: () -> Int): Int {
@@ -233,6 +254,8 @@ class NativeInterface internal constructor(
         var network: Network? = null
         var isExpensive: Boolean = false
         var addresses: List<String> = emptyList()
+        var defaultRoutes: List<String> = emptyList()
+        var validated: Boolean = false
 
         // Survives clearInterface: the first network after a loss is a switch too, only the very first report is not.
         var reported = false
@@ -270,6 +293,8 @@ class NativeInterface internal constructor(
         state.network = null
         state.isExpensive = false
         state.addresses = emptyList()
+        state.defaultRoutes = emptyList()
+        state.validated = false
         listener.updateDefaultInterface("", -1, false, false)
     }
 
@@ -289,7 +314,10 @@ class NativeInterface internal constructor(
                 !it.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_METERED)
         } ?: false
         return InterfaceSnapshot(interfaceName, interfaceIndex, isExpensive,
-            linkProperties.linkAddresses.map { it.toString() }.sorted())
+            linkProperties.linkAddresses.map { it.toString() }.sorted(),
+            linkProperties.routes.filter { it.isDefaultRoute }.map { it.toString() }.sorted(),
+            capabilities?.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED) == true,
+        )
     }
 
     private fun applySnapshot(
@@ -297,21 +325,32 @@ class NativeInterface internal constructor(
         state: IfaceReportState,
         network: Network,
         snapshot: InterfaceSnapshot,
-    ) {
+    ): Boolean {
         val sameInterface = state.name == snapshot.name && state.index == snapshot.index &&
             (state.network === network || state.network == network)
         // Capability-change storms repeat the same interface; skip them without a JNI round trip. A metering change
         // alone (a Wi-Fi marked metered) is still reported so the core re-reads its interfaces, but is no switch.
-        if (sameInterface && state.isExpensive == snapshot.isExpensive && state.addresses == snapshot.addresses) return
+        if (sameInterface && state.isExpensive == snapshot.isExpensive && state.addresses == snapshot.addresses &&
+            state.defaultRoutes == snapshot.defaultRoutes && state.validated == snapshot.validated) return true
+        val addressesChanged = sameInterface && state.addresses != snapshot.addresses
         val changed = !sameInterface && state.reported
+        try {
+            listener.updateDefaultInterface(snapshot.name, snapshot.index, snapshot.isExpensive, false)
+        } catch (e: Exception) {
+            Logs.w("Core could not resolve interface ${snapshot.name}: ${e.message}")
+            return false
+        }
         state.reported = true
         state.name = snapshot.name
         state.index = snapshot.index
         state.network = network
         state.isExpensive = snapshot.isExpensive
         state.addresses = snapshot.addresses
-        listener.updateDefaultInterface(snapshot.name, snapshot.index, snapshot.isExpensive, false)
+        state.defaultRoutes = snapshot.defaultRoutes
+        state.validated = snapshot.validated
         if (changed) onDefaultInterfaceChanged(network)
+        if (addressesChanged) onLinkAddressesChanged()
+        return true
     }
 
     private fun checkDefaultInterfaceUpdate(key: Any, listener: InterfaceUpdateListener, network: Network?) {
@@ -332,9 +371,8 @@ class NativeInterface internal constructor(
         if (immediate != null) {
             synchronized(state) {
                 if (state.generation != generation || !isActiveState(key, state)) return
-                applySnapshot(listener, state, targetNetwork, immediate)
+                if (applySnapshot(listener, state, targetNetwork, immediate)) return
             }
-            return
         }
         // LinkProperties / NetworkInterface may lag behind the callback briefly: retry off the NetworkCallback actor.
         synchronized(state) {
@@ -351,10 +389,11 @@ class NativeInterface internal constructor(
                     if (snapshot != null) {
                         synchronized(state) {
                             if (state.generation != generation || !isActiveState(key, state)) return@launch
-                            state.retryJob = null
-                            applySnapshot(listener, state, targetNetwork, snapshot)
+                            if (applySnapshot(listener, state, targetNetwork, snapshot)) {
+                                state.retryJob = null
+                                return@launch
+                            }
                         }
-                        return@launch
                     }
                 }
                 synchronized(state) {
@@ -407,6 +446,17 @@ class NativeInterface internal constructor(
             if (networkInterface.isPointToPoint) dumpFlags = dumpFlags or OsConstants.IFF_POINTOPOINT
             if (networkInterface.supportsMulticast()) dumpFlags = dumpFlags or OsConstants.IFF_MULTICAST
             boxInterface.flags = dumpFlags
+            if (networkCapabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_VPN)) {
+                val routes = linkProperties.routes.filter { it.isDefaultRoute }
+                val states = physicalFamilyStates(
+                    linkProperties.linkAddresses.map { it.address },
+                    routes.any { it.destination.address is Inet4Address },
+                    routes.any { it.destination.address is Inet6Address },
+                    networkCapabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED),
+                )
+                boxInterface.physicalIPv4 = states.first
+                boxInterface.physicalIPv6 = states.second
+            }
             boxInterface.metered =
                 !networkCapabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_METERED)
             interfaces.add(boxInterface)

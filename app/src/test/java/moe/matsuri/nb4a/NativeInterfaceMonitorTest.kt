@@ -2,6 +2,7 @@ package moe.matsuri.nb4a
 
 import android.net.Network
 import io.nekohasekai.sagernet.outbound.TestProxyFactory
+import io.nekohasekai.sagernet.utils.DefaultNetworkMonitor
 import io.nekohasekai.sagernet.utils.NetworkListenerEngine
 import io.v4war.mobile.InterfaceUpdateListener
 import kotlinx.coroutines.Dispatchers
@@ -11,12 +12,26 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.net.InetAddress
 import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicInteger
 
 class NativeInterfaceMonitorTest {
+    @Test
+    fun physicalFamilyStateDoesNotTreatMissingOrLocalIPv6AsGlobalReachability() {
+        fun state(v4Route: Boolean, v6Route: Boolean, validated: Boolean, vararg addresses: String) =
+            NativeInterface.physicalFamilyStates(addresses.map { InetAddress.getByName(it) }, v4Route, v6Route, validated)
+
+        assertEquals(2 to 1, state(true, false, true, "192.0.2.7", "fe80::1"))
+        assertEquals(2 to 2, state(true, true, true, "192.0.2.7", "2001:db8::7"))
+        assertEquals(1 to 2, state(false, true, true, "2001:db8::7"))
+        assertEquals(0 to 0, state(false, false, false))
+        assertEquals(2 to 0, state(true, true, true, "192.0.2.7", "fd00::7"))
+        assertEquals(2 to 0, state(true, false, true, "192.0.2.7", "2001:db8::7"))
+    }
+
     @Test
     fun onlyMissedUdpOwnerIsRetriedOnce() {
         var calls = 0
@@ -211,6 +226,77 @@ class NativeInterfaceMonitorTest {
         assertEquals(listOf("wlan0:12:false"), updates)
         assertEquals(3, attempts.get())
         nativeInterface.closeDefaultInterfaceMonitor(listener)
+    }
+
+    @Test
+    fun rejectedCoreUpdateIsRetriedAndOnlyAcceptedSnapshotsAreDeduplicated() {
+        val network = stubNetwork()
+        lateinit var report: (Network?) -> Unit
+        val monitor = object : DefaultNetworkMonitor {
+            override suspend fun start(key: Any, listener: (Network?) -> Unit) { report = listener }
+            override suspend fun stop(key: Any) = Unit
+        }
+        val native = NativeInterface(
+            networkMonitor = monitor,
+            retryDispatcher = Dispatchers.Unconfined,
+            retryDelayMs = 0,
+            maxProbeAttempts = 3,
+            interfaceProbe = { NativeInterface.InterfaceSnapshot("wlan0", 12, false) },
+        )
+        var attempts = 0
+        val listener = object : InterfaceUpdateListener {
+            override fun updateDefaultInterface(name: String?, index: Int, isExpensive: Boolean, isConstrained: Boolean) {
+                if (++attempts < 3) throw Exception("interface not ready")
+                assertEquals("wlan0", name)
+                assertEquals(12, index)
+            }
+
+            override fun updateNetworkPath(path: String?) = Unit
+        }
+        native.startDefaultInterfaceMonitor(listener)
+        try {
+            report(network)
+            assertEquals(3, attempts)
+            report(network)
+            assertEquals(3, attempts)
+        } finally {
+            native.closeDefaultInterfaceMonitor(listener)
+        }
+    }
+
+    @Test
+    fun sameNetworkAddressChangeRequestsRecoveryOnceAfterDelivery() {
+        val network = stubNetwork()
+        lateinit var report: (Network?) -> Unit
+        val monitor = object : DefaultNetworkMonitor {
+            override suspend fun start(key: Any, listener: (Network?) -> Unit) { report = listener }
+            override suspend fun stop(key: Any) = Unit
+        }
+        val events = mutableListOf<String>()
+        var snapshot = NativeInterface.InterfaceSnapshot("wlan0", 12, false, listOf("192.0.2.1/24"))
+        val native = NativeInterface(
+            networkMonitor = monitor,
+            interfaceProbe = { snapshot },
+            onLinkAddressesChanged = { events.add("reset") },
+        )
+        val listener = object : InterfaceUpdateListener {
+            override fun updateDefaultInterface(name: String?, index: Int, isExpensive: Boolean, isConstrained: Boolean) {
+                events.add("report")
+            }
+            override fun updateNetworkPath(path: String?) = Unit
+        }
+        native.startDefaultInterfaceMonitor(listener)
+        try {
+            report(network)
+            snapshot = snapshot.copy(isExpensive = true)
+            report(network)
+            snapshot = snapshot.copy(addresses = listOf("192.0.2.2/24"))
+            report(network)
+            report(network)
+            assertEquals(listOf("report", "report", "report", "reset"), events)
+        } finally {
+            native.closeDefaultInterfaceMonitor(listener)
+        }
     }
 
     @Test
