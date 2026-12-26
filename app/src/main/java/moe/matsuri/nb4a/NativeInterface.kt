@@ -64,7 +64,7 @@ class NativeInterface internal constructor(
     private val maxProbeAttempts: Int = MAX_PROBE_ATTEMPTS,
     private val interfaceProbe: ((Network) -> InterfaceSnapshot?)? = null,
     private val onLinkAddressesChanged: () -> Unit = {
-        if (DataStore.networkChangeResetConnections) {
+        if (shouldResetConnectionsOnNetworkChange()) {
             DataStore.baseService?.data?.proxy?.boxOrNull?.resetNetworkIfAddressesChanged()
         }
     },
@@ -83,6 +83,9 @@ class NativeInterface internal constructor(
     )
 
     companion object {
+        private fun shouldResetConnectionsOnNetworkChange(): Boolean =
+            runCatching { DataStore.networkChangeResetConnections }.getOrDefault(true)
+
         private const val DEFAULT_RETRY_DELAY_MS = 100L
         private const val MAX_PROBE_ATTEMPTS = 10
 
@@ -415,7 +418,7 @@ class NativeInterface internal constructor(
     // Every box in this process has its own listener, so the user's "reset on network change"
     // switch is applied once per new network to the running VPN instance only.
     private fun onDefaultInterfaceChanged(network: Network) {
-        if (!DataStore.networkChangeResetConnections) return
+        if (!resetConnectionsOnNetworkChange()) return
         if (lastResetNetwork === network || lastResetNetwork == network) return
         lastResetNetwork = network
         DataStore.baseService?.data?.proxy?.boxOrNull?.resetNetwork()
@@ -485,6 +488,8 @@ class NativeInterface internal constructor(
     } catch (_: Throwable) {
         null
     }
+
+    override fun resetConnectionsOnNetworkChange(): Boolean = shouldResetConnectionsOnNetworkChange()
 
     override fun clearDNSCache() {
     }
