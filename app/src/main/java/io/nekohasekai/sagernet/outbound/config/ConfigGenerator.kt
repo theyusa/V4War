@@ -252,18 +252,11 @@ class ConfigGenerator @JvmOverloads constructor(
         if (state.failed) return
 
         if (settings.enableDnsRouting) {
-            val directSites = route.directSites()
-            parseDomainSelectors(directSites, pre.directDns)
-            pre.needDirectDnsRules = directSites.isNotEmpty()
-            // With a direct final DNS these need an explicit remote-DNS carve-out.
-            val proxySites = route.proxySites()
-            parseDomainSelectors(proxySites, pre.proxyDns)
-            pre.needProxyDnsRules = proxySites.isNotEmpty()
-            for (entry in route.conditionalSites()) {
+            for (entry in route.dnsSites()) {
                 val selectors = DomainSelectors()
                 parseDomainSelectors(entry.sites, selectors)
                 val server = if (entry.outbound == OutboundIds.DIRECT) Tags.DNS_DIRECT else Tags.DNS_REMOTE
-                pre.conditionalDns.add(Triple(server, entry.conditions, selectors))
+                pre.dnsRoutes.add(Triple(server, entry.conditions, selectors))
             }
         }
 
@@ -1564,19 +1557,14 @@ class ConfigGenerator @JvmOverloads constructor(
 
         // Below the fakeip rule, which keeps answering A / AAAA for these sites as on the desktop (R6 §3.5).
         val pre = state.prerequisites
-        // Ahead of the site lists, so on its network a rule's DNS server wins the way its route does.
-        for ((server, conditions, selectors) in pre.conditionalDns) {
+        // Keep the route profile order across unconditional and network-scoped rules.
+        for ((server, conditions, selectors) in pre.dnsRoutes) {
             if (state.forTest && server == Tags.DNS_REMOTE) continue
             val disableIPv6 = if (server == Tags.DNS_DIRECT) buildContext.directDnsDisableIpv6 else settings.remoteDnsDisableIpv6
             appendDnsRoutingRules(rules, selectors, server, disableIPv6, race, conditions)
         }
-        if (pre.needDirectDnsRules) appendDnsRoutingRules(rules, pre.directDns, Tags.DNS_DIRECT, buildContext.directDnsDisableIpv6, race)
-
         // A test box builds no dns-remote server at all, so its fall-through goes out direct.
         val useDirectFinalDns = state.forTest || settings.dnsFinalOut == Tags.DIRECT
-        if (!state.forTest && pre.needProxyDnsRules && useDirectFinalDns) {
-            appendDnsRoutingRules(rules, pre.proxyDns, Tags.DNS_REMOTE, settings.remoteDnsDisableIpv6, race)
-        }
         appendDnsRoute(
             rules, JsonObject(),
             if (useDirectFinalDns) Tags.DNS_DIRECT else Tags.DNS_REMOTE,

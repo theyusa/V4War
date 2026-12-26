@@ -98,13 +98,8 @@ internal class RouteOutboundGroup(val hopIds: List<Long>, val group: ChainGroup?
  * auxiliary endpoints and no address sets. Test builds leave it empty.
  */
 internal class Prerequisites {
-    var needDirectDnsRules = false
-    val directDns = DomainSelectors()
-    var needProxyDnsRules = false
-    val proxyDns = DomainSelectors()
-
-    /** The direct / proxy rules that depend on the network, in rule order: (DNS server tag, network conditions, sites). */
-    val conditionalDns = ArrayList<Triple<String, JsonObject, DomainSelectors>>()
+    /** DNS projections of profile rules in traffic rule order. */
+    val dnsRoutes = ArrayList<Triple<String, JsonObject, DomainSelectors>>()
 
     /** The `ip:` values of the route -> direct rules; they bypass the tun only with enable_tun_routing. */
     val directIpCidrs = ArrayList<String>()

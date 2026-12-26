@@ -161,23 +161,16 @@ class RouteProfile {
         return ArrayList(out)
     }
 
-    fun directSites(): List<String> = sites(OutboundIds.DIRECT)
+    class DnsSites(val outbound: Long, val conditions: JsonObject, val sites: List<String>)
 
-    fun proxySites(): List<String> = sites(OutboundIds.PROXY)
-
-    /** A direct or proxy route rule that applies only on some networks: its [RouteRule.networkConditions] and sites. */
-    class ConditionalSites(val outbound: Long, val conditions: JsonObject, val sites: List<String>)
-
-    /** The direct and proxy route rules that apply only on some networks, in rule order, for DNS rules that follow them. */
-    fun conditionalSites(): List<ConditionalSites> {
-        val out = ArrayList<ConditionalSites>()
+    /** Project each eligible domain rule into DNS in the same order as the traffic rules. */
+    fun dnsSites(): List<DnsSites> {
+        val out = ArrayList<DnsSites>()
         for (rule in rules) {
+            if (rule.disabled || rule.action != "route" || rule.invert || rule.matchesByApp()) continue
             if (rule.outbound_id != OutboundIds.DIRECT && rule.outbound_id != OutboundIds.PROXY) continue
-            if (rule.action != "route" || rule.invert || rule.matchesByApp()) continue
-            val conditions = rule.networkConditions()
-            if (conditions.isEmpty()) continue
             val sites = ruleSites(rule)
-            if (sites.isNotEmpty()) out.add(ConditionalSites(rule.outbound_id, conditions, sites))
+            if (sites.isNotEmpty()) out.add(DnsSites(rule.outbound_id, rule.networkConditions(), sites))
         }
         return out
     }
@@ -209,15 +202,6 @@ class RouteProfile {
     }
 
     /** get_direct_sites / get_proxy_sites (RouteProfile.cpp:697-743) over the [unconditional] rules only. */
-    private fun sites(outbound: Long): List<String> {
-        val out = ArrayList<String>()
-        for (rule in rules) {
-            if (rule.outbound_id != outbound || rule.action != "route" || !unconditional(rule)) continue
-            out.addAll(ruleSites(rule))
-        }
-        return out
-    }
-
     private fun ruleSites(rule: RouteRule): List<String> {
         val out = ArrayList<String>()
         for (entry in rule.rule_set) {

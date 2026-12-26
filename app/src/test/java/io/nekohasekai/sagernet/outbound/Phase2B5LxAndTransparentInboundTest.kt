@@ -7,6 +7,7 @@ import io.nekohasekai.sagernet.outbound.types.Socks
 import io.nekohasekai.sagernet.outbound.types.Vless
 import io.nekohasekai.sagernet.route.OutboundIds
 import io.nekohasekai.sagernet.route.RouteProfile
+import io.nekohasekai.sagernet.route.RouteRule
 import io.nekohasekai.sagernet.outbound.config.RoutingInput
 import org.json.JSONArray
 import org.json.JSONObject
@@ -180,6 +181,39 @@ class Phase2B5LxAndTransparentInboundTest {
             assertTrue(dnsRules.indexOf(directDns) < dnsRules.indexOfFirst { it.optString("server") == "dns-remote" })
             assertNoLookahead(config)
         }
+    }
+
+    @Test
+    fun dnsRoutesFollowProfileOrderAcrossDirectProxyAndNetworkConditions() {
+        val profile = RouteProfile.defaultProfile()
+        assertTrue(profile.appendSimpleAddressRule("domain:proxy.example.com", OutboundIds.PROXY))
+        assertTrue(profile.appendSimpleAddressRule("suffix:example.com", OutboundIds.DIRECT))
+        profile.rules.add(RouteRule().apply {
+            domain.add("metered.example.com")
+            outbound_id = OutboundIds.PROXY
+            network_is_expensive = true
+        })
+
+        val result = ConfigGenerator(
+            profiles = testProfiles(),
+            settings = GeneratorSettings(vpnMode = true, dnsFinalOut = "remote"),
+            buildContext = BuildContext.DEFAULT,
+            routing = RoutingInput(profile, RoutingInput.DEFAULT.catalog),
+        ).build(1L)
+        assertTrue("Config build: ${result.error}", result.ok)
+        val rules = JSONObject(result.coreConfig).getJSONObject("dns").getJSONArray("rules")
+        val explicit = (0 until rules.length()).map { rules.getJSONObject(it) }
+            .filter {
+                it.optString("action") == "route" &&
+                    (it.optJSONArray("domain")?.length() ?: 0) + (it.optJSONArray("domain_suffix")?.length() ?: 0) > 0
+            }
+        assertEquals(
+            listOf("dns-remote", "dns-direct", "dns-remote"),
+            explicit.map { it.getString("server") },
+        )
+        assertEquals("proxy.example.com", explicit[0].getJSONArray("domain").getString(0))
+        assertEquals("example.com", explicit[1].getJSONArray("domain_suffix").getString(0))
+        assertTrue(explicit[2].getBoolean("network_is_expensive"))
     }
 
     @Test
