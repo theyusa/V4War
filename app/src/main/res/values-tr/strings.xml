@@ -3542,8 +3542,8 @@
     <string name="lx_wg_connected_socket">WireGuard bağlı UDP soketleri</string>
     <string name="lx_wg_connected_socket_sum">Tek eşli WireGuard uç noktalarında bağlı UDP soketleri kullan</string>
     <string name="lx_masque_idle_timeout">MASQUE boşta zaman aşımı</string>
-    <string name="lx_fast_fail">IPv6 Fast Fail (deneysel)</string>
-    <string name="lx_fast_fail_sum">IPv6 VPN modunda erişilemeyen IPv6 TCP yollarını erken reddederek uygulamaların IPv4 denemesine yardımcı olur. Bağlantı yoklamaları kullanır. Özel LX Fast Fail yapılandırması önceliklidir.</string>
+    <string name="lx_fast_fail">IPv6 bağlantı kurtarma (Fast Fail)</string>
+    <string name="lx_fast_fail_sum">IPv6 VPN modunda, erişilemediği doğrulanan IPv6 bağlantılarının daha hızlı sonlanmasını sağlayarak uygulamaların IPv4 denemesine yardımcı olur. Varsayılan olarak açıktır. Özel LX Fast Fail yapılandırması önceliklidir.</string>
     <string name="lx_trusttunnel_idle_timeout">TrustTunnel boşta zaman aşımı</string>
     <string name="lx_sniff_guard_tls_method">Sniff Guard TLS koruması</string>
     <string name="lx_sniff_guard_off">Kapalı</string>

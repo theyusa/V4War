@@ -3773,8 +3773,8 @@
     <string name="lx_wg_connected_socket">WireGuard connected UDP sockets</string>
     <string name="lx_wg_connected_socket_sum">Use connected UDP sockets for single-peer WireGuard endpoints</string>
     <string name="lx_masque_idle_timeout">MASQUE idle timeout</string>
-    <string name="lx_fast_fail">IPv6 Fast Fail (experimental)</string>
-    <string name="lx_fast_fail_sum">In IPv6 VPN mode, refuse unavailable IPv6 TCP paths early to help apps retry IPv4. Uses connectivity probes. Custom LX Fast Fail configuration takes precedence.</string>
+    <string name="lx_fast_fail">IPv6 connection recovery (Fast Fail)</string>
+    <string name="lx_fast_fail_sum">In IPv6 VPN mode, quickly fail IPv6 paths confirmed to be unavailable so apps can retry IPv4. Enabled by default. Custom LX Fast Fail configuration takes precedence.</string>
     <string name="lx_trusttunnel_idle_timeout">TrustTunnel idle timeout</string>
     <string name="lx_sniff_guard_tls_method">Sniff Guard TLS mitigation</string>
     <string name="lx_sniff_guard_off">Off</string>
