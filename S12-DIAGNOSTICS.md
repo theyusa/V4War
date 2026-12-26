@@ -34,3 +34,8 @@ Use immutable configuration copies first. Real VPN sessions require exclusive ow
 Existing reusable components: DiagnosticsFragment, DiagnosticsCapture, CoreDiagnostics, DnsBenchmarkEngine, SettingsRegistry, SettingsMapper, GeneratorSettings, BuildContext, RoutingInput and LogRedactor. Existing URL-test BuildTestConfig does not exercise normal routing and cannot substitute for VPN runtime validation.
 
 Initial implementation must not modify production VPN settings or install APKs. Remote dependency pinning and parent gitlink remain separate release blockers. Local commits only; no push.
+
+### S12 checkpoint: session safety foundation
+- DiagnosticSession serializes diagnostic owners, journals selected/running profile IDs before any action, restores on success/error/cancellation, verifies state, and retains the journal on cleanup failure or a cooperative restore timeout (60 s default).
+- AndroidDiagnosticSessionJournal uses an app-private AtomicFile, synchronous file flush, read-back verification and cross-process file lock. No credentials or mutable settings are stored. The Android adapter and startup recovery entry point are NOT wired; no real VPN/service settings are changed yet. Android AtomicFile/crash behavior still needs device validation.
+- OSS and F-Droid targeted JVM regressions passed; runtime session tests use a fake service and journal. Normal VPN start/stop paths still need to participate in ownership before live testing is enabled.
