@@ -13,6 +13,8 @@ enum class DiagnosticCategory {
 sealed class DiagnosticStep {
     data class SetBoolean(val key: DiagnosticBooleanSetting, val value: Boolean) : DiagnosticStep()
     data class AssertConfig(val path: String, val expected: Boolean) : DiagnosticStep()
+    data class SetPackages(val packages: List<String>) : DiagnosticStep()
+    data class AssertConfigPackages(val path: String, val expected: List<String>) : DiagnosticStep()
     data class AssertBoolean(val key: DiagnosticBooleanSetting, val expected: Boolean) : DiagnosticStep()
 }
 
@@ -21,7 +23,7 @@ enum class DiagnosticBooleanSetting(val wireName: String) {
     DNS_ROUTING("dns_routing"), DNS_DISABLE_CACHE("dns_disable_cache"),
     DNS_PERSIST_CACHE("dns_persist_cache"), DNS_OPTIMISTIC("dns_optimistic"),
     DNS_GROUP("dns_group"), DNS_REVERSE_MAPPING("dns_reverse_mapping"),
-    APP_PROXY("app_proxy"), APP_PROXY_BYPASS("app_proxy_bypass"), LAN_BYPASS("lan_bypass");
+    APP_PROXY("app_proxy"), APP_PROXY_BYPASS("app_proxy_bypass"), LAN_BYPASS("lan_bypass"), TUN_STRICT_ROUTE("tun_strict_route"), DNS_DISABLE_EXPIRE("dns_disable_expire");
 
     companion object {
         fun fromWireName(name: String): DiagnosticBooleanSetting? = values().firstOrNull { it.wireName == name }

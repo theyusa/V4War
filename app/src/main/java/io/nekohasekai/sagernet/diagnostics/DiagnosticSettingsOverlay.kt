@@ -19,6 +19,8 @@ object DiagnosticSettingsOverlay {
         DiagnosticBooleanSetting.APP_PROXY -> s.copy(perAppEnabled = value)
         DiagnosticBooleanSetting.APP_PROXY_BYPASS -> s.copy(perAppBypass = value)
         DiagnosticBooleanSetting.LAN_BYPASS -> s.copy(bypassLan = value)
+        DiagnosticBooleanSetting.TUN_STRICT_ROUTE -> s.copy(tunStrictRoute = value)
+        DiagnosticBooleanSetting.DNS_DISABLE_EXPIRE -> s.copy(dnsDisableExpire = value)
     }
 
     fun read(s: GeneratorSettings, key: DiagnosticBooleanSetting): Boolean = when (key) {
@@ -36,5 +38,7 @@ object DiagnosticSettingsOverlay {
         DiagnosticBooleanSetting.APP_PROXY -> s.perAppEnabled
         DiagnosticBooleanSetting.APP_PROXY_BYPASS -> s.perAppBypass
         DiagnosticBooleanSetting.LAN_BYPASS -> s.bypassLan
+        DiagnosticBooleanSetting.TUN_STRICT_ROUTE -> s.tunStrictRoute
+        DiagnosticBooleanSetting.DNS_DISABLE_EXPIRE -> s.dnsDisableExpire
     }
 }

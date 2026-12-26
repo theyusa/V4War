@@ -25,6 +25,19 @@ object DiagnosticScenarioRunner {
                     DiagnosticStepResult(index, status, DiagnosticEvidence.CONFIGURATION,
                         "Generated configuration ${step.path}: expected=${step.expected}")
                 }
+                is DiagnosticStep.SetPackages -> {
+                    settings = settings.copy(perAppPackages = DiagnosticPackages.parse(step.packages))
+                    DiagnosticStepResult(index, DiagnosticStatus.PASS, DiagnosticEvidence.CONFIGURATION,
+                        "Package overlay updated: ${step.packages.size} entries")
+                }
+                is DiagnosticStep.AssertConfigPackages -> {
+                    val status = try {
+                        if (DiagnosticConfigCheck.matchesPackages(DiagnosticConfigCheck.generate(settings), step.path, step.expected))
+                            DiagnosticStatus.PASS else DiagnosticStatus.FAIL
+                    } catch (_: Exception) { DiagnosticStatus.FAIL }
+                    DiagnosticStepResult(index, status, DiagnosticEvidence.CONFIGURATION,
+                        "Generated configuration ${step.path}: expected ${step.expected.size} specific packages")
+                }
                 is DiagnosticStep.AssertBoolean -> {
                     val actual = DiagnosticSettingsOverlay.read(settings, step.key)
                     DiagnosticStepResult(index,

@@ -34,7 +34,14 @@ object DiagnosticScenarioParser {
         if (fields["action"] == "assert_config") {
             val path = fields["key"] as? String ?: error("Missing path")
             require(path in DiagnosticConfigCheck.allowedPaths) { "Unsupported configuration path" }
-            return DiagnosticStep.AssertConfig(path, fields["value"] as? Boolean ?: error("Expected boolean"))
+            val value = fields["value"]
+            if (value is List<*> && path in DiagnosticConfigCheck.packagePaths) {
+                return DiagnosticStep.AssertConfigPackages(path, DiagnosticPackages.parse(value))
+            }
+            return DiagnosticStep.AssertConfig(path, value as? Boolean ?: error("Expected boolean"))
+        }
+        if (fields["action"] == "set_setting" && fields["key"] == "app_proxy_packages") {
+            return DiagnosticStep.SetPackages(DiagnosticPackages.parse(fields["value"]))
         }
         val key = DiagnosticBooleanSetting.fromWireName(fields["key"] as? String ?: "") ?: error("Unsupported setting")
         val boolean = fields["value"] as? Boolean ?: error("Expected boolean")

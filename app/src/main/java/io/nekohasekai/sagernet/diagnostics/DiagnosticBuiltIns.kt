@@ -1,0 +1,46 @@
+package io.nekohasekai.sagernet.diagnostics
+
+import io.nekohasekai.sagernet.diagnostics.DiagnosticBooleanSetting.*
+
+/** Deterministic isolated configuration regressions, not real-device traffic tests. */
+object DiagnosticBuiltIns {
+    private fun set(key: DiagnosticBooleanSetting, value: Boolean) = DiagnosticStep.SetBoolean(key, value)
+    private fun check(path: String, expected: Boolean) = DiagnosticStep.AssertConfig(path, expected)
+    private fun packages(path: String, expected: List<String>) = DiagnosticStep.AssertConfigPackages(path, expected)
+
+    fun scenarios(): List<DiagnosticScenario> {
+        val sample = listOf("example.diagnostics.alpha", "example.diagnostics.beta")
+        return listOf(
+            DiagnosticScenario("fast-fail-config", "Fast Fail configuration", DiagnosticCategory.FAST_FAIL, listOf(
+                set(VPN_MODE, true), set(IPV6, true), set(FAST_FAIL, true),
+                check("lx.fast_fail", true), check("lx.fast_fail.ipv6_only", true),
+                check("lx.fast_fail.ipv6_probe.confirmed_only", true),
+                set(FAST_FAIL, false), check("lx.fast_fail", false),
+                check("dns.adaptive_direct_servers", true),
+                set(FAST_FAIL, true), set(IPV6, false), check("lx.fast_fail", false),
+                check("dns.adaptive_direct_servers", false),
+            )),
+            DiagnosticScenario("dns-cache-config", "DNS cache configuration", DiagnosticCategory.DNS, listOf(
+                set(DNS_DISABLE_CACHE, false), set(DNS_DISABLE_EXPIRE, false), set(DNS_OPTIMISTIC, true),
+                check("dns.optimistic", true), set(DNS_DISABLE_CACHE, true),
+                check("dns.disable_cache", true), check("dns.optimistic", false),
+                set(DNS_DISABLE_CACHE, false), set(DNS_DISABLE_EXPIRE, true),
+                check("dns.disable_expire", true), check("dns.optimistic", false),
+                set(DNS_DISABLE_EXPIRE, false), check("dns.optimistic", true),
+                set(DNS_REVERSE_MAPPING, true), check("dns.reverse_mapping", true),
+                set(DNS_REVERSE_MAPPING, false), check("dns.reverse_mapping", false),
+            )),
+            DiagnosticScenario("app-proxy-config", "App proxy configuration", DiagnosticCategory.APP_PROXY, listOf(
+                set(VPN_MODE, true), set(APP_PROXY, true), DiagnosticStep.SetPackages(sample),
+                set(APP_PROXY_BYPASS, true), packages("tun.exclude_package", sample), packages("tun.include_package", emptyList()),
+                set(APP_PROXY_BYPASS, false), packages("tun.include_package", sample), packages("tun.exclude_package", emptyList()),
+                set(APP_PROXY, false), packages("tun.include_package", emptyList()), packages("tun.exclude_package", emptyList()),
+            )),
+            DiagnosticScenario("tun-config", "TUN configuration", DiagnosticCategory.ROUTING, listOf(
+                set(VPN_MODE, true), set(TUN_STRICT_ROUTE, true), check("tun.auto_route", true), check("tun.strict_route", true),
+                set(HTTP_PROXY, true), check("tun.platform.http_proxy", true),
+                set(HTTP_PROXY, false), check("tun.platform.http_proxy", false),
+            )),
+        )
+    }
+}
