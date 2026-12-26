@@ -11,6 +11,9 @@ enum class DiagnosticCategory {
 
 /** Initial DSL supports isolated configuration checks only. Runtime actions require a session owner. */
 sealed class DiagnosticStep {
+    object AssertCoreConfig : DiagnosticStep()
+    data class AddRouteRule(val rule: String, val target: DiagnosticRouteTarget) : DiagnosticStep()
+    data class AssertRoute(val domain: String, val target: DiagnosticRouteTarget) : DiagnosticStep()
     data class SetBoolean(val key: DiagnosticBooleanSetting, val value: Boolean) : DiagnosticStep()
     data class AssertConfig(val path: String, val expected: Boolean) : DiagnosticStep()
     data class SetPackages(val packages: List<String>) : DiagnosticStep()

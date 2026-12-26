@@ -3,15 +3,16 @@ package io.nekohasekai.sagernet.diagnostics
 import io.nekohasekai.sagernet.outbound.config.ConfigGenerator
 import io.nekohasekai.sagernet.outbound.config.GeneratorSettings
 import io.nekohasekai.sagernet.outbound.config.ProfileProvider
+import io.nekohasekai.sagernet.outbound.config.RoutingInput
 import io.nekohasekai.sagernet.outbound.types.Direct
 import org.json.JSONArray
 import org.json.JSONObject
 
 /** Synthetic Direct profile: generates configuration, never starts a core or sends traffic. */
 object DiagnosticConfigCheck {
-    fun generate(settings: GeneratorSettings): JSONObject {
+    fun generate(settings: GeneratorSettings, routing: RoutingInput = RoutingInput.DEFAULT): JSONObject {
         val direct = Direct().apply { name = "Diagnostics Direct" }
-        val result = ConfigGenerator(ProfileProvider { id -> if (id == 1L) direct else null }, settings).build(1L)
+        val result = ConfigGenerator(ProfileProvider { id -> if (id == 1L) direct else null }, settings, routing = routing).build(1L)
         check(result.error.isNullOrEmpty()) { "Configuration generation failed" }
         return JSONObject(result.coreConfig)
     }

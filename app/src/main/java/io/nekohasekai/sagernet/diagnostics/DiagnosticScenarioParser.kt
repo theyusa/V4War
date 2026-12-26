@@ -8,6 +8,7 @@ import java.io.StringReader
 object DiagnosticScenarioParser {
     const val MAX_LENGTH = 65536
     const val MAX_STEPS = 128
+    const val MAX_NATIVE_STEPS = 8
 
     fun parse(text: String): DiagnosticScenario {
         require(text.length <= MAX_LENGTH) { "Scenario too large" }
@@ -24,13 +25,25 @@ object DiagnosticScenarioParser {
             val category = DiagnosticCategory.valueOf(fields["category"] as? String ?: error("Missing category"))
             val steps = fields["steps"] as? List<*> ?: error("Missing steps")
             require(steps.size in 1..MAX_STEPS) { "Invalid step count" }
-            DiagnosticScenario(id, name, category, steps.map { parseStep(it) })
+            val parsed = steps.map { parseStep(it) }
+            require(parsed.count { it is DiagnosticStep.AssertCoreConfig || it is DiagnosticStep.AssertRoute } <= MAX_NATIVE_STEPS) { "Too many native checks" }
+            DiagnosticScenario(id, name, category, parsed)
         }
     }
 
     private fun parseStep(value: Any?): DiagnosticStep {
         val fields = value as? Map<*, *> ?: error("Invalid step")
         require(fields.keys == setOf("action", "key", "value")) { "Invalid step fields" }
+        when (fields["action"]) {
+            "assert_core_config" -> {
+                require(fields["key"] == "generated" && fields["value"] == true) { "Expected generated config acceptance" }
+                return DiagnosticStep.AssertCoreConfig
+            }
+            "add_route_rule" -> return DiagnosticStep.AddRouteRule(
+                DiagnosticRouteInput.rule(fields["key"] as? String ?: error("Missing rule")), DiagnosticRouteTarget.parse(fields["value"]))
+            "assert_route" -> return DiagnosticStep.AssertRoute(
+                DiagnosticRouteInput.domain(fields["key"] as? String ?: error("Missing domain")), DiagnosticRouteTarget.parse(fields["value"]))
+        }
         if (fields["action"] == "assert_config") {
             val path = fields["key"] as? String ?: error("Missing path")
             require(path in DiagnosticConfigCheck.allowedPaths) { "Unsupported configuration path" }

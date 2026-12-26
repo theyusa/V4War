@@ -122,6 +122,9 @@ class CoreService : Service() {
         override fun describeServiceChecks(): String = ServiceDefinitions.prepare().list
 
         override fun coreVersions(): String = CoreRuntime.coreVersionsSummary()
+
+        override fun runDiagnosticScenario(scenarioJson: String?, builtInId: String?): String =
+            AutomatedDiagnostics.run(scenarioJson.orEmpty(), builtInId.orEmpty())
     }
 
     override fun onCreate() {

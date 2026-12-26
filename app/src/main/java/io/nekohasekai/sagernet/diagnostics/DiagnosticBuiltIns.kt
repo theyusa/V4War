@@ -43,4 +43,21 @@ object DiagnosticBuiltIns {
             )),
         )
     }
+
+    /** Native checks are separated from configuration-only suites. */
+    fun nativeScenarios(): List<DiagnosticScenario> = listOf(
+        DiagnosticScenario("core-generated", "Native core configuration", DiagnosticCategory.CORE, listOf(
+            set(VPN_MODE, true), set(IPV6, true), set(FAST_FAIL, true), DiagnosticStep.AssertCoreConfig,
+        )),
+        DiagnosticScenario("route-walk", "Native route precedence", DiagnosticCategory.ROUTING, listOf(
+            set(VPN_MODE, true),
+            DiagnosticStep.AddRouteRule("domain:direct.example.invalid", DiagnosticRouteTarget.DIRECT),
+            DiagnosticStep.AddRouteRule("suffix:example.invalid", DiagnosticRouteTarget.BLOCK),
+            DiagnosticStep.AddRouteRule("suffix:proxy.invalid", DiagnosticRouteTarget.PROXY),
+            DiagnosticStep.AssertRoute("direct.example.invalid", DiagnosticRouteTarget.DIRECT),
+            DiagnosticStep.AssertRoute("other.example.invalid", DiagnosticRouteTarget.BLOCK),
+            DiagnosticStep.AssertRoute("a.proxy.invalid", DiagnosticRouteTarget.PROXY),
+            DiagnosticStep.AssertRoute("default.invalid", DiagnosticRouteTarget.PROXY),
+        )),
+    )
 }

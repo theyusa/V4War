@@ -1,50 +1,70 @@
 package io.nekohasekai.sagernet.diagnostics
 
 import io.nekohasekai.sagernet.outbound.config.GeneratorSettings
+import io.nekohasekai.sagernet.outbound.config.RoutingInput
+import io.nekohasekai.sagernet.route.RouteProfile
+import io.nekohasekai.sagernet.route.RuleSetCatalog
 
-/** Runs only bounded, in-memory settings checks. No service or database access. */
+/** Isolated overlays only. A native backend can validate a config or walk synthetic route metadata. */
 object DiagnosticScenarioRunner {
-    fun run(scenario: DiagnosticScenario, baseline: GeneratorSettings = GeneratorSettings()): List<DiagnosticStepResult> {
+    fun run(
+        scenario: DiagnosticScenario,
+        baseline: GeneratorSettings = GeneratorSettings(),
+        nativeChecks: DiagnosticNativeChecks? = null,
+    ): List<DiagnosticStepResult> {
         val steps = scenario.steps.toList()
         require(steps.size in 1..DiagnosticScenarioParser.MAX_STEPS)
+        require(steps.count { it is DiagnosticStep.AssertCoreConfig || it is DiagnosticStep.AssertRoute } <= DiagnosticScenarioParser.MAX_NATIVE_STEPS)
         var settings = baseline
+        val profile = RouteProfile.defaultProfile()
+        val routing = RoutingInput(profile, RuleSetCatalog(emptyList()))
+        fun config() = DiagnosticConfigCheck.generate(settings, routing)
+        fun status(check: () -> Boolean) = try {
+            if (check()) DiagnosticStatus.PASS else DiagnosticStatus.FAIL
+        } catch (_: Exception) { DiagnosticStatus.FAIL }
+        fun nativeStatus(check: (DiagnosticNativeChecks) -> DiagnosticStatus): DiagnosticStatus =
+            if (nativeChecks == null) DiagnosticStatus.BLOCKED else try { check(nativeChecks) }
+            catch (_: Exception) { DiagnosticStatus.INCONCLUSIVE }
+
         return steps.mapIndexed { index, step ->
+            fun result(status: DiagnosticStatus, message: String, evidence: DiagnosticEvidence = DiagnosticEvidence.CONFIGURATION) =
+                DiagnosticStepResult(index, status, evidence, message)
             when (step) {
                 is DiagnosticStep.SetBoolean -> {
                     settings = DiagnosticSettingsOverlay.apply(settings, step.key, step.value)
-                    DiagnosticStepResult(index, DiagnosticStatus.PASS, DiagnosticEvidence.CONFIGURATION,
-                        "Overlay updated: ${step.key.wireName}=${step.value}")
-                }
-                is DiagnosticStep.AssertConfig -> {
-                    val status = try {
-                        if (DiagnosticConfigCheck.matches(DiagnosticConfigCheck.generate(settings), step.path, step.expected))
-                            DiagnosticStatus.PASS else DiagnosticStatus.FAIL
-                    } catch (e: Exception) {
-                        DiagnosticStatus.FAIL
-                    }
-                    DiagnosticStepResult(index, status, DiagnosticEvidence.CONFIGURATION,
-                        "Generated configuration ${step.path}: expected=${step.expected}")
+                    result(DiagnosticStatus.PASS, "Overlay updated: ${step.key.wireName}=${step.value}")
                 }
                 is DiagnosticStep.SetPackages -> {
                     settings = settings.copy(perAppPackages = DiagnosticPackages.parse(step.packages))
-                    DiagnosticStepResult(index, DiagnosticStatus.PASS, DiagnosticEvidence.CONFIGURATION,
-                        "Package overlay updated: ${step.packages.size} entries")
+                    result(DiagnosticStatus.PASS, "Package overlay updated: ${step.packages.size} entries")
                 }
-                is DiagnosticStep.AssertConfigPackages -> {
-                    val status = try {
-                        if (DiagnosticConfigCheck.matchesPackages(DiagnosticConfigCheck.generate(settings), step.path, step.expected))
-                            DiagnosticStatus.PASS else DiagnosticStatus.FAIL
-                    } catch (_: Exception) { DiagnosticStatus.FAIL }
-                    DiagnosticStepResult(index, status, DiagnosticEvidence.CONFIGURATION,
-                        "Generated configuration ${step.path}: expected ${step.expected.size} specific packages")
-                }
+                is DiagnosticStep.AssertConfig -> result(
+                    status { DiagnosticConfigCheck.matches(config(), step.path, step.expected) },
+                    "Generated configuration ${step.path}: expected=${step.expected}")
+                is DiagnosticStep.AssertConfigPackages -> result(
+                    status { DiagnosticConfigCheck.matchesPackages(config(), step.path, step.expected) },
+                    "Generated configuration ${step.path}: expected ${step.expected.size} specific packages")
                 is DiagnosticStep.AssertBoolean -> {
                     val actual = DiagnosticSettingsOverlay.read(settings, step.key)
-                    DiagnosticStepResult(index,
-                        if (actual == step.expected) DiagnosticStatus.PASS else DiagnosticStatus.FAIL,
-                        DiagnosticEvidence.CONFIGURATION,
+                    result(if (actual == step.expected) DiagnosticStatus.PASS else DiagnosticStatus.FAIL,
                         "Overlay ${step.key.wireName}: expected=${step.expected}, actual=$actual")
                 }
+                is DiagnosticStep.AddRouteRule -> {
+                    val added = status {
+                        // Each step appends a separate rule; never merge it with an earlier action group.
+                        val single = RouteProfile()
+                        val valid = single.appendSimpleAddressRule(DiagnosticRouteInput.rule(step.rule), step.target.outboundId)
+                        if (valid) profile.rules.add(single.rules.single())
+                        valid
+                    }
+                    result(added, "Append isolated ${step.target.wireName} route rule")
+                }
+                DiagnosticStep.AssertCoreConfig -> result(
+                    nativeStatus { it.checkConfig(config()) },
+                    "Native generated-config check (cache disabled for isolation)", DiagnosticEvidence.LOCAL_RUNTIME)
+                is DiagnosticStep.AssertRoute -> result(
+                    nativeStatus { it.checkRoute(config(), DiagnosticRouteInput.domain(step.domain), step.target) },
+                    "Native stripped route walk: expected=${step.target.wireName} (no traffic)", DiagnosticEvidence.LOCAL_RUNTIME)
             }
         }
     }

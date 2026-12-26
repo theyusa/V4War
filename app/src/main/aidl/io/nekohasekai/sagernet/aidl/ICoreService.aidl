@@ -53,4 +53,7 @@ interface ICoreService {
 
   // Returns the formatted sing-box, Xray and Go version summary from the :bg core process.
   String coreVersions();
+
+  // Bounded isolated automated diagnostics, exactly one input is nonempty.
+  String runDiagnosticScenario(String scenarioJson, String builtInId);
 }

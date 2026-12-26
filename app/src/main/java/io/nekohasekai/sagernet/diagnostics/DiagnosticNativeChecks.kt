@@ -1,0 +1,49 @@
+package io.nekohasekai.sagernet.diagnostics
+
+import io.nekohasekai.sagernet.route.OutboundIds
+import org.json.JSONObject
+
+/** Native operations are limited to a generated configuration and synthetic routing metadata. */
+interface DiagnosticNativeChecks {
+    fun checkConfig(config: JSONObject): DiagnosticStatus
+    fun checkRoute(config: JSONObject, domain: String, expected: DiagnosticRouteTarget): DiagnosticStatus
+}
+
+enum class DiagnosticRouteTarget(val wireName: String, val outboundId: Long) {
+    DIRECT("direct", OutboundIds.DIRECT), PROXY("proxy", OutboundIds.PROXY), BLOCK("block", OutboundIds.BLOCK);
+    companion object {
+        fun parse(value: Any?): DiagnosticRouteTarget = values().firstOrNull { it.wireName == value }
+            ?: error("Unsupported route target")
+    }
+}
+
+object DiagnosticRouteInput {
+    private val label = Regex("[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?")
+    fun domain(value: String): String {
+        require(value.length in 3..253 && value.contains('.') && value.split('.').all { label.matches(it) }) { "Invalid domain" }
+        require(value.substringAfterLast('.').any { it.isLetter() }) { "Expected domain, not an IP address" }
+        return value.lowercase(java.util.Locale.ROOT)
+    }
+    fun rule(value: String): String {
+        val kind = value.substringBefore(':')
+        require(kind == "domain" || kind == "suffix") { "Unsupported route rule" }
+        return "$kind:${domain(value.substringAfter(':', ""))}"
+    }
+}
+
+/** Evaluate a core route-walk response without interpreting missing fields as success. */
+object DiagnosticRouteVerdict {
+    fun evaluate(response: JSONObject, expected: DiagnosticRouteTarget): DiagnosticStatus {
+        if (response.has("error") && response.opt("error") != "") return DiagnosticStatus.INCONCLUSIVE
+        val skipped = response.opt("skipped")
+        if (skipped != null && (skipped !is org.json.JSONArray || skipped.length() != 0)) return DiagnosticStatus.INCONCLUSIVE
+        val action = response.opt("action") as? String ?: return DiagnosticStatus.INCONCLUSIVE
+        if (action !in setOf("route", "reject")) return DiagnosticStatus.INCONCLUSIVE
+        if (action == "route" && (response.opt("outbound") as? String).isNullOrEmpty()) return DiagnosticStatus.INCONCLUSIVE
+        val matches = when (expected) {
+            DiagnosticRouteTarget.BLOCK -> action == "reject"
+            else -> action == "route" && response.opt("outbound") == expected.wireName
+        }
+        return if (matches) DiagnosticStatus.PASS else DiagnosticStatus.FAIL
+    }
+}

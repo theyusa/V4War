@@ -42,3 +42,6 @@ Initial implementation must not modify production VPN settings or install APKs. 
 
 ### S12 built-in configuration checkpoint
 Four configuration-only suites: Fast Fail, DNS cache, per-app exact package lists, TUN/HTTP proxy. Custom JSON accepts bounded package arrays. Both Android targeted suites passed. Live service ownership and device traffic still pending.
+
+### S12 native core checkpoint
+Added bounded native configuration acceptance and synthetic route-walk checks through the existing background CoreService AIDL. Generated Direct configurations are isolated from the shared cache database. Custom JSON can append ordered domain/suffix rules and assert local route outcomes. No VPN traffic or persistent preferences are changed. Native assertions without a backend are BLOCKED. Both Android variants: 22 targeted JVM tests each, all passed; actual JNI execution on Android is still unverified.
