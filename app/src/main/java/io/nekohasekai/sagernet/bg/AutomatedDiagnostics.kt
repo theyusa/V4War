@@ -7,6 +7,9 @@ import org.json.JSONObject
 import io.nekohasekai.sagernet.ktx.app
 import java.io.File
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.delay
+import io.nekohasekai.sagernet.bg.autoselector.AutoSelectorRuntime
+import io.nekohasekai.sagernet.bg.autoselector.AutoSelectorStatus
 
 /** Runs in :bg, never changes the selected profile, VPN settings or active core. */
 object AutomatedDiagnostics {
@@ -21,13 +24,6 @@ object AutomatedDiagnostics {
             val batch = LiveStatsRecorder.batch(0L, 0L)
             if (CoreRuntime.running !== active) return DiagnosticProbeResult(DiagnosticStatus.INCONCLUSIVE, "Core changed during sampling")
             return DiagnosticRuntimeSummary.history(batch, android.os.SystemClock.elapsedRealtime())
-        }
-        override fun checkSelectorHealth(): DiagnosticProbeResult {
-            val active = CoreRuntime.running ?: return DiagnosticProbeResult(DiagnosticStatus.BLOCKED, "No running core observed")
-            val sample = io.nekohasekai.sagernet.bg.autoselector.AutoSelectorRuntime.diagnosticHealth(active.instance)
-                ?: return DiagnosticProbeResult(DiagnosticStatus.INCONCLUSIVE, "Smart Connect runtime attachment unavailable")
-            if (CoreRuntime.running !== active) return DiagnosticProbeResult(DiagnosticStatus.INCONCLUSIVE, "Core changed during selector sampling")
-            return DiagnosticRuntimeSummary.selector(sample)
         }
         override fun checkVpnDnsA() = DiagnosticVpnProbe.dnsA()
         override fun checkVpnDnsAaaa() = DiagnosticVpnProbe.dnsAaaa()
@@ -56,6 +52,25 @@ object AutomatedDiagnostics {
         } catch (_: Exception) { DiagnosticStatus.INCONCLUSIVE }
     }
 
+    private fun selectorHealth(shouldStop: () -> Boolean): DiagnosticProbeResult = runBlocking {
+        val active = CoreRuntime.running ?: return@runBlocking DiagnosticProbeResult(DiagnosticStatus.BLOCKED, "No running core observed")
+        val deadline = android.os.SystemClock.elapsedRealtime() + 6_000L
+        while (true) {
+            if (shouldStop()) return@runBlocking DiagnosticProbeResult(DiagnosticStatus.CANCELLED, "Smart Connect observation cancelled")
+            val sample = AutoSelectorRuntime.diagnosticHealth(active.instance)
+            if (CoreRuntime.running !== active) return@runBlocking DiagnosticProbeResult(DiagnosticStatus.INCONCLUSIVE, "Core changed during selector sampling")
+            val pending = sample == null || sample.phase == AutoSelectorStatus.PHASE_MEASURING ||
+                sample.corePhase in setOf("starting", "probing", "sample_unavailable")
+            if (!pending || android.os.SystemClock.elapsedRealtime() >= deadline) {
+                return@runBlocking sample?.let { DiagnosticRuntimeSummary.selector(it) }
+                    ?: DiagnosticProbeResult(DiagnosticStatus.INCONCLUSIVE, "Smart Connect runtime attachment unavailable")
+            }
+            delay(250L)
+        }
+        @Suppress("UNREACHABLE_CODE")
+        error("Unreachable selector observation")
+    }
+
     // Do not touch the normal core's shared cache database even when no VPN is running.
     private fun isolatedConfig(config: JSONObject): String = JSONObject(config.toString()).apply {
         optJSONObject("experimental")?.remove("cache_file")
@@ -71,6 +86,7 @@ object AutomatedDiagnostics {
             } else if (builtInId.isEmpty()) DiagnosticScenarioParser.parse(scenarioJson)
             else return failure("invalid_scenario")
             val backend = object : DiagnosticNativeChecks by nativeChecks {
+                override fun checkSelectorHealth() = selectorHealth(run::shouldStop)
                 override fun checkDirectHttps() = DiagnosticCoreProbe.direct(run::shouldStop)
                 override fun checkCurrentOutboundHttps() = DiagnosticCoreProbe.currentOutbound(run::shouldStop)
                 override fun checkSelectedProfileHttps() = DiagnosticCoreProbe.profile(selectedProfileId, profileStamp, scenario.id != DiagnosticProfileMatrix.SCENARIO_ID, run::shouldStop)

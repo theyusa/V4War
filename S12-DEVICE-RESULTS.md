@@ -22,3 +22,25 @@ Use debug APK and existing profiles. First preserve current selected/running pro
 ## Current checkpoint build and install
 
 Both full Android JVM variants passed 757/757 (129 suites, 102 diagnostics tests each). Both APK assemblies passed after setting HOST_OS=windows, OS=Windows_NT for the invocation. Eight APKs passed ZIP alignment. Phone later connected, `a63fe691` (API 33, arm64-v8a); the existing and replacement debug APK certificates matched. Backup `app/build/diagnostics-device-backup/installed-debug-20261227-201959.apk` retained. User confirmed VPN stopped; replacement `adb install -r` succeeded. APK SHA256 ECBC1AAD3D101394C839C4657D0B3F74D72EF7A18C59C4C06EBC59AF6D8CC2F0. Runtime test results still pending.
+
+## Historical artifacts recovered from connected phone
+
+Nine requested `automated-diagnostics-*.json` reports were copied from Download into `app/build/diagnostics-device-backup/reports` for local analysis. All scenario outcomes match the supplied historical summary. The three DoT failures lasted 9, 22 and 17 ms, and the three DoH failures 28, 18 and 27 ms. These are quick failures, not evidence of a 5–8 second network timeout. The previous Smart Connect 16 ms report contains a single zero-ms BLOCKED assertion and the earlier Smart Connect report contains a 1 ms INCONCLUSIVE assertion. Historical reports do not include the same-time core/selector identities needed to determine the exact cause. No raw profile information from the device is included here.
+
+## Live Smart Connect reproduction on the first updated debug APK
+
+At approximately 20:22 local device time, Android 13 screenshot showed VPN active and the single Smart Connect health scenario completed 0/1. Opening Test sonuçlarını görüntüle displayed `INCONCLUSIVE`, 0 ms, `Smart Connect core is starting or probing`. The card retained the report, while the user observed a short start/stop layout flash. Screenshots are stored locally in the build diagnostics backup, no profile names in the diagnostic result.
+
+Source review established a concrete contract mismatch: Lite Core `mobile/autoselector.go:newURLTestAutoSelectorStatus` emits `idle` between probe runs and `alive` for successful member history. Android `DiagnosticRuntimeSummary` required `ready` and `AutoSelectorStatus.Member.isUsable` required `ok` or `degraded`; therefore the native healthy idle state could never pass this gate. The same inconsistency affected selector transition prerequisites. Native status also omits LastSwitchMs, so transition-time attribution remains pending. A Kotlin normalization and matching-evidence regression are being verified; no native code or profile configuration changes required for this mismatch.
+
+`AutoSelectorPlanner.eligibleMembers` explicitly excludes the selector's own profile ID and `Tracked` deduplicates member IDs across groups. `plan()` can build directly from eligible members even if the persisted `selector.pool` list is empty, especially when all eligible members fit the build limit (ranking not required). This explains how the historical log could show 65 built and 0 cached-ranked members. Actual 65 member identities have not been exported or counted manually.
+
+## Second Smart Connect checkpoint on device — successful
+
+After verifying both new APK signing certificates matched, user authorized stopping VPN, applying replacement, and reconnecting same Smart Connect profile. Previous installed APK saved to `app/build/diagnostics-device-backup/installed-debug-20261227-203122.apk`; replacement OSS arm64 SHA256 `DA4FEDBB3159AB1EDEAE384DD7DA465A2C5DC1B2B44075B414C20BA74A907413`. `adb install -r` succeeded. Same selected profile displayed Smart Connect, connected and 65/65 active. Within the same observation session the new diagnostic returned PASS (1 ms), 65 measured, 65 alive, 65 qualified, no in-flight/unmeasured/cooldown/suspect members and positive age 152916 ms. Report `automated-diagnostics-1798392824870.json` copied locally. This directly validates the corrected health contract on Android 13, not UDP/browser behavior. The new card kept status/reason visible inline.
+
+Before the second update, consented DoT/DoH tests with current Smart Connect both attempted traffic and returned TLS_HANDSHAKE_FAILED at TLS_HANDSHAKE (18 ms and 32 ms). Report `automated-diagnostics-1798392520230.json` copied. Exact TLS failure cause remains unproven.
+
+Resource history on same connected profile: report `automated-diagnostics-1798392898398.json`, PASS in 1 ms, summarizing 224 s of existing continuous samples, CPU mean 0.7%, peak PSS 403.3 MiB, delta +101.6 MiB, combined traffic 1.9 KiB/s. This is a passive history query, not a fresh five-minute capture; no memory-leak conclusion. User confirmed they expected a timed measurement, so a clearly labeled fresh observation workflow is a remaining feature.
+
+User identified a Trojan HTTPUpgrade HC member that fails Brave QUIC when automatically chosen in Smart Connect but works as an individually connected profile. Need precisely attributed comparison; Smart Connect URLTest may select TCP and UDP separately. No root cause of C10 claimed yet.

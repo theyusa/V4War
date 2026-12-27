@@ -79,6 +79,8 @@ class AutoSelectorCore(val box: Instance, private val groupTag: String) {
     )
 
     private fun CoreStatus.toSample(pinnedOverride: String): Sample {
+        val effectivePinned = pinnedOverride.ifEmpty { pinned }
+        val effectiveSelected = effectivePinned.ifEmpty { selected }
         val iterator = members()
         val list = ArrayList<AutoSelectorStatus.Member>(iterator.len())
         while (iterator.hasNext()) {
@@ -87,9 +89,9 @@ class AutoSelectorCore(val box: Instance, private val groupTag: String) {
                 AutoSelectorStatus.Member(
                     id = -1,
                     tag = member.tag,
-                    selected = member.selected,
+                    selected = member.tag == effectiveSelected,
                     selectedUdp = member.selectedUDP,
-                    state = member.state,
+                    state = normalizeMemberState(member.state),
                     rank = member.rank,
                     qualified = member.qualified,
                     active = member.active,
@@ -118,10 +120,8 @@ class AutoSelectorCore(val box: Instance, private val groupTag: String) {
                 )
             )
         }
-        val effectivePinned = pinnedOverride.ifEmpty { pinned }
-        val effectiveSelected = effectivePinned.ifEmpty { selected }
         return Sample(
-            phase = phase,
+            phase = normalizePhase(phase, membersProbed, probesInFlight, lastRoundMs, suspended),
             selectedTag = effectiveSelected,
             pinnedTag = effectivePinned,
             lastSwitchMs = lastSwitchMs,
@@ -143,5 +143,21 @@ class AutoSelectorCore(val box: Instance, private val groupTag: String) {
             sitesRemembered = sitesRemembered,
             members = list,
         )
+    }
+
+    companion object {
+        /** The URLTest gomobile bridge uses idle/alive; the Android selector view uses ready/ok. */
+        internal fun normalizePhase(phase: String, probed: Int, inFlight: Int, lastRoundMs: Long, suspended: Boolean): String = when {
+            suspended -> "suspended"
+            phase == "idle" && inFlight > 0 -> "probing"
+            phase == "idle" && probed > 0 && lastRoundMs > 0 -> "ready"
+            phase == "idle" -> "starting"
+            else -> phase
+        }
+
+        internal fun normalizeMemberState(state: String): String = when (state) {
+            "alive" -> AutoSelectorStatus.STATE_OK
+            else -> state
+        }
     }
 }

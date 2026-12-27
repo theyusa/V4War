@@ -101,8 +101,9 @@ class AutomatedDiagnosticsPanel(private val host: Fragment) {
         binding = b
         b.automatedChoose.setOnClickListener { chooseTests() }
         b.automatedCustom.setOnClickListener { chooseCustomSource() }
-        b.automatedStart.setOnClickListener { startPlan() }
-        b.automatedStop.setOnClickListener { controller.stop() }
+        b.automatedStart.setOnClickListener {
+            if (controller.state.value.running) controller.stop() else startPlan()
+        }
         b.automatedResults.setOnClickListener { controller.state.value.report?.let(::showResults) }
         b.automatedSave.setOnClickListener {
             controller.state.value.report?.let { report ->
@@ -125,7 +126,11 @@ class AutomatedDiagnosticsPanel(private val host: Fragment) {
     private fun render(state: AutomatedDiagnosticsController.State) {
         val b = binding ?: return
         val checks = state.plannedChecks
-        b.automatedScope.setText(if (state.plan.any { it.scenario.requiresLiveTraffic }) R.string.automated_live_scope else R.string.automated_diagnostics_scope)
+        b.automatedScope.setText(when {
+            state.plan.any { it.scenario.requiresLiveTraffic } -> R.string.automated_live_scope
+            state.plan.any { item -> item.scenario.steps.any { it.evidence == DiagnosticEvidence.DEVICE_STATE } } -> R.string.automated_observation_scope
+            else -> R.string.automated_diagnostics_scope
+        })
         b.automatedPlan.text = host.getString(R.string.automated_plan_summary, state.totalRuns, checks)
         b.automatedPlanDetails.text = state.plan.joinToString("\n") { item ->
             val label = if (item.source == null) name(item.reportId) else item.scenario.name
@@ -139,25 +144,39 @@ class AutomatedDiagnosticsPanel(private val host: Fragment) {
         }
         b.automatedChoose.isEnabled = !state.running
         b.automatedCustom.isEnabled = !state.running
-        b.automatedStart.isEnabled = !state.running
-        b.automatedStop.isVisible = state.running
-        b.automatedStop.isEnabled = !state.stopping
-        b.automatedProgress.isVisible = state.running
+        b.automatedStart.isEnabled = !state.stopping
+        b.automatedStart.setText(if (state.running) R.string.stop else R.string.automated_start)
+        b.automatedStop.isVisible = false
+        b.automatedProgress.visibility = if (state.running) View.VISIBLE else View.INVISIBLE
         b.automatedProgress.max = state.totalRuns.coerceAtLeast(1)
-        b.automatedProgress.setProgressCompat(state.completed, true)
+        b.automatedProgress.setProgressCompat(state.completed, false)
         val report = state.report
         b.automatedStatus.text = when {
             state.stopping -> host.getString(R.string.automated_stopping)
             state.running -> host.getString(R.string.automated_running,
                 (state.completed + 1).coerceAtMost(state.totalRuns), state.totalRuns, name(state.currentReportId))
-            report != null -> host.getString(R.string.automated_complete,
-                report.scenarios.count { it.status == DiagnosticStatus.PASS }, report.scenarios.size,
-                report.assertions.count { it.status == DiagnosticStatus.PASS }, report.plannedAssertions)
+            report != null -> buildString {
+                append(host.getString(R.string.automated_complete,
+                    report.scenarios.count { it.status == DiagnosticStatus.PASS }, report.scenarios.size,
+                    report.assertions.count { it.status == DiagnosticStatus.PASS }, report.plannedAssertions))
+                report.scenarios.groupingBy { it.status }.eachCount().forEach { (value, count) ->
+                    appendLine(); append("${status(value)}: $count")
+                }
+                report.assertions.groupBy { it.evidence }.forEach { (type, steps) ->
+                    appendLine(); append("${evidence(type)}: ${steps.count { it.status == DiagnosticStatus.PASS }}/${steps.size}")
+                }
+                report.scenarios.singleOrNull()?.steps?.singleOrNull()?.let { step ->
+                    appendLine(); appendLine(); append(step.message)
+                }
+            }
             else -> ""
         }
-        b.automatedStatus.isVisible = state.running || report != null
-        b.automatedResults.isVisible = report != null && !state.running
-        b.automatedExport.isVisible = report != null && !state.running
+        b.automatedStatus.isVisible = true
+        b.automatedResults.isVisible = true
+        b.automatedResults.isEnabled = report != null && !state.running
+        b.automatedExport.isVisible = true
+        b.automatedShare.isEnabled = report != null && !state.running
+        b.automatedSave.isEnabled = report != null && !state.running
     }
 
     private fun startPlan() {

@@ -7,24 +7,34 @@ import io.nekohasekai.sagernet.bg.autoselector.AutoSelectorStatus
 internal object DiagnosticRuntimeSummary {
     private fun unknown(reason: String) = DiagnosticProbeResult(DiagnosticStatus.INCONCLUSIVE, reason)
 
-    fun selector(state: AutoSelectorStatus): DiagnosticProbeResult {
+    fun selector(state: AutoSelectorStatus, nowMs: Long = System.currentTimeMillis()): DiagnosticProbeResult {
         if (state.phase == AutoSelectorStatus.PHASE_MEASURING) return unknown("Smart Connect is measuring candidates")
         if (state.phase != AutoSelectorStatus.PHASE_RUNNING) return DiagnosticProbeResult(DiagnosticStatus.BLOCKED, "Requires a running Smart Connect profile")
         if (state.suspended) return unknown("Smart Connect is suspended")
         if (state.corePhase == "sample_unavailable") return unknown("Smart Connect recent sample unavailable")
-        if (state.corePhase != "ready") return unknown("Smart Connect core is starting or probing")
+        if (state.corePhase != "ready") {
+            val phase = state.corePhase.takeIf { it in setOf("starting", "probing", "idle", "suspended") } ?: "unknown"
+            return unknown("Smart Connect core phase=$phase, probed=${state.membersProbed}/${state.membersTotal}, in_flight=${state.probesInFlight}")
+        }
         val total = state.membersTotal
         if (total <= 0 || state.members.size != total || state.members.any { it.id <= 0 } || state.members.distinctBy { it.id }.size != total ||
-            listOf(state.membersAlive, state.membersQualified, state.membersCooldown, state.membersSuspect).any { it !in 0..total }) {
+            state.membersProbed !in 1..total || state.membersAlive !in 0..state.membersProbed || state.membersQualified !in 0..state.membersAlive ||
+            listOf(state.membersCooldown, state.membersSuspect).any { it !in 0..total }) {
             return unknown("Incomplete selector member data")
         }
         val selected = state.members.singleOrNull { it.id == state.selectedId }
-        val details = "members=$total, alive=${state.membersAlive}, qualified=${state.membersQualified}, cooldown=${state.membersCooldown}, suspect=${state.membersSuspect}, balance=${state.balance}, upstream=${state.upstream}"
+        val details = "members=$total, probed=${state.membersProbed}, alive=${state.membersAlive}, qualified=${state.membersQualified}, unmeasured=${total - state.membersProbed}, in_flight=${state.probesInFlight}, cooldown=${state.membersCooldown}, suspect=${state.membersSuspect}, balance=${state.balance}, pinned=${state.pinnedId > 0}, upstream=${state.upstream}"
         if (state.exhaustedSinceMs > 0 || state.membersAlive == 0) return DiagnosticProbeResult(DiagnosticStatus.WARN, "Selector pool unavailable, $details")
         if (selected == null || !selected.selected || state.members.count { it.selected } != 1) return unknown("No unambiguous active selector member, $details")
         if (state.pinnedId > 0 && state.pinnedId != selected.id) return DiagnosticProbeResult(DiagnosticStatus.WARN, "Active member differs from pin, $details")
         if (!selected.isUsable || selected.hasProblem || !selected.qualified || state.membersQualified == 0) return DiagnosticProbeResult(DiagnosticStatus.WARN, "Active member needs attention, $details")
-        return DiagnosticProbeResult(DiagnosticStatus.PASS, "Active member is healthy in the latest Smart Connect health sample (not protocol capability evidence), $details")
+        val intervalMs = (state.nextRoundMs - state.lastRoundMs).coerceIn(0L, 3_600_000L)
+        val maxAgeMs = maxOf(30_000L, intervalMs + 30_000L)
+        val ageMs = nowMs - selected.lastOkMs
+        if (selected.averageMs <= 0 || selected.lastOkMs <= 0 || ageMs !in 0L..maxAgeMs) {
+            return unknown("Active Smart Connect member has no recent successful measurement, $details")
+        }
+        return DiagnosticProbeResult(DiagnosticStatus.PASS, "Active member has recent Smart Connect URL health evidence, age_ms=$ageMs, $details")
     }
 
     fun history(batch: LiveStatsBatch, nowMs: Long): DiagnosticProbeResult {

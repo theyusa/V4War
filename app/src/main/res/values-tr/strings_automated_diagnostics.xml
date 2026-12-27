@@ -2,6 +2,7 @@
 <resources>
     <string name="automated_diagnostics_title">Otomatik tanılama</string>
     <string name="automated_diagnostics_scope">VPN ayarlarını değiştirmeden ve test trafiği oluşturmadan üretilen yapılandırmayı ve çekirdek yönlendirmesini doğrulayın.</string>
+    <string name="automated_observation_scope">Cihazın ve çekirdeğin mevcut durumunu gözlemler. Pasif gözlem ek test trafiği oluşturmaz.</string>
     <string name="automated_choose">Test seç</string>
     <string name="automated_custom">Özel JSON</string>
     <string name="automated_start">Tanılamayı başlat</string>

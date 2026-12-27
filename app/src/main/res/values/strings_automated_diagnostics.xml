@@ -2,6 +2,7 @@
 <resources>
     <string name="automated_diagnostics_title">Automated diagnostics</string>
     <string name="automated_diagnostics_scope">Check generated configuration and local core routing without changing VPN settings or sending test traffic.</string>
+    <string name="automated_observation_scope">Observe current device and core state. A passive observation does not send additional test traffic.</string>
     <string name="automated_choose">Choose tests</string>
     <string name="automated_custom">Custom JSON</string>
     <string name="automated_start">Run diagnostics</string>

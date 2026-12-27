@@ -2,16 +2,17 @@ package io.nekohasekai.sagernet.diagnostics
 
 import io.nekohasekai.sagernet.aidl.LiveStatsBatch
 import io.nekohasekai.sagernet.bg.autoselector.AutoSelectorStatus
+import io.nekohasekai.sagernet.bg.autoselector.AutoSelectorCore
 import org.junit.Assert.*
 import org.junit.Test
 
 class DiagnosticRuntimeSummaryTest {
-    private val member = AutoSelectorStatus.Member(1L, "private-tag", name = "private-name", selected = true, qualified = true, state = "ok", lastError = "private-error")
+    private val member = AutoSelectorStatus.Member(1L, "private-tag", name = "private-name", selected = true, qualified = true, state = "ok", averageMs = 15, lastOkMs = 900L, lastError = "private-error")
     private val running = AutoSelectorStatus(phase = AutoSelectorStatus.PHASE_RUNNING, corePhase = "ready", selectedId = 1L,
-        membersTotal = 1, membersAlive = 1, membersQualified = 1, members = listOf(member))
+        membersTotal = 1, membersProbed = 1, membersAlive = 1, membersQualified = 1, members = listOf(member))
 
     @Test fun selectorRequiresReadyConsistentData() {
-        fun status(s: AutoSelectorStatus) = DiagnosticRuntimeSummary.selector(s).status
+        fun status(s: AutoSelectorStatus) = DiagnosticRuntimeSummary.selector(s, 1000L).status
         assertEquals(DiagnosticStatus.BLOCKED, status(AutoSelectorStatus()))
         assertEquals(DiagnosticStatus.INCONCLUSIVE, status(running.copy(phase = AutoSelectorStatus.PHASE_MEASURING)))
         assertEquals(DiagnosticStatus.INCONCLUSIVE, status(running.copy(corePhase = "sample_unavailable")))
@@ -22,10 +23,28 @@ class DiagnosticRuntimeSummaryTest {
         assertEquals(DiagnosticStatus.WARN, status(running.copy(pinnedId = 2L)))
         assertEquals(DiagnosticStatus.WARN, status(running.copy(members = listOf(member.copy(state = "cooldown")))))
         assertEquals(DiagnosticStatus.WARN, status(running.copy(membersAlive = 0, membersQualified = 0)))
-        val result = DiagnosticRuntimeSummary.selector(running)
+        assertEquals(DiagnosticStatus.INCONCLUSIVE, status(running.copy(membersProbed = 0)))
+        assertEquals(DiagnosticStatus.INCONCLUSIVE, status(running.copy(members = listOf(member.copy(lastOkMs = 0)))))
+        assertEquals(DiagnosticStatus.INCONCLUSIVE, DiagnosticRuntimeSummary.selector(running, 100_000L).status)
+        val result = DiagnosticRuntimeSummary.selector(running, 1000L)
         assertEquals(DiagnosticStatus.PASS, result.status)
         assertFalse(result.message.contains("private"))
         assertFalse(result.trafficAttempted)
+    }
+
+    @Test fun nativeIdleAndAliveAreNormalizedWithoutTreatingUnmeasuredMembersAsHealthy() {
+        val ready = AutoSelectorCore.normalizePhase("idle", 65, 0, 100L, false)
+        val alive = AutoSelectorCore.normalizeMemberState("alive")
+        assertEquals("ready", ready)
+        assertEquals(AutoSelectorStatus.STATE_OK, alive)
+        assertEquals(DiagnosticStatus.PASS, DiagnosticRuntimeSummary.selector(running.copy(
+            corePhase = ready, members = listOf(member.copy(state = alive))), 1000L).status)
+        assertEquals("starting", AutoSelectorCore.normalizePhase("idle", 0, 0, 0L, false))
+        assertEquals("starting", AutoSelectorCore.normalizePhase("idle", 1, 0, 0L, false))
+        assertEquals("probing", AutoSelectorCore.normalizePhase("idle", 1, 1, 100L, false))
+        assertEquals("suspended", AutoSelectorCore.normalizePhase("idle", 1, 0, 100L, true))
+        assertEquals("dead", AutoSelectorCore.normalizeMemberState("dead"))
+        assertEquals("untested", AutoSelectorCore.normalizeMemberState("untested"))
     }
 
     private fun batch(markers: LongArray = longArrayOf(), times: LongArray = LongArray(31) { (it + 1) * 1000L }): LiveStatsBatch {
