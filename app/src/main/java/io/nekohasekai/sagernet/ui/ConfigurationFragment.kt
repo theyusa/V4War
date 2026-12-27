@@ -588,22 +588,27 @@ class ConfigurationFragment : ToolbarFragment(R.layout.layout_group_list),
                 val profiles = ProfileManager.getProfiles(ids).associateBy { it.id }
                 ids.mapNotNull(profiles::get)
             }
-            val dialog = MaterialAlertDialogBuilder(requireContext())
-                .setTitle(if (favorites) R.string.profile_favorites else R.string.profile_recents)
-                .setNegativeButton(android.R.string.cancel, null)
-            if (rows.isEmpty()) {
-                dialog.setMessage(if (favorites) R.string.favorite_empty else R.string.recent_empty)
-            } else {
-                val labels = rows.map { row ->
-                    val group = pagerAdapter.groups.firstOrNull { it.id == row.groupId }
-                    row.cardTitle() + "\n" + listOfNotNull(group?.displayName(), row.displayType()).joinToString(" · ")
-                }
-                dialog.setItems(labels.toTypedArray()) { _, index ->
-                    onRowClick(rows[index])
-                    showActiveProfile()
-                }
+            val ctx = context ?: return@launch
+            val selectedId = DataStore.selectedProxy
+            val iconRes = if (favorites) R.drawable.ic_baseline_favorite_24 else R.drawable.ic_profile_history_24
+            val options = rows.map { row ->
+                val group = pagerAdapter.groups.firstOrNull { it.id == row.groupId }
+                ExpressiveChoiceOption(
+                    label = row.cardTitle(),
+                    description = listOfNotNull(group?.displayName(), row.displayType()).joinToString(" · "),
+                    iconRes = iconRes,
+                )
             }
-            dialog.showExpressive()
+            showExpressiveActionListSheet(
+                context = ctx,
+                title = getString(if (favorites) R.string.profile_favorites else R.string.profile_recents),
+                options = options,
+                selectedIndex = rows.indexOfFirst { it.id == selectedId },
+                emptyMessage = getString(if (favorites) R.string.favorite_empty else R.string.recent_empty),
+            ) { index ->
+                onRowClick(rows[index])
+                showActiveProfile()
+            }
         }
     }
 

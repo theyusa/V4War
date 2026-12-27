@@ -44,7 +44,7 @@ object AutomatedDiagnosticsController {
         val exclusion: DiagnosticPlanPreflight.Exclusion? = null,
     )
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
-    private val mutableState = MutableStateFlow(State(builtIns.filterNot { it.scenario.requiresLiveTraffic || it.scenario.steps.any { step -> step.evidence == DiagnosticEvidence.DEVICE_STATE } }))
+    private val mutableState = MutableStateFlow(State(emptyList()))
     val state = mutableState.asStateFlow()
     private var activeToken: String? = null
 

@@ -519,6 +519,207 @@ fun showExpressiveChoiceSheet(
 }
 
 /**
+ * Centered floating Material 3 Expressive clickable action list dialog:
+ * boxed cards with subtle border + ripple, circular tonal icon badge, title/description,
+ * and trailing chevron (or check badge when [selectedIndex] matches) so every clickable row is obvious.
+ */
+fun showExpressiveActionListSheet(
+    context: Context,
+    title: CharSequence,
+    options: List<ExpressiveChoiceOption>,
+    subtitle: CharSequence? = null,
+    selectedIndex: Int = -1,
+    emptyMessage: CharSequence? = null,
+    onSelected: (index: Int) -> Unit,
+) {
+    val dp = context.resources.displayMetrics.density
+    val px = { v: Int -> (v * dp).toInt() }
+
+    val onSurface = resolveThemeColor(context, com.google.android.material.R.attr.colorOnSurface)
+    val onSurfaceVar = resolveThemeColor(context, com.google.android.material.R.attr.colorOnSurfaceVariant, com.google.android.material.R.attr.colorOnSurface)
+    val outlineVar = resolveThemeColor(context, com.google.android.material.R.attr.colorOutlineVariant)
+    val primary = resolveThemeColor(context, androidx.appcompat.R.attr.colorPrimary)
+    val secondaryContainer = resolveThemeColor(context, com.google.android.material.R.attr.colorSecondaryContainer)
+    val onSecondaryContainer = resolveThemeColor(context, com.google.android.material.R.attr.colorOnSecondaryContainer, com.google.android.material.R.attr.colorOnSurface)
+    val cardBg = resolveThemeColor(
+        context,
+        com.google.android.material.R.attr.colorSurfaceContainerLow,
+        com.google.android.material.R.attr.colorSurfaceContainer,
+    )
+    val rippleColor = resolveThemeColor(context, androidx.appcompat.R.attr.colorControlHighlight, androidx.appcompat.R.attr.colorPrimary)
+
+    val root = LinearLayout(context).apply {
+        orientation = LinearLayout.VERTICAL
+        setPadding(px(20), px(20), px(20), px(18))
+    }
+
+    root.addView(
+        TextView(context).apply {
+            text = title
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 20f)
+            setTypeface(null, Typeface.BOLD)
+            setTextColor(onSurface)
+            setPadding(px(2), 0, px(2), if (subtitle.isNullOrEmpty()) px(14) else px(4))
+        },
+    )
+    if (!subtitle.isNullOrEmpty()) {
+        root.addView(
+            TextView(context).apply {
+                text = subtitle
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f)
+                setTextColor(onSurfaceVar)
+                maxLines = 2
+                ellipsize = TextUtils.TruncateAt.END
+                setPadding(px(2), 0, px(2), px(14))
+            },
+        )
+    }
+
+    val dialog = createExpressiveFloatingDialog(context, root)
+
+    if (options.isEmpty()) {
+        root.addView(
+            TextView(context).apply {
+                text = emptyMessage ?: ""
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
+                setTextColor(onSurfaceVar)
+                gravity = Gravity.CENTER
+                setPadding(px(8), px(20), px(8), px(20))
+            },
+        )
+    } else {
+        val listContainer = LinearLayout(context).apply {
+            orientation = LinearLayout.VERTICAL
+        }
+        options.forEachIndexed { index, opt ->
+            val selected = index == selectedIndex
+            val cardShape = createExpressiveCardBackground(
+                context = context,
+                fillColor = if (selected) secondaryContainer else cardBg,
+                strokeColor = if (selected) primary else outlineVar,
+                strokeWidthDp = if (selected) 1.5f else 1f,
+                cornerRadiusDp = 14f,
+            )
+            val mask = GradientDrawable().apply {
+                shape = GradientDrawable.RECTANGLE
+                cornerRadius = dp * 14f
+                setColor(Color.WHITE)
+            }
+            val row = LinearLayout(context).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                minimumHeight = px(54)
+                setPadding(px(12), px(10), px(12), px(10))
+                background = RippleDrawable(ColorStateList.valueOf(rippleColor), cardShape, mask)
+                isClickable = true
+                isFocusable = true
+                layoutParams = LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT,
+                ).apply {
+                    if (index < options.lastIndex) bottomMargin = px(8)
+                }
+                setOnClickListener {
+                    dialog.dismiss()
+                    onSelected(index)
+                }
+            }
+            if (opt.iconRes != 0) {
+                val badgeFill = if (opt.badgeColorAttr != 0) {
+                    ColorUtils.setAlphaComponent(resolveThemeColor(context, opt.badgeColorAttr), if (selected) 56 else 36)
+                } else {
+                    ColorUtils.setAlphaComponent(if (selected) primary else onSurfaceVar, if (selected) 40 else 24)
+                }
+                val badge = FrameLayout(context).apply {
+                    layoutParams = LinearLayout.LayoutParams(px(34), px(34)).apply { marginEnd = px(12) }
+                    background = GradientDrawable().apply {
+                        shape = GradientDrawable.OVAL
+                        setColor(badgeFill)
+                    }
+                    addView(
+                        ImageView(context).apply {
+                            layoutParams = FrameLayout.LayoutParams(px(18), px(18), Gravity.CENTER)
+                            setImageResource(opt.iconRes)
+                            imageTintList = ColorStateList.valueOf(if (selected) primary else onSurfaceVar)
+                        },
+                    )
+                }
+                row.addView(badge)
+            }
+
+            val textCol = LinearLayout(context).apply {
+                orientation = LinearLayout.VERTICAL
+                layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
+            }
+            textCol.addView(
+                TextView(context).apply {
+                    text = opt.label
+                    setTextSize(TypedValue.COMPLEX_UNIT_SP, 14.5f)
+                    setTypeface(null, Typeface.BOLD)
+                    setTextColor(if (selected) onSecondaryContainer else onSurface)
+                    maxLines = 2
+                    ellipsize = TextUtils.TruncateAt.END
+                },
+            )
+            if (!opt.description.isNullOrEmpty()) {
+                textCol.addView(
+                    TextView(context).apply {
+                        text = opt.description
+                        setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
+                        setTextColor(if (selected) onSecondaryContainer else onSurfaceVar)
+                        maxLines = 1
+                        ellipsize = TextUtils.TruncateAt.END
+                        setPadding(0, px(2), 0, 0)
+                    },
+                )
+            }
+            row.addView(textCol)
+
+            row.addView(
+                ImageView(context).apply {
+                    layoutParams = LinearLayout.LayoutParams(px(20), px(20)).apply { marginStart = px(8) }
+                    setImageResource(if (selected) R.drawable.ic_baseline_check_circle_24 else R.drawable.ic_chevron_right_24)
+                    imageTintList = ColorStateList.valueOf(if (selected) primary else onSurfaceVar)
+                },
+            )
+            listContainer.addView(row)
+        }
+        val scroll = ScrollView(context).apply {
+            layoutParams = LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT,
+                1f,
+            )
+            isVerticalScrollBarEnabled = false
+            addView(listContainer)
+        }
+        root.addView(scroll)
+    }
+
+    val actionRow = LinearLayout(context).apply {
+        orientation = LinearLayout.HORIZONTAL
+        gravity = Gravity.END
+        setPadding(0, px(16), 0, 0)
+    }
+    actionRow.addView(
+        createExpressiveActionButton(
+            context = context,
+            label = context.getString(android.R.string.cancel),
+            primary = false,
+        ).apply {
+            layoutParams = LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT,
+            )
+            setOnClickListener { dialog.dismiss() }
+        },
+    )
+    root.addView(actionRow)
+
+    dialog.show()
+}
+
+/**
  * Centered floating Material 3 Expressive info/detail dialog (Option C):
  * left-aligned bold title + optional subtitle, scrollable body text, and boxed action buttons.
  */

@@ -5,6 +5,16 @@
     <string name="automated_observation_scope">Cihazın ve çekirdeğin mevcut durumunu gözlemler. Pasif gözlem ek test trafiği oluşturmaz.</string>
     <string name="automated_choose">Test seç</string>
     <string name="automated_choose_short">Seç</string>
+    <string name="automated_clear_selection">Temizle</string>
+    <string name="automated_select_all_short">Tümü</string>
+    <string name="automated_apply">Uygula</string>
+    <string name="automated_selected_count">%1$d seçili</string>
+    <string name="automated_group_vpn_live">Canlı VPN testleri</string>
+    <string name="automated_group_offline_live">Çevrimdışı ve profil testleri</string>
+    <string name="automated_group_standalone">Tek başına çalışan (elle geçiş)</string>
+    <string name="automated_group_observation">Cihaz ve performans gözlemi</string>
+    <string name="automated_group_config_native">Yapılandırma ve çekirdek</string>
+    <string name="automated_plan_empty">Başlamak için yukarıdan hazır paket seçin veya Seç ile test ekleyin.</string>
     <string name="automated_custom_short">JSON</string>
     <string name="automated_selected_tests">Seçili testler</string>
     <string name="automated_selected_tests_count">Seçili testler (%1$d)</string>

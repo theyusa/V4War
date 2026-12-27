@@ -5,6 +5,16 @@
     <string name="automated_observation_scope">Observe current device and core state. A passive observation does not send additional test traffic.</string>
     <string name="automated_choose">Choose tests</string>
     <string name="automated_choose_short">Choose</string>
+    <string name="automated_clear_selection">Clear</string>
+    <string name="automated_select_all_short">All</string>
+    <string name="automated_apply">Apply</string>
+    <string name="automated_selected_count">%1$d selected</string>
+    <string name="automated_group_vpn_live">Live VPN tests</string>
+    <string name="automated_group_offline_live">Offline &amp; profile tests</string>
+    <string name="automated_group_standalone">Standalone (manual transition)</string>
+    <string name="automated_group_observation">Device &amp; performance observation</string>
+    <string name="automated_group_config_native">Configuration &amp; core</string>
+    <string name="automated_plan_empty">Pick a preset above or tap Choose to select tests.</string>
     <string name="automated_custom_short">JSON</string>
     <string name="automated_selected_tests">Selected tests</string>
     <string name="automated_selected_tests_count">Selected tests (%1$d)</string>

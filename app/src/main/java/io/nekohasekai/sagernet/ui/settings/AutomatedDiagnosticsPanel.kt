@@ -3,22 +3,34 @@ package io.nekohasekai.sagernet.ui.settings
 import android.app.Activity
 import android.content.ClipData
 import android.content.Intent
+import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.net.Uri
 import android.text.InputFilter
 import android.text.InputType
+import android.util.TypedValue
+import android.view.Gravity
 import android.view.View
+import android.view.ViewGroup
+import android.widget.CheckBox
 import android.widget.EditText
 import android.widget.FrameLayout
+import android.widget.LinearLayout
+import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.FileProvider
 import androidx.core.graphics.ColorUtils
 import androidx.core.view.isVisible
+import androidx.core.widget.NestedScrollView
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
+import com.google.android.material.bottomsheet.BottomSheetBehavior
+import com.google.android.material.bottomsheet.BottomSheetDialog
+import com.google.android.material.button.MaterialButton
+import com.google.android.material.color.MaterialColors
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import android.os.Build
 import io.nekohasekai.sagernet.Key
@@ -29,8 +41,10 @@ import io.nekohasekai.sagernet.databinding.LayoutAutomatedDiagnosticsBinding
 import io.nekohasekai.sagernet.diagnostics.*
 import io.nekohasekai.sagernet.database.DataStore
 import io.nekohasekai.sagernet.database.SagerDatabase
+import io.nekohasekai.sagernet.ui.ExpressiveChoiceOption
 import io.nekohasekai.sagernet.ui.ProfileSelectActivity
 import io.nekohasekai.sagernet.ui.SaveDocument
+import io.nekohasekai.sagernet.ui.showExpressiveActionListSheet
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.collect
@@ -201,7 +215,11 @@ class AutomatedDiagnosticsPanel(private val host: Fragment) {
             state.plan.any { item -> item.scenario.steps.any { it.evidence == DiagnosticEvidence.DEVICE_STATE } } -> R.string.automated_observation_scope
             else -> R.string.automated_diagnostics_scope
         })
-        b.automatedPlan.text = host.getString(R.string.automated_plan_summary, state.totalRuns, checks)
+        if (state.plan.isEmpty()) {
+            b.automatedPlan.setText(R.string.automated_plan_empty)
+        } else {
+            b.automatedPlan.text = host.getString(R.string.automated_plan_summary, state.totalRuns, checks)
+        }
         b.automatedPlanCardTitle.text = host.getString(R.string.automated_selected_tests_count, state.plan.size)
         b.automatedPlanDetails.text = state.plan.joinToString("\n") { item ->
             val label = if (item.source == null) name(item.reportId) else item.scenario.name
@@ -406,28 +424,282 @@ class AutomatedDiagnosticsPanel(private val host: Fragment) {
             }.show()
     }
 
+    private enum class TestGroup(val titleRes: Int) {
+        VPN_LIVE(R.string.automated_group_vpn_live),
+        OFFLINE(R.string.automated_group_offline_live),
+        STANDALONE(R.string.automated_group_standalone),
+        OBSERVATION(R.string.automated_group_observation),
+        CONFIG_NATIVE(R.string.automated_group_config_native),
+    }
+
+    private fun groupOf(item: DiagnosticPlanItem): TestGroup {
+        val id = item.reportId
+        return when {
+            id == "network-recovery" -> TestGroup.STANDALONE
+            id in setOf("direct-https", "direct-doq", "selected-profile-https", DiagnosticProfileMatrix.SCENARIO_ID) -> TestGroup.OFFLINE
+            id.startsWith("vpn-") || id in setOf("current-outbound-https", "core-restart", "selector-transition") -> TestGroup.VPN_LIVE
+            id in setOf("device-vpn-state", "selector-health", "device-resources", "resource-history", "resource-timed") -> TestGroup.OBSERVATION
+            else -> TestGroup.CONFIG_NATIVE
+        }
+    }
+
     private fun chooseTests() {
+        val context = host.requireContext()
         val cases = controller.builtIns
-        val selected = controller.state.value.plan
-        val checked = BooleanArray(cases.size) { cases[it] in selected }
-        val exclusions = DiagnosticPlanPreflight.evaluate(cases, connection(), Build.VERSION.SDK_INT)
-        MaterialAlertDialogBuilder(host.requireContext())
-            .setTitle(R.string.automated_choose)
-            .setMultiChoiceItems(cases.map { item ->
-                val reason = exclusions[item]
-                if (reason == null) name(item.reportId) else "${name(item.reportId)}\n${exclusionMessage(reason)}"
-            }.toTypedArray(), checked) { _, index, value -> checked[index] = value }
-            .setNegativeButton(android.R.string.cancel, null)
-            .setPositiveButton(android.R.string.ok) { _, _ -> controller.select(cases.filterIndexed { index, _ -> checked[index] }) }
-            .show()
+        val conn = connection()
+        val singleExclusions = cases.associateWith { item ->
+            DiagnosticPlanPreflight.evaluate(listOf(item), conn, Build.VERSION.SDK_INT)[item]
+        }
+        val selectedIds = controller.state.value.plan.mapTo(mutableSetOf()) { it.reportId }
+        val groupOrder = if (conn == DiagnosticPlanPreflight.Connection.VPN) {
+            listOf(TestGroup.VPN_LIVE, TestGroup.OBSERVATION, TestGroup.STANDALONE, TestGroup.CONFIG_NATIVE, TestGroup.OFFLINE)
+        } else {
+            listOf(TestGroup.OFFLINE, TestGroup.CONFIG_NATIVE, TestGroup.OBSERVATION, TestGroup.VPN_LIVE, TestGroup.STANDALONE)
+        }
+        val grouped = cases.groupBy(::groupOf)
+        val density = context.resources.displayMetrics.density
+        fun dp(value: Int) = (value * density).toInt()
+
+        val colorOnSurface = MaterialColors.getColor(context, com.google.android.material.R.attr.colorOnSurface, 0xFFFFFFFF.toInt())
+        val colorOnVariant = MaterialColors.getColor(context, com.google.android.material.R.attr.colorOnSurfaceVariant, 0xFF9CA3AF.toInt())
+        val colorPrimary = MaterialColors.getColor(context, androidx.appcompat.R.attr.colorPrimary, 0xFF10B981.toInt())
+        val colorCard = MaterialColors.getColor(context, com.google.android.material.R.attr.colorSurfaceContainerLow, 0xFF1B1F23.toInt())
+
+        val sheet = BottomSheetDialog(context)
+        val root = LinearLayout(context).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(16), dp(14), dp(16), dp(16))
+        }
+
+        val headerRow = LinearLayout(context).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(4), 0, dp(4), dp(10))
+        }
+        headerRow.addView(TextView(context).apply {
+            text = host.getString(R.string.automated_choose)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 20f)
+            typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+            setTextColor(colorOnSurface)
+            layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
+        })
+        val countBadge = TextView(context).apply {
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
+            typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+            setTextColor(colorPrimary)
+            setPadding(dp(10), dp(4), dp(10), dp(4))
+            background = GradientDrawable().apply {
+                cornerRadius = 999f
+                setColor(ColorUtils.setAlphaComponent(colorPrimary, 36))
+            }
+        }
+        headerRow.addView(countBadge)
+        root.addView(headerRow)
+
+        val content = LinearLayout(context).apply {
+            orientation = LinearLayout.VERTICAL
+        }
+        val scroll = NestedScrollView(context).apply {
+            addView(content, ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+            layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f)
+        }
+        root.addView(scroll)
+
+        val checkboxes = HashMap<String, CheckBox>()
+        val groupButtons = HashMap<TestGroup, MaterialButton>()
+        val groupItems = HashMap<TestGroup, List<DiagnosticPlanItem>>()
+
+        fun syncUi() {
+            countBadge.text = host.getString(R.string.automated_selected_count, selectedIds.size)
+            for ((id, box) in checkboxes) {
+                box.isChecked = id in selectedIds
+            }
+            for ((group, btn) in groupButtons) {
+                val items = groupItems[group].orEmpty()
+                val allChecked = items.isNotEmpty() && items.all { it.reportId in selectedIds }
+                btn.setText(if (allChecked) R.string.automated_clear_selection else R.string.automated_select_all_short)
+            }
+        }
+
+        for (group in groupOrder) {
+            val items = grouped[group].orEmpty()
+            if (items.isEmpty()) continue
+            groupItems[group] = items
+
+            val card = LinearLayout(context).apply {
+                orientation = LinearLayout.VERTICAL
+                setPadding(dp(12), dp(10), dp(12), dp(6))
+                background = GradientDrawable().apply {
+                    cornerRadius = dp(16).toFloat()
+                    setColor(colorCard)
+                }
+                layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+                    bottomMargin = dp(10)
+                }
+            }
+
+            val groupHeader = LinearLayout(context).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                setPadding(dp(4), 0, 0, dp(4))
+            }
+            groupHeader.addView(TextView(context).apply {
+                text = host.getString(group.titleRes)
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, 13.5f)
+                typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+                setTextColor(colorPrimary)
+                layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
+            })
+            if (group != TestGroup.STANDALONE) {
+                val toggleBtn = MaterialButton(context, null, androidx.appcompat.R.attr.borderlessButtonStyle).apply {
+                    isAllCaps = false
+                    minHeight = dp(32)
+                    minimumHeight = dp(32)
+                    minWidth = 0
+                    minimumWidth = 0
+                    insetTop = 0
+                    insetBottom = 0
+                    setPadding(dp(8), 0, dp(8), 0)
+                    setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
+                    setOnClickListener {
+                        val allChecked = items.all { it.reportId in selectedIds }
+                        if (allChecked) {
+                            items.forEach { selectedIds.remove(it.reportId) }
+                        } else {
+                            // Clear standalone test when adding a batch group.
+                            cases.filter { groupOf(it) == TestGroup.STANDALONE }.forEach { selectedIds.remove(it.reportId) }
+                            val eligible = items.filter { singleExclusions[it] == null }
+                            val targets = eligible.ifEmpty { items }
+                            targets.forEach { selectedIds.add(it.reportId) }
+                        }
+                        syncUi()
+                    }
+                }
+                groupButtons[group] = toggleBtn
+                groupHeader.addView(toggleBtn)
+            }
+            card.addView(groupHeader)
+
+            for (item in items) {
+                val exclusion = singleExclusions[item]
+                val row = LinearLayout(context).apply {
+                    orientation = LinearLayout.HORIZONTAL
+                    gravity = Gravity.CENTER_VERTICAL
+                    minimumHeight = dp(44)
+                    setPadding(dp(2), dp(4), dp(4), dp(4))
+                    val out = TypedValue()
+                    context.theme.resolveAttribute(android.R.attr.selectableItemBackground, out, true)
+                    setBackgroundResource(out.resourceId)
+                    alpha = if (exclusion == null) 1f else 0.62f
+                }
+                val box = CheckBox(context).apply {
+                    isClickable = false
+                    isFocusable = false
+                    isChecked = item.reportId in selectedIds
+                }
+                checkboxes[item.reportId] = box
+                row.addView(box, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+
+                val col = LinearLayout(context).apply {
+                    orientation = LinearLayout.VERTICAL
+                    layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply {
+                        marginStart = dp(6)
+                    }
+                }
+                col.addView(TextView(context).apply {
+                    text = name(item.reportId)
+                    setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
+                    setTextColor(colorOnSurface)
+                })
+                if (exclusion != null) {
+                    col.addView(TextView(context).apply {
+                        text = exclusionMessage(exclusion)
+                        setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.5f)
+                        setTextColor(colorOnVariant)
+                    })
+                }
+                row.addView(col)
+
+                row.setOnClickListener {
+                    val id = item.reportId
+                    if (id in selectedIds) {
+                        selectedIds.remove(id)
+                    } else if (group == TestGroup.STANDALONE) {
+                        selectedIds.clear()
+                        selectedIds.add(id)
+                    } else {
+                        cases.filter { groupOf(it) == TestGroup.STANDALONE }.forEach { selectedIds.remove(it.reportId) }
+                        selectedIds.add(id)
+                    }
+                    syncUi()
+                }
+                card.addView(row)
+            }
+            content.addView(card)
+        }
+
+        val actions = LinearLayout(context).apply {
+            orientation = LinearLayout.HORIZONTAL
+            setPadding(0, dp(12), 0, 0)
+        }
+        val clearBtn = MaterialButton(context, null, com.google.android.material.R.attr.materialButtonOutlinedStyle).apply {
+            text = host.getString(R.string.automated_clear_selection)
+            isAllCaps = false
+            insetTop = 0
+            insetBottom = 0
+            minHeight = dp(44)
+            layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply {
+                marginEnd = dp(6)
+            }
+            setOnClickListener {
+                selectedIds.clear()
+                syncUi()
+            }
+        }
+        val applyBtn = MaterialButton(context, null, com.google.android.material.R.attr.materialButtonStyle).apply {
+            text = host.getString(R.string.automated_apply)
+            isAllCaps = false
+            insetTop = 0
+            insetBottom = 0
+            minHeight = dp(44)
+            layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply {
+                marginStart = dp(6)
+            }
+            setOnClickListener {
+                controller.select(cases.filter { it.reportId in selectedIds })
+                sheet.dismiss()
+            }
+        }
+        actions.addView(clearBtn)
+        actions.addView(applyBtn)
+        root.addView(actions)
+
+        val maxHeight = (context.resources.displayMetrics.heightPixels * 0.85f).toInt()
+        sheet.setContentView(root, ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, maxHeight))
+        sheet.behavior.state = BottomSheetBehavior.STATE_EXPANDED
+        sheet.behavior.skipCollapsed = true
+        syncUi()
+        sheet.show()
     }
 
     private fun chooseCustomSource() {
-        MaterialAlertDialogBuilder(host.requireContext()).setTitle(R.string.automated_custom)
-            .setItems(arrayOf(host.getString(R.string.automated_paste), host.getString(R.string.automated_import))) { _, which ->
-                if (which == 0) pasteScenario() else try { openScenario.launch(arrayOf("application/json", "text/plain")) }
-                catch (_: Exception) { notify(R.string.automated_file_error) }
-            }.show()
+        showExpressiveActionListSheet(
+            context = host.requireContext(),
+            title = host.getString(R.string.automated_custom),
+            options = listOf(
+                ExpressiveChoiceOption(
+                    label = host.getString(R.string.automated_paste),
+                    iconRes = R.drawable.ic_content_copy,
+                ),
+                ExpressiveChoiceOption(
+                    label = host.getString(R.string.automated_import),
+                    iconRes = R.drawable.ic_baseline_folder_open_24,
+                ),
+            ),
+        ) { which ->
+            if (which == 0) pasteScenario() else try { openScenario.launch(arrayOf("application/json", "text/plain")) }
+            catch (_: Exception) { notify(R.string.automated_file_error) }
+        }
     }
 
     private fun pasteScenario() {

@@ -2573,14 +2573,26 @@ class HomeFragment : ToolbarFragment(R.layout.layout_home) {
 
         popup.menu.add(
             navOps,
-            R.id.nav_route,
+            R.id.profile_favorites,
             4,
+            R.string.profile_favorites,
+        ).setIcon(R.drawable.ic_baseline_favorite_24)
+        popup.menu.add(
+            navOps,
+            R.id.profile_recents,
+            5,
+            R.string.profile_recents,
+        ).setIcon(R.drawable.ic_profile_history_24)
+        popup.menu.add(
+            navOps,
+            R.id.nav_route,
+            6,
             R.string.menu_route,
         ).setIcon(R.drawable.ic_maps_directions)
         popup.menu.add(
             navOps,
             R.id.nav_group,
-            5,
+            7,
             R.string.menu_group,
         ).setIcon(R.drawable.ic_baseline_view_list_24)
 
@@ -2612,6 +2624,11 @@ class HomeFragment : ToolbarFragment(R.layout.layout_home) {
                     true
                 }
 
+                R.id.profile_favorites, R.id.profile_recents -> {
+                    showSavedProfiles(item.itemId == R.id.profile_favorites)
+                    true
+                }
+
                 R.id.nav_route, R.id.nav_group -> {
                     (activity as? MainActivity)?.displayFragmentWithId(item.itemId)
                     true
@@ -2621,6 +2638,41 @@ class HomeFragment : ToolbarFragment(R.layout.layout_home) {
             }
         }
         popup.show()
+    }
+
+    private fun showSavedProfiles(favorites: Boolean) {
+        viewLifecycleOwner.lifecycleScope.launch {
+            val (rows, groupNames) = withContext(Dispatchers.IO) {
+                val keys = if (favorites) DataStore.favoriteProfiles else DataStore.recentProfiles
+                val ids = keys.mapNotNull { it.toLongOrNull() }.distinct()
+                val profiles = ProfileManager.getProfiles(ids).associateBy { it.id }
+                val names = io.nekohasekai.sagernet.database.SagerDatabase.groupDao.allGroups()
+                    .associate { it.id to it.displayName() }
+                ids.mapNotNull(profiles::get) to names
+            }
+            val ctx = context ?: return@launch
+            val selectedId = DataStore.selectedProxy
+            val iconRes = if (favorites) R.drawable.ic_baseline_favorite_24 else R.drawable.ic_profile_history_24
+            val options = rows.map { row ->
+                ExpressiveChoiceOption(
+                    label = row.cardTitle(),
+                    description = listOfNotNull(groupNames[row.groupId], row.displayType()).joinToString(" · "),
+                    iconRes = iconRes,
+                )
+            }
+            showExpressiveActionListSheet(
+                context = ctx,
+                title = getString(if (favorites) R.string.profile_favorites else R.string.profile_recents),
+                options = options,
+                selectedIndex = rows.indexOfFirst { it.id == selectedId },
+                emptyMessage = getString(if (favorites) R.string.favorite_empty else R.string.recent_empty),
+            ) { index ->
+                val chosen = rows[index]
+                (activity as? MainActivity)?.cbSelectorUpdate(chosen.id)
+                if (DataStore.serviceState.started) SagerNet.reloadService()
+                refreshAllCards()
+            }
+        }
     }
 
     private fun importClipboardText() {
