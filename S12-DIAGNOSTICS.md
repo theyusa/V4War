@@ -56,3 +56,9 @@ Added bounded native configuration acceptance and synthetic route-walk checks th
 - Added a separate live test, not selected by default. Explicit consent displays the fixed HTTPS endpoint before any traffic. The test observes the existing VPN and never starts, stops or changes a profile.
 - Android 11+ must expose the app's active VPN network with V4War as owner; otherwise BLOCKED. The connection is bound to that network without redirects or fallback. A changed VPN/core/network yields INCONCLUSIVE. This verifies only this app UID's HTTPS connectivity, not routing through a specific outbound or other applications. DNS/connect timing is not an absolute end-to-end deadline.
 - Reports distinguish attempted from verified VPN traffic. Custom JSON cannot trigger the live request. Five additional targeted JVM tests passed in each variant (33/33 OSS and 33/33 F-Droid). Actual Android execution remains pending.
+
+### S12 isolated Direct and active outbound probes
+- Added opt-in isolated Direct HTTPS and active core outbound HTTPS checks using the existing native test engine and tag ownership. These checks provide external-network evidence, not Android TUN or HTTP status verification.
+- Direct checks require no running VPN/core or kill switch; no temporary VPN, profile switch or persistent configuration mutation is performed.
+- Native completion is awaited before releasing exclusive test ownership. Reports separate external traffic from VPN traffic; consent explains the external endpoint and limitations.
+- Focused OSS and F-Droid diagnostic unit tests passed. Actual device traffic, lifecycle recovery and visual verification remain pending.

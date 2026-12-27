@@ -47,6 +47,8 @@ object DiagnosticBuiltIns {
     /** Live runs are opt-in and use only the already connected VPN. */
     fun liveScenarios(): List<DiagnosticScenario> = listOf(
         DiagnosticScenario("vpn-https", "Active VPN HTTPS", DiagnosticCategory.VPN, listOf(DiagnosticStep.AssertVpnHttps)),
+        DiagnosticScenario("direct-https", "Isolated Direct HTTPS", DiagnosticCategory.DIRECT, listOf(DiagnosticStep.AssertDirectHttps)),
+        DiagnosticScenario("current-outbound-https", "Current core outbound HTTPS", DiagnosticCategory.VPN, listOf(DiagnosticStep.AssertCurrentOutboundHttps)),
     )
 
     /** Native checks are separated from configuration-only suites. */

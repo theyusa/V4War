@@ -44,7 +44,12 @@
     <string name="automated_report_saved">Diagnostic report saved.</string>
     <string name="automated_report_error">Cannot export the diagnostic report.</string>
     <string name="automated_vpn_https">Active VPN HTTPS (live)</string>
-    <string name="automated_live_scope">This plan includes a live HTTPS probe through the VPN visible to V4War. It does not change profiles or settings.</string>
+    <string name="automated_live_scope">This plan includes real network probes. Each live test needs explicit consent; no VPN profile or preference is changed.</string>
     <string name="automated_live_confirm_title">Allow live VPN test?</string>
-    <string name="automated_live_confirm">A single HTTPS request will be sent to %1$s through the currently connected V4War VPN, if Android verifies that this app can use it. No VPN will be started or stopped. This does not verify other apps, an exit IP or the selected outbound.</string>
+    <string name="automated_live_confirm">Selected live probes contact %1$s. Profiles and VPN settings are unchanged. Direct and connected-VPN tests have different prerequisites; run them separately.</string>
+    <string name="automated_direct_https">Isolated Direct HTTPS (live)</string>
+    <string name="automated_current_outbound_https">Current core outbound HTTPS (live)</string>
+    <string name="automated_live_vpn_note">Active VPN: requires Android to verify this app is using the V4War VPN. Checks HTTP 204 from this app UID only.</string>
+    <string name="automated_live_direct_note">Direct: uses a temporary core without a proxy. The test endpoint can see your public IP. Requires no active VPN or kill-switch hold. Do not start a VPN during this probe; an in-flight request may finish.</string>
+    <string name="automated_live_outbound_note">Current outbound: tests the connected VPN core outbound, not traffic through the Android TUN. It may use a direct outbound if configured.</string>
 </resources>

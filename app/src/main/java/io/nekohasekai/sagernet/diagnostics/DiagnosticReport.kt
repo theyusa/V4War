@@ -60,7 +60,7 @@ object DiagnosticResultCodec {
             val status = DiagnosticStatus.valueOf(item.getString("status"))
             val attempted = item.opt("traffic_attempted") as? Boolean ?: error("Missing traffic evidence")
             require(!attempted || evidence == DiagnosticEvidence.VPN_TRAFFIC || evidence == DiagnosticEvidence.EXTERNAL_NETWORK)
-            require(evidence != DiagnosticEvidence.VPN_TRAFFIC || status != DiagnosticStatus.PASS || attempted)
+            require(evidence !in setOf(DiagnosticEvidence.VPN_TRAFFIC, DiagnosticEvidence.EXTERNAL_NETWORK) || status != DiagnosticStatus.PASS || attempted)
             DiagnosticStepResult(index, status, evidence, message,
                 elapsed.toLong(), step.isAssertion, attempted)
         }
@@ -91,9 +91,11 @@ data class DiagnosticReport(
     val assertions: List<DiagnosticStepResult> get() = scenarios.flatMap { it.steps }.filter { it.assertion }
 
     fun toJson(): String = JSONObject().put("schema_version", 1)
-        .put("scope", if (assertions.any { it.evidence == DiagnosticEvidence.VPN_TRAFFIC }) "configuration_route_walk_and_active_vpn_probe" else "isolated_config_and_route_walk")
+        .put("scope", if (assertions.any { it.evidence == DiagnosticEvidence.VPN_TRAFFIC || it.evidence == DiagnosticEvidence.EXTERNAL_NETWORK }) "configuration_route_walk_and_live_probes" else "isolated_config_and_route_walk")
         .put("vpn_traffic_tested", assertions.any { it.evidence == DiagnosticEvidence.VPN_TRAFFIC && it.trafficAttempted })
         .put("vpn_traffic_verified", assertions.any { it.evidence == DiagnosticEvidence.VPN_TRAFFIC && it.trafficAttempted && it.status == DiagnosticStatus.PASS })
+        .put("external_traffic_tested", assertions.any { it.evidence == DiagnosticEvidence.EXTERNAL_NETWORK && it.trafficAttempted })
+        .put("external_traffic_verified", assertions.any { it.evidence == DiagnosticEvidence.EXTERNAL_NETWORK && it.trafficAttempted && it.status == DiagnosticStatus.PASS })
         .put("persistent_settings_changed", false).put("rollback", "not_required")
         .put("started_at_epoch_ms", startedAtMs).put("duration_ms", durationMs)
         .put("app_version", appVersion).put("android_api", androidApi).put("abi", abi)

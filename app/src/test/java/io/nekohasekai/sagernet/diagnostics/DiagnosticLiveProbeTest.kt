@@ -5,7 +5,7 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class DiagnosticLiveProbeTest {
-    private val scenario = DiagnosticBuiltIns.liveScenarios().single()
+    private val scenario = DiagnosticBuiltIns.liveScenarios().single { it.id == "vpn-https" }
 
     private class Backend(var probe: DiagnosticProbeResult) : DiagnosticNativeChecks {
         var calls = 0

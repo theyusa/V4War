@@ -13,6 +13,8 @@ enum class DiagnosticCategory {
 sealed class DiagnosticStep {
     object AssertCoreConfig : DiagnosticStep()
     object AssertVpnHttps : DiagnosticStep()
+    object AssertCurrentOutboundHttps : DiagnosticStep()
+    object AssertDirectHttps : DiagnosticStep()
     data class AddRouteRule(val rule: String, val target: DiagnosticRouteTarget) : DiagnosticStep()
     data class AssertRoute(val domain: String, val target: DiagnosticRouteTarget) : DiagnosticStep()
     data class SetBoolean(val key: DiagnosticBooleanSetting, val value: Boolean) : DiagnosticStep()
@@ -54,6 +56,7 @@ data class DiagnosticStepResult(
 val DiagnosticStep.evidence: DiagnosticEvidence
     get() = when (this) {
         DiagnosticStep.AssertVpnHttps -> DiagnosticEvidence.VPN_TRAFFIC
+        DiagnosticStep.AssertCurrentOutboundHttps, DiagnosticStep.AssertDirectHttps -> DiagnosticEvidence.EXTERNAL_NETWORK
         DiagnosticStep.AssertCoreConfig, is DiagnosticStep.AssertRoute -> DiagnosticEvidence.LOCAL_RUNTIME
         else -> DiagnosticEvidence.CONFIGURATION
     }

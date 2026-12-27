@@ -43,6 +43,17 @@ internal object TestTags {
      */
     fun defaultOutbound(coreConfig: String): String = defaultOutbound(JsonInput.parseObject(coreConfig))
 
+    /** Diagnostic probes refuse contention rather than waiting behind another native test. */
+    suspend fun <T : Any> tryHolding(tags: Collection<String>, block: suspend () -> T): T? {
+        val wanted = tags.toSet()
+        while (true) {
+            val taken = held.value
+            if (wanted.any { it in taken }) return null
+            if (held.compareAndSet(taken, taken + wanted)) break
+        }
+        try { return block() } finally { held.update { it - wanted } }
+    }
+
     /** The tag a test of the running instance built from [coreConfig] reports (prepareTestEnv's testCurrent). */
     fun ofCurrent(coreConfig: String): String {
         val config = JsonInput.parseObject(coreConfig)

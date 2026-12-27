@@ -76,7 +76,8 @@ class AutomatedDiagnosticsPanel(private val host: Fragment) {
         b.automatedPlan.text = host.getString(R.string.automated_plan_summary, state.plan.size, checks)
         b.automatedPlanDetails.text = state.plan.joinToString("\n") { item ->
             val label = if (item.source == null) name(item.reportId) else item.scenario.name
-            val evidence = if (item.scenario.requiresLiveTraffic) R.string.automated_evidence_vpn
+            val evidence = if (item.scenario.steps.any { it.evidence == DiagnosticEvidence.EXTERNAL_NETWORK }) R.string.automated_evidence_external
+            else if (item.scenario.requiresLiveTraffic) R.string.automated_evidence_vpn
             else if (item.scenario.steps.any { it.evidence == DiagnosticEvidence.LOCAL_RUNTIME })
                 R.string.automated_evidence_native else R.string.automated_evidence_config
             "$label · ${host.getString(evidence)}"
@@ -107,7 +108,13 @@ class AutomatedDiagnosticsPanel(private val host: Fragment) {
     private fun startPlan() {
         if (controller.state.value.plan.none { it.scenario.requiresLiveTraffic }) { controller.start(); return }
         MaterialAlertDialogBuilder(host.requireContext()).setTitle(R.string.automated_live_confirm_title)
-            .setMessage(host.getString(R.string.automated_live_confirm, DiagnosticProbeTargets.VPN_HTTPS))
+            .setMessage(buildString {
+                append(host.getString(R.string.automated_live_confirm, DiagnosticProbeTargets.VPN_HTTPS))
+                val selected = controller.state.value.plan.map { it.reportId }
+                if ("vpn-https" in selected) { appendLine(); appendLine(); append(host.getString(R.string.automated_live_vpn_note)) }
+                if ("direct-https" in selected) { appendLine(); appendLine(); append(host.getString(R.string.automated_live_direct_note)) }
+                if ("current-outbound-https" in selected) { appendLine(); appendLine(); append(host.getString(R.string.automated_live_outbound_note)) }
+            })
             .setNegativeButton(android.R.string.cancel, null)
             .setPositiveButton(R.string.automated_start) { _, _ -> controller.start(confirmedLive = true) }.show()
     }
@@ -252,6 +259,8 @@ class AutomatedDiagnosticsPanel(private val host: Fragment) {
         "core-generated" -> R.string.automated_native_core
         "route-walk" -> R.string.automated_native_route
         "vpn-https" -> R.string.automated_vpn_https
+        "direct-https" -> R.string.automated_direct_https
+        "current-outbound-https" -> R.string.automated_current_outbound_https
         else -> R.string.automated_custom_label
     })
 

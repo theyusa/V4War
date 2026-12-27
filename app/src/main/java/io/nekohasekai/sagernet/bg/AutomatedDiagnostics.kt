@@ -11,6 +11,8 @@ object AutomatedDiagnostics {
 
     private val nativeChecks = object : DiagnosticNativeChecks {
         override fun checkVpnHttps() = DiagnosticVpnProbe.https()
+        override fun checkDirectHttps() = DiagnosticCoreProbe.direct()
+        override fun checkCurrentOutboundHttps() = DiagnosticCoreProbe.currentOutbound()
         override fun checkConfig(config: JSONObject): DiagnosticStatus = try {
             Mobile.checkConfig(isolatedConfig(config))
             DiagnosticStatus.PASS

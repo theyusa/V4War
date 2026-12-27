@@ -5,6 +5,8 @@ import org.json.JSONObject
 
 /** Native operations are limited to a generated configuration and synthetic routing metadata. */
 interface DiagnosticNativeChecks {
+    fun checkDirectHttps(): DiagnosticProbeResult = DiagnosticProbeResult(DiagnosticStatus.BLOCKED, "Direct probe unavailable")
+    fun checkCurrentOutboundHttps(): DiagnosticProbeResult = DiagnosticProbeResult(DiagnosticStatus.BLOCKED, "Current outbound probe unavailable")
     fun checkVpnHttps(): DiagnosticProbeResult = DiagnosticProbeResult(DiagnosticStatus.BLOCKED, "Live VPN probe unavailable")
     fun checkConfig(config: JSONObject): DiagnosticStatus
     fun checkRoute(config: JSONObject, domain: String, expected: DiagnosticRouteTarget): DiagnosticStatus

@@ -73,6 +73,21 @@ object TestEngine {
         return true
     }
 
+    /** Suspended diagnostic probe: return only after releasing the same exclusive engine ownership. */
+    internal suspend fun <T : Any> tryExclusive(onStop: () -> Unit, block: suspend () -> T): T? {
+        synchronized(stateLock) {
+            if (!session.tryLock()) return null
+            exclusiveStop = onStop
+        }
+        try { return block() }
+        finally {
+            synchronized(stateLock) {
+                exclusiveStop = null
+                session.unlock()
+            }
+        }
+    }
+
     /** Stops the run of [startExclusive] in progress, if any; a session is left alone. */
     fun stopExclusive() {
         val onStop = synchronized(stateLock) { exclusiveStop } ?: return
