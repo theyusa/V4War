@@ -3,6 +3,7 @@ package io.nekohasekai.sagernet.ui.settings
 import android.app.Activity
 import android.content.ClipData
 import android.content.Intent
+import android.graphics.drawable.GradientDrawable
 import android.net.Uri
 import android.text.InputFilter
 import android.text.InputType
@@ -12,6 +13,7 @@ import android.widget.FrameLayout
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.FileProvider
+import androidx.core.graphics.ColorUtils
 import androidx.core.view.isVisible
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.Lifecycle
@@ -113,10 +115,42 @@ class AutomatedDiagnosticsPanel(private val host: Fragment) {
         val b = LayoutAutomatedDiagnosticsBinding.bind(view.findViewById(R.id.automated_diagnostics))
         binding = b
         b.automatedChoose.setOnClickListener { chooseTests() }
+        b.automatedPresetQuick.setOnClickListener {
+            val quickIds = if (connection() == DiagnosticPlanPreflight.Connection.VPN) {
+                setOf(
+                    "fast-fail-config",
+                    "tun-config",
+                    "app-proxy-config",
+                    "settings-matrix-config",
+                    "device-vpn-state",
+                    "vpn-https",
+                    "vpn-dns-a",
+                    "vpn-dns-transport-dot",
+                    "vpn-dns-transport-doh",
+                )
+            } else {
+                setOf(
+                    "fast-fail-config",
+                    "tun-config",
+                    "app-proxy-config",
+                    "settings-matrix-config",
+                    "core-generated",
+                    "direct-https",
+                )
+            }
+            controller.select(controller.builtIns.filter { it.reportId in quickIds })
+        }
         b.automatedCompatible.setOnClickListener {
             val cases = controller.builtIns
             val exclusions = DiagnosticPlanPreflight.evaluate(cases, connection(), Build.VERSION.SDK_INT)
             controller.select(cases.filterNot { it in exclusions })
+        }
+        b.automatedPresetMatrix.setOnClickListener {
+            val matrixIds = setOf("direct-https", DiagnosticProfileMatrix.SCENARIO_ID)
+            controller.select(controller.builtIns.filter { it.reportId in matrixIds })
+            if (connection() != DiagnosticPlanPreflight.Connection.OFF) {
+                notify(R.string.automated_preflight_core_running)
+            }
         }
         b.automatedCustom.setOnClickListener { chooseCustomSource() }
         b.automatedStart.setOnClickListener {
@@ -151,6 +185,16 @@ class AutomatedDiagnosticsPanel(private val host: Fragment) {
 
     private fun render(state: AutomatedDiagnosticsController.State) {
         val b = binding ?: return
+        val conn = connection()
+        val vpnOn = conn == DiagnosticPlanPreflight.Connection.VPN
+        val badgeColor = if (vpnOn) 0xFF10B981.toInt() else 0xFF64748B.toInt()
+        b.automatedVpnBadge.setText(if (vpnOn) R.string.automated_badge_vpn_on else R.string.automated_badge_vpn_off)
+        b.automatedVpnBadge.setTextColor(badgeColor)
+        b.automatedVpnBadge.background = GradientDrawable().apply {
+            cornerRadius = 999f
+            setColor(ColorUtils.setAlphaComponent(badgeColor, 36))
+            setStroke(1, ColorUtils.setAlphaComponent(badgeColor, 110))
+        }
         val checks = state.plannedChecks
         b.automatedScope.setText(when {
             state.plan.any { it.scenario.requiresLiveTraffic } -> R.string.automated_live_scope
@@ -158,6 +202,7 @@ class AutomatedDiagnosticsPanel(private val host: Fragment) {
             else -> R.string.automated_diagnostics_scope
         })
         b.automatedPlan.text = host.getString(R.string.automated_plan_summary, state.totalRuns, checks)
+        b.automatedPlanCardTitle.text = host.getString(R.string.automated_selected_tests_count, state.plan.size)
         b.automatedPlanDetails.text = state.plan.joinToString("\n") { item ->
             val label = if (item.source == null) name(item.reportId) else item.scenario.name
             val evidence = if (item.scenario.steps.any { it.evidence == DiagnosticEvidence.EXTERNAL_NETWORK }) R.string.automated_evidence_external
@@ -166,8 +211,10 @@ class AutomatedDiagnosticsPanel(private val host: Fragment) {
             else if (item.scenario.steps.any { it.evidence == DiagnosticEvidence.DEVICE_STATE }) R.string.automated_evidence_device
             else if (item.scenario.steps.any { it.evidence == DiagnosticEvidence.LOCAL_RUNTIME })
                 R.string.automated_evidence_native else R.string.automated_evidence_config
-            "$label · ${host.getString(evidence)}"
+            "• $label · ${host.getString(evidence)}"
         }
+        b.automatedPresetQuick.isEnabled = !state.running
+        b.automatedPresetMatrix.isEnabled = !state.running
         b.automatedChoose.isEnabled = !state.running
         b.automatedCompatible.isEnabled = !state.running
         b.automatedCustom.isEnabled = !state.running
@@ -184,6 +231,25 @@ class AutomatedDiagnosticsPanel(private val host: Fragment) {
         b.automatedPlanDetails.isVisible = expanded
         b.automatedPlanToggle.isVisible = hasPlan
         b.automatedPlanToggle.text = if (expanded) "▲" else "▼"
+        if (report != null && !state.running && !state.stopping) {
+            val passCount = report.scenarios.count { it.status == DiagnosticStatus.PASS }
+            val warnCount = report.scenarios.count { it.status == DiagnosticStatus.WARN || it.status == DiagnosticStatus.INCONCLUSIVE || it.status == DiagnosticStatus.BLOCKED || it.status == DiagnosticStatus.SKIP }
+            val failCount = report.scenarios.count { it.status == DiagnosticStatus.FAIL || it.status == DiagnosticStatus.TIMEOUT }
+            fun stylePill(view: android.widget.TextView, text: String, color: Int) {
+                view.text = text
+                view.setTextColor(color)
+                view.background = GradientDrawable().apply {
+                    cornerRadius = 18f
+                    setColor(ColorUtils.setAlphaComponent(color, 34))
+                }
+            }
+            stylePill(b.automatedPillPass, "✓ $passCount", 0xFF10B981.toInt())
+            stylePill(b.automatedPillWarn, "⚠ $warnCount", 0xFFF59E0B.toInt())
+            stylePill(b.automatedPillFail, "✗ $failCount", 0xFFEF4444.toInt())
+            b.automatedSummaryPills.isVisible = true
+        } else {
+            b.automatedSummaryPills.isVisible = false
+        }
         b.automatedStatus.text = when {
             state.stopping -> host.getString(R.string.automated_stopping)
             state.running -> host.getString(R.string.automated_running,
@@ -434,7 +500,14 @@ class AutomatedDiagnosticsPanel(private val host: Fragment) {
     private fun showResults(report: DiagnosticReport) {
         val detail = buildString {
             report.scenarios.forEach { result ->
-                appendLine("${name(result.id)} · ${status(result.status)}")
+                val icon = when (result.status) {
+                    DiagnosticStatus.PASS -> "✓"
+                    DiagnosticStatus.FAIL -> "✗"
+                    DiagnosticStatus.WARN, DiagnosticStatus.INCONCLUSIVE -> "⚠"
+                    DiagnosticStatus.TIMEOUT -> "⏱"
+                    else -> "⊘"
+                }
+                appendLine("$icon ${name(result.id)} · ${status(result.status)}")
                 result.error?.let { appendLine(host.getString(R.string.automated_result_error, it)) }
                 result.steps.forEach { step ->
                     appendLine(host.getString(R.string.automated_result_step, step.index + 1,

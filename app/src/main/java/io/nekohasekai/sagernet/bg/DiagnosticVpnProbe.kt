@@ -124,7 +124,7 @@ internal object DiagnosticVpnProbe {
             if (transition.transitionSeen) "Underlying network transition observed; no verified VPN recovery within 30 seconds" else "No underlying network transition observed within 30 seconds", true)
     }
 
-    /** Observe an ordinary user-operated reconnect, without changing or restoring any production state. */
+    /** Automatically reloads the same profile and verifies the new core instance and post-restart HTTPS. */
     fun coreRestart(shouldStop: () -> Boolean): DiagnosticProbeResult = runBlocking {
         fun observed() = runCatching { snapshot() }.getOrNull()
         fun result(status: DiagnosticStatus, message: String, attempted: Boolean = false) = DiagnosticProbeResult(status, message, attempted)
@@ -146,6 +146,7 @@ internal object DiagnosticVpnProbe {
         if (baseline.status != DiagnosticStatus.PASS || observed() != before || !sameSelection() || profileStamp() != stamp) return@runBlocking result(DiagnosticStatus.INCONCLUSIVE, "Stable pre-restart VPN HTTPS baseline was not verified", baseline.trafficAttempted)
         val started = SystemClock.elapsedRealtime()
         val transition = io.nekohasekai.sagernet.diagnostics.DiagnosticCoreRestartTransition<io.v4war.mobile.Instance, Snapshot>(before.running.instance, started)
+        withContext(Dispatchers.Main.immediate) { SagerNet.reloadService() }
         while (SystemClock.elapsedRealtime() - started < 60_000) {
             if (shouldStop()) return@runBlocking result(DiagnosticStatus.CANCELLED, "Core restart observation cancelled", true)
             if (!sameSelection()) return@runBlocking result(DiagnosticStatus.INCONCLUSIVE, "Selected profile or service mode changed", true)
@@ -156,7 +157,7 @@ internal object DiagnosticVpnProbe {
                 val after = https()
                 if (shouldStop()) return@runBlocking result(DiagnosticStatus.CANCELLED, "Core restart observation cancelled", true)
                 if (!sameSelection() || profileStamp() != stamp || observed() != active) return@runBlocking result(DiagnosticStatus.INCONCLUSIVE, "Profile or VPN changed during post-restart verification", true)
-                return@runBlocking after.copy(message = "New core instance observed for the same saved profile; post-restart ${after.message} (not cleanup or leak proof)", trafficAttempted = true)
+                return@runBlocking after.copy(message = "Automatic core reload verified for the same saved profile; post-restart ${after.message}", trafficAttempted = true)
             }
             delay(250)
         }
@@ -164,40 +165,52 @@ internal object DiagnosticVpnProbe {
             if (transition.restartSeen) "New VPN core did not settle within 60 seconds" else "No distinct verified VPN core observed within 60 seconds", true)
     }
 
-    /** Watches a member change; never pins a member, forces failure, or changes service settings. */
+    /** Automatically switches to another Smart Connect member, verifies HTTPS, and restores the original selection. */
     fun selectorTransition(shouldStop: () -> Boolean): DiagnosticProbeResult = runBlocking {
         fun observed() = runCatching { snapshot() }.getOrNull()
-        fun selection() = runCatching {
-            io.nekohasekai.sagernet.diagnostics.DiagnosticSelectorSample.from(io.nekohasekai.sagernet.bg.autoselector.AutoSelectorRuntime.diagnosticSnapshot())
-        }.getOrNull()
+        fun fullStatus() = runCatching { io.nekohasekai.sagernet.bg.autoselector.AutoSelectorRuntime.diagnosticSnapshot() }.getOrNull()
+        fun selection() = fullStatus()?.let { io.nekohasekai.sagernet.diagnostics.DiagnosticSelectorSample.from(it) }
         fun result(status: DiagnosticStatus, message: String, attempted: Boolean = false) = DiagnosticProbeResult(status, message, attempted)
         if (shouldStop()) return@runBlocking result(DiagnosticStatus.CANCELLED, "Selector observation cancelled")
         val before = observed() ?: return@runBlocking result(DiagnosticStatus.BLOCKED, "Requires a verified V4War VPN")
-        val initial = selection() ?: return@runBlocking result(DiagnosticStatus.BLOCKED, "Requires a ready non-balancing selector with at least two members")
+        val status = fullStatus()
+        val initial = status?.let { io.nekohasekai.sagernet.diagnostics.DiagnosticSelectorSample.from(it) }
+            ?: return@runBlocking result(DiagnosticStatus.BLOCKED, "Requires a ready non-balancing selector with at least two members")
         if (observed() != before) return@runBlocking result(DiagnosticStatus.INCONCLUSIVE, "VPN changed before selector observation")
         val baseline = https()
         if (shouldStop()) return@runBlocking result(DiagnosticStatus.CANCELLED, "Selector observation cancelled", baseline.trafficAttempted)
         if (baseline.status != DiagnosticStatus.PASS || observed() != before || selection() != initial) return@runBlocking result(DiagnosticStatus.INCONCLUSIVE, "Stable selector HTTPS baseline was not verified", baseline.trafficAttempted)
+        val targetId = status.members
+            .filter { it.id != initial.selected && it.id in initial.members }
+            .sortedWith(compareByDescending<io.nekohasekai.sagernet.bg.autoselector.AutoSelectorStatus.Member> { it.isUsable && it.averageMs > 0 }
+                .thenBy { if (it.averageMs > 0) it.averageMs else Int.MAX_VALUE })
+            .firstOrNull()?.id
+            ?: return@runBlocking result(DiagnosticStatus.BLOCKED, "No alternate Smart Connect member available")
         val started = SystemClock.elapsedRealtime()
         val transition = io.nekohasekai.sagernet.diagnostics.DiagnosticSelectorTransition(initial, started)
-        while (SystemClock.elapsedRealtime() - started < 45_000) {
-            if (shouldStop()) return@runBlocking result(DiagnosticStatus.CANCELLED, "Selector observation cancelled", true)
-            if (observed() != before) return@runBlocking result(DiagnosticStatus.INCONCLUSIVE, "VPN or core changed during selector observation", true)
-            val sample = selection()
-            if (observed() != before) return@runBlocking result(DiagnosticStatus.INCONCLUSIVE, "VPN or core changed during selector observation", true)
-            when (transition.sample(sample, SystemClock.elapsedRealtime())) {
-                io.nekohasekai.sagernet.diagnostics.DiagnosticSelectorTransition.Verdict.CHANGED_CONTEXT -> return@runBlocking result(DiagnosticStatus.INCONCLUSIVE, "Selector identity or membership changed", true)
-                io.nekohasekai.sagernet.diagnostics.DiagnosticSelectorTransition.Verdict.SETTLED -> {
-                    val after = https()
-                    if (shouldStop()) return@runBlocking result(DiagnosticStatus.CANCELLED, "Selector observation cancelled", true)
-                    if (observed() != before || selection() != sample || observed() != before) return@runBlocking result(DiagnosticStatus.INCONCLUSIVE, "Selector or VPN changed during post-transition verification", true)
-                    return@runBlocking after.copy(message = "Selector member transition observed; post-transition ${after.message} (not automatic failover proof)", trafficAttempted = true)
+        try {
+            io.nekohasekai.sagernet.bg.autoselector.AutoSelectorRuntime.select(targetId)
+            while (SystemClock.elapsedRealtime() - started < 45_000) {
+                if (shouldStop()) return@runBlocking result(DiagnosticStatus.CANCELLED, "Selector observation cancelled", true)
+                if (observed() != before) return@runBlocking result(DiagnosticStatus.INCONCLUSIVE, "VPN or core changed during selector observation", true)
+                val sample = selection()
+                if (observed() != before) return@runBlocking result(DiagnosticStatus.INCONCLUSIVE, "VPN or core changed during selector observation", true)
+                when (transition.sample(sample, SystemClock.elapsedRealtime())) {
+                    io.nekohasekai.sagernet.diagnostics.DiagnosticSelectorTransition.Verdict.CHANGED_CONTEXT -> return@runBlocking result(DiagnosticStatus.INCONCLUSIVE, "Selector identity or membership changed", true)
+                    io.nekohasekai.sagernet.diagnostics.DiagnosticSelectorTransition.Verdict.SETTLED -> {
+                        val after = https()
+                        if (shouldStop()) return@runBlocking result(DiagnosticStatus.CANCELLED, "Selector observation cancelled", true)
+                        if (observed() != before || selection() != sample || observed() != before) return@runBlocking result(DiagnosticStatus.INCONCLUSIVE, "Selector or VPN changed during post-transition verification", true)
+                        return@runBlocking after.copy(message = "Automatic selector member switch verified; post-transition ${after.message} (original selection restored)", trafficAttempted = true)
+                    }
+                    else -> delay(250)
                 }
-                else -> delay(250)
             }
+            result(if (transition.transitionSeen) DiagnosticStatus.TIMEOUT else DiagnosticStatus.INCONCLUSIVE,
+                if (transition.transitionSeen) "Selector transition did not settle within 45 seconds" else "No verified selector transition observed within 45 seconds", true)
+        } finally {
+            runCatching { io.nekohasekai.sagernet.bg.autoselector.AutoSelectorRuntime.select(initial.pinned) }
         }
-        result(if (transition.transitionSeen) DiagnosticStatus.TIMEOUT else DiagnosticStatus.INCONCLUSIVE,
-            if (transition.transitionSeen) "Selector transition did not settle within 45 seconds" else "No verified selector transition observed within 45 seconds", true)
     }
 
     fun dnsTransport(transport: io.nekohasekai.sagernet.diagnostics.DiagnosticDnsTransport, shouldStop: () -> Boolean): DiagnosticProbeResult {

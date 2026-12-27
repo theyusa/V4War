@@ -11,8 +11,8 @@ internal object DiagnosticPlanPreflight {
         SEPARATE_RUN(DiagnosticStatus.SKIP, "REQUIRES_SEPARATE_RUN"),
     }
 
-    private val standaloneIds = setOf("network-recovery", "selector-transition", "core-restart")
-    private val vpnIds = standaloneIds + setOf("current-outbound-https", "device-vpn-state")
+    private val standaloneIds = setOf("network-recovery")
+    private val vpnIds = setOf("network-recovery", "selector-transition", "core-restart", "current-outbound-https", "device-vpn-state")
     private val coreObservationIds = setOf("selector-health", "resource-history", "resource-timed")
     private val offlineIds = setOf(DiagnosticProfileMatrix.SCENARIO_ID, "direct-https", "direct-doq", "selected-profile-https")
 

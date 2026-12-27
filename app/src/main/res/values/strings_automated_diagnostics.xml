@@ -5,7 +5,14 @@
     <string name="automated_observation_scope">Observe current device and core state. A passive observation does not send additional test traffic.</string>
     <string name="automated_choose">Choose tests</string>
     <string name="automated_choose_short">Choose</string>
+    <string name="automated_custom_short">JSON</string>
     <string name="automated_selected_tests">Selected tests</string>
+    <string name="automated_selected_tests_count">Selected tests (%1$d)</string>
+    <string name="automated_preset_quick">Quick</string>
+    <string name="automated_preset_full">Full suite</string>
+    <string name="automated_preset_matrix">Multi-profile</string>
+    <string name="automated_badge_vpn_on">VPN On</string>
+    <string name="automated_badge_vpn_off">VPN Off</string>
     <string name="automated_custom">Custom JSON</string>
     <string name="automated_start">Run diagnostics</string>
     <string name="automated_results_title">Results</string>
@@ -93,10 +100,10 @@
     <string name="automated_matrix_run_alone">Select only profile HTTPS comparison to run the profile matrix.</string>
     <string name="automated_matrix_consent">Each authorized profile uses the same fixed HTTPS endpoint through an isolated native test core, in sequence. VPN and kill switch must be inactive; do not edit profiles, groups or DNS settings during the test. Unsupported profiles are blocked. Profile names are shown only here; exported reports use aliases. This is outbound connectivity, not Android TUN, UDP or negotiated MASQUE protocol evidence.</string>
     <string name="automated_selector_transition">Smart Connect switch</string>
-    <string name="automated_live_selector_transition_note">Connect a ready Smart Connect profile with at least two members and load balancing disabled. The test verifies VPN HTTPS, then watches for a member change for 45 seconds. You may choose a different member using the Smart Connect screen after the baseline. No member is pinned or switched by diagnostics. This does not prove automatic failover or traffic through a particular member.</string>
+    <string name="automated_live_selector_transition_note">With a ready non-balancing Smart Connect profile (2+ members), diagnostics automatically switches to an alternate member, verifies HTTPS, and automatically restores your original selection.</string>
     <string name="automated_config_dns_topology">DNS and cache</string>
     <string name="automated_core_restart">Core restart</string>
-    <string name="automated_live_core_restart_note">Connect the selected VPN profile first. After the initial HTTPS check, use the normal VPN controls to reconnect the same profile within 60 seconds. Do not edit profiles or settings or disable VPN protection. Diagnostics only observes the new core and verifies HTTPS again; it does not restart the VPN or prove cleanup or leak prevention.</string>
+    <string name="automated_live_core_restart_note">After the baseline HTTPS check, diagnostics automatically reloads the same VPN profile, waits for the new core instance, and verifies HTTPS again.</string>
     <string name="automated_config_transport_policy">QUIC and MASQUE policy</string>
     <string name="automated_native_quic_policy">QUIC route precedence</string>
     <string name="automated_preflight_title">Review test plan</string>
