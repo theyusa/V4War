@@ -11,7 +11,7 @@ import io.nekohasekai.sagernet.database.SagerDatabase
 import io.nekohasekai.sagernet.bg.proto.CoreConfigs
 import io.nekohasekai.sagernet.bg.test.collectPluginOutbounds
 import io.nekohasekai.sagernet.outbound.config.PortLease
-import org.json.JSONObject
+import io.nekohasekai.sagernet.diagnostics.DiagnosticProfileProbeConfig
 import io.nekohasekai.sagernet.diagnostics.DiagnosticDirectDoq
 import io.nekohasekai.sagernet.diagnostics.DiagnosticDirectConfig
 import io.nekohasekai.sagernet.diagnostics.DiagnosticProbeResult
@@ -56,14 +56,15 @@ internal object DiagnosticCoreProbe {
         network
     }
 
-    fun direct(): DiagnosticProbeResult = exclusive { stopped ->
+    fun direct(shouldStop: () -> Boolean): DiagnosticProbeResult = exclusive { stopped ->
+        if (stopped.get() || shouldStop()) return@exclusive cancelled(false)
         val network = directNetwork() ?: return@exclusive blocked("Disconnect the VPN and disable any kill-switch hold before a Direct probe")
         val probe = DiagnosticDirectConfig.generate()
         TestTags.tryHolding(listOf(probe.tag)) {
-            if (stopped.get() || directNetwork() != network) return@tryHolding blocked("Network or VPN state changed before Direct probe")
+            if (directNetwork() != network) return@tryHolding blocked("Network or VPN state changed before Direct probe")
             val request = request(probe.tag).apply { coreConfig = probe.config }
-            val result = awaitProbe(null, request, probe.tag, stopped)
-            if (directNetwork() != network) result.copy(status = DiagnosticStatus.INCONCLUSIVE, message = "Network or VPN state changed during Direct probe")
+            val result = awaitProbe(null, request, probe.tag, stopped, shouldStop)
+            if (result.status != DiagnosticStatus.CANCELLED && directNetwork() != network) result.copy(status = DiagnosticStatus.INCONCLUSIVE, message = "Network or VPN state changed during Direct probe")
             else result
         } ?: blocked("Another test owns the Direct probe tag")
     }
@@ -95,45 +96,53 @@ internal object DiagnosticCoreProbe {
         } catch (_: Exception) { DiagnosticProbeResult(DiagnosticStatus.INCONCLUSIVE, "Isolated native DoQ lookup unavailable", true) }
         // Synchronous native resolve closes its box before returning. Do not give up ownership on cancellation.
         if (stopped.get() || shouldStop()) cancelled(true)
-        else if (directNetwork() != network) result.copy(status = DiagnosticStatus.INCONCLUSIVE, message = "Network or VPN state changed during DoQ lookup")
+        else if (result.status != DiagnosticStatus.CANCELLED && directNetwork() != network) result.copy(status = DiagnosticStatus.INCONCLUSIVE, message = "Network or VPN state changed during DoQ lookup")
         else result
     }
 
     /** Uses the normal test generator, not a service start or a change to the selected profile. */
-    fun selectedProfile(profileId: Long): DiagnosticProbeResult = exclusive { stopped ->
+    fun selectedProfile(profileId: Long, shouldStop: () -> Boolean): DiagnosticProbeResult = exclusive { stopped ->
+        if (stopped.get() || shouldStop()) return@exclusive cancelled(false)
         if (profileId <= 0 || DataStore.selectedProxy != profileId) return@exclusive blocked("Selected profile changed or is unavailable")
         val network = directNetwork() ?: return@exclusive blocked("Disconnect the VPN and disable any kill-switch hold before a selected profile probe")
         if (SagerDatabase.proxyDao.getById(profileId) == null) return@exclusive blocked("Selected profile no longer exists")
         if (collectPluginOutbounds(listOf(profileId)).isNotEmpty()) return@exclusive blocked("External plugin profiles require the regular profile test")
         PortLease().use { ports ->
             val generated = CoreConfigs.buildTest(listOf(profileId), ports)
-            if (!generated.ok || generated.needXray || generated.xrayConfig != null || generated.xrayFullConfigs.isNotEmpty() || generated.fullConfigs.isNotEmpty()) {
-                return@exclusive blocked("This profile requires a different probe runtime")
+            val prepared = DiagnosticProfileProbeConfig.prepare(generated, profileId, ports.ports.toSet())
+                ?: return@exclusive blocked("Profile needs unsupported runtime services or unsafe listeners")
+            if (prepared.xray != null) {
+                val assets = XrayGeoAssets.needed(listOf(prepared.xray))
+                if (!DiagnosticProfileProbeConfig.supportedGeoAssets(assets) || XrayGeoAssets.missing(assets).isNotEmpty()) {
+                    return@exclusive blocked("Xray probe requires installed standard geo assets")
+                }
             }
-            val tag = generated.outboundTags.singleOrNull()?.takeIf { generated.tagToProfileId[it] == profileId }
-                ?: return@exclusive blocked("Selected profile has no isolated test outbound")
-            val config = JSONObject(generated.coreConfig)
-            if ((config.optJSONArray("inbounds")?.length() ?: 0) != 0) return@exclusive blocked("Selected profile test needs a listener")
-            config.optJSONObject("experimental")?.remove("cache_file")
+            val tag = prepared.tag
             TestTags.tryHolding(listOf(tag)) {
-                if (stopped.get() || directNetwork() != network || DataStore.selectedProxy != profileId) return@tryHolding blocked("Network or profile changed before probe")
-                val request = request(tag).apply { coreConfig = config.toString() }
-                val result = awaitProbe(null, request, tag, stopped)
-                if (directNetwork() != network || DataStore.selectedProxy != profileId) {
+                if (directNetwork() != network || DataStore.selectedProxy != profileId) return@tryHolding blocked("Network or profile changed before probe")
+                val request = request(tag).apply {
+                    coreConfig = prepared.core
+                    needXray = prepared.xray != null
+                    xrayConfig = prepared.xray.orEmpty()
+                    xrayOutboundDNSStrategy = prepared.xrayDnsStrategy
+                }
+                val result = awaitProbe(null, request, tag, stopped, shouldStop)
+                if (result.status != DiagnosticStatus.CANCELLED && (directNetwork() != network || DataStore.selectedProxy != profileId)) {
                     result.copy(status = DiagnosticStatus.INCONCLUSIVE, message = "Network or profile changed during probe")
                 } else result
             } ?: blocked("Another test owns the selected profile outbound")
         }
     }
 
-    fun currentOutbound(): DiagnosticProbeResult = exclusive { stopped ->
+    fun currentOutbound(shouldStop: () -> Boolean): DiagnosticProbeResult = exclusive { stopped ->
+        if (stopped.get() || shouldStop()) return@exclusive cancelled(false)
         val before = current() ?: return@exclusive blocked("Connect a V4War VPN profile before testing its core outbound")
         val tag = TestTags.ofCurrent(before.config)
         TestTags.tryHolding(listOf(tag, TestTags.CURRENT)) {
-            if (stopped.get() || current() != before) return@tryHolding blocked("Running core changed before probe")
+            if (current() != before) return@tryHolding blocked("Running core changed before probe")
             val request = request(tag).apply { testCurrent = true }
-            val result = awaitProbe(before.running.instance, request, tag, stopped)
-            if (current() != before) result.copy(status = DiagnosticStatus.INCONCLUSIVE, message = "Running core or network changed during probe")
+            val result = awaitProbe(before.running.instance, request, tag, stopped, shouldStop)
+            if (result.status != DiagnosticStatus.CANCELLED && current() != before) result.copy(status = DiagnosticStatus.INCONCLUSIVE, message = "Running core or network changed during probe")
             else result
         } ?: blocked("Another test owns the current outbound")
     }
@@ -154,15 +163,15 @@ internal object DiagnosticCoreProbe {
         } ?: blocked("Another profile test is running")
     }
 
-    private suspend fun awaitProbe(instance: Instance?, request: TestRequest, tag: String, stopped: AtomicBoolean): DiagnosticProbeResult {
-        if (stopped.get()) return DiagnosticProbeResult(DiagnosticStatus.CANCELLED, "Native probe cancelled before start")
+    private suspend fun awaitProbe(instance: Instance?, request: TestRequest, tag: String, stopped: AtomicBoolean, shouldStop: () -> Boolean): DiagnosticProbeResult {
+        if (stopped.get() || shouldStop()) return cancelled(false)
         val done = CompletableDeferred<Unit>()
         val verdict = AtomicReference<DiagnosticProbeResult?>(null)
         Mobile.startURLTest(instance, CoreRuntime.platform, request, object : URLTestHandler {
             override fun onResult(resultTag: String?, latencyMs: Int, error: String?, inconclusive: Boolean) {
                 if (resultTag != tag) return
                 val result = when {
-                    stopped.get() || error == "test aborted" -> DiagnosticProbeResult(DiagnosticStatus.CANCELLED, "Native probe cancelled")
+                    stopped.get() || shouldStop() || error == "test aborted" -> cancelled(true)
                     inconclusive -> DiagnosticProbeResult(DiagnosticStatus.INCONCLUSIVE, "Physical network changed during native probe", true)
                     !error.isNullOrEmpty() -> DiagnosticProbeResult(DiagnosticStatus.FAIL, "Native HTTPS probe failed", true)
                     latencyMs < 0 -> DiagnosticProbeResult(DiagnosticStatus.INCONCLUSIVE, "Native probe returned no valid latency", true)
@@ -176,8 +185,10 @@ internal object DiagnosticCoreProbe {
         // OnDone is called after native box cleanup. Keep test ownership until that point.
         done.await()
         val outcome = verdict.get() ?: DiagnosticProbeResult(DiagnosticStatus.INCONCLUSIVE, "Native probe returned no result")
-        return if (stopped.get()) outcome.copy(status = DiagnosticStatus.CANCELLED, message = "Native probe cancelled") else outcome
+        return if (stopped.get() || shouldStop()) cancelled(true) else outcome
     }
+
+    private fun cancelled(attempted: Boolean) = DiagnosticProbeResult(DiagnosticStatus.CANCELLED, "Native probe cancelled", attempted)
 
     private fun blocked(message: String) = DiagnosticProbeResult(DiagnosticStatus.BLOCKED, message)
 }

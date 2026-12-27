@@ -62,7 +62,7 @@
     <string name="automated_matrix_preview">%1$d genişletilmiş koşul. Her biri yeni, yalıtılmış ayarlar ve yönlendirmeyle başlar.</string>
     <string name="automated_selected_profile_https">Seçili profil HTTPS (canlı)</string>
     <string name="automated_selected_profile_missing">Önce ana ekranda bir profil seçip tanılamaya dönün.</string>
-    <string name="automated_live_selected_note">Seçili profil: %1$s. VPN ve kill switch kapalı olmalıdır. Android TUN yerine geçici native outbound kullanılır. Xray, harici eklenti ve tam özel yapılandırmalar bu testte desteklenmez.</string>
+    <string name="automated_live_selected_note">Seçili profil: %1$s. VPN ve kill switch kapalı olmalıdır. Android TUN yerine geçici native outbound kullanılır. Üretilen Xray profilleri, kimlik doğrulamalı yerel köprüler ve kurulu coğrafi veri dosyalarıyla desteklenir. Harici eklentiler, tam özel yapılandırmalar ve ek servisler engellenir. Test seçili profili ve yapılandırılmış DNS ayarlarını kullanır; bitene kadar VPN bağlantısını başlatmayın.</string>
     <string name="automated_plan_changed">Seçili profil veya test planı değişti. Planı kontrol edip tekrar başlatın.</string>
     <string name="automated_vpn_dns_aaaa">VPN DNS AAAA çözümleme (canlı)</string>
     <string name="automated_network_recovery">VPN ağ geçişi ve kurtarma (canlı)</string>

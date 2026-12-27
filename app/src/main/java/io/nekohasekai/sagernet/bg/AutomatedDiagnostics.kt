@@ -27,8 +27,8 @@ object AutomatedDiagnostics {
         override fun checkVpnDnsA() = DiagnosticVpnProbe.dnsA()
         override fun checkVpnDnsAaaa() = DiagnosticVpnProbe.dnsAaaa()
         override fun checkVpnHttps() = DiagnosticVpnProbe.https()
-        override fun checkDirectHttps() = DiagnosticCoreProbe.direct()
-        override fun checkCurrentOutboundHttps() = DiagnosticCoreProbe.currentOutbound()
+
+
         override fun checkConfig(config: JSONObject): DiagnosticStatus = try {
             Mobile.checkConfig(isolatedConfig(config))
             DiagnosticStatus.PASS
@@ -66,7 +66,9 @@ object AutomatedDiagnostics {
             } else if (builtInId.isEmpty()) DiagnosticScenarioParser.parse(scenarioJson)
             else return failure("invalid_scenario")
             val backend = object : DiagnosticNativeChecks by nativeChecks {
-                override fun checkSelectedProfileHttps() = DiagnosticCoreProbe.selectedProfile(selectedProfileId)
+                override fun checkDirectHttps() = DiagnosticCoreProbe.direct(run::shouldStop)
+                override fun checkCurrentOutboundHttps() = DiagnosticCoreProbe.currentOutbound(run::shouldStop)
+                override fun checkSelectedProfileHttps() = DiagnosticCoreProbe.selectedProfile(selectedProfileId, run::shouldStop)
                 override fun checkNetworkRecovery() = DiagnosticVpnProbe.recovery(run::shouldStop)
                 override fun checkDirectDoq() = DiagnosticCoreProbe.directDoq(run::shouldStop)
                 override fun checkVpnHttp3() = DiagnosticVpnProbe.http3(run::shouldStop)

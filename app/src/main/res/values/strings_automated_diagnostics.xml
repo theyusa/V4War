@@ -62,7 +62,7 @@
     <string name="automated_matrix_preview">%1$d expanded cases. Each starts with fresh isolated settings and routing.</string>
     <string name="automated_selected_profile_https">Selected profile HTTPS (live)</string>
     <string name="automated_selected_profile_missing">Select a profile on the main screen first, then return to diagnostics.</string>
-    <string name="automated_live_selected_note">Selected profile: %1$s. This test requires a disconnected VPN and no kill-switch hold. It uses a temporary native outbound, not the Android TUN. Xray, external plugins and full custom configurations are not supported by this probe.</string>
+    <string name="automated_live_selected_note">Selected profile: %1$s. This test requires a disconnected VPN and no kill-switch hold. It uses a temporary native outbound, not the Android TUN. Generated Xray profiles are supported with authenticated loopback bridges and installed geo assets. External plugins, full custom configurations and auxiliary services are blocked. The test uses the selected profile and its configured DNS; keep VPN disconnected until completion.</string>
     <string name="automated_plan_changed">The selected profile or test plan changed. Review the plan and start again.</string>
     <string name="automated_vpn_dns_aaaa">VPN DNS AAAA resolution (live)</string>
     <string name="automated_network_recovery">VPN network transition recovery (live)</string>
