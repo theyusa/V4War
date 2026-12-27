@@ -10,6 +10,9 @@ object AutomatedDiagnostics {
     private val gate = DiagnosticRunGate()
 
     private val nativeChecks = object : DiagnosticNativeChecks {
+        override fun checkDeviceVpnState() = DiagnosticDeviceProbe.vpnState()
+        override fun checkResources() = DiagnosticDeviceProbe.resources()
+        override fun checkVpnDnsA() = DiagnosticVpnProbe.dnsA()
         override fun checkVpnHttps() = DiagnosticVpnProbe.https()
         override fun checkDirectHttps() = DiagnosticCoreProbe.direct()
         override fun checkCurrentOutboundHttps() = DiagnosticCoreProbe.currentOutbound()
@@ -45,7 +48,7 @@ object AutomatedDiagnostics {
             ?: return failure("busy")
         return try {
             val scenario = if (builtInId.isNotEmpty() && scenarioJson.isEmpty()) {
-                (DiagnosticBuiltIns.scenarios() + DiagnosticBuiltIns.nativeScenarios() + DiagnosticBuiltIns.liveScenarios()).firstOrNull { it.id == builtInId }
+                (DiagnosticBuiltIns.scenarios() + DiagnosticBuiltIns.nativeScenarios() + DiagnosticBuiltIns.observationScenarios() + DiagnosticBuiltIns.liveScenarios()).firstOrNull { it.id == builtInId }
                     ?: return failure("invalid_scenario")
             } else if (builtInId.isEmpty()) DiagnosticScenarioParser.parse(scenarioJson)
             else return failure("invalid_scenario")

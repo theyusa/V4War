@@ -77,7 +77,9 @@ class AutomatedDiagnosticsPanel(private val host: Fragment) {
         b.automatedPlanDetails.text = state.plan.joinToString("\n") { item ->
             val label = if (item.source == null) name(item.reportId) else item.scenario.name
             val evidence = if (item.scenario.steps.any { it.evidence == DiagnosticEvidence.EXTERNAL_NETWORK }) R.string.automated_evidence_external
+            else if (item.scenario.steps.any { it.evidence == DiagnosticEvidence.DNS_RESOLUTION }) R.string.automated_evidence_dns_resolution
             else if (item.scenario.requiresLiveTraffic) R.string.automated_evidence_vpn
+            else if (item.scenario.steps.any { it.evidence == DiagnosticEvidence.DEVICE_STATE }) R.string.automated_evidence_device
             else if (item.scenario.steps.any { it.evidence == DiagnosticEvidence.LOCAL_RUNTIME })
                 R.string.automated_evidence_native else R.string.automated_evidence_config
             "$label · ${host.getString(evidence)}"
@@ -109,7 +111,13 @@ class AutomatedDiagnosticsPanel(private val host: Fragment) {
         if (controller.state.value.plan.none { it.scenario.requiresLiveTraffic }) { controller.start(); return }
         MaterialAlertDialogBuilder(host.requireContext()).setTitle(R.string.automated_live_confirm_title)
             .setMessage(buildString {
-                append(host.getString(R.string.automated_live_confirm, DiagnosticProbeTargets.VPN_HTTPS))
+                val selectedLive = controller.state.value.plan.filter { it.scenario.requiresLiveTraffic }.map { it.reportId }
+                val targets = buildList {
+                    if (selectedLive.any { it != "vpn-dns-a" }) add(DiagnosticProbeTargets.VPN_HTTPS)
+                    if ("vpn-dns-a" in selectedLive) add(DiagnosticProbeTargets.VPN_DNS_HOST)
+                }
+                append(host.getString(R.string.automated_live_confirm, targets.joinToString(", ")))
+                if ("vpn-dns-a" in selectedLive) { appendLine(); appendLine(); append(host.getString(R.string.automated_live_dns_note)) }
                 val selected = controller.state.value.plan.map { it.reportId }
                 if ("vpn-https" in selected) { appendLine(); appendLine(); append(host.getString(R.string.automated_live_vpn_note)) }
                 if ("direct-https" in selected) { appendLine(); appendLine(); append(host.getString(R.string.automated_live_direct_note)) }
@@ -258,6 +266,9 @@ class AutomatedDiagnosticsPanel(private val host: Fragment) {
         "tun-config" -> R.string.automated_config_tun
         "core-generated" -> R.string.automated_native_core
         "route-metadata" -> R.string.automated_native_metadata
+        "device-vpn-state" -> R.string.automated_device_vpn
+        "vpn-dns-a" -> R.string.automated_vpn_dns_a
+        "device-resources" -> R.string.automated_device_resources
         "route-walk" -> R.string.automated_native_route
         "vpn-https" -> R.string.automated_vpn_https
         "direct-https" -> R.string.automated_direct_https
@@ -281,6 +292,8 @@ class AutomatedDiagnosticsPanel(private val host: Fragment) {
         DiagnosticEvidence.LOCAL_RUNTIME -> R.string.automated_evidence_native
         DiagnosticEvidence.VPN_TRAFFIC -> R.string.automated_evidence_vpn
         DiagnosticEvidence.EXTERNAL_NETWORK -> R.string.automated_evidence_external
+        DiagnosticEvidence.DEVICE_STATE -> R.string.automated_evidence_device
+        DiagnosticEvidence.DNS_RESOLUTION -> R.string.automated_evidence_dns_resolution
     })
 
     private companion object {

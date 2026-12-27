@@ -53,4 +53,10 @@
     <string name="automated_live_direct_note">Direct: proxy kullanmayan geçici çekirdek çalışır. Test hedefi genel IP adresinizi görebilir. VPN ve kill switch engeli aktif olmamalı. Test sırasında VPN başlatmayın; devam eden istek tamamlanabilir.</string>
     <string name="automated_live_outbound_note">Aktif outbound: bağlı VPN çekirdeğinin outbound bağlantısını test eder, Android TUN trafiğini değil. Yapılandırmaya göre Direct bağlantı kullanabilir.</string>
     <string name="automated_native_metadata">Yerel IP, port ve uygulama yönlendirmesi</string>
+    <string name="automated_device_vpn">Android VPN ve çekirdek durumu</string>
+    <string name="automated_device_resources">Arka plan işlemi CPU ve bellek ölçümü</string>
+    <string name="automated_evidence_device">Cihaz gözlemi (test trafiği yok)</string>
+    <string name="automated_vpn_dns_a">Etkin VPN DNS A sorgusu (canlı)</string>
+    <string name="automated_evidence_dns_resolution">VPN DNS çözümleyici sonucu</string>
+    <string name="automated_live_dns_note">DNS: doğrulanmış V4War VPN ağında IPv4 adresi sorgular ve Android çözümleyicisinin önbelleğini atlama bayraklarını kullanır. Yanıtın hangi üst DNS sunucusundan geldiğini veya DNS sızıntısı olmadığını kanıtlamaz.</string>
 </resources>

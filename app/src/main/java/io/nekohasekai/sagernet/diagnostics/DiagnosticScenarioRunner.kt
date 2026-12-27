@@ -18,7 +18,8 @@ object DiagnosticScenarioRunner {
         require(steps.size in 1..DiagnosticScenarioParser.MAX_STEPS)
         require(steps.count { it.evidence == DiagnosticEvidence.LOCAL_RUNTIME } <= DiagnosticScenarioParser.MAX_NATIVE_STEPS)
         // Overlay mutations must never be interpreted as changes to a live VPN.
-        require(!scenario.requiresLiveTraffic || (steps.size == 1 && steps.single().evidence in setOf(DiagnosticEvidence.VPN_TRAFFIC, DiagnosticEvidence.EXTERNAL_NETWORK)))
+        require(!scenario.requiresLiveTraffic || (steps.size == 1 && steps.single().evidence in setOf(DiagnosticEvidence.VPN_TRAFFIC, DiagnosticEvidence.EXTERNAL_NETWORK, DiagnosticEvidence.DNS_RESOLUTION)))
+        require(steps.none { it.evidence == DiagnosticEvidence.DEVICE_STATE } || (steps.size == 1 && steps.single().evidence == DiagnosticEvidence.DEVICE_STATE))
         var settings = baseline
         val profile = RouteProfile.defaultProfile()
         val routing = RoutingInput(profile, RuleSetCatalog(emptyList()))
@@ -41,11 +42,12 @@ object DiagnosticScenarioRunner {
             fun result(status: DiagnosticStatus, message: String, evidence: DiagnosticEvidence = DiagnosticEvidence.CONFIGURATION) =
                 DiagnosticStepResult(index, status, evidence, message, (System.nanoTime() - started).coerceAtLeast(0) / 1_000_000, step.isAssertion)
             when (step) {
-                DiagnosticStep.AssertVpnHttps, DiagnosticStep.AssertDirectHttps, DiagnosticStep.AssertCurrentOutboundHttps -> {
+                DiagnosticStep.AssertVpnHttps, DiagnosticStep.AssertVpnDnsA, DiagnosticStep.AssertDirectHttps, DiagnosticStep.AssertCurrentOutboundHttps -> {
                     val probe = if (!allowLiveTraffic || nativeChecks == null) DiagnosticProbeResult(DiagnosticStatus.BLOCKED, "Live traffic test not authorized or unavailable")
                     else try {
                         when (step) {
                             DiagnosticStep.AssertVpnHttps -> nativeChecks.checkVpnHttps()
+                            DiagnosticStep.AssertVpnDnsA -> nativeChecks.checkVpnDnsA()
                             DiagnosticStep.AssertDirectHttps -> nativeChecks.checkDirectHttps()
                             DiagnosticStep.AssertCurrentOutboundHttps -> nativeChecks.checkCurrentOutboundHttps()
                             else -> error("Not a live probe")
@@ -53,6 +55,13 @@ object DiagnosticScenarioRunner {
                     } catch (_: Exception) { DiagnosticProbeResult(DiagnosticStatus.INCONCLUSIVE, "Live probe unavailable") }
                     val verifiedStatus = if (probe.status == DiagnosticStatus.PASS && !probe.trafficAttempted) DiagnosticStatus.INCONCLUSIVE else probe.status
                     result(verifiedStatus, probe.message, step.evidence).copy(trafficAttempted = probe.trafficAttempted)
+                }
+                DiagnosticStep.AssertDeviceVpnState, DiagnosticStep.AssertResourceSample -> {
+                    val observed = if (nativeChecks == null) DiagnosticProbeResult(DiagnosticStatus.BLOCKED, "Device backend unavailable")
+                    else try {
+                        if (step == DiagnosticStep.AssertDeviceVpnState) nativeChecks.checkDeviceVpnState() else nativeChecks.checkResources()
+                    } catch (_: Exception) { DiagnosticProbeResult(DiagnosticStatus.INCONCLUSIVE, "Device observation unavailable") }
+                    result(if (observed.trafficAttempted) DiagnosticStatus.INCONCLUSIVE else observed.status, observed.message, step.evidence)
                 }
                 is DiagnosticStep.SetScalar -> {
                     settings = step.key.apply(settings, step.value)

@@ -1,7 +1,7 @@
 package io.nekohasekai.sagernet.diagnostics
 
 /** Configuration evidence must never be presented as device traffic evidence. */
-enum class DiagnosticEvidence { CONFIGURATION, LOCAL_RUNTIME, VPN_TRAFFIC, EXTERNAL_NETWORK }
+enum class DiagnosticEvidence { CONFIGURATION, LOCAL_RUNTIME, VPN_TRAFFIC, EXTERNAL_NETWORK, DEVICE_STATE, DNS_RESOLUTION }
 
 enum class DiagnosticStatus { PASS, FAIL, WARN, SKIP, BLOCKED, TIMEOUT, INCONCLUSIVE, CANCELLED }
 
@@ -13,8 +13,11 @@ enum class DiagnosticCategory {
 sealed class DiagnosticStep {
     object AssertCoreConfig : DiagnosticStep()
     object AssertVpnHttps : DiagnosticStep()
+    object AssertVpnDnsA : DiagnosticStep()
     object AssertCurrentOutboundHttps : DiagnosticStep()
     object AssertDirectHttps : DiagnosticStep()
+    object AssertDeviceVpnState : DiagnosticStep()
+    object AssertResourceSample : DiagnosticStep()
     data class AddRouteRule(val rule: String, val target: DiagnosticRouteTarget) : DiagnosticStep()
     data class AssertRoute(val domain: String, val target: DiagnosticRouteTarget) : DiagnosticStep()
     data class AssertRouteQuery(val query: DiagnosticRouteQuery, val target: DiagnosticRouteTarget) : DiagnosticStep()
@@ -59,6 +62,8 @@ data class DiagnosticStepResult(
 
 val DiagnosticStep.evidence: DiagnosticEvidence
     get() = when (this) {
+        DiagnosticStep.AssertDeviceVpnState, DiagnosticStep.AssertResourceSample -> DiagnosticEvidence.DEVICE_STATE
+        DiagnosticStep.AssertVpnDnsA -> DiagnosticEvidence.DNS_RESOLUTION
         DiagnosticStep.AssertVpnHttps -> DiagnosticEvidence.VPN_TRAFFIC
         DiagnosticStep.AssertCurrentOutboundHttps, DiagnosticStep.AssertDirectHttps -> DiagnosticEvidence.EXTERNAL_NETWORK
         DiagnosticStep.AssertCoreConfig, is DiagnosticStep.AssertRoute, is DiagnosticStep.AssertRouteQuery -> DiagnosticEvidence.LOCAL_RUNTIME
@@ -71,4 +76,4 @@ val DiagnosticStep.isAssertion: Boolean
         else -> true
     }
 val DiagnosticScenario.requiresLiveTraffic: Boolean
-    get() = steps.any { it.evidence == DiagnosticEvidence.VPN_TRAFFIC || it.evidence == DiagnosticEvidence.EXTERNAL_NETWORK }
+    get() = steps.any { it.evidence in setOf(DiagnosticEvidence.VPN_TRAFFIC, DiagnosticEvidence.EXTERNAL_NETWORK, DiagnosticEvidence.DNS_RESOLUTION) }

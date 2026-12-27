@@ -56,8 +56,14 @@ object DiagnosticBuiltIns {
     }
 
     /** Live runs are opt-in and use only the already connected VPN. */
+    fun observationScenarios(): List<DiagnosticScenario> = listOf(
+        DiagnosticScenario("device-vpn-state", "Android VPN and core state", DiagnosticCategory.NETWORK, listOf(DiagnosticStep.AssertDeviceVpnState)),
+        DiagnosticScenario("device-resources", "Background process resource sample", DiagnosticCategory.PERF, listOf(DiagnosticStep.AssertResourceSample)),
+    )
+
     fun liveScenarios(): List<DiagnosticScenario> = listOf(
         DiagnosticScenario("vpn-https", "Active VPN HTTPS", DiagnosticCategory.VPN, listOf(DiagnosticStep.AssertVpnHttps)),
+        DiagnosticScenario("vpn-dns-a", "VPN DNS A resolution", DiagnosticCategory.DNS, listOf(DiagnosticStep.AssertVpnDnsA)),
         DiagnosticScenario("direct-https", "Isolated Direct HTTPS", DiagnosticCategory.DIRECT, listOf(DiagnosticStep.AssertDirectHttps)),
         DiagnosticScenario("current-outbound-https", "Current core outbound HTTPS", DiagnosticCategory.VPN, listOf(DiagnosticStep.AssertCurrentOutboundHttps)),
     )

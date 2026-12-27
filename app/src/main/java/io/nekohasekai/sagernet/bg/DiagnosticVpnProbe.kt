@@ -2,6 +2,9 @@ package io.nekohasekai.sagernet.bg
 
 import android.net.Network
 import android.net.NetworkCapabilities
+import android.net.DnsResolver
+import android.os.CancellationSignal
+import androidx.annotation.RequiresApi
 import android.os.Build
 import android.os.Process
 import io.nekohasekai.sagernet.Key
@@ -10,6 +13,11 @@ import io.nekohasekai.sagernet.database.DataStore
 import io.nekohasekai.sagernet.diagnostics.DiagnosticProbeResult
 import io.nekohasekai.sagernet.diagnostics.DiagnosticStatus
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.withTimeoutOrNull
+import java.net.Inet4Address
+import java.net.InetAddress
+import java.util.concurrent.Executor
 import kotlinx.coroutines.runBlocking
 import java.net.Proxy
 import java.net.SocketTimeoutException
@@ -34,6 +42,42 @@ internal object DiagnosticVpnProbe {
         val caps = SagerNet.connectivity.getNetworkCapabilities(network) ?: return@runBlocking null
         if (!caps.hasTransport(NetworkCapabilities.TRANSPORT_VPN) || caps.ownerUid != Process.myUid()) return@runBlocking null
         Snapshot(service, running, network)
+    }
+
+    fun dnsA(): DiagnosticProbeResult {
+        if (Build.VERSION.SDK_INT < 30) return DiagnosticProbeResult(DiagnosticStatus.BLOCKED, "Verified VPN DNS requires Android 11 or newer")
+        val before = try { snapshot() } catch (_: Exception) { null }
+            ?: return DiagnosticProbeResult(DiagnosticStatus.BLOCKED, "Requires a connected V4War VPN visible to this app UID")
+        val result = resolveA(before.network)
+        val after = try { snapshot() } catch (_: Exception) { null }
+        if (after != before) return DiagnosticProbeResult(DiagnosticStatus.INCONCLUSIVE, "VPN or network changed during DNS lookup", result.trafficAttempted)
+        return result
+    }
+
+    @RequiresApi(29)
+    private fun resolveA(network: Network): DiagnosticProbeResult = runBlocking {
+        val signal = CancellationSignal()
+        val outcome = CompletableDeferred<DiagnosticProbeResult>()
+        var attempted = false
+        try {
+            val resolver = DnsResolver.getInstance()
+            resolver.query(network, io.nekohasekai.sagernet.diagnostics.DiagnosticProbeTargets.VPN_DNS_HOST,
+                DnsResolver.TYPE_A, DnsResolver.FLAG_NO_CACHE_LOOKUP or DnsResolver.FLAG_NO_CACHE_STORE,
+                Executor { it.run() }, signal, object : DnsResolver.Callback<List<InetAddress>> {
+                    override fun onAnswer(answer: List<InetAddress>, rcode: Int) {
+                        val count = answer.count { it is Inet4Address }
+                        outcome.complete(io.nekohasekai.sagernet.diagnostics.DiagnosticDnsVerdict.response(rcode, count))
+                    }
+                    override fun onError(error: DnsResolver.DnsException) {
+                        outcome.complete(DiagnosticProbeResult(DiagnosticStatus.INCONCLUSIVE, "Android DNS resolver returned an error", true))
+                    }
+                })
+            attempted = true
+            withTimeoutOrNull(TIMEOUT_MS.toLong()) { outcome.await() }
+                ?: DiagnosticProbeResult(DiagnosticStatus.TIMEOUT, "VPN DNS A lookup timed out", true)
+        } catch (_: Exception) {
+            DiagnosticProbeResult(DiagnosticStatus.INCONCLUSIVE, "VPN DNS lookup unavailable", attempted)
+        } finally { signal.cancel() }
     }
 
     fun https(): DiagnosticProbeResult {

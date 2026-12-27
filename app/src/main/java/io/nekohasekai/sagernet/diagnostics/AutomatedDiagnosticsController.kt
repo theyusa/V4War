@@ -22,7 +22,7 @@ class DiagnosticPlanItem private constructor(val scenario: DiagnosticScenario, v
 
 /** Main-process owner, independent of a Fragment view or configuration change. */
 object AutomatedDiagnosticsController {
-    val builtIns = (DiagnosticBuiltIns.scenarios() + DiagnosticBuiltIns.nativeScenarios() + DiagnosticBuiltIns.liveScenarios()).map(DiagnosticPlanItem::builtIn)
+    val builtIns = (DiagnosticBuiltIns.scenarios() + DiagnosticBuiltIns.nativeScenarios() + DiagnosticBuiltIns.observationScenarios() + DiagnosticBuiltIns.liveScenarios()).map(DiagnosticPlanItem::builtIn)
 
     data class State(
         val plan: List<DiagnosticPlanItem>,
@@ -34,7 +34,7 @@ object AutomatedDiagnosticsController {
     )
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
-    private val mutableState = MutableStateFlow(State(builtIns.filterNot { it.scenario.requiresLiveTraffic }))
+    private val mutableState = MutableStateFlow(State(builtIns.filterNot { it.scenario.requiresLiveTraffic || it.scenario.steps.any { step -> step.evidence == DiagnosticEvidence.DEVICE_STATE } }))
     val state = mutableState.asStateFlow()
     private var activeToken: String? = null
 

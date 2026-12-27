@@ -53,4 +53,10 @@
     <string name="automated_live_direct_note">Direct: uses a temporary core without a proxy. The test endpoint can see your public IP. Requires no active VPN or kill-switch hold. Do not start a VPN during this probe; an in-flight request may finish.</string>
     <string name="automated_live_outbound_note">Current outbound: tests the connected VPN core outbound, not traffic through the Android TUN. It may use a direct outbound if configured.</string>
     <string name="automated_native_metadata">Native IP, port and app routing</string>
+    <string name="automated_device_vpn">Android VPN and core state</string>
+    <string name="automated_device_resources">Background process CPU and memory sample</string>
+    <string name="automated_evidence_device">Device observation (no test traffic)</string>
+    <string name="automated_vpn_dns_a">Active VPN DNS A lookup (live)</string>
+    <string name="automated_evidence_dns_resolution">VPN DNS resolver result</string>
+    <string name="automated_live_dns_note">DNS: requests an IPv4 address on the verified V4War VPN network, with Android resolver cache bypass flags. This does not prove which upstream DNS server answered or that DNS leakage is impossible.</string>
 </resources>

@@ -59,8 +59,8 @@ object DiagnosticResultCodec {
             require(elapsed.toLong() >= 0 && message.length <= 512)
             val status = DiagnosticStatus.valueOf(item.getString("status"))
             val attempted = item.opt("traffic_attempted") as? Boolean ?: error("Missing traffic evidence")
-            require(!attempted || evidence == DiagnosticEvidence.VPN_TRAFFIC || evidence == DiagnosticEvidence.EXTERNAL_NETWORK)
-            require(evidence !in setOf(DiagnosticEvidence.VPN_TRAFFIC, DiagnosticEvidence.EXTERNAL_NETWORK) || status != DiagnosticStatus.PASS || attempted)
+            require(!attempted || evidence in setOf(DiagnosticEvidence.VPN_TRAFFIC, DiagnosticEvidence.EXTERNAL_NETWORK, DiagnosticEvidence.DNS_RESOLUTION))
+            require(evidence !in setOf(DiagnosticEvidence.VPN_TRAFFIC, DiagnosticEvidence.EXTERNAL_NETWORK, DiagnosticEvidence.DNS_RESOLUTION) || status != DiagnosticStatus.PASS || attempted)
             DiagnosticStepResult(index, status, evidence, message,
                 elapsed.toLong(), step.isAssertion, attempted)
         }
@@ -91,7 +91,10 @@ data class DiagnosticReport(
     val assertions: List<DiagnosticStepResult> get() = scenarios.flatMap { it.steps }.filter { it.assertion }
 
     fun toJson(): String = JSONObject().put("schema_version", 1)
-        .put("scope", if (assertions.any { it.evidence == DiagnosticEvidence.VPN_TRAFFIC || it.evidence == DiagnosticEvidence.EXTERNAL_NETWORK }) "configuration_route_walk_and_live_probes" else "isolated_config_and_route_walk")
+        .put("scope", if (assertions.any { it.evidence in setOf(DiagnosticEvidence.VPN_TRAFFIC, DiagnosticEvidence.EXTERNAL_NETWORK, DiagnosticEvidence.DNS_RESOLUTION) }) "configuration_route_walk_and_live_probes" else if (assertions.any { it.evidence == DiagnosticEvidence.DEVICE_STATE }) "configuration_route_walk_and_device_observation" else "isolated_config_and_route_walk")
+        .put("device_state_observed", assertions.any { it.evidence == DiagnosticEvidence.DEVICE_STATE && it.status in setOf(DiagnosticStatus.PASS, DiagnosticStatus.WARN, DiagnosticStatus.FAIL) })
+        .put("dns_resolution_attempted", assertions.any { it.evidence == DiagnosticEvidence.DNS_RESOLUTION && it.trafficAttempted })
+        .put("dns_resolution_verified", assertions.any { it.evidence == DiagnosticEvidence.DNS_RESOLUTION && it.trafficAttempted && it.status == DiagnosticStatus.PASS })
         .put("vpn_traffic_tested", assertions.any { it.evidence == DiagnosticEvidence.VPN_TRAFFIC && it.trafficAttempted })
         .put("vpn_traffic_verified", assertions.any { it.evidence == DiagnosticEvidence.VPN_TRAFFIC && it.trafficAttempted && it.status == DiagnosticStatus.PASS })
         .put("external_traffic_tested", assertions.any { it.evidence == DiagnosticEvidence.EXTERNAL_NETWORK && it.trafficAttempted })
