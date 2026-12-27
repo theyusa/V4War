@@ -71,6 +71,22 @@ object AutomatedDiagnostics {
         error("Unreachable selector observation")
     }
 
+    private fun timedResources(shouldStop: () -> Boolean): DiagnosticProbeResult = runBlocking {
+        val active = CoreRuntime.running
+            ?: return@runBlocking DiagnosticProbeResult(DiagnosticStatus.BLOCKED, "Start the core before recording resources")
+        val started = android.os.SystemClock.elapsedRealtime()
+        // Allow a full 30 seconds between the first and last one-second samples.
+        val deadline = started + 33_000L
+        while (android.os.SystemClock.elapsedRealtime() < deadline) {
+            if (shouldStop()) return@runBlocking DiagnosticProbeResult(DiagnosticStatus.CANCELLED, "Resource observation cancelled")
+            if (CoreRuntime.running !== active) return@runBlocking DiagnosticProbeResult(DiagnosticStatus.INCONCLUSIVE, "Core changed during resource observation")
+            delay(250L)
+        }
+        val batch = LiveStatsRecorder.batch(0L, 0L)
+        if (CoreRuntime.running !== active) return@runBlocking DiagnosticProbeResult(DiagnosticStatus.INCONCLUSIVE, "Core changed during resource observation")
+        DiagnosticRuntimeSummary.history(batch, android.os.SystemClock.elapsedRealtime(), started)
+    }
+
     // Do not touch the normal core's shared cache database even when no VPN is running.
     private fun isolatedConfig(config: JSONObject): String = JSONObject(config.toString()).apply {
         optJSONObject("experimental")?.remove("cache_file")
@@ -87,6 +103,7 @@ object AutomatedDiagnostics {
             else return failure("invalid_scenario")
             val backend = object : DiagnosticNativeChecks by nativeChecks {
                 override fun checkSelectorHealth() = selectorHealth(run::shouldStop)
+                override fun checkTimedResources() = timedResources(run::shouldStop)
                 override fun checkDirectHttps() = DiagnosticCoreProbe.direct(run::shouldStop)
                 override fun checkCurrentOutboundHttps() = DiagnosticCoreProbe.currentOutbound(run::shouldStop)
                 override fun checkSelectedProfileHttps() = DiagnosticCoreProbe.profile(selectedProfileId, profileStamp, scenario.id != DiagnosticProfileMatrix.SCENARIO_ID, run::shouldStop)

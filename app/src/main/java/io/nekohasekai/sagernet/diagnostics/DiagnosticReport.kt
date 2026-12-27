@@ -72,6 +72,11 @@ object DiagnosticResultCodec {
             DiagnosticStepResult(index, DiagnosticStatus.CANCELLED, step.evidence, "Not executed", assertion = step.isAssertion)
         })
 
+    internal fun excluded(scenario: DiagnosticScenario, reportId: String, exclusion: DiagnosticPlanPreflight.Exclusion) =
+        DiagnosticScenarioResult(reportId, scenario.category, scenario.steps.mapIndexed { index, step ->
+            DiagnosticStepResult(index, exclusion.status, step.evidence, exclusion.code, assertion = step.isAssertion)
+        })
+
     internal fun stepArray(steps: List<DiagnosticStepResult>) = JSONArray().apply {
         steps.forEach { step -> put(JSONObject().put("index", step.index).put("status", step.status.name)
             .put("evidence", step.evidence.name).put("message", step.message).put("duration_ms", step.durationMs)

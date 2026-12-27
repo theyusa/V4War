@@ -3886,4 +3886,5 @@
     <string name="autosel_members_no_profiles">Seçili gruplarda seçilebilir profil bulunmuyor.</string>
     <string name="autosel_skip_member">tek tek seçilmedi</string>
     <string name="autosel_members_use_all">Tümünü kullan</string>
+    <string name="autosel_udp_candidate">UDP adayı: %1$s</string>
 </resources>

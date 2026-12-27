@@ -47,6 +47,19 @@ class DiagnosticRuntimeSummaryTest {
         assertEquals("untested", AutoSelectorCore.normalizeMemberState("untested"))
     }
 
+    @Test fun udpCandidateRelationDoesNotClaimTrafficOrExposeMemberIdentity() {
+        val udp = member.copy(id = 2L, tag = "private-udp-tag", selected = false, selectedUdp = true)
+        val auto = running.copy(membersTotal = 2, membersProbed = 2, membersAlive = 2,
+            membersQualified = 2, members = listOf(member, udp))
+        val result = DiagnosticRuntimeSummary.selector(auto, 1000L)
+        assertEquals(DiagnosticStatus.PASS, result.status)
+        assertTrue(result.message.contains("udp_candidate=different_member"))
+        assertFalse(result.message.contains("private"))
+        assertFalse(result.trafficAttempted)
+        assertTrue(DiagnosticRuntimeSummary.selector(auto.copy(pinnedId = member.id), 1000L).message.contains("udp_candidate=manual"))
+        assertTrue(DiagnosticRuntimeSummary.selector(running, 1000L).message.contains("udp_candidate=unavailable"))
+    }
+
     private fun batch(markers: LongArray = longArrayOf(), times: LongArray = LongArray(31) { (it + 1) * 1000L }): LiveStatsBatch {
         val values = FloatArray(times.size * LiveStatsBatch.FIELDS)
         for (i in times.indices) {
@@ -77,8 +90,15 @@ class DiagnosticRuntimeSummaryTest {
         assertEquals(DiagnosticStatus.INCONCLUSIVE, DiagnosticRuntimeSummary.history(batch(), 40000L).status)
     }
 
+    @Test fun timedResourceVerdictExcludesEarlierSamplesAndRejectsRestarts() {
+        val times = LongArray(35) { (it + 1) * 1000L }
+        assertEquals(DiagnosticStatus.PASS, DiagnosticRuntimeSummary.history(batch(times = times), 35_000L, 4_000L).status)
+        assertEquals(DiagnosticStatus.INCONCLUSIVE, DiagnosticRuntimeSummary.history(batch(times = times), 35_000L, 5_000L).status)
+        assertEquals(DiagnosticStatus.INCONCLUSIVE, DiagnosticRuntimeSummary.history(batch(longArrayOf(5_000L), times), 35_000L, 4_000L).status)
+    }
+
     @Test fun summariesAreOptInDeviceOnly() {
-        for (id in listOf("selector-health", "resource-history")) {
+        for (id in listOf("selector-health", "resource-history", "resource-timed")) {
             val scenario = DiagnosticBuiltIns.observationScenarios().single { it.id == id }
             assertFalse(scenario.requiresLiveTraffic)
             val result = DiagnosticScenarioRunner.run(scenario).single()

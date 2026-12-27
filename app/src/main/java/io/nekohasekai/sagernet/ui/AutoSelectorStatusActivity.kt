@@ -636,6 +636,12 @@ class AutoSelectorStatusActivity : ThemedActivity(), SagerConnection.Callback {
             val next = (status.nextRoundMs - now) / 1000
             if (status.nextRoundMs > 0 && next > 0) parts.add(getString(R.string.autosel_footer_next_round, next))
         }
+        if (status.pinnedId <= 0) {
+            val udp = status.members.singleOrNull { it.selectedUdp }
+            if (udp != null && udp.id != status.selectedId && udp.name.isNotBlank()) {
+                parts.add(getString(R.string.autosel_udp_candidate, udp.name))
+            }
+        }
         val tier = status.selectedPriority
         if (status.prioritized && tier >= 0) {
             parts.add(getString(R.string.autosel_footer_tier, tier + 1, AutoSelectorTexts.tierLabel(this, status, tier)))

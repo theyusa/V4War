@@ -69,7 +69,7 @@
     <string name="automated_network_recovery">VPN network transition recovery (live)</string>
     <string name="automated_live_recovery_note">Network recovery: keep VPN connected. After starting, manually switch Wi-Fi/mobile data within 30 seconds, allowing a few seconds for the baseline HTTPS check. The test observes the underlying network and verifies HTTPS before and after the transition. It never changes network settings.</string>
     <string name="automated_recovery_run_alone">Select only one manual transition or restart observation test.</string>
-    <string name="automated_resource_history">CPU, memory and traffic over the last 30 seconds to 5 minutes</string>
+    <string name="automated_resource_history">Saved CPU, memory and traffic samples (last 30 seconds to 5 minutes)</string>
     <string name="automated_selector_health">Smart Connect pool and active member health</string>
     <string name="automated_vpn_http3">VPN HTTP/3 and TCP fallback (live)</string>
     <string name="automated_live_http3_note">HTTP/3 requires Android 15 or newer and a verified V4War VPN. The test checks the negotiated protocol; successful HTTP/2 or HTTP/1.1 fallback is a warning.</string>
@@ -95,4 +95,15 @@
     <string name="automated_live_core_restart_note">Connect the selected VPN profile first. After the initial HTTPS check, use the normal VPN controls to reconnect the same profile within 60 seconds. Do not edit profiles or settings or disable VPN protection. Diagnostics only observes the new core and verifies HTTPS again; it does not restart the VPN or prove cleanup or leak prevention.</string>
     <string name="automated_config_transport_policy">Fast Fail, QUIC and MASQUE policy (configuration)</string>
     <string name="automated_native_quic_policy">QUIC capability and route precedence (synthetic native)</string>
+    <string name="automated_preflight_title">Review test plan</string>
+    <string name="automated_preflight_counts">%1$d will run. %2$d will be listed in the report without running.</string>
+    <string name="automated_preflight_report">View plan report</string>
+    <string name="automated_preflight_continue">Continue</string>
+    <string name="automated_preflight_vpn_required">Requires a connected V4War VPN.</string>
+    <string name="automated_preflight_core_running">Requires the core and VPN to be stopped.</string>
+    <string name="automated_preflight_android">This Android version does not support the test.</string>
+    <string name="automated_preflight_separate">Run this test on its own.</string>
+    <string name="automated_choose_compatible">Use compatible</string>
+    <string name="automated_resource_timed">Record 30 seconds of CPU, memory and traffic (keep screen on)</string>
+    <string name="automated_preflight_core_required">Requires a running core.</string>
 </resources>

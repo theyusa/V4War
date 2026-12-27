@@ -16,13 +16,16 @@ import okhttp3.RequestBody.Companion.toRequestBody
 import java.io.ByteArrayOutputStream
 import java.io.DataInputStream
 import java.io.DataOutputStream
+import java.io.EOFException
 import java.io.InputStream
 import java.net.DatagramPacket
 import java.net.DatagramSocket
 import java.net.InetAddress
 import java.net.ConnectException
 import java.security.cert.CertificateException
-import javax.net.ssl.SSLHandshakeException
+import javax.net.ssl.SSLException
+import javax.net.ssl.SSLProtocolException
+import java.net.SocketException
 import javax.net.ssl.SSLPeerUnverifiedException
 import java.net.InetSocketAddress
 import java.net.Proxy
@@ -141,31 +144,40 @@ internal object DiagnosticDnsTransportProbe {
                 }
             }
             DiagnosticDnsTransportVerdict.response(transport, query, response)
-        } catch (_: SocketTimeoutException) { failure("REQUEST_TIMEOUT", DiagnosticStatus.TIMEOUT) }
-        catch (_: SSLPeerUnverifiedException) { failure("PEER_VERIFICATION_FAILED") }
-        catch (e: SSLHandshakeException) {
-            val certificateFailure = generateSequence<Throwable>(e) { it.cause?.takeIf { cause -> cause !== it } }
-                .any { it is CertificateException }
-            failure(if (certificateFailure) "CERTIFICATE_VALIDATION_FAILED" else "TLS_HANDSHAKE_FAILED")
-        }
-        catch (_: ConnectException) { failure("TCP_CONNECT_FAILED") }
-        catch (_: Exception) {
-            failure(when (stage) {
-                "VPN_BIND" -> "VPN_BIND_FAILED"
-                "TCP_CONNECT" -> "TCP_CONNECT_FAILED"
-                "TLS_INITIALIZATION", "TLS_SNI" -> "TLS_INITIALIZATION_FAILED"
-                "TLS_HANDSHAKE" -> "TLS_HANDSHAKE_FAILED"
-                "HTTP_STATUS" -> "HTTP_STATUS_UNEXPECTED"
-                "CONTENT_TYPE" -> "CONTENT_TYPE_INVALID"
-                "DNS_RECEIVE", "DNS_EXCHANGE" -> "DNS_RESPONSE_UNAVAILABLE_OR_INVALID"
-                else -> "PROBE_ERROR"
-            })
+        } catch (e: Exception) {
+            val (code, status) = classifyFailure(stage, e)
+            failure(code, status)
         }
         return when {
             stopped.get() || shouldStop() -> result(DiagnosticStatus.CANCELLED, "Request cancelled")
             (timeout.get() || SystemClock.elapsedRealtime() >= deadline) -> result(DiagnosticStatus.TIMEOUT, "Request deadline expired")
             else -> verdict
         }
+    }
+
+    /** Use exception types only. Platform TLS exception text can contain addresses or certificates. */
+    internal fun classifyFailure(stage: String, error: Exception): Pair<String, DiagnosticStatus> {
+        val causes = generateSequence<Throwable>(error) { it.cause }.take(8).toList()
+        if (causes.any { it is SocketTimeoutException }) return "REQUEST_TIMEOUT" to DiagnosticStatus.TIMEOUT
+        if (stage == "HTTP_STATUS") return "HTTP_STATUS_UNEXPECTED" to DiagnosticStatus.FAIL
+        if (stage == "CONTENT_TYPE") return "CONTENT_TYPE_INVALID" to DiagnosticStatus.FAIL
+        val reason = when {
+            causes.any { it is SSLPeerUnverifiedException } -> "PEER_VERIFICATION_FAILED"
+            causes.any { it is CertificateException } -> "CERTIFICATE_VALIDATION_FAILED"
+            stage == "TLS_HANDSHAKE" -> when {
+                causes.any { it is EOFException } -> "TLS_UNEXPECTED_EOF"
+                causes.any { it is SSLProtocolException } -> "TLS_PROTOCOL_ERROR"
+                causes.any { it is SocketException } -> "TLS_SOCKET_ERROR"
+                else -> "TLS_HANDSHAKE_FAILED"
+            }
+            stage == "VPN_BIND" -> "VPN_BIND_FAILED"
+            stage == "TCP_CONNECT" || error is ConnectException -> "TCP_CONNECT_FAILED"
+            stage == "TLS_INITIALIZATION" || stage == "TLS_SNI" -> "TLS_INITIALIZATION_FAILED"
+            error is SSLException -> "TLS_IO_ERROR"
+            stage == "DNS_RECEIVE" || stage == "DNS_EXCHANGE" -> "DNS_RESPONSE_UNAVAILABLE_OR_INVALID"
+            else -> "PROBE_ERROR"
+        }
+        return reason to DiagnosticStatus.INCONCLUSIVE
     }
 
     private fun exchange(input: InputStream, output: DataOutputStream, query: ByteArray): ByteArray {

@@ -87,6 +87,7 @@ object DiagnosticBuiltIns {
     fun observationScenarios(): List<DiagnosticScenario> = listOf(
         DiagnosticScenario("device-vpn-state", "Android VPN and core state", DiagnosticCategory.NETWORK, listOf(DiagnosticStep.AssertDeviceVpnState)),
         DiagnosticScenario("resource-history", "Recent resource and traffic trends", DiagnosticCategory.PERF, listOf(DiagnosticStep.AssertResourceHistory)),
+        DiagnosticScenario("resource-timed", "New 30-second resource observation", DiagnosticCategory.PERF, listOf(DiagnosticStep.AssertTimedResources)),
         DiagnosticScenario("selector-health", "Auto-selector pool health", DiagnosticCategory.SELECTOR, listOf(DiagnosticStep.AssertSelectorHealth)),
         DiagnosticScenario("device-resources", "Background process resource sample", DiagnosticCategory.PERF, listOf(DiagnosticStep.AssertResourceSample)),
     )

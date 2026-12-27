@@ -69,18 +69,25 @@ object DiagnosticScenarioRunner {
                     }
                     result(verifiedStatus, if (verifiedStatus == DiagnosticStatus.CANCELLED && probe.status != DiagnosticStatus.CANCELLED) "Cancellation requested; active probe finished" else probe.message, step.evidence).copy(trafficAttempted = probe.trafficAttempted)
                 }
-                DiagnosticStep.AssertDeviceVpnState, DiagnosticStep.AssertResourceSample, DiagnosticStep.AssertResourceHistory, DiagnosticStep.AssertSelectorHealth -> {
+                DiagnosticStep.AssertDeviceVpnState, DiagnosticStep.AssertResourceSample, DiagnosticStep.AssertResourceHistory, DiagnosticStep.AssertTimedResources, DiagnosticStep.AssertSelectorHealth -> {
                     val observed = if (nativeChecks == null) DiagnosticProbeResult(DiagnosticStatus.BLOCKED, "Device backend unavailable")
                     else try {
                         when (step) {
                             DiagnosticStep.AssertDeviceVpnState -> nativeChecks.checkDeviceVpnState()
                             DiagnosticStep.AssertResourceSample -> nativeChecks.checkResources()
                             DiagnosticStep.AssertResourceHistory -> nativeChecks.checkResourceHistory()
+                            DiagnosticStep.AssertTimedResources -> nativeChecks.checkTimedResources()
                             DiagnosticStep.AssertSelectorHealth -> nativeChecks.checkSelectorHealth()
                             else -> error("Unexpected observation")
                         }
                     } catch (_: Exception) { DiagnosticProbeResult(DiagnosticStatus.INCONCLUSIVE, "Device observation unavailable") }
-                    result(if (observed.trafficAttempted) DiagnosticStatus.INCONCLUSIVE else observed.status, observed.message, step.evidence)
+                    when {
+                        shouldStop() && observed.status != DiagnosticStatus.CANCELLED ->
+                            result(DiagnosticStatus.CANCELLED, "Device observation cancelled", step.evidence)
+                        observed.trafficAttempted ->
+                            result(DiagnosticStatus.INCONCLUSIVE, "Unexpected traffic from a passive observation", step.evidence)
+                        else -> result(observed.status, observed.message, step.evidence)
+                    }
                 }
                 is DiagnosticStep.ResetOverlay -> {
                     require(step.caseNumber in 1..DiagnosticScenarioParser.MAX_CASES)

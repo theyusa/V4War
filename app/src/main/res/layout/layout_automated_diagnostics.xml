@@ -27,20 +27,28 @@
             android:textAppearance="?attr/textAppearanceBody2"
             android:textColor="?android:attr/textColorSecondary" />
 
-        <TextView
-            android:id="@+id/automated_plan"
+        <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="16dp"
-            android:textAppearance="?attr/textAppearanceSubtitle1" />
+            android:layout_marginTop="8dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
 
-        <TextView
-            android:id="@+id/automated_plan_details"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="4dp"
-            android:textAppearance="?attr/textAppearanceBody2"
-            android:textColor="?android:attr/textColorSecondary" />
+            <TextView
+                android:id="@+id/automated_plan"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:textAppearance="?attr/textAppearanceSubtitle1" />
+
+            <Button
+                android:id="@+id/automated_compatible"
+                style="@style/Widget.SagerNet.Button.OutlinedButton"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="8dp"
+                android:text="@string/automated_choose_compatible" />
+        </LinearLayout>
 
         <LinearLayout
             android:layout_width="match_parent"
@@ -143,5 +151,13 @@
                 android:layout_weight="1"
                 android:text="@string/diagnostics_save" />
         </LinearLayout>
+
+        <TextView
+            android:id="@+id/automated_plan_details"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:textAppearance="?attr/textAppearanceBody2"
+            android:textColor="?android:attr/textColorSecondary" />
     </LinearLayout>
 </com.google.android.material.card.MaterialCardView>

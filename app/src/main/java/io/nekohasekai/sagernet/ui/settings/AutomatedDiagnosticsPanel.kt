@@ -18,6 +18,9 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import android.os.Build
+import io.nekohasekai.sagernet.Key
+import io.nekohasekai.sagernet.bg.BaseService
 import io.nekohasekai.sagernet.BuildConfig
 import io.nekohasekai.sagernet.R
 import io.nekohasekai.sagernet.databinding.LayoutAutomatedDiagnosticsBinding
@@ -100,6 +103,11 @@ class AutomatedDiagnosticsPanel(private val host: Fragment) {
         val b = LayoutAutomatedDiagnosticsBinding.bind(view.findViewById(R.id.automated_diagnostics))
         binding = b
         b.automatedChoose.setOnClickListener { chooseTests() }
+        b.automatedCompatible.setOnClickListener {
+            val cases = controller.builtIns
+            val exclusions = DiagnosticPlanPreflight.evaluate(cases, connection(), Build.VERSION.SDK_INT)
+            controller.select(cases.filterNot { it in exclusions })
+        }
         b.automatedCustom.setOnClickListener { chooseCustomSource() }
         b.automatedStart.setOnClickListener {
             if (controller.state.value.running) controller.stop() else startPlan()
@@ -143,8 +151,9 @@ class AutomatedDiagnosticsPanel(private val host: Fragment) {
             "$label · ${host.getString(evidence)}"
         }
         b.automatedChoose.isEnabled = !state.running
+        b.automatedCompatible.isEnabled = !state.running
         b.automatedCustom.isEnabled = !state.running
-        b.automatedStart.isEnabled = !state.stopping
+        b.automatedStart.isEnabled = !state.stopping && state.plan.isNotEmpty()
         b.automatedStart.setText(if (state.running) R.string.stop else R.string.automated_start)
         b.automatedStop.isVisible = false
         b.automatedProgress.visibility = if (state.running) View.VISIBLE else View.INVISIBLE
@@ -166,7 +175,7 @@ class AutomatedDiagnosticsPanel(private val host: Fragment) {
                     appendLine(); append("${evidence(type)}: ${steps.count { it.status == DiagnosticStatus.PASS }}/${steps.size}")
                 }
                 report.scenarios.singleOrNull()?.steps?.singleOrNull()?.let { step ->
-                    appendLine(); appendLine(); append(step.message)
+                    appendLine(); appendLine(); append(displayMessage(step.message))
                 }
             }
             else -> ""
@@ -179,47 +188,98 @@ class AutomatedDiagnosticsPanel(private val host: Fragment) {
         b.automatedSave.isEnabled = report != null && !state.running
     }
 
+    private fun connection(): DiagnosticPlanPreflight.Connection = when (DataStore.serviceState) {
+        BaseService.State.Connected -> if (DataStore.serviceMode == Key.MODE_VPN) DiagnosticPlanPreflight.Connection.VPN
+            else DiagnosticPlanPreflight.Connection.OTHER
+        BaseService.State.Stopped -> DiagnosticPlanPreflight.Connection.OFF
+        else -> DiagnosticPlanPreflight.Connection.UNKNOWN
+    }
+
     private fun startPlan() {
         val plan = controller.state.value.plan
-        if (plan.any { it.reportId == DiagnosticProfileMatrix.SCENARIO_ID }) {
-            if (plan.size != 1) { showPlanConflict(R.string.automated_matrix_run_alone, plan); return }
+        if (plan.isEmpty()) return
+        val exclusions = DiagnosticPlanPreflight.evaluate(plan, connection(), Build.VERSION.SDK_INT)
+        if (plan.singleOrNull()?.let { it !in exclusions && it.reportId == DiagnosticProfileMatrix.SCENARIO_ID } == true) {
             val draft = MatrixDraft(plan)
             matrixDraft = draft
             showMatrixDraft(draft)
             return
         }
-        if (plan.size != 1 && plan.any { it.reportId in setOf("network-recovery", "selector-transition", "core-restart") }) {
-            showPlanConflict(R.string.automated_recovery_run_alone, plan)
+        val profileNeeded = plan.any { it !in exclusions && it.reportId == "selected-profile-https" }
+        if (!profileNeeded) {
+            reviewPlan(plan, exclusions)
             return
         }
-        if (plan.none { it.scenario.requiresLiveTraffic }) { controller.start(); return }
-        if (plan.none { it.reportId == "selected-profile-https" }) { confirmLive(plan); return }
         val id = DataStore.selectedProxy
-        host.lifecycleScope.launch {
+        host.viewLifecycleOwner.lifecycleScope.launch {
             val choice = withContext(Dispatchers.IO) { readProfileChoice(id) }
-            if (binding == null || !host.isAdded || controller.state.value.running || controller.state.value.plan != plan) return@launch
-            if (id <= 0 || choice == null || DataStore.selectedProxy != id) {
-                notify(R.string.automated_selected_profile_missing)
-                return@launch
-            }
-            confirmLive(plan, selected = choice)
+            if (!planCurrent(plan)) return@launch
+            if (choice == null || DataStore.selectedProxy != id) {
+                val profile = plan.single { it.reportId == "selected-profile-https" }
+                reviewPlan(plan, exclusions + (profile to DiagnosticPlanPreflight.Exclusion.PROFILE_REQUIRED))
+            } else reviewPlan(plan, exclusions, choice)
         }
     }
 
-    private fun showPlanConflict(message: Int, plan: List<DiagnosticPlanItem>) {
-        MaterialAlertDialogBuilder(host.requireContext()).setTitle(R.string.automated_choose)
-            .setMessage(host.getString(message) + "\n\n" + plan.joinToString("\n") { name(it.reportId) })
-            .setPositiveButton(R.string.automated_choose) { _, _ -> chooseTests() }
+    private fun planCurrent(plan: List<DiagnosticPlanItem>): Boolean =
+        binding != null && host.isAdded && !controller.state.value.running && controller.state.value.plan == plan
+
+    private fun reviewPlan(
+        plan: List<DiagnosticPlanItem>,
+        exclusions: Map<DiagnosticPlanItem, DiagnosticPlanPreflight.Exclusion>,
+        selected: ProfileChoice? = null,
+    ) {
+        val runnable = plan.filterNot { it in exclusions }
+        fun proceed() {
+            if (!planCurrent(plan)) return
+            if (runnable.any { it.scenario.requiresLiveTraffic }) confirmLive(plan, selected, exclusions = exclusions)
+            else controller.start(exclusions = exclusions)
+        }
+        if (exclusions.isEmpty()) {
+            proceed()
+            return
+        }
+        val context = host.requireContext()
+        MaterialAlertDialogBuilder(context).setTitle(R.string.automated_preflight_title)
+            .setMessage(buildString {
+                appendLine(host.getString(R.string.automated_preflight_counts, runnable.size, exclusions.size))
+                for ((item, exclusion) in exclusions) {
+                    appendLine()
+                    append("${name(item.reportId)} · ${status(exclusion.status)}")
+                    appendLine()
+                    append(exclusionMessage(exclusion))
+                }
+            })
+            .setPositiveButton(if (runnable.isEmpty()) R.string.automated_preflight_report else R.string.automated_preflight_continue) { _, _ ->
+                proceed()
+            }
             .setNegativeButton(android.R.string.cancel, null).show()
     }
 
-    private fun confirmLive(plan: List<DiagnosticPlanItem>, selected: ProfileChoice? = null, matrix: List<ProfileChoice> = emptyList()) {
+    private fun exclusionMessage(exclusion: DiagnosticPlanPreflight.Exclusion): String = host.getString(when (exclusion) {
+        DiagnosticPlanPreflight.Exclusion.VPN_REQUIRED -> R.string.automated_preflight_vpn_required
+        DiagnosticPlanPreflight.Exclusion.CORE_RUNNING -> R.string.automated_preflight_core_running
+        DiagnosticPlanPreflight.Exclusion.CORE_REQUIRED -> R.string.automated_preflight_core_required
+        DiagnosticPlanPreflight.Exclusion.ANDROID_VERSION -> R.string.automated_preflight_android
+        DiagnosticPlanPreflight.Exclusion.PROFILE_REQUIRED -> R.string.automated_selected_profile_missing
+        DiagnosticPlanPreflight.Exclusion.SEPARATE_RUN -> R.string.automated_preflight_separate
+    })
+
+    private fun displayMessage(message: String): String =
+        DiagnosticPlanPreflight.Exclusion.entries.firstOrNull { it.code == message }?.let(::exclusionMessage) ?: message
+
+    private fun confirmLive(
+        plan: List<DiagnosticPlanItem>,
+        selected: ProfileChoice? = null,
+        matrix: List<ProfileChoice> = emptyList(),
+        exclusions: Map<DiagnosticPlanItem, DiagnosticPlanPreflight.Exclusion> = emptyMap(),
+    ) {
         MaterialAlertDialogBuilder(host.requireContext()).setTitle(R.string.automated_live_confirm_title)
             .setMessage(buildString {
-                val selectedLive = plan.filter { it.scenario.requiresLiveTraffic }.map { it.reportId }
+                val selectedLive = plan.filter { it !in exclusions && it.scenario.requiresLiveTraffic }.map { it.reportId }
                 val targets = buildList {
                     if (selectedLive.any { !it.startsWith("vpn-dns-") && it != "direct-doq" }) add(DiagnosticProbeTargets.VPN_HTTPS)
-                    if (selectedLive.any { it.startsWith("vpn-dns-") || it == "direct-doq" }) add(DiagnosticProbeTargets.VPN_DNS_HOST)
+                    if (selectedLive.any { it == "vpn-dns-a" || it == "vpn-dns-aaaa" || it == "vpn-http3" }) add(DiagnosticProbeTargets.VPN_DNS_HOST)
                     if ("direct-doq" in selectedLive) add("dns.adguard-dns.com (94.140.14.14:853)")
                     if ("vpn-dns-transport-udp" in selectedLive || "vpn-dns-transport-tcp" in selectedLive) add("8.8.8.8:53")
                     if ("vpn-dns-transport-dot" in selectedLive) add("dns.google (8.8.8.8:853)")
@@ -244,9 +304,9 @@ class AutomatedDiagnosticsPanel(private val host: Fragment) {
             })
             .setNegativeButton(android.R.string.cancel, null)
             .setPositiveButton(R.string.automated_start) { _, _ ->
-                if (controller.state.value.plan == plan && (selected == null || DataStore.selectedProxy == selected.target.id)) {
+                if (planCurrent(plan) && (selected == null || DataStore.selectedProxy == selected.target.id)) {
                     if (!controller.start(confirmedLive = true, selectedProfile = selected?.target,
-                            matrixProfiles = matrix.map { it.target }, matrixLabels = matrix.map { it.label })) notify(R.string.automated_plan_changed)
+                            matrixProfiles = matrix.map { it.target }, matrixLabels = matrix.map { it.label }, exclusions = exclusions)) notify(R.string.automated_plan_changed)
                 } else notify(R.string.automated_plan_changed)
             }.show()
     }
@@ -255,13 +315,16 @@ class AutomatedDiagnosticsPanel(private val host: Fragment) {
         val cases = controller.builtIns
         val selected = controller.state.value.plan
         val checked = BooleanArray(cases.size) { cases[it] in selected }
+        val exclusions = DiagnosticPlanPreflight.evaluate(cases, connection(), Build.VERSION.SDK_INT)
         MaterialAlertDialogBuilder(host.requireContext())
             .setTitle(R.string.automated_choose)
-            .setMultiChoiceItems(cases.map { name(it.reportId) }.toTypedArray(), checked) { _, index, value -> checked[index] = value }
+            .setMultiChoiceItems(cases.map { item ->
+                val reason = exclusions[item]
+                if (reason == null) name(item.reportId) else "${name(item.reportId)}\n${exclusionMessage(reason)}"
+            }.toTypedArray(), checked) { _, index, value -> checked[index] = value }
             .setNegativeButton(android.R.string.cancel, null)
-            .setPositiveButton(android.R.string.ok) { _, _ ->
-                if (!controller.select(cases.filterIndexed { index, _ -> checked[index] })) notify(R.string.automated_choose_empty)
-            }.show()
+            .setPositiveButton(android.R.string.ok) { _, _ -> controller.select(cases.filterIndexed { index, _ -> checked[index] }) }
+            .show()
     }
 
     private fun chooseCustomSource() {
@@ -347,7 +410,7 @@ class AutomatedDiagnosticsPanel(private val host: Fragment) {
                 result.steps.forEach { step ->
                     appendLine(host.getString(R.string.automated_result_step, step.index + 1,
                         host.getString(if (step.assertion) R.string.automated_check else R.string.automated_setup),
-                        status(step.status), evidence(step.evidence), step.durationMs, step.message))
+                        status(step.status), evidence(step.evidence), step.durationMs, displayMessage(step.message)))
                 }
                 appendLine()
             }
@@ -411,6 +474,7 @@ class AutomatedDiagnosticsPanel(private val host: Fragment) {
         "vpn-dns-aaaa" -> R.string.automated_vpn_dns_aaaa
         "vpn-dns-a" -> R.string.automated_vpn_dns_a
         "resource-history" -> R.string.automated_resource_history
+        "resource-timed" -> R.string.automated_resource_timed
         "selector-health" -> R.string.automated_selector_health
         "device-resources" -> R.string.automated_device_resources
         "route-walk" -> R.string.automated_native_route

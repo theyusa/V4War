@@ -7,6 +7,7 @@ import org.json.JSONObject
 interface DiagnosticNativeChecks {
     fun checkDeviceVpnState(): DiagnosticProbeResult = DiagnosticProbeResult(DiagnosticStatus.BLOCKED, "Device state unavailable")
     fun checkResourceHistory() = DiagnosticProbeResult(DiagnosticStatus.BLOCKED, "Resource history unavailable")
+    fun checkTimedResources() = DiagnosticProbeResult(DiagnosticStatus.BLOCKED, "Timed resource observation unavailable")
     fun checkSelectorHealth() = DiagnosticProbeResult(DiagnosticStatus.BLOCKED, "Selector state unavailable")
     fun checkResources(): DiagnosticProbeResult = DiagnosticProbeResult(DiagnosticStatus.BLOCKED, "Resource sample unavailable")
     fun checkDirectHttps(): DiagnosticProbeResult = DiagnosticProbeResult(DiagnosticStatus.BLOCKED, "Direct probe unavailable")

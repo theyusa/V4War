@@ -1,6 +1,6 @@
 # S12 Diagnostics Reliability Audit — 2026-12-27
 
-Status: incremental audit, S12 open. The inventory covers all 30 built-in scenario IDs. Each row describes the current acceptance boundary at scenario level; individual assertion fault-injection and device verification are still pending. Previous device results below are supplied historical observations, not synchronized evidence collected in this session.
+Status: incremental audit, S12 open. The inventory covers all 31 built-in scenario IDs. Each row describes the current acceptance boundary at scenario level. Previous physical-device observations are summarized in S12-DEVICE-RESULTS.md.
 
 ## Baseline and data flow
 
@@ -29,6 +29,7 @@ Evidence abbreviations: CFG = CONFIGURATION, LOCAL = LOCAL_RUNTIME, DEVICE = DEV
 | route-walk | Native route precedence | LOCAL | stripped native walker | expected route action | runtime rules and real metadata can differ | negative route/no-default fixture | J | historical PASS |
 | device-vpn-state | Android VPN and core state | DEVICE | running VPN | stable verified owner/core observation | stale or concurrent lifecycle state | synchronized generation proof | J | historical PASS |
 | resource-history | Recent resource and traffic trends | DEVICE | recent continuous samples | reports aggregate CPU/PSS/traffic | no leak threshold, insufficient history | long-running baselines | J | PASS/INCONCLUSIVE |
+| resource-timed | Fresh resource and traffic observation | DEVICE | same running core and at least 30 seconds of new samples | passive CPU, core-reported memory and traffic trends | rejects stale, interrupted or incomplete capture | physical-device duration and repeated teardown baseline | J | JVM regression |
 | selector-health | Smart Connect pool and active member health | DEVICE | running selector ready recent sample | active member in healthy sampled state | stale snapshot or attachment race, HTTP health != UDP | exact box association and freshness, device repro | J | BLOCKED/INCONCLUSIVE |
 | device-resources | Background process resource sample | DEVICE | stable running core | measures process CPU/PSS | single sample; main process absent | repeated total process/native measurement | J | historical PASS |
 | core-restart | VPN core restart observation | VPN | user restarts same profile | new instance and HTTPS after restart | manual interval not recovery latency, old resources unknown | lifecycle cleanup evidence | J | historical PASS |

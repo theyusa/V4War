@@ -37,7 +37,12 @@ object AutomatedDiagnosticsController {
         val aliasLabels: Map<String, String> = emptyMap(),
     )
 
-    private data class Execution(val item: DiagnosticPlanItem, val reportId: String, val profile: DiagnosticProfileTarget? = null)
+    private data class Execution(
+        val item: DiagnosticPlanItem,
+        val reportId: String,
+        val profile: DiagnosticProfileTarget? = null,
+        val exclusion: DiagnosticPlanPreflight.Exclusion? = null,
+    )
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private val mutableState = MutableStateFlow(State(builtIns.filterNot { it.scenario.requiresLiveTraffic || it.scenario.steps.any { step -> step.evidence == DiagnosticEvidence.DEVICE_STATE } }))
     val state = mutableState.asStateFlow()
@@ -45,7 +50,7 @@ object AutomatedDiagnosticsController {
 
     @MainThread
     fun select(plan: List<DiagnosticPlanItem>): Boolean {
-        if (mutableState.value.running || plan.isEmpty()) return false
+        if (mutableState.value.running) return false
         if (plan.any { it.source != null }) {
             if (plan.size != 1) return false
         } else if (plan.distinct().size != plan.size || !builtIns.containsAll(plan)) return false
@@ -55,19 +60,22 @@ object AutomatedDiagnosticsController {
 
     @MainThread
     internal fun start(confirmedLive: Boolean = false, selectedProfile: DiagnosticProfileTarget? = null,
-                       matrixProfiles: List<DiagnosticProfileTarget> = emptyList(), matrixLabels: List<String> = emptyList()): Boolean {
+                       matrixProfiles: List<DiagnosticProfileTarget> = emptyList(), matrixLabels: List<String> = emptyList(),
+                       exclusions: Map<DiagnosticPlanItem, DiagnosticPlanPreflight.Exclusion> = emptyMap()): Boolean {
         val initial = mutableState.value
         if (initial.running || initial.plan.isEmpty()) return false
         val plan = initial.plan.toList()
-        if (plan.any { it.scenario.requiresLiveTraffic } && !confirmedLive) return false
-        val matrix = plan.singleOrNull()?.takeIf { it.reportId == DiagnosticProfileMatrix.SCENARIO_ID }
-        if (plan.any { it.reportId == DiagnosticProfileMatrix.SCENARIO_ID } && matrix == null) return false
+        if (!plan.containsAll(exclusions.keys)) return false
+        val runnable = plan.filterNot { it in exclusions }
+        if (runnable.any { it.scenario.requiresLiveTraffic } && !confirmedLive) return false
+        val matrix = plan.singleOrNull()?.takeIf { it in runnable && it.reportId == DiagnosticProfileMatrix.SCENARIO_ID }
+        if (runnable.any { it.reportId == DiagnosticProfileMatrix.SCENARIO_ID } && matrix == null) return false
         val execution = if (matrix != null) {
             if (selectedProfile != null || matrixLabels.size != matrixProfiles.size) return false
             runCatching { DiagnosticProfileMatrix.rows(matrixProfiles).map { Execution(matrix, it.reportId, it.target) } }.getOrNull() ?: return false
         } else {
-            if (matrixProfiles.isNotEmpty() || matrixLabels.isNotEmpty() || (plan.any { it.reportId == "selected-profile-https" } && selectedProfile == null)) return false
-            plan.map { Execution(it, it.reportId, selectedProfile.takeIf { _ -> it.reportId == "selected-profile-https" }) }
+            if (matrixProfiles.isNotEmpty() || matrixLabels.isNotEmpty() || (runnable.any { it.reportId == "selected-profile-https" } && selectedProfile == null)) return false
+            plan.map { Execution(it, it.reportId, selectedProfile.takeIf { _ -> it.reportId == "selected-profile-https" }, exclusions[it]) }
         }
         val aliases = if (matrix == null) emptyMap() else execution.mapIndexed { index, entry -> entry.reportId to matrixLabels[index].take(160) }.toMap()
         val checks = execution.sumOf { entry -> entry.item.scenario.steps.count { it.isAssertion } }
@@ -79,7 +87,9 @@ object AutomatedDiagnosticsController {
             for (entry in execution) {
                 val item = entry.item
                 mutableState.value = mutableState.value.copy(current = item, currentReportId = entry.reportId)
-                val result = if (mutableState.value.stopping) {
+                val result = if (entry.exclusion != null) {
+                    DiagnosticResultCodec.excluded(item.scenario, entry.reportId, entry.exclusion)
+                } else if (mutableState.value.stopping) {
                     DiagnosticResultCodec.cancelled(item.scenario, entry.reportId)
                 } else {
                     val token = UUID.randomUUID().toString()

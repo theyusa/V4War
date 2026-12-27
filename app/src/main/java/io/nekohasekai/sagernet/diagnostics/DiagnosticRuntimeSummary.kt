@@ -23,7 +23,14 @@ internal object DiagnosticRuntimeSummary {
             return unknown("Incomplete selector member data")
         }
         val selected = state.members.singleOrNull { it.id == state.selectedId }
-        val details = "members=$total, probed=${state.membersProbed}, alive=${state.membersAlive}, qualified=${state.membersQualified}, unmeasured=${total - state.membersProbed}, in_flight=${state.probesInFlight}, cooldown=${state.membersCooldown}, suspect=${state.membersSuspect}, balance=${state.balance}, pinned=${state.pinnedId > 0}, upstream=${state.upstream}"
+        val udpCandidate = state.members.singleOrNull { it.selectedUdp }
+        val udpSelection = when {
+            state.pinnedId > 0 -> "manual"
+            selected == null || udpCandidate == null -> "unavailable"
+            selected.id == udpCandidate.id -> "same_member"
+            else -> "different_member"
+        }
+        val details = "members=$total, probed=${state.membersProbed}, alive=${state.membersAlive}, qualified=${state.membersQualified}, unmeasured=${total - state.membersProbed}, in_flight=${state.probesInFlight}, cooldown=${state.membersCooldown}, suspect=${state.membersSuspect}, balance=${state.balance}, pinned=${state.pinnedId > 0}, upstream=${state.upstream}, udp_candidate=$udpSelection"
         if (state.exhaustedSinceMs > 0 || state.membersAlive == 0) return DiagnosticProbeResult(DiagnosticStatus.WARN, "Selector pool unavailable, $details")
         if (selected == null || !selected.selected || state.members.count { it.selected } != 1) return unknown("No unambiguous active selector member, $details")
         if (state.pinnedId > 0 && state.pinnedId != selected.id) return DiagnosticProbeResult(DiagnosticStatus.WARN, "Active member differs from pin, $details")
@@ -37,14 +44,16 @@ internal object DiagnosticRuntimeSummary {
         return DiagnosticProbeResult(DiagnosticStatus.PASS, "Active member has recent Smart Connect URL health evidence, age_ms=$ageMs, $details")
     }
 
-    fun history(batch: LiveStatsBatch, nowMs: Long): DiagnosticProbeResult {
+    fun history(batch: LiveStatsBatch, nowMs: Long, startedAtMs: Long = 0L): DiagnosticProbeResult {
         val times = batch.times
         if (times.isEmpty() || times.size > 600 || batch.values.size != times.size * LiveStatsBatch.FIELDS || nowMs - times.last() !in 0L..5_000L) return unknown("Recent performance samples unavailable")
-        val boundary = maxOf(nowMs - 300_000L, batch.markerTimes.maxOrNull() ?: 0L)
+        if (startedAtMs > 0L && batch.markerTimes.any { it > startedAtMs }) return unknown("Core changed during resource observation")
+        val boundary = maxOf(nowMs - 300_000L, batch.markerTimes.maxOrNull() ?: 0L, startedAtMs)
         var first = times.lastIndex
         while (first > 0 && times[first - 1] > boundary && times[first] - times[first - 1] in 1L..2_500L) first--
         val duration = times.last() - times[first]
-        if (duration < 30_000L) return unknown("Requires 30 seconds of continuous samples since the last service change")
+        if (duration < 30_000L) return unknown(if (startedAtMs > 0L) "Requires 30 seconds of continuous samples collected after the test started"
+            else "Requires 30 seconds of continuous samples since the last service change")
         fun value(i: Int, field: Int) = batch.values[i * LiveStatsBatch.FIELDS + field].toDouble()
         var cpu = 0.0
         var bytes = 0.0
