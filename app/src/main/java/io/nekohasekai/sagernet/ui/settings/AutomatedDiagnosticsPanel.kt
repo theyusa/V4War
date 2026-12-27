@@ -128,6 +128,25 @@ class AutomatedDiagnosticsPanel(private val host: Fragment) {
     fun bind(view: View) {
         val b = LayoutAutomatedDiagnosticsBinding.bind(view.findViewById(R.id.automated_diagnostics))
         binding = b
+        val ctx = view.context
+        val accent = ExpressiveSettingsHelper.resolveAccentColor(ctx)
+        val onAccent = if (io.nekohasekai.sagernet.utils.Theme.isMonochromeBlack(ctx)) {
+            android.graphics.Color.BLACK
+        } else {
+            ExpressiveSettingsHelper.contrastOnColor(accent)
+        }
+        val onSurface = MaterialColors.getColor(ctx, com.google.android.material.R.attr.colorOnSurface, android.graphics.Color.WHITE)
+        val states = arrayOf(intArrayOf(android.R.attr.state_enabled), intArrayOf())
+        b.automatedStart.backgroundTintList = android.content.res.ColorStateList(
+            states,
+            intArrayOf(accent, ColorUtils.setAlphaComponent(accent, 34)),
+        )
+        b.automatedStart.setTextColor(
+            android.content.res.ColorStateList(
+                states,
+                intArrayOf(onAccent, ColorUtils.setAlphaComponent(onSurface, 130)),
+            ),
+        )
         b.automatedChoose.setOnClickListener { chooseTests() }
         b.automatedPresetQuick.setOnClickListener {
             val quickIds = if (connection() == DiagnosticPlanPreflight.Connection.VPN) {

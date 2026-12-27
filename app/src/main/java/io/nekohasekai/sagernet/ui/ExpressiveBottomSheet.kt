@@ -155,7 +155,12 @@ internal fun createExpressiveActionButton(
  * 24dp rounded corners on all 4 sides, 20dp horizontal screen margin, 1dp colorOutlineVariant border,
  * max height capped at 78% of screen height, and optional clipped live background layer inside.
  */
-fun createExpressiveFloatingDialog(context: Context, contentView: View, animateBackground: Boolean = true): Dialog {
+fun createExpressiveFloatingDialog(
+    context: Context,
+    contentView: View,
+    animateBackground: Boolean = true,
+    surfaceColorOverride: Int? = null,
+): Dialog {
     val dialog = AppCompatDialog(context)
     dialog.supportRequestWindowFeature(Window.FEATURE_NO_TITLE)
 
@@ -166,7 +171,7 @@ fun createExpressiveFloatingDialog(context: Context, contentView: View, animateB
     val maxHeightPx = (dm.heightPixels * 0.78f).toInt()
     val strokePx = px(1).coerceAtLeast(1)
 
-    val surfaceBg = resolveThemeColor(
+    val surfaceBg = surfaceColorOverride ?: resolveThemeColor(
         context,
         com.google.android.material.R.attr.colorSurfaceContainer,
         com.google.android.material.R.attr.colorSurface,
@@ -539,13 +544,17 @@ fun showExpressiveActionListSheet(
     val onSurfaceVar = resolveThemeColor(context, com.google.android.material.R.attr.colorOnSurfaceVariant, com.google.android.material.R.attr.colorOnSurface)
     val outlineVar = resolveThemeColor(context, com.google.android.material.R.attr.colorOutlineVariant)
     val primary = resolveThemeColor(context, androidx.appcompat.R.attr.colorPrimary)
-    val secondaryContainer = resolveThemeColor(context, com.google.android.material.R.attr.colorSecondaryContainer)
-    val onSecondaryContainer = resolveThemeColor(context, com.google.android.material.R.attr.colorOnSecondaryContainer, com.google.android.material.R.attr.colorOnSurface)
+    val dialogBackdrop = resolveThemeColor(
+        context,
+        com.google.android.material.R.attr.colorSurfaceContainerLowest,
+        android.R.attr.colorBackground,
+    )
     val cardBg = resolveThemeColor(
         context,
-        com.google.android.material.R.attr.colorSurfaceContainerLow,
+        com.google.android.material.R.attr.colorSurfaceContainerHigh,
         com.google.android.material.R.attr.colorSurfaceContainer,
     )
+    val selectedCardBg = ColorUtils.compositeColors(ColorUtils.setAlphaComponent(primary, 38), cardBg)
     val rippleColor = resolveThemeColor(context, androidx.appcompat.R.attr.colorControlHighlight, androidx.appcompat.R.attr.colorPrimary)
 
     val root = LinearLayout(context).apply {
@@ -575,7 +584,7 @@ fun showExpressiveActionListSheet(
         )
     }
 
-    val dialog = createExpressiveFloatingDialog(context, root)
+    val dialog = createExpressiveFloatingDialog(context, root, surfaceColorOverride = dialogBackdrop)
 
     if (options.isEmpty()) {
         root.addView(
@@ -595,7 +604,7 @@ fun showExpressiveActionListSheet(
             val selected = index == selectedIndex
             val cardShape = createExpressiveCardBackground(
                 context = context,
-                fillColor = if (selected) secondaryContainer else cardBg,
+                fillColor = if (selected) selectedCardBg else cardBg,
                 strokeColor = if (selected) primary else outlineVar,
                 strokeWidthDp = if (selected) 1.5f else 1f,
                 cornerRadiusDp = 14f,
@@ -625,11 +634,8 @@ fun showExpressiveActionListSheet(
                 }
             }
             if (opt.iconRes != 0) {
-                val badgeFill = if (opt.badgeColorAttr != 0) {
-                    ColorUtils.setAlphaComponent(resolveThemeColor(context, opt.badgeColorAttr), if (selected) 56 else 36)
-                } else {
-                    ColorUtils.setAlphaComponent(if (selected) primary else onSurfaceVar, if (selected) 40 else 24)
-                }
+                val badgeColor = if (opt.badgeColorAttr != 0) resolveThemeColor(context, opt.badgeColorAttr) else primary
+                val badgeFill = ColorUtils.setAlphaComponent(badgeColor, if (selected) 56 else 28)
                 val badge = FrameLayout(context).apply {
                     layoutParams = LinearLayout.LayoutParams(px(34), px(34)).apply { marginEnd = px(12) }
                     background = GradientDrawable().apply {
@@ -640,7 +646,7 @@ fun showExpressiveActionListSheet(
                         ImageView(context).apply {
                             layoutParams = FrameLayout.LayoutParams(px(18), px(18), Gravity.CENTER)
                             setImageResource(opt.iconRes)
-                            imageTintList = ColorStateList.valueOf(if (selected) primary else onSurfaceVar)
+                            imageTintList = ColorStateList.valueOf(badgeColor)
                         },
                     )
                 }
@@ -656,7 +662,7 @@ fun showExpressiveActionListSheet(
                     text = opt.label
                     setTextSize(TypedValue.COMPLEX_UNIT_SP, 14.5f)
                     setTypeface(null, Typeface.BOLD)
-                    setTextColor(if (selected) onSecondaryContainer else onSurface)
+                    setTextColor(onSurface)
                     maxLines = 2
                     ellipsize = TextUtils.TruncateAt.END
                 },
@@ -666,7 +672,7 @@ fun showExpressiveActionListSheet(
                     TextView(context).apply {
                         text = opt.description
                         setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
-                        setTextColor(if (selected) onSecondaryContainer else onSurfaceVar)
+                        setTextColor(onSurfaceVar)
                         maxLines = 1
                         ellipsize = TextUtils.TruncateAt.END
                         setPadding(0, px(2), 0, 0)
@@ -707,6 +713,9 @@ fun showExpressiveActionListSheet(
             label = context.getString(android.R.string.cancel),
             primary = false,
         ).apply {
+            backgroundTintList = ColorStateList.valueOf(cardBg)
+            strokeColor = ColorStateList.valueOf(outlineVar)
+            strokeWidth = px(1).coerceAtLeast(1)
             layoutParams = LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT,
