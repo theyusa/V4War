@@ -16,6 +16,7 @@ interface DiagnosticNativeChecks {
     fun checkDirectDoq(): DiagnosticProbeResult = DiagnosticProbeResult(DiagnosticStatus.BLOCKED, "Direct DoQ unavailable")
     fun checkVpnDnsAaaa(): DiagnosticProbeResult = DiagnosticProbeResult(DiagnosticStatus.BLOCKED, "VPN DNS AAAA probe unavailable")
     fun checkVpnDnsA(): DiagnosticProbeResult = DiagnosticProbeResult(DiagnosticStatus.BLOCKED, "VPN DNS probe unavailable")
+    fun checkSelectorTransition(): DiagnosticProbeResult = DiagnosticProbeResult(DiagnosticStatus.BLOCKED, "Selector transition probe unavailable")
     fun checkNetworkRecovery(): DiagnosticProbeResult = DiagnosticProbeResult(DiagnosticStatus.BLOCKED, "Network recovery probe unavailable")
     fun checkVpnHttp3(): DiagnosticProbeResult = DiagnosticProbeResult(DiagnosticStatus.BLOCKED, "HTTP/3 probe unavailable")
     fun checkVpnHttps(): DiagnosticProbeResult = DiagnosticProbeResult(DiagnosticStatus.BLOCKED, "Live VPN probe unavailable")

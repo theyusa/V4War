@@ -169,7 +169,7 @@ class AutomatedDiagnosticsPanel(private val host: Fragment) {
             showMatrixDraft(draft)
             return
         }
-        if (plan.size != 1 && plan.any { it.reportId == "network-recovery" }) {
+        if (plan.size != 1 && plan.any { it.reportId in setOf("network-recovery", "selector-transition") }) {
             notify(R.string.automated_recovery_run_alone)
             return
         }
@@ -202,6 +202,7 @@ class AutomatedDiagnosticsPanel(private val host: Fragment) {
                 append(host.getString(R.string.automated_live_confirm, targets.joinToString(", ")))
                 if (selectedLive.any { it in setOf("vpn-dns-a", "vpn-dns-aaaa") }) { appendLine(); appendLine(); append(host.getString(R.string.automated_live_dns_note)) }
                 if ("network-recovery" in selectedLive) { appendLine(); appendLine(); append(host.getString(R.string.automated_live_recovery_note)) }
+                if ("selector-transition" in selectedLive) { appendLine(); appendLine(); append(host.getString(R.string.automated_live_selector_transition_note)) }
                 if (selectedLive.any { it.startsWith("vpn-dns-transport-") }) { appendLine(); appendLine(); append(host.getString(R.string.automated_live_dns_transport_note)) }
                 if ("vpn-http3" in selectedLive) { appendLine(); appendLine(); append(host.getString(R.string.automated_live_http3_note)) }
                 if ("vpn-https" in selectedLive) { appendLine(); appendLine(); append(host.getString(R.string.automated_live_vpn_note)) }
@@ -383,6 +384,7 @@ class AutomatedDiagnosticsPanel(private val host: Fragment) {
         "selector-health" -> R.string.automated_selector_health
         "device-resources" -> R.string.automated_device_resources
         "route-walk" -> R.string.automated_native_route
+        "selector-transition" -> R.string.automated_selector_transition
         "network-recovery" -> R.string.automated_network_recovery
         "vpn-http3" -> R.string.automated_vpn_http3
         "vpn-https" -> R.string.automated_vpn_https

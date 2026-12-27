@@ -67,7 +67,7 @@
     <string name="automated_vpn_dns_aaaa">VPN DNS AAAA resolution (live)</string>
     <string name="automated_network_recovery">VPN network transition recovery (live)</string>
     <string name="automated_live_recovery_note">Network recovery: keep VPN connected. After starting, manually switch Wi-Fi/mobile data within 30 seconds, allowing a few seconds for the baseline HTTPS check. The test observes the underlying network and verifies HTTPS before and after the transition. It never changes network settings.</string>
-    <string name="automated_recovery_run_alone">Select only the network recovery test for a manual network transition.</string>
+    <string name="automated_recovery_run_alone">Select only one manual network or selector transition test.</string>
     <string name="automated_resource_history">CPU, memory and traffic over the last 30 seconds to 5 minutes</string>
     <string name="automated_selector_health">Auto-selector pool and active member health</string>
     <string name="automated_vpn_http3">VPN HTTP/3 and TCP fallback (live)</string>
@@ -87,4 +87,6 @@
     <string name="automated_matrix_continue">Review comparison</string>
     <string name="automated_matrix_run_alone">Select only profile HTTPS comparison to run the profile matrix.</string>
     <string name="automated_matrix_consent">Each authorized profile uses the same fixed HTTPS endpoint through an isolated native test core, in sequence. VPN and kill switch must be inactive; do not edit profiles, groups or DNS settings during the test. Unsupported profiles are blocked. Profile names are shown only here; exported reports use aliases. This is outbound connectivity, not Android TUN, UDP or negotiated MASQUE protocol evidence.</string>
+    <string name="automated_selector_transition">VPN selector member transition (live)</string>
+    <string name="automated_live_selector_transition_note">Connect a ready auto-selector with at least two members and load balancing disabled. The test verifies VPN HTTPS, then watches for a member change for 45 seconds. You may choose a different member using the normal selector screen after the baseline. No member is pinned or switched by diagnostics. This does not prove automatic failover or traffic through a particular member.</string>
 </resources>

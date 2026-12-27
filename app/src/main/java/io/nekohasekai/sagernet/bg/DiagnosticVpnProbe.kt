@@ -124,6 +124,42 @@ internal object DiagnosticVpnProbe {
             if (transition.transitionSeen) "Underlying network transition observed; no verified VPN recovery within 30 seconds" else "No underlying network transition observed within 30 seconds", true)
     }
 
+    /** Watches a member change; never pins a member, forces failure, or changes service settings. */
+    fun selectorTransition(shouldStop: () -> Boolean): DiagnosticProbeResult = runBlocking {
+        fun observed() = runCatching { snapshot() }.getOrNull()
+        fun selection() = runCatching {
+            io.nekohasekai.sagernet.diagnostics.DiagnosticSelectorSample.from(io.nekohasekai.sagernet.bg.autoselector.AutoSelectorRuntime.diagnosticSnapshot())
+        }.getOrNull()
+        fun result(status: DiagnosticStatus, message: String, attempted: Boolean = false) = DiagnosticProbeResult(status, message, attempted)
+        if (shouldStop()) return@runBlocking result(DiagnosticStatus.CANCELLED, "Selector observation cancelled")
+        val before = observed() ?: return@runBlocking result(DiagnosticStatus.BLOCKED, "Requires a verified V4War VPN")
+        val initial = selection() ?: return@runBlocking result(DiagnosticStatus.BLOCKED, "Requires a ready non-balancing selector with at least two members")
+        if (observed() != before) return@runBlocking result(DiagnosticStatus.INCONCLUSIVE, "VPN changed before selector observation")
+        val baseline = https()
+        if (shouldStop()) return@runBlocking result(DiagnosticStatus.CANCELLED, "Selector observation cancelled", baseline.trafficAttempted)
+        if (baseline.status != DiagnosticStatus.PASS || observed() != before || selection() != initial) return@runBlocking result(DiagnosticStatus.INCONCLUSIVE, "Stable selector HTTPS baseline was not verified", baseline.trafficAttempted)
+        val started = SystemClock.elapsedRealtime()
+        val transition = io.nekohasekai.sagernet.diagnostics.DiagnosticSelectorTransition(initial, started)
+        while (SystemClock.elapsedRealtime() - started < 45_000) {
+            if (shouldStop()) return@runBlocking result(DiagnosticStatus.CANCELLED, "Selector observation cancelled", true)
+            if (observed() != before) return@runBlocking result(DiagnosticStatus.INCONCLUSIVE, "VPN or core changed during selector observation", true)
+            val sample = selection()
+            if (observed() != before) return@runBlocking result(DiagnosticStatus.INCONCLUSIVE, "VPN or core changed during selector observation", true)
+            when (transition.sample(sample, SystemClock.elapsedRealtime())) {
+                io.nekohasekai.sagernet.diagnostics.DiagnosticSelectorTransition.Verdict.CHANGED_CONTEXT -> return@runBlocking result(DiagnosticStatus.INCONCLUSIVE, "Selector identity or membership changed", true)
+                io.nekohasekai.sagernet.diagnostics.DiagnosticSelectorTransition.Verdict.SETTLED -> {
+                    val after = https()
+                    if (shouldStop()) return@runBlocking result(DiagnosticStatus.CANCELLED, "Selector observation cancelled", true)
+                    if (observed() != before || selection() != sample || observed() != before) return@runBlocking result(DiagnosticStatus.INCONCLUSIVE, "Selector or VPN changed during post-transition verification", true)
+                    return@runBlocking after.copy(message = "Selector member transition observed; post-transition ${after.message} (not automatic failover proof)", trafficAttempted = true)
+                }
+                else -> delay(250)
+            }
+        }
+        result(if (transition.transitionSeen) DiagnosticStatus.TIMEOUT else DiagnosticStatus.INCONCLUSIVE,
+            if (transition.transitionSeen) "Selector transition did not settle within 45 seconds" else "No verified selector transition observed within 45 seconds", true)
+    }
+
     fun dnsTransport(transport: io.nekohasekai.sagernet.diagnostics.DiagnosticDnsTransport, shouldStop: () -> Boolean): DiagnosticProbeResult {
         val before = runCatching { snapshot() }.getOrNull()
             ?: return DiagnosticProbeResult(DiagnosticStatus.BLOCKED, "Requires a verified connected V4War VPN")

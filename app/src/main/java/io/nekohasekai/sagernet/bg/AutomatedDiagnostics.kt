@@ -4,10 +4,14 @@ import io.nekohasekai.sagernet.diagnostics.*
 import io.v4war.mobile.Mobile
 import io.v4war.mobile.RouteTestRequest
 import org.json.JSONObject
+import io.nekohasekai.sagernet.ktx.app
+import java.io.File
+import kotlinx.coroutines.runBlocking
 
 /** Runs in :bg, never changes the selected profile, VPN settings or active core. */
 object AutomatedDiagnostics {
     private val gate = DiagnosticRunGate()
+    private val liveSessions by lazy { DiagnosticLiveSessionGuard(AndroidDiagnosticSessionJournal(File(app.noBackupFilesDir, "diagnostic-session"))) }
 
     private val nativeChecks = object : DiagnosticNativeChecks {
         override fun checkDeviceVpnState() = DiagnosticDeviceProbe.vpnState()
@@ -70,11 +74,16 @@ object AutomatedDiagnostics {
                 override fun checkCurrentOutboundHttps() = DiagnosticCoreProbe.currentOutbound(run::shouldStop)
                 override fun checkSelectedProfileHttps() = DiagnosticCoreProbe.profile(selectedProfileId, profileStamp, scenario.id != DiagnosticProfileMatrix.SCENARIO_ID, run::shouldStop)
                 override fun checkNetworkRecovery() = DiagnosticVpnProbe.recovery(run::shouldStop)
+                override fun checkSelectorTransition() = DiagnosticVpnProbe.selectorTransition(run::shouldStop)
                 override fun checkDirectDoq() = DiagnosticCoreProbe.directDoq(run::shouldStop)
                 override fun checkVpnHttp3() = DiagnosticVpnProbe.http3(run::shouldStop)
                 override fun checkVpnDnsTransport(transport: DiagnosticDnsTransport) = DiagnosticVpnProbe.dnsTransport(transport, run::shouldStop)
             }
-            val results = DiagnosticScenarioRunner.run(scenario, nativeChecks = backend, shouldStop = run::shouldStop, allowLiveTraffic = allowLiveTraffic)
+            val results = runBlocking {
+                liveSessions.run(scenario, allowLiveTraffic, run::shouldStop) {
+                    DiagnosticScenarioRunner.run(scenario, nativeChecks = backend, shouldStop = run::shouldStop, allowLiveTraffic = allowLiveTraffic)
+                }
+            }
             DiagnosticResultCodec.encode(scenario, results, runCatching { CoreRuntime.coreVersionsSummary() }.getOrDefault(""))
         } catch (_: Exception) {
             failure("scenario_failed")

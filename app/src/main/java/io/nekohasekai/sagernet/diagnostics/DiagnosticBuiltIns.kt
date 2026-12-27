@@ -64,6 +64,7 @@ object DiagnosticBuiltIns {
     )
 
     fun liveScenarios(): List<DiagnosticScenario> = listOf(
+        DiagnosticScenario("selector-transition", "VPN selector member transition", DiagnosticCategory.SELECTOR, listOf(DiagnosticStep.AssertSelectorTransition)),
         DiagnosticScenario("network-recovery", "VPN network transition recovery", DiagnosticCategory.NETWORK, listOf(DiagnosticStep.AssertNetworkRecovery)),
         DiagnosticScenario("vpn-http3", "VPN HTTP/3 and TCP fallback", DiagnosticCategory.QUIC, listOf(DiagnosticStep.AssertVpnHttp3)),
         DiagnosticScenario("vpn-https", "Active VPN HTTPS", DiagnosticCategory.VPN, listOf(DiagnosticStep.AssertVpnHttps)),
