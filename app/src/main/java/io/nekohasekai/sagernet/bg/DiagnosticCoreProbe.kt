@@ -12,12 +12,14 @@ import io.nekohasekai.sagernet.bg.proto.CoreConfigs
 import io.nekohasekai.sagernet.bg.test.collectPluginOutbounds
 import io.nekohasekai.sagernet.outbound.config.PortLease
 import org.json.JSONObject
+import io.nekohasekai.sagernet.diagnostics.DiagnosticDirectDoq
 import io.nekohasekai.sagernet.diagnostics.DiagnosticDirectConfig
 import io.nekohasekai.sagernet.diagnostics.DiagnosticProbeResult
 import io.nekohasekai.sagernet.diagnostics.DiagnosticProbeTargets
 import io.nekohasekai.sagernet.diagnostics.DiagnosticStatus
 import io.v4war.mobile.Instance
 import io.v4war.mobile.Mobile
+import io.v4war.mobile.ResolveRequest
 import io.v4war.mobile.TestRequest
 import io.v4war.mobile.URLTestHandler
 import kotlinx.coroutines.CompletableDeferred
@@ -64,6 +66,37 @@ internal object DiagnosticCoreProbe {
             if (directNetwork() != network) result.copy(status = DiagnosticStatus.INCONCLUSIVE, message = "Network or VPN state changed during Direct probe")
             else result
         } ?: blocked("Another test owns the Direct probe tag")
+    }
+
+    /** ResolveDomains uses the private box's sole QUIC transport, not the system resolver or running VPN. */
+    fun directDoq(shouldStop: () -> Boolean): DiagnosticProbeResult = exclusive { stopped ->
+        fun cancelled(attempted: Boolean) = DiagnosticProbeResult(DiagnosticStatus.CANCELLED, "Native DoQ lookup cancelled", attempted)
+        if (stopped.get() || shouldStop()) return@exclusive cancelled(false)
+        val network = directNetwork() ?: return@exclusive blocked("Disconnect VPN and disable any kill-switch hold before Direct DoQ")
+        val config = DiagnosticDirectDoq.config()
+        if (runCatching { Mobile.checkConfig(config) }.isFailure) return@exclusive blocked("Native core does not accept isolated DoQ configuration")
+        if (stopped.get() || shouldStop()) return@exclusive cancelled(false)
+        if (directNetwork() != network) return@exclusive blocked("Network or VPN state changed before DoQ lookup")
+        val result = try {
+            val request = ResolveRequest().apply {
+                coreConfig = config
+                addDomain(DiagnosticProbeTargets.VPN_DNS_HOST)
+            }
+            val results = Mobile.resolveDomains(null, CoreRuntime.platform, request)
+            if (!results.hasNext()) DiagnosticProbeResult(DiagnosticStatus.INCONCLUSIVE, "Native DoQ returned no result", true)
+            else {
+                val answer = results.next()
+                val addresses = answer.addresses()
+                val values = ArrayList<String>()
+                while (addresses.hasNext() && values.size <= DiagnosticDirectDoq.MAX_ANSWERS) values.add(addresses.next())
+                if (results.hasNext()) DiagnosticProbeResult(DiagnosticStatus.INCONCLUSIVE, "Unexpected native DoQ result count", true)
+                else DiagnosticDirectDoq.response(answer.domain.orEmpty(), !answer.error.isNullOrEmpty(), values)
+            }
+        } catch (_: Exception) { DiagnosticProbeResult(DiagnosticStatus.INCONCLUSIVE, "Isolated native DoQ lookup unavailable", true) }
+        // Synchronous native resolve closes its box before returning. Do not give up ownership on cancellation.
+        if (stopped.get() || shouldStop()) cancelled(true)
+        else if (directNetwork() != network) result.copy(status = DiagnosticStatus.INCONCLUSIVE, message = "Network or VPN state changed during DoQ lookup")
+        else result
     }
 
     /** Uses the normal test generator, not a service start or a change to the selected profile. */

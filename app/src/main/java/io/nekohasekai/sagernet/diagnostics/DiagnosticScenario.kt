@@ -15,6 +15,7 @@ sealed class DiagnosticStep {
     object AssertVpnHttps : DiagnosticStep()
     object AssertVpnHttp3 : DiagnosticStep()
     object AssertNetworkRecovery : DiagnosticStep()
+    object AssertDirectDoq : DiagnosticStep()
     object AssertVpnDnsA : DiagnosticStep()
     object AssertVpnDnsAaaa : DiagnosticStep()
     data class AssertVpnDnsTransport(val transport: DiagnosticDnsTransport) : DiagnosticStep()
@@ -71,7 +72,7 @@ data class DiagnosticStepResult(
 val DiagnosticStep.evidence: DiagnosticEvidence
     get() = when (this) {
         DiagnosticStep.AssertDeviceVpnState, DiagnosticStep.AssertResourceSample, DiagnosticStep.AssertResourceHistory, DiagnosticStep.AssertSelectorHealth -> DiagnosticEvidence.DEVICE_STATE
-        DiagnosticStep.AssertVpnDnsA, DiagnosticStep.AssertVpnDnsAaaa, is DiagnosticStep.AssertVpnDnsTransport -> DiagnosticEvidence.DNS_RESOLUTION
+        DiagnosticStep.AssertDirectDoq, DiagnosticStep.AssertVpnDnsA, DiagnosticStep.AssertVpnDnsAaaa, is DiagnosticStep.AssertVpnDnsTransport -> DiagnosticEvidence.DNS_RESOLUTION
         DiagnosticStep.AssertVpnHttps, DiagnosticStep.AssertVpnHttp3, DiagnosticStep.AssertNetworkRecovery -> DiagnosticEvidence.VPN_TRAFFIC
         DiagnosticStep.AssertCurrentOutboundHttps, DiagnosticStep.AssertDirectHttps, DiagnosticStep.AssertSelectedProfileHttps -> DiagnosticEvidence.EXTERNAL_NETWORK
         DiagnosticStep.AssertCoreConfig, is DiagnosticStep.AssertRoute, is DiagnosticStep.AssertRouteQuery -> DiagnosticEvidence.LOCAL_RUNTIME

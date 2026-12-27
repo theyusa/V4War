@@ -68,6 +68,7 @@ object AutomatedDiagnostics {
             val backend = object : DiagnosticNativeChecks by nativeChecks {
                 override fun checkSelectedProfileHttps() = DiagnosticCoreProbe.selectedProfile(selectedProfileId)
                 override fun checkNetworkRecovery() = DiagnosticVpnProbe.recovery(run::shouldStop)
+                override fun checkDirectDoq() = DiagnosticCoreProbe.directDoq(run::shouldStop)
                 override fun checkVpnHttp3() = DiagnosticVpnProbe.http3(run::shouldStop)
                 override fun checkVpnDnsTransport(transport: DiagnosticDnsTransport) = DiagnosticVpnProbe.dnsTransport(transport, run::shouldStop)
             }

@@ -77,4 +77,6 @@
     <string name="automated_dns_dot">VPN TLS üzerinden DNS (canlı)</string>
     <string name="automated_dns_doh">VPN HTTPS üzerinden DNS (canlı)</string>
     <string name="automated_live_dns_transport_note">DNS aktarım testleri doğrulanmış VPN ağı üzerinden Google Public DNS sunucusuna sabit bir A sorgusu gönderir. Şifreli aktarımda sertifika doğrulanır. DNS ayarlarını değiştirmez ve DNS sızıntısı olmadığını kanıtlamaz.</string>
+    <string name="automated_direct_doq">İzole Direct QUIC üzerinden DNS (canlı)</string>
+    <string name="automated_live_doq_note">Direct DoQ, yalnızca sabit QUIC çözümleyicisi olan izole bir core ile gerçek DNS sorgusu yapar. VPN bağlantısını kesin ve test sırasında başka bağlantı başlatmayın. VPN DNS veya sızıntı kaniti değildir. İptalde native sorgunun bitmesi beklenir.</string>
 </resources>
