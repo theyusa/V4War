@@ -10,6 +10,7 @@ interface DiagnosticNativeChecks {
     fun checkVpnHttps(): DiagnosticProbeResult = DiagnosticProbeResult(DiagnosticStatus.BLOCKED, "Live VPN probe unavailable")
     fun checkConfig(config: JSONObject): DiagnosticStatus
     fun checkRoute(config: JSONObject, domain: String, expected: DiagnosticRouteTarget): DiagnosticStatus
+    fun checkRoute(config: JSONObject, query: DiagnosticRouteQuery, expected: DiagnosticRouteTarget): DiagnosticStatus = DiagnosticStatus.BLOCKED
 }
 
 data class DiagnosticProbeResult(val status: DiagnosticStatus, val message: String, val trafficAttempted: Boolean = false)
@@ -35,8 +36,18 @@ object DiagnosticRouteInput {
     }
     fun rule(value: String): String {
         val kind = value.substringBefore(':')
-        require(kind == "domain" || kind == "suffix") { "Unsupported route rule" }
-        return "$kind:${domain(value.substringAfter(':', ""))}"
+        require(kind in setOf("domain", "suffix", "ip", "network", "protocol", "port", "package")) { "Unsupported route rule" }
+        val raw = value.substringAfter(':', "")
+        val normalized = when (kind) {
+            "domain", "suffix" -> domain(raw)
+            "ip" -> DiagnosticRouteMetadata.cidr(raw)
+            "network" -> raw.also { require(it in DiagnosticRouteMetadata.networks) }
+            "protocol" -> raw.also { require(it in DiagnosticRouteMetadata.protocols) }
+            "port" -> DiagnosticRouteMetadata.port(raw)
+            "package" -> DiagnosticPackages.parse(listOf(raw)).single()
+            else -> error("Unsupported route rule")
+        }
+        return "$kind:$normalized"
     }
 }
 

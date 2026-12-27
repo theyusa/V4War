@@ -257,6 +257,7 @@ class AutomatedDiagnosticsPanel(private val host: Fragment) {
         "app-proxy-config" -> R.string.automated_config_apps
         "tun-config" -> R.string.automated_config_tun
         "core-generated" -> R.string.automated_native_core
+        "route-metadata" -> R.string.automated_native_metadata
         "route-walk" -> R.string.automated_native_route
         "vpn-https" -> R.string.automated_vpn_https
         "direct-https" -> R.string.automated_direct_https

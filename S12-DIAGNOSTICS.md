@@ -67,3 +67,8 @@ Added bounded native configuration acceptance and synthetic route-walk checks th
 - Imported scenarios support bounded integer TUN MTU (1280..9000), DNS cache capacity (1024..262144), and exact TUN stack choices (auto, gvisor, mixed, system). All changes are immutable overlays.
 - Assertions distinguish requested settings from generated effective values and reject wrong JSON types; the own-package exclusion regression verifies forced gVisor without modifying the service.
 - Built-in DNS and TUN suites now exercise scalar changes. Four additional JVM tests passed in both variants.
+
+### S12 synthetic route metadata
+- Extended declarative route rules to literal IPv4/IPv6 CIDR, TCP/UDP, exact ports, allowlisted protocol and package identifiers. Added structured assert_route_query metadata; inputs are bounded and normalized without hostname lookups.
+- Built-in native metadata suite uses production RouteProfile and ConfigGenerator, then the stripped native route walker. It is synthetic local-runtime evidence only, including QUIC and package matching; no actual HTTP/3 or cross-UID traffic is claimed.
+- Both variants passed 44 diagnostic unit tests, including three new tests for input validation, rule ordering and metadata delivery. Android JNI execution remains pending.

@@ -52,4 +52,5 @@
     <string name="automated_live_vpn_note">Aktif VPN: Android bu uygulamanın V4War VPN bağlantısını kullandığını doğrulamalı. Yalnızca bu uygulama kimliği için HTTP 204 kontrol edilir.</string>
     <string name="automated_live_direct_note">Direct: proxy kullanmayan geçici çekirdek çalışır. Test hedefi genel IP adresinizi görebilir. VPN ve kill switch engeli aktif olmamalı. Test sırasında VPN başlatmayın; devam eden istek tamamlanabilir.</string>
     <string name="automated_live_outbound_note">Aktif outbound: bağlı VPN çekirdeğinin outbound bağlantısını test eder, Android TUN trafiğini değil. Yapılandırmaya göre Direct bağlantı kullanabilir.</string>
+    <string name="automated_native_metadata">Yerel IP, port ve uygulama yönlendirmesi</string>
 </resources>

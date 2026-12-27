@@ -67,6 +67,22 @@ object DiagnosticBuiltIns {
         DiagnosticScenario("core-generated", "Native core configuration", DiagnosticCategory.CORE, listOf(
             set(VPN_MODE, true), set(IPV6, true), set(FAST_FAIL, true), DiagnosticStep.AssertCoreConfig,
         )),
+        DiagnosticScenario("route-metadata", "Native IP, port and app routing", DiagnosticCategory.ROUTING, listOf(
+            set(VPN_MODE, true),
+            DiagnosticStep.AddRouteRule("package:example.diagnostics.alpha", DiagnosticRouteTarget.DIRECT),
+            DiagnosticStep.AddRouteRule("ip:198.51.100.0/24", DiagnosticRouteTarget.BLOCK),
+            DiagnosticStep.AddRouteRule("ip:2001:db8::/32", DiagnosticRouteTarget.DIRECT),
+            DiagnosticStep.AddRouteRule("protocol:quic", DiagnosticRouteTarget.BLOCK),
+            DiagnosticStep.AddRouteRule("port:8443", DiagnosticRouteTarget.DIRECT),
+            DiagnosticStep.AddRouteRule("network:udp", DiagnosticRouteTarget.BLOCK),
+            DiagnosticStep.AssertRouteQuery(DiagnosticRouteQuery(domain = "sample.invalid", packageName = "example.diagnostics.alpha"), DiagnosticRouteTarget.DIRECT),
+            DiagnosticStep.AssertRouteQuery(DiagnosticRouteQuery(ip = "198.51.100.12"), DiagnosticRouteTarget.BLOCK),
+            DiagnosticStep.AssertRouteQuery(DiagnosticRouteQuery(ip = "2001:db8::12"), DiagnosticRouteTarget.DIRECT),
+            DiagnosticStep.AssertRouteQuery(DiagnosticRouteQuery(domain = "sample.invalid", network = "udp", protocol = "quic"), DiagnosticRouteTarget.BLOCK),
+            DiagnosticStep.AssertRouteQuery(DiagnosticRouteQuery(domain = "sample.invalid", port = 8443), DiagnosticRouteTarget.DIRECT),
+            DiagnosticStep.AssertRouteQuery(DiagnosticRouteQuery(domain = "sample.invalid", port = 5353, network = "udp", protocol = "none"), DiagnosticRouteTarget.BLOCK),
+            DiagnosticStep.AssertRouteQuery(DiagnosticRouteQuery(domain = "sample.invalid", protocol = "tls"), DiagnosticRouteTarget.PROXY),
+        )),
         DiagnosticScenario("route-walk", "Native route precedence", DiagnosticCategory.ROUTING, listOf(
             set(VPN_MODE, true),
             DiagnosticStep.AddRouteRule("domain:direct.example.invalid", DiagnosticRouteTarget.DIRECT),

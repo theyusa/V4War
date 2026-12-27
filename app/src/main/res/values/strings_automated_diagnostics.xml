@@ -52,4 +52,5 @@
     <string name="automated_live_vpn_note">Active VPN: requires Android to verify this app is using the V4War VPN. Checks HTTP 204 from this app UID only.</string>
     <string name="automated_live_direct_note">Direct: uses a temporary core without a proxy. The test endpoint can see your public IP. Requires no active VPN or kill-switch hold. Do not start a VPN during this probe; an in-flight request may finish.</string>
     <string name="automated_live_outbound_note">Current outbound: tests the connected VPN core outbound, not traffic through the Android TUN. It may use a direct outbound if configured.</string>
+    <string name="automated_native_metadata">Native IP, port and app routing</string>
 </resources>

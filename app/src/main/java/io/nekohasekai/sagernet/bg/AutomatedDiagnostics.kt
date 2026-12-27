@@ -18,13 +18,18 @@ object AutomatedDiagnostics {
             DiagnosticStatus.PASS
         } catch (_: Exception) { DiagnosticStatus.FAIL }
 
-        override fun checkRoute(config: JSONObject, domain: String, expected: DiagnosticRouteTarget): DiagnosticStatus = try {
+        override fun checkRoute(config: JSONObject, domain: String, expected: DiagnosticRouteTarget): DiagnosticStatus =
+            checkRoute(config, DiagnosticRouteQuery(domain = domain, protocol = "tls"), expected)
+
+        override fun checkRoute(config: JSONObject, query: DiagnosticRouteQuery, expected: DiagnosticRouteTarget): DiagnosticStatus = try {
             val request = RouteTestRequest().apply {
                 setConfig(isolatedConfig(config))
-                setDomain(domain)
-                setPort(443)
-                setNetwork("tcp")
-                setProtocol("tls")
+                setDomain(query.domain)
+                setIP(query.ip)
+                setPackageName(query.packageName)
+                setPort(query.port)
+                setNetwork(query.network)
+                setProtocol(query.protocol)
             }
             DiagnosticRouteVerdict.evaluate(JSONObject(Mobile.testRoute(CoreRuntime.platform, request)), expected)
         } catch (_: Exception) { DiagnosticStatus.INCONCLUSIVE }

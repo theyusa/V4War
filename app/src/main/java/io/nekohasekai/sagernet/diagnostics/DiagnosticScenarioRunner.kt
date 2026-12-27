@@ -16,7 +16,7 @@ object DiagnosticScenarioRunner {
     ): List<DiagnosticStepResult> {
         val steps = scenario.steps.toList()
         require(steps.size in 1..DiagnosticScenarioParser.MAX_STEPS)
-        require(steps.count { it is DiagnosticStep.AssertCoreConfig || it is DiagnosticStep.AssertRoute } <= DiagnosticScenarioParser.MAX_NATIVE_STEPS)
+        require(steps.count { it.evidence == DiagnosticEvidence.LOCAL_RUNTIME } <= DiagnosticScenarioParser.MAX_NATIVE_STEPS)
         // Overlay mutations must never be interpreted as changes to a live VPN.
         require(!scenario.requiresLiveTraffic || (steps.size == 1 && steps.single().evidence in setOf(DiagnosticEvidence.VPN_TRAFFIC, DiagnosticEvidence.EXTERNAL_NETWORK)))
         var settings = baseline
@@ -84,18 +84,15 @@ object DiagnosticScenarioRunner {
                         "Overlay ${step.key.wireName}: expected=${step.expected}, actual=$actual")
                 }
                 is DiagnosticStep.AddRouteRule -> {
-                    val added = status {
-                        // Each step appends a separate rule; never merge it with an earlier action group.
-                        val single = RouteProfile()
-                        val valid = single.appendSimpleAddressRule(DiagnosticRouteInput.rule(step.rule), step.target.outboundId)
-                        if (valid) profile.rules.add(single.rules.single())
-                        valid
-                    }
+                    val added = status { DiagnosticRouteMetadata.append(profile, step.rule, step.target) }
                     result(added, "Append isolated ${step.target.wireName} route rule")
                 }
                 DiagnosticStep.AssertCoreConfig -> result(
                     nativeStatus { it.checkConfig(config()) },
                     "Native generated-config check (cache disabled for isolation)", DiagnosticEvidence.LOCAL_RUNTIME)
+                is DiagnosticStep.AssertRouteQuery -> result(
+                    nativeStatus { it.checkRoute(config(), step.query, step.target) },
+                    "Native stripped metadata route walk: expected=${step.target.wireName} (no traffic)", DiagnosticEvidence.LOCAL_RUNTIME)
                 is DiagnosticStep.AssertRoute -> result(
                     nativeStatus { it.checkRoute(config(), DiagnosticRouteInput.domain(step.domain), step.target) },
                     "Native stripped route walk: expected=${step.target.wireName} (no traffic)", DiagnosticEvidence.LOCAL_RUNTIME)

@@ -26,7 +26,7 @@ object DiagnosticScenarioParser {
             val steps = fields["steps"] as? List<*> ?: error("Missing steps")
             require(steps.size in 1..MAX_STEPS) { "Invalid step count" }
             val parsed = steps.map { parseStep(it) }
-            require(parsed.count { it is DiagnosticStep.AssertCoreConfig || it is DiagnosticStep.AssertRoute } <= MAX_NATIVE_STEPS) { "Too many native checks" }
+            require(parsed.count { it.evidence == DiagnosticEvidence.LOCAL_RUNTIME } <= MAX_NATIVE_STEPS) { "Too many native checks" }
             DiagnosticScenario(id, name, category, parsed)
         }
     }
@@ -41,6 +41,7 @@ object DiagnosticScenarioParser {
             }
             "add_route_rule" -> return DiagnosticStep.AddRouteRule(
                 DiagnosticRouteInput.rule(fields["key"] as? String ?: error("Missing rule")), DiagnosticRouteTarget.parse(fields["value"]))
+            "assert_route_query" -> return DiagnosticStep.AssertRouteQuery(DiagnosticRouteQuery.parse(fields["key"]), DiagnosticRouteTarget.parse(fields["value"]))
             "assert_route" -> return DiagnosticStep.AssertRoute(
                 DiagnosticRouteInput.domain(fields["key"] as? String ?: error("Missing domain")), DiagnosticRouteTarget.parse(fields["value"]))
         }
