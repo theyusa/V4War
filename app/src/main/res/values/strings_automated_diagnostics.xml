@@ -50,7 +50,7 @@
     <string name="automated_report_error">Cannot export the diagnostic report.</string>
     <string name="automated_vpn_https">VPN HTTPS</string>
     <string name="automated_live_scope">This plan includes real network probes. Each live test needs explicit consent; no VPN profile or preference is changed.</string>
-    <string name="automated_live_confirm_title">Allow live VPN test?</string>
+    <string name="automated_live_confirm_title">Allow live network test?</string>
     <string name="automated_live_confirm">Selected live probes contact %1$s. Profiles and VPN settings are unchanged. Direct and connected-VPN tests have different prerequisites; run them separately.</string>
     <string name="automated_direct_https">Direct HTTPS</string>
     <string name="automated_current_outbound_https">Active outbound HTTPS</string>

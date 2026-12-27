@@ -50,7 +50,7 @@
     <string name="automated_report_error">Tanılama raporu dışa aktarılamadı.</string>
     <string name="automated_vpn_https">VPN HTTPS</string>
     <string name="automated_live_scope">Bu plan gerçek ağ testleri içerir. Canlı testler açık onay gerektirir; VPN profili ve ayarlar değiştirilmez.</string>
-    <string name="automated_live_confirm_title">Canlı VPN testine izin verilsin mi?</string>
+    <string name="automated_live_confirm_title">Canlı test başlatılsın mı?</string>
     <string name="automated_live_confirm">Seçilen canlı testler %1$s adresine bağlanır. Profil ve VPN ayarları değişmez. Direct ile aktif VPN testlerinin önkoşulları farklıdır; ayrı çalıştırın.</string>
     <string name="automated_direct_https">Direct HTTPS</string>
     <string name="automated_current_outbound_https">Aktif çıkış HTTPS</string>

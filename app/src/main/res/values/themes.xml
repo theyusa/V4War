@@ -3339,6 +3339,8 @@
 
     <style name="MaterialAlertDialog.SagerNet.Title.Text" parent="MaterialAlertDialog.Material3.Title.Text">
         <item name="android:textAppearance">@style/TextAppearance.SagerNet.TitleLarge</item>
+        <item name="android:singleLine">false</item>
+        <item name="android:maxLines">3</item>
     </style>
 
     <style name="Preference.Category.SagerNet" parent="Preference.Category.Material">
