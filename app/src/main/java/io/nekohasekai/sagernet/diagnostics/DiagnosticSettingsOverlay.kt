@@ -15,6 +15,9 @@ object DiagnosticSettingsOverlay {
         DiagnosticBooleanSetting.DNS_PERSIST_CACHE -> s.copy(dnsPersistCache = value)
         DiagnosticBooleanSetting.DNS_OPTIMISTIC -> s.copy(dnsOptimistic = value)
         DiagnosticBooleanSetting.DNS_GROUP -> s.copy(dnsGroupEnable = value)
+        DiagnosticBooleanSetting.DNS_PAIR_FIXTURE -> s.copy(remoteDns = if (value) DiagnosticDnsConfigEvidence.PAIR else DiagnosticDnsConfigEvidence.SINGLE)
+        DiagnosticBooleanSetting.DNS_USE_HOSTS -> s.copy(dnsUseHosts = value)
+        DiagnosticBooleanSetting.FAKE_IP_DISABLE_IPV6 -> s.copy(fakeIpDisableIpv6 = value)
         DiagnosticBooleanSetting.DNS_REVERSE_MAPPING -> s.copy(dnsReverseMapping = value)
         DiagnosticBooleanSetting.APP_PROXY -> s.copy(perAppEnabled = value)
         DiagnosticBooleanSetting.APP_PROXY_BYPASS -> s.copy(perAppBypass = value)
@@ -34,6 +37,9 @@ object DiagnosticSettingsOverlay {
         DiagnosticBooleanSetting.DNS_PERSIST_CACHE -> s.dnsPersistCache
         DiagnosticBooleanSetting.DNS_OPTIMISTIC -> s.dnsOptimistic
         DiagnosticBooleanSetting.DNS_GROUP -> s.dnsGroupEnable
+        DiagnosticBooleanSetting.DNS_PAIR_FIXTURE -> s.remoteDns == DiagnosticDnsConfigEvidence.PAIR
+        DiagnosticBooleanSetting.DNS_USE_HOSTS -> s.dnsUseHosts
+        DiagnosticBooleanSetting.FAKE_IP_DISABLE_IPV6 -> s.fakeIpDisableIpv6
         DiagnosticBooleanSetting.DNS_REVERSE_MAPPING -> s.dnsReverseMapping
         DiagnosticBooleanSetting.APP_PROXY -> s.perAppEnabled
         DiagnosticBooleanSetting.APP_PROXY_BYPASS -> s.perAppBypass

@@ -89,4 +89,5 @@
     <string name="automated_matrix_consent">Each authorized profile uses the same fixed HTTPS endpoint through an isolated native test core, in sequence. VPN and kill switch must be inactive; do not edit profiles, groups or DNS settings during the test. Unsupported profiles are blocked. Profile names are shown only here; exported reports use aliases. This is outbound connectivity, not Android TUN, UDP or negotiated MASQUE protocol evidence.</string>
     <string name="automated_selector_transition">VPN selector member transition (live)</string>
     <string name="automated_live_selector_transition_note">Connect a ready auto-selector with at least two members and load balancing disabled. The test verifies VPN HTTPS, then watches for a member change for 45 seconds. You may choose a different member using the normal selector screen after the baseline. No member is pinned or switched by diagnostics. This does not prove automatic failover or traffic through a particular member.</string>
+    <string name="automated_config_dns_topology">DNS topology and persistence (configuration)</string>
 </resources>

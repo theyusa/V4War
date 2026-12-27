@@ -46,6 +46,7 @@ enum class DiagnosticBooleanSetting(val wireName: String) {
     DNS_ROUTING("dns_routing"), DNS_DISABLE_CACHE("dns_disable_cache"),
     DNS_PERSIST_CACHE("dns_persist_cache"), DNS_OPTIMISTIC("dns_optimistic"),
     DNS_GROUP("dns_group"), DNS_REVERSE_MAPPING("dns_reverse_mapping"),
+    DNS_PAIR_FIXTURE("dns_pair_fixture"), DNS_USE_HOSTS("dns_use_hosts"), FAKE_IP_DISABLE_IPV6("fake_ip_disable_ipv6"),
     APP_PROXY("app_proxy"), APP_PROXY_BYPASS("app_proxy_bypass"), LAN_BYPASS("lan_bypass"), TUN_STRICT_ROUTE("tun_strict_route"), DNS_DISABLE_EXPIRE("dns_disable_expire");
 
     companion object {

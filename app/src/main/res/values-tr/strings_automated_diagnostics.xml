@@ -89,4 +89,5 @@
     <string name="automated_matrix_consent">Onaylanan profiller aynı sabit HTTPS hedefine izole native core üzerinden sırayla bağlanır. VPN ve kill switch etkin olmamalıdır; test sırasında profilleri, grupları veya DNS ayarlarını değiştirmeyin. Desteklenmeyen profiller engellenir. Profil adları yalnızca yerel arayüzde görünür; dışa aktarılan raporlarda takma adlar kullanılır. Bu test outbound bağlantısını doğrular; Android TUN, UDP veya anlaşılan MASQUE protokolünün kanıtı değildir.</string>
     <string name="automated_selector_transition">VPN seçici üye geçişi (canlı)</string>
     <string name="automated_live_selector_transition_note">Yük dengelemesi kapalı, en az iki üyeli ve hazır bir otomatik seçiciye bağlanın. Test VPN HTTPS bağlantısını doğrular, ardından 45 saniye boyunca üye değişimini izler. Başlangıç doğrulamasından sonra normal seçici ekranından başka bir üye seçebilirsiniz. Tanılama üye sabitlemez veya değiştirmez. Bu test otomatik yük devretmeyi ya da trafiğin belirli bir üyeden geçtiğini kanıtlamaz.</string>
+    <string name="automated_config_dns_topology">DNS topolojisi ve önbellek kalıcılığı (yapılandırma)</string>
 </resources>

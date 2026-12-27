@@ -35,6 +35,18 @@ object DiagnosticBuiltIns {
                 set(DNS_REVERSE_MAPPING, true), check("dns.reverse_mapping", true),
                 set(DNS_REVERSE_MAPPING, false), check("dns.reverse_mapping", false),
             )),
+            DiagnosticScenario("dns-topology-config", "DNS topology and persistence", DiagnosticCategory.DNS, listOf(
+                set(FAKE_IP, false), set(DNS_PERSIST_CACHE, false), check("dns.fakeip", false),
+                check("experimental.cache_file.store_dns", false), check("experimental.cache_file.store_fakeip", false),
+                set(DNS_PERSIST_CACHE, true), check("experimental.cache_file.store_dns", true), check("experimental.cache_file.store_fakeip", true),
+                set(DNS_PERSIST_CACHE, false), set(FAKE_IP, true), set(FAKE_IP_DISABLE_IPV6, false),
+                check("dns.fakeip", true), check("dns.fakeip.ipv6", true), check("experimental.cache_file.store_dns", false), check("experimental.cache_file.store_fakeip", true),
+                set(FAKE_IP_DISABLE_IPV6, true), check("dns.fakeip", true), check("dns.fakeip.ipv6", false),
+                set(FAKE_IP, false), check("dns.fakeip", false), check("experimental.cache_file.store_fakeip", false),
+                set(DNS_USE_HOSTS, true), check("dns.hosts", true), set(DNS_USE_HOSTS, false), check("dns.hosts", false),
+                set(DNS_PAIR_FIXTURE, false), set(DNS_GROUP, true), check("dns.group", false),
+                set(DNS_PAIR_FIXTURE, true), check("dns.group", true), set(DNS_GROUP, false), check("dns.group", false),
+            )),
             DiagnosticScenario("app-proxy-config", "App proxy configuration", DiagnosticCategory.APP_PROXY, listOf(
                 set(VPN_MODE, true), set(APP_PROXY, true), DiagnosticStep.SetPackages(sample),
                 set(APP_PROXY_BYPASS, true), packages("tun.exclude_package", sample), packages("tun.include_package", emptyList()),

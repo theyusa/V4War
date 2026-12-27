@@ -38,6 +38,7 @@ object DiagnosticConfigCheck {
 
     fun matches(config: JSONObject, path: String, expected: Boolean): Boolean {
         require(path in allowedPaths) { "Unsupported configuration assertion" }
+        if (path in DiagnosticDnsConfigEvidence.paths) return DiagnosticDnsConfigEvidence.evaluate(config, path) == expected
         return try {
             val actual = value(config, path)
             val enabled = when (path) {
@@ -103,7 +104,7 @@ object DiagnosticConfigCheck {
     }
 
     val packagePaths = setOf("tun.include_package", "tun.exclude_package")
-    val allowedPaths: Set<String> = packagePaths + setOf(
+    val allowedPaths: Set<String> = packagePaths + DiagnosticDnsConfigEvidence.paths + setOf(
         "lx.fast_fail", "lx.fast_fail.ipv6_only", "lx.fast_fail.ipv6_probe.confirmed_only",
         "dns.disable_cache", "dns.disable_expire", "dns.reverse_mapping", "dns.optimistic",
         "dns.adaptive_direct_servers", "tun.strict_route", "tun.auto_route", "tun.platform.http_proxy"
