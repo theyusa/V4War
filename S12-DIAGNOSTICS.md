@@ -1,6 +1,6 @@
 # S12 Android Automated Diagnostics
 
-Status: approved for implementation. Android OSS and F-Droid only. Root, Hotspot and desktop runtime validation are outside this phase.
+Status: implementation checkpoint ready for user-operated Android validation; end-to-end S12 completion is not claimed. Android OSS and F-Droid only. Root, Hotspot and desktop runtime validation are outside this phase.
 
 ## Architecture
 One versioned declarative JSON scenario engine for built-in and imported tests. No arbitrary shell, JavaScript or Python execution. Separate pure configuration checks from actual Android VPN traffic tests. Never report a configuration-only assertion as runtime success.
@@ -128,3 +128,19 @@ Added bounded native configuration acceptance and synthetic route-walk checks th
 - Added configuration assertions for Fast Fail TCP lookahead and unqualified QUIC rejection, six MASQUE builder policy cases, and native synthetic route assertions for TCP-only versus UDP-capable default and explicit routes. These establish builder/rule behavior only, not negotiated MASQUE or device QUIC behavior.
 - A cancellation received during a synchronous live probe now produces CANCELLED rather than PASS while preserving traffic-attempt evidence.
 - Both OSS and F-Droid passed 102 targeted diagnostic JVM tests each, zero failures/errors/skips. The user-operated Android verification sequence and remaining gates are documented in S12-DEVICE-PLAN.md.
+
+### S12 full Android regression and packaging checkpoint (2026-12-27)
+- Code checkpoint: 4f4c47b5 on fix/routing-app-proxy. Full OSS and F-Droid JVM regression passed: 129 suites, 757 tests, including 102 diagnostic tests per variant; zero failures, errors and skips. Both debug assemble tasks succeeded. All eight ABI/universal APKs passed Android build-tools 35.0.1 zipalign -c -P 16 4. This is packaging alignment evidence, not 16 KiB device runtime evidence.
+- APK outputs: app/build/outputs/apk/oss/debug and app/build/outputs/apk/fdroid/debug. Version 3.0.4. No installation or live traffic performed.
+- Existing V4WarCore.aar SHA-256 remains 9082CA1DBEDB33EEB38BBF36F166AF40B91A9C093F94735695D67E70BC46BF60. Existing core checkout 77c461f differs from recorded parent gitlink 23178edf34360be705dfc4a647d11186277d30f1; deliberately preserved. This mismatch remains a release reproducibility blocker.
+- Kotlin daemon startup was retried and sequential Gradle execution succeeded; Gradle 9 compatibility deprecation warnings remain. No build configuration or core dependency was changed. C10, real service ownership/recovery, leak/failover/negotiation and real-device validation remain open. See S12-DEVICE-PLAN.md for the next stage.
+
+#### Verified APK SHA-256 values
+- V4War-3.0.4-arm64-v8a-debug.apk: 7CD37AE67A3F9E30CD07B69707CD8DD6867AF6FB7AFE383F70AFC1C3B8EA35AE
+- V4War-3.0.4-armeabi-v7a-debug.apk: D9D25CEF0E9A4B9B0970DFE810F6C607031A3FBD5865E3708287B1CC541CE25B
+- V4War-3.0.4-universal-debug.apk: AEF9BF3B301A749A05AE47A30D304F41A664DE3BD57C8D8BC6B86F2EF4561720
+- V4War-3.0.4-x86_64-debug.apk: ABF29C80AEC5A9DF73F648E4B398CE7ACB7BAED92C1FE6F848414C28DE1D9CA2
+- V4War-3.0.4-fdroid-arm64-v8a-debug.apk: 94EE4ABB0FB534D5653EF26E1321E0CA95986E0501EC7BD9C39D4927F2E757D7
+- V4War-3.0.4-fdroid-armeabi-v7a-debug.apk: F6251C985976D1C45B1FDFFD559271C9D01A38EBD53EA94E90772FB853063DDB
+- V4War-3.0.4-fdroid-universal-debug.apk: 0B45ECCF2CFF2AC2304697D9BAB13353C5344BACB4EB05F3E4B832C42440F363
+- V4War-3.0.4-fdroid-x86_64-debug.apk: 1267ED338F87324559D3831866B0D824C92C427B233DD874EB96F0916DA91A94
