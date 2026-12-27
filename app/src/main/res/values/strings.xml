@@ -4055,4 +4055,12 @@
     <string name="selector_profiles">Smart Connect profiles</string>
     <string name="selector_group_label">Group · %s</string>
     <string name="selector_problem_count">Problems only (%d)</string>
+    <string name="autosel_members_choose">Select profiles</string>
+    <string name="autosel_members_all">All profiles in selected groups</string>
+    <string name="autosel_members_selected">%1$d individually selected profiles</string>
+    <string name="autosel_members_choice_count">Select profiles (%1$d/%2$d)</string>
+    <string name="autosel_members_empty">Choose at least one profile or use all profiles in the selected groups.</string>
+    <string name="autosel_members_no_profiles">The selected groups contain no selectable profiles.</string>
+    <string name="autosel_skip_member">not selected individually</string>
+    <string name="autosel_members_use_all">Use all</string>
 </resources>

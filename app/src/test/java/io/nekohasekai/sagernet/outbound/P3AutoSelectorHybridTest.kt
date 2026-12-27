@@ -109,6 +109,42 @@ class P3AutoSelectorHybridTest {
     }
 
     @Test
+    fun individuallySelectedProfilesConstrainTheBuiltAutomaticPool() {
+        val (root, build) = buildWithPin(-1L) { includedProfileIds = mutableListOf(102L, 102L, 999L) }
+        assertEquals(listOf(102L), build.memberIds)
+        val outbounds = root.array("outbounds").mapNotNull { it as? JsonObject }
+        val urlTest = outbounds.single { it.string("tag") == AutoSelectorBuild.urlTestTag(build.groupTag) }
+        val selector = outbounds.single { it.string("tag") == build.groupTag }
+        assertEquals(listOf(build.tagOf(102L)), urlTest.array("outbounds").map { it.toString() })
+        assertEquals(AutoSelectorBuild.urlTestTag(build.groupTag), selector.string("default"))
+    }
+
+    @Test
+    fun restrictedMembershipRoundTripsAndNeverExpandsAfterMembersDisappear() {
+        val node = Socks().apply { name = "Node"; server = "198.51.100.1"; serverPort = 1080 }
+        val store = SelectorStore { gid ->
+            if (gid == 10L) SelectorGroup(10L, "Pool", -1L, -1L, null, null, listOf(
+                SelectorMember(101L, node, 20, 1000L, "DE"),
+                SelectorMember(102L, node, 30, 1000L, "DE"),
+            )) else null
+        }
+        val planner = AutoSelectorPlanner(store, clock = { 1010L })
+        val selector = AutoSelector().apply { gids = mutableListOf(10L) }
+        assertEquals(listOf(101L, 102L), planner.rankingCandidates(1L, selector))
+        assertTrue(!selector.exportToJson().contains("included_profile_ids"))
+        selector.includedProfileIds = mutableListOf(102L, 102L, 0L)
+        val restored = AutoSelector().apply { parseFromJson(selector.exportToJson()) }
+        assertEquals(listOf(102L), restored.includedProfileIds)
+        assertEquals(listOf(102L), planner.rankingCandidates(1L, restored))
+        assertEquals(listOf(102L), selectorCheckSpec(1L, restored, planner).profileIds.toList())
+        for (ids in listOf(mutableListOf<Long>(), mutableListOf(999L))) {
+            restored.includedProfileIds = ids
+            assertTrue(!planner.plan(1L, restored).ok)
+            assertTrue(planner.rankingCandidates(1L, restored).isEmpty())
+        }
+    }
+
+    @Test
     fun pinnedAutoSelectorDefaultsOuterSelectorToPinnedMemberWhileKeepingAutoOption() {
         val (root, autoBuild) = buildWithPin(102L)
         val pinnedTag = autoBuild.tagOf(102L)

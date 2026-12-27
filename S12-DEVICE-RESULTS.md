@@ -44,3 +44,22 @@ Before the second update, consented DoT/DoH tests with current Smart Connect bot
 Resource history on same connected profile: report `automated-diagnostics-1798392898398.json`, PASS in 1 ms, summarizing 224 s of existing continuous samples, CPU mean 0.7%, peak PSS 403.3 MiB, delta +101.6 MiB, combined traffic 1.9 KiB/s. This is a passive history query, not a fresh five-minute capture; no memory-leak conclusion. User confirmed they expected a timed measurement, so a clearly labeled fresh observation workflow is a remaining feature.
 
 User identified a Trojan HTTPUpgrade HC member that fails Brave QUIC when automatically chosen in Smart Connect but works as an individually connected profile. Need precisely attributed comparison; Smart Connect URLTest may select TCP and UDP separately. No root cause of C10 claimed yet.
+
+### Automatic C10 reproduction preparation
+
+The user clarified the known HTTPUpgrade Trojan HC issue occurs specifically under automatic selection. The manual pin control was stopped before browser traffic testing and explicitly reverted with the normal `Otomatiğe dön` action; UI confirmed 65/65 responding and no manual-pin indicator. No standalone profile was selected. Added individual member selection to the Smart Connect editor so a new temporary selector can be composed from only suspected profiles without modifying the original profile or using manual pinning. Actual automatic TCP/UDP selection and browser error still need device evidence.
+
+### Membership APK and initial RAM measurements
+
+Final both Android variants 760/760 successful (129 suites, 103 diagnostics each), 8/8 APK alignment. Third debug APK SHA256 `2D388B9018471C9B04ACB48FE3216925AE5E7607033417CFED7BC1EE089231B6`, previous APK backed up to `app/build/diagnostics-device-backup/installed-debug-20261227-205036.apk`. Same certificate/package confirmed and install-r succeeded with user permission. New editor displayed `Profil seç (1/65)` with all 65 available profile entries and selectable count. User handles test profile configuration; no user profile was created/deleted by agent.
+
+User reported RAM increasing from about 400 MB historically to peaks around 600 MB. Device ADB PSS samples were captured per process (KiB converted to MiB). Raw aggregate metrics are stored locally in `app/build/diagnostics-device-backup/memory-samples.jsonl`.
+
+| State | Main PSS MiB | Background PSS MiB | Total PSS MiB | BG FD count | Notes |
+|---|---:|---:|---:|---:|---|
+| Original 65-member automatic, sample 1 | 139.8 | 380.5 | 520.3 | 472 | BG Private Other 253.8 MiB, 55 threads |
+| Original 65-member automatic, sample 2 | 137.4 | 380.7 | 518.0 | 512 | BG PSS stable over 35s, FD count varied |
+| Shortly after VPN stop, original process alive | 243.4 | 378.7 | 622.1 | 267 | Main foreground graphics rose to 81.1 MiB; BG allocation retained immediately after stop |
+| Fresh process after APK update, VPN off | 198.1 | 146.6 | 344.7 | 113 | Main graphics 79.6 MiB, initial fresh bg |
+
+The 622 MiB foreground sample includes substantial main-process graphics and a recently stopped core process. FD count dropped considerably after stop, but PSS did not decrease immediately. Cannot infer leak from these samples. Capture Go heap/metrics and repeated stop/restart measurements with consistent foreground state, pool size and traffic. Do not assume private-other PSS is all Go heap or RSS/PSS are interchangeable.

@@ -43,6 +43,7 @@ import io.nekohasekai.sagernet.ui.settings.setExpressiveHelpText
 import io.nekohasekai.sagernet.validation.Severity
 import io.nekohasekai.sagernet.validation.Validation
 import java.util.Collections
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -60,6 +61,8 @@ class AutoSelectorSettingsActivity : BindingSettingsActivity<AutoSelector>() {
     private companion object {
         /** "Servers from": the checked group ids as a string set; [AutoSelector.gids] is not a binding. */
         const val KEY_GIDS = "gids"
+        const val KEY_MEMBERS = "includedProfileIds"
+        const val ALL_MEMBERS = "all"
         const val KEY_PINNED = "autoselPinned"
         const val KEY_PLAN = "autoselPlan"
         const val KEY_ADVANCED = "autoselAdvanced"
@@ -76,7 +79,7 @@ class AutoSelectorSettingsActivity : BindingSettingsActivity<AutoSelector>() {
 
         /** The fields refreshPlanSummary reads. */
         val PLAN_KEYS = setOf(
-            KEY_GIDS, "nameFilter", "countryFilter", "excludeUnavailable", "poolCap", "buildLimit", "resultValidityMins",
+            KEY_GIDS, KEY_MEMBERS, "nameFilter", "countryFilter", "excludeUnavailable", "poolCap", "buildLimit", "resultValidityMins",
             KEY_STRATEGY, KEY_TIERS,
         )
 
@@ -176,6 +179,7 @@ class AutoSelectorSettingsActivity : BindingSettingsActivity<AutoSelector>() {
     override fun AutoSelector.init() {
         pbm.writeToCacheAll(this)
         DataStore.profileCacheStore.putStringSet(KEY_GIDS, gids.mapTo(LinkedHashSet()) { it.toString() })
+        cacheMembers(includedProfileIds)
         DataStore.profileCacheStore.putString(KEY_BALANCER_STICKY_HASH, balancerStickyHash.joinToString(", "))
         putTiers(tiers)
     }
@@ -183,6 +187,7 @@ class AutoSelectorSettingsActivity : BindingSettingsActivity<AutoSelector>() {
     override fun AutoSelector.serialize() {
         pbm.fromCacheAll(this)
         gids = checkedGroups(gids)
+        includedProfileIds = checkedMembers()
         tiers = cachedTiers()
         balancerStickyHash = parseStickyHash(DataStore.profileCacheStore.getString(KEY_BALANCER_STICKY_HASH).orEmpty())
         nameFilter = nameFilter.trim()
@@ -211,6 +216,7 @@ class AutoSelectorSettingsActivity : BindingSettingsActivity<AutoSelector>() {
         copy.parseFromJson(ensureEditingOutbound().exportToJson())
         pbm.fromCacheAll(copy)
         copy.gids = checkedGroups(copy.gids)
+        copy.includedProfileIds = checkedMembers()
         copy.tiers = cachedTiers()
         copy.balancerStickyHash = parseStickyHash(DataStore.profileCacheStore.getString(KEY_BALANCER_STICKY_HASH).orEmpty())
         copy.nameFilter = copy.nameFilter.trim()
@@ -224,7 +230,11 @@ class AutoSelectorSettingsActivity : BindingSettingsActivity<AutoSelector>() {
      * Validate's `tiers[i]` issues sit on that tier's row ("Tier N: …" in the save dialog, like the desktop's tier rule),
      * its `tiers` issue on "Add tier".
      */
-    override fun issueKey(field: String): String? = if (field.startsWith("tiers[")) field.substringBefore('.') else null
+    override fun issueKey(field: String): String? = when {
+        field == "included_profile_ids" -> KEY_MEMBERS
+        field.startsWith("tiers[") -> field.substringBefore('.')
+        else -> null
+    }
 
     /** edit_autoselector.cpp bindValidation plus onEnd's name check; AutoSelector.validate covers the filters, URLs and tiers. */
     override fun ValidationForm.bindValidation() {
@@ -266,6 +276,7 @@ class AutoSelectorSettingsActivity : BindingSettingsActivity<AutoSelector>() {
         tierRows.clear()
         renumberRows()
         setupGroups()
+        setupMembers()
         setupTexts()
         findPreference<Preference>("excludeUnavailable")?.setExpressiveHelpText(getString(R.string.autosel_exclude_unavailable_tip))
         findPreference<Preference>("interruptOnSwitch")?.setExpressiveHelpText(getString(R.string.autosel_interrupt_tip))
@@ -349,7 +360,10 @@ class AutoSelectorSettingsActivity : BindingSettingsActivity<AutoSelector>() {
 
     override fun onPreferenceDataStoreChanged(store: PreferenceDataStore, key: String) {
         super.onPreferenceDataStoreChanged(store, key)
-        if (key in PLAN_KEYS) runOnMainDispatcher { refreshPlan() }
+        if (key in PLAN_KEYS) runOnMainDispatcher {
+            if (key == KEY_GIDS || key == KEY_MEMBERS) refreshMemberSelection()
+            refreshPlan()
+        }
     }
 
     override fun onDestroy() {
@@ -389,6 +403,91 @@ class AutoSelectorSettingsActivity : BindingSettingsActivity<AutoSelector>() {
             p.entryValues.indices.filter { p.entryValues[it].toString() in chosen }
                 .joinToString(getString(R.string.autosel_list_separator)) { p.entries[it] }
                 .ifEmpty { getString(R.string.autosel_groups_none) }
+        }
+    }
+
+    /** All is stored explicitly so an empty selection can never silently expand to the whole group. */
+    private fun checkedMembers(): MutableList<Long>? {
+        val values = DataStore.profileCacheStore.getStringSet(KEY_MEMBERS) ?: setOf(ALL_MEMBERS)
+        if (values == setOf(ALL_MEMBERS)) return null
+        return values.mapNotNull { it.toLongOrNull()?.takeIf { id -> id > 0 } }.sorted().toMutableList()
+    }
+
+    private fun cacheMembers(ids: List<Long>?) {
+        DataStore.profileCacheStore.putStringSet(KEY_MEMBERS,
+            ids?.mapTo(LinkedHashSet()) { it.toString() } ?: linkedSetOf(ALL_MEMBERS))
+    }
+
+    private fun refreshMemberSelection() {
+        val row = fragment?.findPreference<Preference>(KEY_MEMBERS) ?: return
+        row.summary = checkedMembers()?.let { getString(R.string.autosel_members_selected, it.size) }
+            ?: getString(R.string.autosel_members_all)
+        row.isEnabled = checkedIds().isNotEmpty()
+    }
+
+    private fun PreferenceFragmentCompat.setupMembers() {
+        findPreference<Preference>(KEY_MEMBERS)?.setOnPreferenceClickListener {
+            chooseMembers()
+            true
+        }
+        refreshMemberSelection()
+    }
+
+    private data class MemberChoice(val id: Long, val label: String)
+
+    private fun chooseMembers() {
+        val groups = checkedGroups(ensureEditingOutbound().gids)
+        val selectorId = DataStore.editingId
+        val previous = checkedMembers()?.toHashSet()
+        val row = fragment?.findPreference<Preference>(KEY_MEMBERS) ?: return
+        row.isEnabled = false
+        lifecycleScope.launch {
+            val choices = try {
+                withContext(Dispatchers.IO) {
+                    val members = ArrayList<MemberChoice>()
+                    for (gid in groups) {
+                        val group = GroupRepo.get(gid) ?: continue
+                        for (profile in ProfileManager.members(gid)) {
+                            if (profile.id <= 0 || profile.id == selectorId || profile.type == "chain" || profile.type == "autoselector") continue
+                            members.add(MemberChoice(profile.id, "${profile.displayName()} (${profile.displayType()}) · ${group.displayName()}"))
+                        }
+                    }
+                    members.distinctBy { it.id }
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                MaterialAlertDialogBuilder(this@AutoSelectorSettingsActivity)
+                    .setTitle(R.string.autosel_members_choose)
+                    .setMessage(R.string.autosel_preview_failed)
+                    .setPositiveButton(android.R.string.ok, null).showExpressive()
+                return@launch
+            } finally { refreshMemberSelection() }
+            if (isFinishing || isDestroyed || groups != checkedGroups(groups) || selectorId != DataStore.editingId) return@launch
+            if (choices.isEmpty()) {
+                MaterialAlertDialogBuilder(this@AutoSelectorSettingsActivity)
+                    .setTitle(R.string.autosel_members_choose)
+                    .setMessage(R.string.autosel_members_no_profiles)
+                    .setPositiveButton(android.R.string.ok, null).showExpressive()
+                return@launch
+            }
+            val checked = BooleanArray(choices.size) { choices[it].id in previous.orEmpty() }
+            val dialog = MaterialAlertDialogBuilder(this@AutoSelectorSettingsActivity)
+                .setTitle(getString(R.string.autosel_members_choice_count, checked.count { it }, choices.size))
+                .setMultiChoiceItems(choices.map { it.label }.toTypedArray(), checked) { d, index, selected ->
+                    checked[index] = selected
+                    (d as androidx.appcompat.app.AlertDialog).apply {
+                        setTitle(getString(R.string.autosel_members_choice_count, checked.count { it }, choices.size))
+                        getButton(android.content.DialogInterface.BUTTON_POSITIVE).isEnabled = checked.any { it }
+                    }
+                }
+                .setNeutralButton(R.string.autosel_members_use_all) { _, _ -> cacheMembers(null) }
+                .setNegativeButton(android.R.string.cancel, null)
+                .setPositiveButton(android.R.string.ok) { _, _ ->
+                    val selectedIds = choices.filterIndexed { index, _ -> checked[index] }.map { it.id }
+                    if (selectedIds.isNotEmpty()) cacheMembers(selectedIds)
+                }.showExpressive()
+            dialog.getButton(android.content.DialogInterface.BUTTON_POSITIVE).isEnabled = checked.any { it }
         }
     }
 
@@ -654,6 +753,7 @@ class AutoSelectorSettingsActivity : BindingSettingsActivity<AutoSelector>() {
         val preview = AutoSelector()
         preview.parseFromJson(ensureEditingOutbound().exportToJson())
         preview.gids = checkedGroups(preview.gids)
+        preview.includedProfileIds = checkedMembers()
         preview.nameFilter = store.getString("nameFilter").orEmpty().trim()
         preview.countryFilter = store.getString("countryFilter").orEmpty().trim()
         preview.excludeUnavailable = store.getBoolean("excludeUnavailable", true)
@@ -741,6 +841,7 @@ class AutoSelectorSettingsActivity : BindingSettingsActivity<AutoSelector>() {
         AutoSelectorSkip.Malformed -> R.string.autosel_skip_malformed
         AutoSelectorSkip.Tailscale -> R.string.autosel_skip_tailscale
         AutoSelectorSkip.ManagementEndpoint -> R.string.autosel_skip_management
+        AutoSelectorSkip.MemberFilter -> R.string.autosel_skip_member
         AutoSelectorSkip.NameFilter -> R.string.autosel_skip_name
         AutoSelectorSkip.CountryFilter -> R.string.autosel_skip_country
         AutoSelectorSkip.Unavailable -> R.string.autosel_skip_unavailable

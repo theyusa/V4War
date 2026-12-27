@@ -25,6 +25,9 @@ class AutoSelector : Outbound("autoselector") {
     /** Tracked groups in the user's order; members are taken from each in turn. */
     @JvmField var gids: MutableList<Long> = ArrayList()
 
+    /** Null tracks all eligible group members; an explicit list restricts membership to these local profile IDs. */
+    @JvmField var includedProfileIds: MutableList<Long>? = null
+
     /** Case-insensitive regex over the member display name, empty = all. */
     @JvmField var nameFilter: String = ""
 
@@ -140,6 +143,9 @@ class AutoSelector : Outbound("autoselector") {
     /** autoSelector::Validate (autoselector.cpp): parseFromJson already ran [normalize], so only the free-text fields can be wrong here. */
     override fun validate(issues: MutableList<Issue>, ctx: BuildContext) {
         super.validate(issues, ctx)
+        if (includedProfileIds?.isEmpty() == true) {
+            issues.addIssue(Severity.Error, "included_profile_ids", vtr(R.string.autosel_members_empty))
+        }
         issues.addIssue(Severity.Error, "name_filter", Validation.regex(nameFilter), nameFilter)
         issues.addIssue(Severity.Error, "country_filter", AutoSelectorChecks.autoSelectorCountries(countryFilter), countryFilter)
         issues.addIssue(Severity.Error, "test_url", AutoSelectorChecks.autoSelectorUrl(testURL), testURL)
@@ -167,6 +173,9 @@ class AutoSelector : Outbound("autoselector") {
             val gid = longOr(obj["gid"], -1)
             gids = if (gid >= 0) arrayListOf(gid) else ArrayList()
         }
+        includedProfileIds = if (obj.contains("included_profile_ids")) {
+            obj.array("included_profile_ids").mapNotNullTo(ArrayList()) { longOr(it, -1).takeIf { id -> id > 0 } }
+        } else null
         if (obj.contains("name_filter")) nameFilter = obj.string("name_filter")
         if (obj.contains("country_filter")) countryFilter = obj.string("country_filter")
         if (obj.contains("exclude_unavailable")) excludeUnavailable = boolOr(obj["exclude_unavailable"], true)
@@ -224,6 +233,7 @@ class AutoSelector : Outbound("autoselector") {
         obj["type"] = "autoselector"
         obj["gid"] = gids.firstOrNull() ?: -1L
         obj["gids"] = idArray(gids)
+        includedProfileIds?.let { obj["included_profile_ids"] = idArray(it) }
         obj["name_filter"] = nameFilter
         obj["country_filter"] = countryFilter
         obj["exclude_unavailable"] = excludeUnavailable
@@ -276,6 +286,7 @@ class AutoSelector : Outbound("autoselector") {
     fun normalize() {
         val seen = HashSet<Long>()
         gids = gids.filterTo(ArrayList()) { it >= 0 && seen.add(it) }
+        includedProfileIds = includedProfileIds?.filter { it > 0 }?.distinct()?.toMutableList()
         if (urltestMode !in listOf("fastest", "balancer", "failover")) urltestMode = "fastest"
         if (balancerPool < 1) balancerPool = 1
         if (balancerPoolToleranceMs < 0) balancerPoolToleranceMs = 0

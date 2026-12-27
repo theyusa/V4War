@@ -12,3 +12,5 @@
 Both complete JVM variants: 129 suites, 757 tests, 102 diagnostics tests, zero failed/error/skipped each. All eight debug APKs built and passed 16 KiB ZIP alignment. No native source or AAR changes. This establishes Android regression/packaging evidence; physical runtime results tracked separately.
 
 Second checkpoint: full OSS and F-Droid 758 tests each, 103 diagnostics each, zero failures/errors/skips. Eight APK alignment checks passed. Native `idle`/`alive` normalization and missing/old active-member measurement negative tests verified. Actual Android 13 Smart Connect PASS on 65/65 pool, DoT and DoH TLS handshake failure stage confirmed, historical resource query 224s verified. C10/actual UDP route attribution open.
+
+- Two additional Smart Connect membership regressions verify selected IDs constrain native generated automatic pool, legacy group-wide behavior, JSON round trip, manual check scope, no fallback to all members when explicit selection is empty or missing. Full OSS/F-Droid 760 tests each, no failures/errors/skips, 8/8 APK ZIP alignment. Device picker 1/65 observed on new debug APK.

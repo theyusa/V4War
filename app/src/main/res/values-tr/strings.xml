@@ -3878,4 +3878,12 @@
     <string name="selector_profiles">Smart Connect profilleri</string>
     <string name="selector_group_label">Grup · %s</string>
     <string name="selector_problem_count">Yalnızca sorunlular (%d)</string>
+    <string name="autosel_members_choose">Profil seç</string>
+    <string name="autosel_members_all">Seçili gruplardaki tüm profiller</string>
+    <string name="autosel_members_selected">%1$d profil tek tek seçildi</string>
+    <string name="autosel_members_choice_count">Profil seç (%1$d/%2$d)</string>
+    <string name="autosel_members_empty">En az bir profil seçin veya seçili gruplardaki tüm profilleri kullanın.</string>
+    <string name="autosel_members_no_profiles">Seçili gruplarda seçilebilir profil bulunmuyor.</string>
+    <string name="autosel_skip_member">tek tek seçilmedi</string>
+    <string name="autosel_members_use_all">Tümünü kullan</string>
 </resources>

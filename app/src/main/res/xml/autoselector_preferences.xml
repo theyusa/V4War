@@ -11,6 +11,13 @@
         app:key="gids"
         app:title="@string/autosel_group" />
 
+    <Preference
+        app:icon="@drawable/ic_baseline_filter_list_24"
+        app:key="includedProfileIds"
+        app:persistent="false"
+        app:title="@string/autosel_members_choose"
+        app:summary="@string/autosel_members_all" />
+
     <EditTextPreference
         app:dialogMessage="@string/autosel_name_filter_tip"
         app:icon="@drawable/ic_baseline_filter_list_24"

@@ -22,6 +22,7 @@ enum class AutoSelectorSkip(@JvmField val reason: String) {
     Malformed("config does not parse"),
     Tailscale("Tailscale profile"),
     ManagementEndpoint("OpenVPN, OpenConnect or IKEv2 profile"),
+    MemberFilter("not selected individually"),
     NameFilter("filtered out by name"),
     CountryFilter("filtered out by country"),
     Unavailable("last test failed"),
@@ -448,10 +449,15 @@ class AutoSelectorPlanner @JvmOverloads constructor(
         val skips = EnumMap<AutoSelectorSkip, Int>(AutoSelectorSkip::class.java)
         val members = ArrayList<Long>()
         val unavailable = ArrayList<Long>()
+        val included = selector.includedProfileIds?.toHashSet()
         for (member in tracked.members) {
             if (member.id == selectorId) continue
             val group = tracked.groupOf[member.id] ?: continue
             if (plan != null) plan.membersInGroup++
+            if (included != null && member.id !in included) {
+                skips.merge(AutoSelectorSkip.MemberFilter, 1, Int::plus)
+                continue
+            }
             val skip = eligibilityOf(member, selector, filters, now)
             if (skip != null && skip != AutoSelectorSkip.Unavailable) {
                 skips.merge(skip, 1, Int::plus)
