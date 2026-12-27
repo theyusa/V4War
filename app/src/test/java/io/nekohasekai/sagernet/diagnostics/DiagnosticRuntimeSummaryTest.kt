@@ -13,6 +13,9 @@ class DiagnosticRuntimeSummaryTest {
     @Test fun selectorRequiresReadyConsistentData() {
         fun status(s: AutoSelectorStatus) = DiagnosticRuntimeSummary.selector(s).status
         assertEquals(DiagnosticStatus.BLOCKED, status(AutoSelectorStatus()))
+        assertEquals(DiagnosticStatus.INCONCLUSIVE, status(running.copy(phase = AutoSelectorStatus.PHASE_MEASURING)))
+        assertEquals(DiagnosticStatus.INCONCLUSIVE, status(running.copy(corePhase = "sample_unavailable")))
+        assertEquals(DiagnosticStatus.INCONCLUSIVE, status(running.copy(corePhase = "starting")))
         assertEquals(DiagnosticStatus.INCONCLUSIVE, status(running.copy(suspended = true)))
         assertEquals(DiagnosticStatus.INCONCLUSIVE, status(running.copy(members = emptyList())))
         assertEquals(DiagnosticStatus.INCONCLUSIVE, status(running.copy(selectedId = 2L)))

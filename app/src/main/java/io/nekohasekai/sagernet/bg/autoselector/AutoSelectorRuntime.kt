@@ -67,6 +67,7 @@ object AutoSelectorRuntime {
         /** Polls at once: an action was applied or the screen came on. */
         val kick = Channel<Unit>(Channel.CONFLATED)
         var sample: AutoSelectorCore.Sample? = null
+        var sampleAtMs = 0L
         var exhaustedSinceMs = 0L
         var lastHealthPersistMs = System.currentTimeMillis()
     }
@@ -175,7 +176,7 @@ object AutoSelectorRuntime {
                     selector.lastBuiltAt = now
                     selector.recordHistory(build.memberIds, names, now)
                     AutoSelectorProfiles.save(build.selectorId, selector)
-                    Logs.i("[Auto selector] Running the best ${build.memberIds.size} of ${selector.pool.size} ranked profiles.")
+                    Logs.i("[Auto selector] Running ${build.memberIds.size} members; persisted ranked pool size=${selector.pool.size}.")
                 }
                 attaching
             }
@@ -536,6 +537,7 @@ object AutoSelectorRuntime {
         synchronized(lock) {
             if (this.run !== run) return
             run.sample = sample
+            run.sampleAtMs = android.os.SystemClock.elapsedRealtime()
             // "untested" has not failed, only not been reached; "suspect" passes the probes a re-rank would repeat.
             val usable = sample.members.count {
                 it.isUsable || it.state == AutoSelectorStatus.STATE_UNTESTED || it.isSuspect || it.averageMs > 0
@@ -610,6 +612,19 @@ object AutoSelectorRuntime {
 
     /** AutoSelectorView of the running build (the member table only [withMembers]), or of the selector being measured. */
     internal fun diagnosticSnapshot(): AutoSelectorStatus = synchronized(lock) { compose(true) }
+
+    /** A health sample must belong to the exact running box, even during a rebuild. */
+    internal fun diagnosticHealth(active: io.v4war.mobile.Instance): AutoSelectorStatus? = synchronized(lock) {
+        val proxy = startedProxy?.takeIf { it.boxOrNull === active } ?: return@synchronized null
+        if (proxy.config.autoSelector == null) return@synchronized AutoSelectorStatus.IDLE
+        val current = run?.takeIf { it.proxy === proxy }
+        if (current == null) return@synchronized AutoSelectorStatus(phase = AutoSelectorStatus.PHASE_RUNNING, corePhase = "starting")
+        val age = android.os.SystemClock.elapsedRealtime() - current.sampleAtMs
+        if (current.sampleAtMs == 0L || age !in 0L..15_000L) {
+            return@synchronized AutoSelectorStatus(phase = AutoSelectorStatus.PHASE_RUNNING, corePhase = "sample_unavailable")
+        }
+        compose(true)
+    }
 
     private fun compose(withMembers: Boolean): AutoSelectorStatus {
         val run = run

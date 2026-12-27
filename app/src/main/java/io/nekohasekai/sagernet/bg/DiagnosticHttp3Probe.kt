@@ -86,6 +86,7 @@ internal object DiagnosticHttp3Probe {
             }
         }
         try { engine?.shutdown() } catch (_: Exception) { verdict = result(DiagnosticStatus.INCONCLUSIVE, "HTTP engine cleanup could not be verified") }
+        catch (_: LinkageError) { verdict = result(DiagnosticStatus.INCONCLUSIVE, "HTTP engine cleanup backend unavailable") }
         finally { executor.shutdown() }
         verdict
     }

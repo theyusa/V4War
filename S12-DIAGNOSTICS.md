@@ -144,3 +144,11 @@ Added bounded native configuration acceptance and synthetic route-walk checks th
 - V4War-3.0.4-fdroid-armeabi-v7a-debug.apk: F6251C985976D1C45B1FDFFD559271C9D01A38EBD53EA94E90772FB853063DDB
 - V4War-3.0.4-fdroid-universal-debug.apk: 0B45ECCF2CFF2AC2304697D9BAB13353C5344BACB4EB05F3E4B832C42440F363
 - V4War-3.0.4-fdroid-x86_64-debug.apk: 1267ED338F87324559D3831866B0D824C92C427B233DD874EB96F0916DA91A94
+
+### S12 reliability checkpoint — 2026-12-27
+
+- Revalidated Android HEAD 00cd3bf4, local Lite Core 77c461f, parent gitlink 23178edf, AAR/schema digests and sing-box e2d033cac test-only diff. Declared RC8 replacement remains behind local RC11 AAR source. See S12-DIAGNOSTICS-AUDIT.md for the 30-scenario inventory and S12-KNOWN-ISSUES.md for release blockers.
+- Smart Connect health now associates its snapshot with the exact running native box; samples older than 15 seconds and startup/probing/suspended states cannot pass. Log distinguishes built count from persisted ranked pool count. Root cause of historical BLOCKED still requires synchronized device evidence.
+- DNS transport now reports safe error stage and reason for connection/TLS/HTTP/body failures. TLS identity verification unchanged. HTTP/3 engine cleanup handles LinkageError; incompatible manual/matrix plans show a persistent dialog with selected names. Turkish and English Smart Connect labels aligned.
+- Fresh source regression: OSS 757/757 and F-Droid 757/757 (129 suites, 102 diagnostics tests per variant; zero failures/errors/skips). Initial APK assembly failed due to missing Windows NDK host environment; repeated assemble with invocation-local HOST_OS=windows and OS=Windows_NT succeeded. Eight debug APKs passed `zipalign -c -P 16 4`. AAR and schema unchanged.
+- ADB phone later connected: API 33 arm64-v8a, debug package/version/code verified, installed previous APK backed up, SHA256 signing certificates matched. With explicit user confirmation that VPN was stopped, `adb install -r` succeeded for OSS arm64 APK SHA256 ECBC1AAD3D101394C839C4657D0B3F74D72EF7A18C59C4C06EBC59AF6D8CC2F0. No profile/settings changes or uninstall. Smart Connect live result pending.

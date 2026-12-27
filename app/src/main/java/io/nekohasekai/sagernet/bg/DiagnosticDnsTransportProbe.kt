@@ -6,6 +6,8 @@ import io.nekohasekai.sagernet.diagnostics.DiagnosticDnsTransport
 import io.nekohasekai.sagernet.diagnostics.DiagnosticDnsTransportVerdict
 import io.nekohasekai.sagernet.diagnostics.DiagnosticProbeResult
 import io.nekohasekai.sagernet.diagnostics.DiagnosticStatus
+import okhttp3.Call
+import okhttp3.EventListener
 import okhttp3.Dns
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
@@ -18,6 +20,10 @@ import java.io.InputStream
 import java.net.DatagramPacket
 import java.net.DatagramSocket
 import java.net.InetAddress
+import java.net.ConnectException
+import java.security.cert.CertificateException
+import javax.net.ssl.SSLHandshakeException
+import javax.net.ssl.SSLPeerUnverifiedException
 import java.net.InetSocketAddress
 import java.net.Proxy
 import java.net.SocketTimeoutException
@@ -43,7 +49,10 @@ internal object DiagnosticDnsTransportProbe {
         val attempted = AtomicBoolean(false)
         val stopped = AtomicBoolean(false)
         val timeout = AtomicBoolean(false)
+        var stage = "SOCKET_CREATION"
         fun result(status: DiagnosticStatus, message: String) = DiagnosticProbeResult(status, "${transport.label}: $message", attempted.get())
+        fun failure(code: String, status: DiagnosticStatus = DiagnosticStatus.INCONCLUSIVE) =
+            result(status, "$code (stage=$stage)")
         if (shouldStop()) return result(DiagnosticStatus.CANCELLED, "Cancelled before start")
         fun <T> bounded(close: () -> Unit, operation: () -> T): T {
             val watchdog = Executors.newSingleThreadScheduledExecutor()
@@ -60,14 +69,18 @@ internal object DiagnosticDnsTransportProbe {
         val verdict = try {
             val response = when (transport) {
                 DiagnosticDnsTransport.UDP -> DatagramSocket().use { socket ->
+                    stage = "VPN_BIND"
                     network.bindSocket(socket)
                     socket.soTimeout = TIMEOUT_MS
+                    stage = "UDP_CONNECT"
                     socket.connect(InetSocketAddress(address, 53))
                     bounded({ socket.close() }) {
                         attempted.set(true)
+                        stage = "DNS_SEND"
                         socket.send(DatagramPacket(query, query.size))
                         val buffer = ByteArray(DiagnosticDnsTransportVerdict.MAX_PACKET + 1)
                         val received = DatagramPacket(buffer, buffer.size)
+                        stage = "DNS_RECEIVE"
                         socket.receive(received)
                         buffer.copyOf(received.length)
                     }
@@ -76,21 +89,35 @@ internal object DiagnosticDnsTransportProbe {
                     val port = if (transport == DiagnosticDnsTransport.DOT) 853 else 53
                     bounded({ socket.close() }) {
                         attempted.set(true)
+                        stage = "TCP_CONNECT"
                         socket.connect(InetSocketAddress(address, port), TIMEOUT_MS)
                         socket.soTimeout = TIMEOUT_MS
                         if (transport == DiagnosticDnsTransport.DOT) {
+                            stage = "TLS_INITIALIZATION"
                             val factory = SSLSocketFactory.getDefault() as SSLSocketFactory
                             (factory.createSocket(socket, HOST, port, true) as SSLSocket).use { tls ->
                                 tls.soTimeout = TIMEOUT_MS
+                                stage = "TLS_SNI"
                                 tls.sslParameters = tls.sslParameters.apply { serverNames = listOf(SNIHostName(HOST)); endpointIdentificationAlgorithm = "HTTPS" }
+                                stage = "TLS_HANDSHAKE"
                                 tls.startHandshake()
+                                stage = "DNS_EXCHANGE"
                                 exchange(tls.getInputStream(), DataOutputStream(tls.getOutputStream()), query)
                             }
-                        } else exchange(socket.getInputStream(), DataOutputStream(socket.getOutputStream()), query)
+                        } else {
+                            stage = "DNS_EXCHANGE"
+                            exchange(socket.getInputStream(), DataOutputStream(socket.getOutputStream()), query)
+                        }
                     }
                 }
                 DiagnosticDnsTransport.DOH -> {
-                    val client = OkHttpClient.Builder().socketFactory(network.socketFactory).proxy(Proxy.NO_PROXY)
+                    stage = "HTTP_INITIALIZATION"
+                    val client = OkHttpClient.Builder().eventListener(object : EventListener() {
+                        override fun connectStart(call: Call, inetSocketAddress: InetSocketAddress, proxy: Proxy) { stage = "TCP_CONNECT" }
+                        override fun secureConnectStart(call: Call) { stage = "TLS_HANDSHAKE" }
+                        override fun requestHeadersStart(call: Call) { stage = "HTTP_REQUEST" }
+                        override fun responseHeadersStart(call: Call) { stage = "HTTP_RESPONSE" }
+                    }).socketFactory(network.socketFactory).proxy(Proxy.NO_PROXY)
                         .dns(Dns { name -> if (name == HOST) listOf(address) else throw UnknownHostException() })
                         .followRedirects(false).followSslRedirects(false).retryOnConnectionFailure(false)
                         .callTimeout(DEADLINE_MS, TimeUnit.MILLISECONDS).build()
@@ -101,8 +128,12 @@ internal object DiagnosticDnsTransportProbe {
                         bounded({ call.cancel() }) {
                             attempted.set(true)
                             call.execute().use { response ->
+                                stage = "HTTP_STATUS"
+                                require(response.code == 200)
+                                stage = "CONTENT_TYPE"
                                 val body = response.body ?: error("Missing DNS response")
-                                require(response.code == 200 && body.contentType()?.toString()?.substringBefore(';') == DNS_MEDIA)
+                                require(body.contentType()?.toString()?.substringBefore(';') == DNS_MEDIA)
+                                stage = "DNS_RECEIVE"
                                 readBounded(body.byteStream())
                             }
                         }
@@ -110,8 +141,26 @@ internal object DiagnosticDnsTransportProbe {
                 }
             }
             DiagnosticDnsTransportVerdict.response(transport, query, response)
-        } catch (_: SocketTimeoutException) { result(DiagnosticStatus.TIMEOUT, "Request timed out") }
-        catch (_: Exception) { result(DiagnosticStatus.INCONCLUSIVE, "DNS transport or TLS verification unavailable") }
+        } catch (_: SocketTimeoutException) { failure("REQUEST_TIMEOUT", DiagnosticStatus.TIMEOUT) }
+        catch (_: SSLPeerUnverifiedException) { failure("PEER_VERIFICATION_FAILED") }
+        catch (e: SSLHandshakeException) {
+            val certificateFailure = generateSequence<Throwable>(e) { it.cause?.takeIf { cause -> cause !== it } }
+                .any { it is CertificateException }
+            failure(if (certificateFailure) "CERTIFICATE_VALIDATION_FAILED" else "TLS_HANDSHAKE_FAILED")
+        }
+        catch (_: ConnectException) { failure("TCP_CONNECT_FAILED") }
+        catch (_: Exception) {
+            failure(when (stage) {
+                "VPN_BIND" -> "VPN_BIND_FAILED"
+                "TCP_CONNECT" -> "TCP_CONNECT_FAILED"
+                "TLS_INITIALIZATION", "TLS_SNI" -> "TLS_INITIALIZATION_FAILED"
+                "TLS_HANDSHAKE" -> "TLS_HANDSHAKE_FAILED"
+                "HTTP_STATUS" -> "HTTP_STATUS_UNEXPECTED"
+                "CONTENT_TYPE" -> "CONTENT_TYPE_INVALID"
+                "DNS_RECEIVE", "DNS_EXCHANGE" -> "DNS_RESPONSE_UNAVAILABLE_OR_INVALID"
+                else -> "PROBE_ERROR"
+            })
+        }
         return when {
             stopped.get() || shouldStop() -> result(DiagnosticStatus.CANCELLED, "Request cancelled")
             (timeout.get() || SystemClock.elapsedRealtime() >= deadline) -> result(DiagnosticStatus.TIMEOUT, "Request deadline expired")

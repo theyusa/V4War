@@ -163,14 +163,14 @@ class AutomatedDiagnosticsPanel(private val host: Fragment) {
     private fun startPlan() {
         val plan = controller.state.value.plan
         if (plan.any { it.reportId == DiagnosticProfileMatrix.SCENARIO_ID }) {
-            if (plan.size != 1) { notify(R.string.automated_matrix_run_alone); return }
+            if (plan.size != 1) { showPlanConflict(R.string.automated_matrix_run_alone, plan); return }
             val draft = MatrixDraft(plan)
             matrixDraft = draft
             showMatrixDraft(draft)
             return
         }
         if (plan.size != 1 && plan.any { it.reportId in setOf("network-recovery", "selector-transition", "core-restart") }) {
-            notify(R.string.automated_recovery_run_alone)
+            showPlanConflict(R.string.automated_recovery_run_alone, plan)
             return
         }
         if (plan.none { it.scenario.requiresLiveTraffic }) { controller.start(); return }
@@ -185,6 +185,13 @@ class AutomatedDiagnosticsPanel(private val host: Fragment) {
             }
             confirmLive(plan, selected = choice)
         }
+    }
+
+    private fun showPlanConflict(message: Int, plan: List<DiagnosticPlanItem>) {
+        MaterialAlertDialogBuilder(host.requireContext()).setTitle(R.string.automated_choose)
+            .setMessage(host.getString(message) + "\n\n" + plan.joinToString("\n") { name(it.reportId) })
+            .setPositiveButton(R.string.automated_choose) { _, _ -> chooseTests() }
+            .setNegativeButton(android.R.string.cancel, null).show()
     }
 
     private fun confirmLive(plan: List<DiagnosticPlanItem>, selected: ProfileChoice? = null, matrix: List<ProfileChoice> = emptyList()) {

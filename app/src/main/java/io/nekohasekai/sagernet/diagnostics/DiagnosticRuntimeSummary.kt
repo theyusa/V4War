@@ -8,8 +8,11 @@ internal object DiagnosticRuntimeSummary {
     private fun unknown(reason: String) = DiagnosticProbeResult(DiagnosticStatus.INCONCLUSIVE, reason)
 
     fun selector(state: AutoSelectorStatus): DiagnosticProbeResult {
-        if (state.phase != AutoSelectorStatus.PHASE_RUNNING) return DiagnosticProbeResult(DiagnosticStatus.BLOCKED, "Requires a running auto-selector")
-        if (state.suspended || state.corePhase != "ready") return unknown("Selector is suspended or still measuring")
+        if (state.phase == AutoSelectorStatus.PHASE_MEASURING) return unknown("Smart Connect is measuring candidates")
+        if (state.phase != AutoSelectorStatus.PHASE_RUNNING) return DiagnosticProbeResult(DiagnosticStatus.BLOCKED, "Requires a running Smart Connect profile")
+        if (state.suspended) return unknown("Smart Connect is suspended")
+        if (state.corePhase == "sample_unavailable") return unknown("Smart Connect recent sample unavailable")
+        if (state.corePhase != "ready") return unknown("Smart Connect core is starting or probing")
         val total = state.membersTotal
         if (total <= 0 || state.members.size != total || state.members.any { it.id <= 0 } || state.members.distinctBy { it.id }.size != total ||
             listOf(state.membersAlive, state.membersQualified, state.membersCooldown, state.membersSuspect).any { it !in 0..total }) {
@@ -21,7 +24,7 @@ internal object DiagnosticRuntimeSummary {
         if (selected == null || !selected.selected || state.members.count { it.selected } != 1) return unknown("No unambiguous active selector member, $details")
         if (state.pinnedId > 0 && state.pinnedId != selected.id) return DiagnosticProbeResult(DiagnosticStatus.WARN, "Active member differs from pin, $details")
         if (!selected.isUsable || selected.hasProblem || !selected.qualified || state.membersQualified == 0) return DiagnosticProbeResult(DiagnosticStatus.WARN, "Active member needs attention, $details")
-        return DiagnosticProbeResult(DiagnosticStatus.PASS, "Active member is healthy in the latest selector sample, $details")
+        return DiagnosticProbeResult(DiagnosticStatus.PASS, "Active member is healthy in the latest Smart Connect health sample (not protocol capability evidence), $details")
     }
 
     fun history(batch: LiveStatsBatch, nowMs: Long): DiagnosticProbeResult {

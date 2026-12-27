@@ -23,8 +23,9 @@ object AutomatedDiagnostics {
             return DiagnosticRuntimeSummary.history(batch, android.os.SystemClock.elapsedRealtime())
         }
         override fun checkSelectorHealth(): DiagnosticProbeResult {
-            val active = CoreRuntime.running ?: return DiagnosticProbeResult(DiagnosticStatus.BLOCKED, "Requires a running auto-selector")
-            val sample = io.nekohasekai.sagernet.bg.autoselector.AutoSelectorRuntime.diagnosticSnapshot()
+            val active = CoreRuntime.running ?: return DiagnosticProbeResult(DiagnosticStatus.BLOCKED, "No running core observed")
+            val sample = io.nekohasekai.sagernet.bg.autoselector.AutoSelectorRuntime.diagnosticHealth(active.instance)
+                ?: return DiagnosticProbeResult(DiagnosticStatus.INCONCLUSIVE, "Smart Connect runtime attachment unavailable")
             if (CoreRuntime.running !== active) return DiagnosticProbeResult(DiagnosticStatus.INCONCLUSIVE, "Core changed during selector sampling")
             return DiagnosticRuntimeSummary.selector(sample)
         }

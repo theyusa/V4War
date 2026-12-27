@@ -1,0 +1,12 @@
+# S12 Test Coverage
+
+- Built-in coverage inventory is in S12-DIAGNOSTICS-AUDIT.md. It separates generated config, stripped native route checks, passive observations, VPN traffic, external probes and DNS resolution.
+- Existing coverage checkpoint: 102 diagnostics JVM tests per variant within 757 total. Mock/native acceptance tests are not physical-device proof.
+- Added negative assertions to DiagnosticRuntimeSummaryTest for ranking phase, unavailable/stale sample marker and starting phase. Exact native instance identity and Android elapsed-time behavior still require runtime verification.
+- Existing DNS wire parser tests reject malformed answer, mismatched transaction/question, unrelated records and incomplete answers. New DoT/DoH stage classification must be exercised using controlled handshake, certificate, HTTP status/content type and transport failures.
+- Pending fault injection: backend falsely returning successful attempt, actual outbound mismatch/direct fallback, API 33 H3 negotiation, profile or network change, Smart Connect process restart, rollback after process death, loopback/bridge UDP response, large-pool cancellation and lease cleanup. Some cancellation and fake journal tests already exist.
+- Prior Go platform limitations and release reproducibility concerns recorded in STABILIZATION.md and S12-KNOWN-ISSUES.md.
+
+## Current verification
+
+Both complete JVM variants: 129 suites, 757 tests, 102 diagnostics tests, zero failed/error/skipped each. All eight debug APKs built and passed 16 KiB ZIP alignment. No native source or AAR changes. This establishes Android regression/packaging evidence; physical runtime results tracked separately.
