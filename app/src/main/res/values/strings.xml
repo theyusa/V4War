@@ -1774,6 +1774,9 @@
     <string name="autosel_use_this">Use this profile</string>
     <string name="autosel_use_this_tip">Keeps this profile in use instead of letting the ranking choose. It stays a preference, not a lock: if the profile stops working the selector still moves on, and comes back to your choice once it recovers.</string>
     <string name="autosel_back_to_automatic">Back to automatic</string>
+    <string name="autosel_pick_fastest">Pick lowest ms</string>
+    <string name="autosel_already_fastest">Already using the lowest latency profile (%1$s · %2$d ms)</string>
+    <string name="autosel_no_measured_fastest">No measured working profile yet</string>
     <string name="autosel_check_all">Check all</string>
     <string name="autosel_footer_suspended">Checks are paused because this device has no network connection. No profile is being blamed for it, and the ranking is frozen until the connection returns.</string>
     <string name="autosel_footer_last_round">Last check round %s.</string>

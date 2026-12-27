@@ -1,3 +1,51 @@
+#### 3.1.0
+
+* Upgrade the native networking core to `sing-box` 1.15 (`v1.15.0-lx.1-rc.14` / beta.6) and aligned `xray-core` with Android-only CI workflows and `GOWORK=off` reproducible builds.
+* Return freed Go heap pages to Android after core shutdown and idle/recycled Xray gate sweeps to reduce retained memory after switching away from large profile pools.
+* Allow multi-line titles on Material Alert Dialogs so long headings never truncate with ellipses, and shorten live diagnostic confirmation titles.
+* Move WARP settings back under Routing settings to keep main connection settings uncluttered.
+* Verify 16 KiB ELF page alignment across `arm64-v8a`, `armeabi-v7a`, and `x86_64` libraries and keep diagnostic/app-proxy regressions passing on OSS and F-Droid builds.
+
+#### 3.0.9
+
+* Optimize the Logs screen for everyday use: default `log_level` to `warn` and AdBlock DNS query logging to off to prevent log bloat, and add a DNS query logging toggle in Logs → Settings.
+* Automatically sync the log viewer filter chips (`Debug`, `Info`, `Warning`, `Error`) with the configured `log_level` and verbose core log setting, both on open and when changed.
+* Fix Logs screen layout symmetry across tabs, segmented source buttons, level chips, and search controls; rename the `Share` (`Paylaşım`) log tab to `Hotspot`.
+* Reduce idle log polling overhead using lightweight file-size and timestamp checks.
+* Redact profile names, bracketed outbound tags, and URL hosts in exported logs when destination hiding is enabled.
+
+#### 3.0.8
+
+* Fix AdBlock blocking V4War's own encrypted DNS diagnostics (`dns.google` DoT/DoH) by always including the app package in the effective AdBlock bypass list while keeping third-party DoH-bypass blocking intact.
+* Redesign Diagnostics into two tabs (Performance Profile and Automated Diagnostics) with cleaner button symmetry, simplified test names, and a single collapsible selected-test selector.
+* Add a built-in V4War settings combination matrix (`settings-matrix-config`) covering IPv6, Fast Fail, FakeIP, TUN stack, MTU, HTTP Proxy, and App Proxy modes.
+* Allow running Direct HTTPS and sequential multi-profile HTTPS comparisons together in a single offline diagnostic plan.
+* Remove the four crashing Home menu tool cards while keeping their full tool activities accessible from the Tools menu.
+
+#### 3.0.7
+
+* Add automated diagnostics for active VPN HTTPS, UDP/TCP/DoT/DoH DNS transports, Android A/AAAA resolution, isolated Direct HTTPS and DoQ, generated Xray profiles, and anonymous multi-profile comparison matrices.
+* Add preflight compatibility filtering, explicit live-test consent, cooperative cancellation, typed DNS failure stages, and redacted JSON report export.
+* Add read-only device observation checks (Android VPN link agreement, background CPU/PSS sampling, 30-second timed measurements, 5-minute resource history, and Smart Connect health checks).
+* Add individual member selection inside Smart Connect groups so automatic pools can be restricted to chosen profiles without modifying the underlying group.
+* Support manual transition observations for network recovery, core restart, and Smart Connect member switching.
+
+#### 3.0.6
+
+* Add detailed 4-layer `AppProxyTrace` diagnostics across `DataStore`, generated TUN configuration, `TunOptions`, and `VpnService.openTun()` with UID resolution logging.
+* Unify Kill Switch app selection with `VpnPackagePolicy` and `getPackageUid` validation to eliminate inconsistencies between `Select Only` and `Bypass Selected` modes.
+* Harden service notification teardown across `VpnService`, `ProxyService`, and `RootTunService` to prevent duplicate receiver leaks and late foreground updates.
+* Add MASQUE `rc.12+` `disable_capsule_context_id` support while remaining backward compatible with legacy `capsule_include_context_id` profiles.
+* Harden native `byedpi` UDP peer tracking, Xray idle dialer cleanup, immutable TLS certificate snapshots, and probe/TUN descriptor lifecycle cleanup.
+
+#### 3.0.5
+
+* Improve IPv6 connection recovery and adaptive Direct DNS/TCP IPv4 fallback based on physical network capability without affecting explicit family strategies or FakeIP.
+* Retry failed interface updates with generation checks and report same-network DNS server changes for cleaner recovery after Wi-Fi/mobile transitions.
+* Preserve rule scope, ordering, and inverted IP rules when generating Direct exclusions and DNS routing rules on TUN.
+* Honor the automatic network reset preference inside the core and prevent earlier proxy/reject routes from being bypassed by LAN exclusions.
+* Add the isolated diagnostic scenario DSL, configuration checks, synthetic native route verification, and bounded journal/session lock foundations.
+
 #### 3.0.4
 
 * Restore in-app installation and updates for all seven official protocol plugins. V4War now checks each APK against the dedicated plugin certificate and the installed plugin's signature.

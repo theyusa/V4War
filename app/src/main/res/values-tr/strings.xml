@@ -1510,6 +1510,9 @@
     <string name="autosel_use_this">Bu profili kullan</string>
     <string name="autosel_use_this_tip">Sıralamanın seçim yapması yerine bu profilin kullanılmasını sağlar. Bir tercih olur, kilit değil: profil çalışmayı durdurursa seçici yine de devam eder ve profil düzelince sizin seçiminize geri döner.</string>
     <string name="autosel_back_to_automatic">Otomatiğe dön</string>
+    <string name="autosel_pick_fastest">En düşük ms seç</string>
+    <string name="autosel_already_fastest">Zaten en düşük gecikmeli profil seçili (%1$s · %2$d ms)</string>
+    <string name="autosel_no_measured_fastest">Ölçülmüş çalışan profil henüz yok</string>
     <string name="autosel_check_all">Tümünü test et</string>
     <string name="autosel_footer_suspended">Bu cihazın ağ bağlantısı olmadığı için denetimler duraklatıldı. Hiçbir profil bundan suçlanmıyor ve bağlantı geri gelene kadar sıralama donduruldu.</string>
     <string name="autosel_footer_last_round">Son denetim turu %s.</string>

@@ -163,6 +163,7 @@ class AutoSelectorStatusActivity : ThemedActivity(), SagerConnection.Callback {
         binding.list.itemAnimator = null
         binding.list.applyListInsets()
         ExpressiveSettingsHelper.styleExpressiveCard(header.headerCard, cornerRadiusDp = 20f)
+        ExpressiveSettingsHelper.styleOutlinedButton(header.pickFastest)
         ExpressiveSettingsHelper.styleOutlinedButton(header.automatic)
         ExpressiveSettingsHelper.stylePrimaryButton(header.recheck)
         val accent = readableAccentColor()
@@ -187,6 +188,18 @@ class AutoSelectorStatusActivity : ThemedActivity(), SagerConnection.Callback {
                 SmartConnectHelper.activateSelector(this@AutoSelectorStatusActivity, entity)
                 storedStale = true
                 reloads.trySend(Unit)
+            }
+        }
+        header.pickFastest.setOnClickListener {
+            val fastest = rows()
+                .filter { it.member != null && it.member.isUsable && it.member.averageMs > 0 }
+                .minByOrNull { it.member!!.averageMs }
+            if (fastest == null) {
+                snackbar(R.string.autosel_no_measured_fastest).show()
+            } else if (fastest.selected) {
+                snackbar(getString(R.string.autosel_already_fastest, fastest.name, fastest.member!!.averageMs)).show()
+            } else {
+                withService { it.autoSelectorSelect(fastest.id) }
             }
         }
         header.automatic.setOnClickListener { withService { it.autoSelectorSelect(-1) } }
@@ -602,7 +615,12 @@ class AutoSelectorStatusActivity : ThemedActivity(), SagerConnection.Callback {
         header.recheck.isEnabled = if (checking) !test.stopping else !measuring
         header.recheck.setText(if (checking) R.string.test_panel_stop else R.string.autosel_check_all)
         header.recheck.setIconResource(if (checking) R.drawable.ic_navigation_close else R.drawable.ic_baseline_refresh_24)
-        header.automatic.isVisible = live && status.pinnedId >= 0
+        val showFastest = live && !measuring && all.any { it.member != null && it.member.isUsable && it.member.averageMs > 0 }
+        val showAutomatic = live && status.pinnedId >= 0
+        header.selectorQuickActions.isVisible = showFastest || showAutomatic
+        header.pickFastest.isVisible = showFastest
+        header.pickFastest.isEnabled = !measuring
+        header.automatic.isVisible = showAutomatic
         header.automatic.isEnabled = !measuring
 
         val shown = if (onlyProblems) all.filter { it.hasProblem } else all

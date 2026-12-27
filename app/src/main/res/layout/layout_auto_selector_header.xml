@@ -155,15 +155,40 @@
                 android:visibility="gone"
                 app:trackCornerRadius="4dp" />
 
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/automatic"
-                style="?attr/materialButtonOutlinedStyle"
+            <LinearLayout
+                android:id="@+id/selector_quick_actions"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:minHeight="48dp"
-                android:text="@string/autosel_back_to_automatic"
+                android:layout_marginTop="8dp"
+                android:orientation="horizontal"
                 android:visibility="gone"
-                tools:visibility="visible" />
+                tools:visibility="visible">
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/pick_fastest"
+                    style="?attr/materialButtonOutlinedStyle"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:ellipsize="end"
+                    android:maxLines="1"
+                    android:minHeight="48dp"
+                    android:text="@string/autosel_pick_fastest" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/automatic"
+                    style="?attr/materialButtonOutlinedStyle"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="8dp"
+                    android:layout_weight="1"
+                    android:ellipsize="end"
+                    android:maxLines="1"
+                    android:minHeight="48dp"
+                    android:text="@string/autosel_back_to_automatic"
+                    android:visibility="gone"
+                    tools:visibility="visible" />
+            </LinearLayout>
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/use_selector"

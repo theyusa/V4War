@@ -53,6 +53,28 @@ object AutoSelectorRuntime {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default + CoroutineExceptionHandler { _, e -> Logs.w(e) })
     private val lock = Any()
 
+    internal enum class PinTransition { NONE, FAILOVER_TO_AUTO, FAILBACK_TO_PIN }
+
+    internal fun evaluatePinTransition(
+        preferredTag: String,
+        currentlyPinnedTag: String,
+        failoverActive: Boolean,
+        members: List<AutoSelectorStatus.Member>,
+    ): PinTransition {
+        if (preferredTag.isEmpty()) return PinTransition.NONE
+        val preferred = members.firstOrNull { it.tag == preferredTag } ?: return PinTransition.NONE
+        if (!failoverActive && currentlyPinnedTag == preferredTag) {
+            val preferredDown = preferred.isDead || preferred.state == AutoSelectorStatus.STATE_COOLDOWN
+            if (preferredDown && members.any { it.tag != preferredTag && it.isUsable }) {
+                return PinTransition.FAILOVER_TO_AUTO
+            }
+        }
+        if (failoverActive && currentlyPinnedTag.isEmpty() && preferred.isUsable && preferred.averageMs > 0) {
+            return PinTransition.FAILBACK_TO_PIN
+        }
+        return PinTransition.NONE
+    }
+
     private class Run(
         val service: BaseService.Interface,
         val proxy: ProxyInstance,
@@ -70,6 +92,11 @@ object AutoSelectorRuntime {
         var sampleAtMs = 0L
         var exhaustedSinceMs = 0L
         var lastHealthPersistMs = System.currentTimeMillis()
+        var preferredMemberId: Long = -1L
+        var pinnedFailoverActive: Boolean = false
+        var lastSelectedTag: String = ""
+        var lastSwitchMs: Long = 0L
+        var lastSwitchReason: String = ""
     }
 
     /** [sweep] is the token of the sweep that shows it. */
@@ -162,7 +189,9 @@ object AutoSelectorRuntime {
             val started = AutoSelectorProfiles.writes.withLock {
                 val selector = AutoSelectorProfiles.load(build.selectorId)
                 val selectorName = selector?.displayName().orEmpty().ifEmpty { proxy.profile.displayName() }
-                val attaching = Run(service, proxy, build, AutoSelectorCore(box, build.groupTag), selectorName, names)
+                val attaching = Run(service, proxy, build, AutoSelectorCore(box, build.groupTag), selectorName, names).apply {
+                    preferredMemberId = selector?.pinnedID ?: -1L
+                }
                 val attached = synchronized(lock) {
                     if (startedProxy !== proxy) return@synchronized false
                     run?.monitor?.cancel()
@@ -242,6 +271,12 @@ object AutoSelectorRuntime {
         val memberId = if (memberProfileId < 0) -1L else memberProfileId
         val tag = if (memberId < 0) "" else run.build.tagOf(memberId) ?: return post(R.string.autosel_notice_not_in_pool)
         scope.launch(Dispatchers.IO) {
+            synchronized(lock) {
+                if (this@AutoSelectorRuntime.run === run) {
+                    run.preferredMemberId = memberId
+                    run.pinnedFailoverActive = false
+                }
+            }
             // Stored as a profile id, not a tag: tags are positional within one build.
             AutoSelectorProfiles.writes.withLock {
                 val selector = AutoSelectorProfiles.load(run.build.selectorId)
@@ -255,6 +290,13 @@ object AutoSelectorRuntime {
             } catch (e: Exception) {
                 Logs.w(e)
                 return@launch post(app.getString(R.string.autosel_notice_select_failed, e.readableMessage))
+            }
+            synchronized(lock) {
+                if (this@AutoSelectorRuntime.run === run) {
+                    run.lastSwitchMs = System.currentTimeMillis()
+                    run.lastSwitchReason = if (memberId < 0) "auto" else "manual"
+                    run.lastSelectedTag = if (memberId < 0) "" else tag
+                }
             }
             post(if (memberId < 0) R.string.autosel_notice_automatic else R.string.autosel_notice_pinned)
             run.kick.trySend(Unit)
@@ -534,10 +576,34 @@ object AutoSelectorRuntime {
         val idle = run.service.data.idlePaused(run.core.box)
         var exhausted = false
         var persist = false
+        var pinAction = PinTransition.NONE
+        var preferredTag = ""
+        var preferredIdSnapshot = -1L
         synchronized(lock) {
             if (this.run !== run) return
             run.sample = sample
             run.sampleAtMs = android.os.SystemClock.elapsedRealtime()
+            if (sample.selectedTag.isNotEmpty()) {
+                if (run.lastSelectedTag.isNotEmpty() && sample.selectedTag != run.lastSelectedTag) {
+                    run.lastSwitchMs = if (sample.lastSwitchMs > run.lastSwitchMs) sample.lastSwitchMs else now
+                    run.lastSwitchReason = sample.lastSwitchReason.ifEmpty {
+                        if (sample.pinnedTag == sample.selectedTag) "manual"
+                        else if (run.pinnedFailoverActive) "failover"
+                        else "auto"
+                    }
+                }
+                run.lastSelectedTag = sample.selectedTag
+            }
+            if (!sample.suspended && !idle && sample.phase != "starting" && sample.phase != "probing" && run.preferredMemberId > 0) {
+                preferredIdSnapshot = run.preferredMemberId
+                preferredTag = run.build.tagOf(preferredIdSnapshot).orEmpty()
+                pinAction = evaluatePinTransition(
+                    preferredTag = preferredTag,
+                    currentlyPinnedTag = sample.pinnedTag,
+                    failoverActive = run.pinnedFailoverActive,
+                    members = sample.members,
+                )
+            }
             // "untested" has not failed, only not been reached; "suspect" passes the probes a re-rank would repeat.
             val usable = sample.members.count {
                 it.isUsable || it.state == AutoSelectorStatus.STATE_UNTESTED || it.isSuspect || it.averageMs > 0
@@ -563,6 +629,47 @@ object AutoSelectorRuntime {
             }
             if (usable > 0) rebuildBackoffS = 0
             persist = now - run.lastHealthPersistMs >= HEALTH_PERSIST_MS
+        }
+        if (pinAction == PinTransition.FAILOVER_TO_AUTO) {
+            scope.launch(Dispatchers.IO) {
+                val stillValid = synchronized(lock) {
+                    this@AutoSelectorRuntime.run === run && run.preferredMemberId == preferredIdSnapshot && !run.pinnedFailoverActive
+                }
+                if (!stillValid) return@launch
+                try {
+                    run.core.select("")
+                    synchronized(lock) {
+                        if (this@AutoSelectorRuntime.run === run && run.preferredMemberId == preferredIdSnapshot) {
+                            run.pinnedFailoverActive = true
+                            run.lastSwitchMs = System.currentTimeMillis()
+                            run.lastSwitchReason = "failover"
+                        }
+                    }
+                    run.kick.trySend(Unit)
+                } catch (e: Exception) {
+                    Logs.w(e)
+                }
+            }
+        } else if (pinAction == PinTransition.FAILBACK_TO_PIN && preferredTag.isNotEmpty()) {
+            scope.launch(Dispatchers.IO) {
+                val stillValid = synchronized(lock) {
+                    this@AutoSelectorRuntime.run === run && run.preferredMemberId == preferredIdSnapshot && run.pinnedFailoverActive
+                }
+                if (!stillValid) return@launch
+                try {
+                    run.core.select(preferredTag)
+                    synchronized(lock) {
+                        if (this@AutoSelectorRuntime.run === run && run.preferredMemberId == preferredIdSnapshot) {
+                            run.pinnedFailoverActive = false
+                            run.lastSwitchMs = System.currentTimeMillis()
+                            run.lastSwitchReason = "failback"
+                        }
+                    }
+                    run.kick.trySend(Unit)
+                } catch (e: Exception) {
+                    Logs.w(e)
+                }
+            }
         }
         // Nothing shows it while the screen is off, and a frozen UI process would only pile the callbacks up; the
         // screen coming on polls and publishes at once.
@@ -642,9 +749,9 @@ object AutoSelectorRuntime {
                 corePhase = sample?.phase ?: "starting",
                 selectedId = selectedId,
                 selectedName = run.names[selectedId].orEmpty().ifEmpty { sample?.selectedTag.orEmpty() },
-                pinnedId = sample?.pinnedTag?.let(ids::get) ?: -1L,
-                lastSwitchMs = sample?.lastSwitchMs ?: 0,
-                lastSwitchReason = sample?.lastSwitchReason.orEmpty(),
+                pinnedId = if (run.preferredMemberId > 0) run.preferredMemberId else (sample?.pinnedTag?.let(ids::get) ?: -1L),
+                lastSwitchMs = maxOf(sample?.lastSwitchMs ?: 0L, run.lastSwitchMs),
+                lastSwitchReason = sample?.lastSwitchReason?.ifEmpty { run.lastSwitchReason } ?: run.lastSwitchReason,
                 membersTotal = ids.size,
                 suspended = sample?.suspended == true,
                 upstream = run.build.upstream,
