@@ -6,10 +6,15 @@ import org.json.JSONObject
 /** Native operations are limited to a generated configuration and synthetic routing metadata. */
 interface DiagnosticNativeChecks {
     fun checkDeviceVpnState(): DiagnosticProbeResult = DiagnosticProbeResult(DiagnosticStatus.BLOCKED, "Device state unavailable")
+    fun checkResourceHistory() = DiagnosticProbeResult(DiagnosticStatus.BLOCKED, "Resource history unavailable")
+    fun checkSelectorHealth() = DiagnosticProbeResult(DiagnosticStatus.BLOCKED, "Selector state unavailable")
     fun checkResources(): DiagnosticProbeResult = DiagnosticProbeResult(DiagnosticStatus.BLOCKED, "Resource sample unavailable")
     fun checkDirectHttps(): DiagnosticProbeResult = DiagnosticProbeResult(DiagnosticStatus.BLOCKED, "Direct probe unavailable")
+    fun checkSelectedProfileHttps(): DiagnosticProbeResult = DiagnosticProbeResult(DiagnosticStatus.BLOCKED, "Selected profile probe unavailable")
     fun checkCurrentOutboundHttps(): DiagnosticProbeResult = DiagnosticProbeResult(DiagnosticStatus.BLOCKED, "Current outbound probe unavailable")
+    fun checkVpnDnsAaaa(): DiagnosticProbeResult = DiagnosticProbeResult(DiagnosticStatus.BLOCKED, "VPN DNS AAAA probe unavailable")
     fun checkVpnDnsA(): DiagnosticProbeResult = DiagnosticProbeResult(DiagnosticStatus.BLOCKED, "VPN DNS probe unavailable")
+    fun checkNetworkRecovery(): DiagnosticProbeResult = DiagnosticProbeResult(DiagnosticStatus.BLOCKED, "Network recovery probe unavailable")
     fun checkVpnHttps(): DiagnosticProbeResult = DiagnosticProbeResult(DiagnosticStatus.BLOCKED, "Live VPN probe unavailable")
     fun checkConfig(config: JSONObject): DiagnosticStatus
     fun checkRoute(config: JSONObject, domain: String, expected: DiagnosticRouteTarget): DiagnosticStatus
@@ -19,6 +24,15 @@ interface DiagnosticNativeChecks {
 data class DiagnosticProbeResult(val status: DiagnosticStatus, val message: String, val trafficAttempted: Boolean = false)
 
 object DiagnosticDnsVerdict {
+    fun responseAaaa(rcode: Int, ipv6Count: Int): DiagnosticProbeResult {
+        val status = when {
+            rcode != 0 -> DiagnosticStatus.FAIL
+            ipv6Count > 0 -> DiagnosticStatus.PASS
+            else -> DiagnosticStatus.WARN
+        }
+        return DiagnosticProbeResult(status, "Android VPN DNS AAAA: rcode=$rcode, IPv6 answers=$ipv6Count (zero may be intentional; not IPv6 reachability or DNS leak proof)", true)
+    }
+
     fun response(rcode: Int, ipv4Count: Int): DiagnosticProbeResult {
         val status = if (rcode == 0 && ipv4Count > 0) DiagnosticStatus.PASS else DiagnosticStatus.FAIL
         return DiagnosticProbeResult(status, "Android VPN DNS A: rcode=$rcode, IPv4 answers=$ipv4Count (resolver result, not DNS leak proof)", true)

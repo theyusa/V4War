@@ -58,6 +58,16 @@
     <string name="automated_evidence_device">Device observation (no test traffic)</string>
     <string name="automated_vpn_dns_a">Active VPN DNS A lookup (live)</string>
     <string name="automated_evidence_dns_resolution">VPN DNS resolver result</string>
-    <string name="automated_live_dns_note">DNS: requests an IPv4 address on the verified V4War VPN network, with Android resolver cache bypass flags. This does not prove which upstream DNS server answered or that DNS leakage is impossible.</string>
+    <string name="automated_live_dns_note">DNS: requests IPv4 (A) or IPv6 (AAAA) addresses on the verified V4War VPN network, with Android resolver cache bypass flags. This does not prove which upstream DNS server answered or that DNS leakage is impossible.</string>
     <string name="automated_matrix_preview">%1$d expanded cases. Each starts with fresh isolated settings and routing.</string>
+    <string name="automated_selected_profile_https">Selected profile HTTPS (live)</string>
+    <string name="automated_selected_profile_missing">Select a profile on the main screen first, then return to diagnostics.</string>
+    <string name="automated_live_selected_note">Selected profile: %1$s. This test requires a disconnected VPN and no kill-switch hold. It uses a temporary native outbound, not the Android TUN. Xray, external plugins and full custom configurations are not supported by this probe.</string>
+    <string name="automated_plan_changed">The selected profile or test plan changed. Review the plan and start again.</string>
+    <string name="automated_vpn_dns_aaaa">VPN DNS AAAA resolution (live)</string>
+    <string name="automated_network_recovery">VPN network transition recovery (live)</string>
+    <string name="automated_live_recovery_note">Network recovery: keep VPN connected. After starting, manually switch Wi-Fi/mobile data within 30 seconds, allowing a few seconds for the baseline HTTPS check. The test observes the underlying network and verifies HTTPS before and after the transition. It never changes network settings.</string>
+    <string name="automated_recovery_run_alone">Select only the network recovery test for a manual network transition.</string>
+    <string name="automated_resource_history">CPU, memory and traffic over the last 30 seconds to 5 minutes</string>
+    <string name="automated_selector_health">Auto-selector pool and active member health</string>
 </resources>

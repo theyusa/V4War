@@ -12,7 +12,20 @@ object AutomatedDiagnostics {
     private val nativeChecks = object : DiagnosticNativeChecks {
         override fun checkDeviceVpnState() = DiagnosticDeviceProbe.vpnState()
         override fun checkResources() = DiagnosticDeviceProbe.resources()
+        override fun checkResourceHistory(): DiagnosticProbeResult {
+            val active = CoreRuntime.running ?: return DiagnosticProbeResult(DiagnosticStatus.BLOCKED, "Start a core before sampling history")
+            val batch = LiveStatsRecorder.batch(0L, 0L)
+            if (CoreRuntime.running !== active) return DiagnosticProbeResult(DiagnosticStatus.INCONCLUSIVE, "Core changed during sampling")
+            return DiagnosticRuntimeSummary.history(batch, android.os.SystemClock.elapsedRealtime())
+        }
+        override fun checkSelectorHealth(): DiagnosticProbeResult {
+            val active = CoreRuntime.running ?: return DiagnosticProbeResult(DiagnosticStatus.BLOCKED, "Requires a running auto-selector")
+            val sample = io.nekohasekai.sagernet.bg.autoselector.AutoSelectorRuntime.diagnosticSnapshot()
+            if (CoreRuntime.running !== active) return DiagnosticProbeResult(DiagnosticStatus.INCONCLUSIVE, "Core changed during selector sampling")
+            return DiagnosticRuntimeSummary.selector(sample)
+        }
         override fun checkVpnDnsA() = DiagnosticVpnProbe.dnsA()
+        override fun checkVpnDnsAaaa() = DiagnosticVpnProbe.dnsAaaa()
         override fun checkVpnHttps() = DiagnosticVpnProbe.https()
         override fun checkDirectHttps() = DiagnosticCoreProbe.direct()
         override fun checkCurrentOutboundHttps() = DiagnosticCoreProbe.currentOutbound()
@@ -43,7 +56,7 @@ object AutomatedDiagnostics {
         optJSONObject("experimental")?.remove("cache_file")
     }.toString()
 
-    fun run(token: String, scenarioJson: String, builtInId: String, allowLiveTraffic: Boolean): String {
+    fun run(token: String, scenarioJson: String, builtInId: String, allowLiveTraffic: Boolean, selectedProfileId: Long = 0): String {
         val run = try { gate.acquire(token) } catch (_: Exception) { return failure("invalid_scenario") }
             ?: return failure("busy")
         return try {
@@ -52,7 +65,11 @@ object AutomatedDiagnostics {
                     ?: return failure("invalid_scenario")
             } else if (builtInId.isEmpty()) DiagnosticScenarioParser.parse(scenarioJson)
             else return failure("invalid_scenario")
-            val results = DiagnosticScenarioRunner.run(scenario, nativeChecks = nativeChecks, shouldStop = run::shouldStop, allowLiveTraffic = allowLiveTraffic)
+            val backend = object : DiagnosticNativeChecks by nativeChecks {
+                override fun checkSelectedProfileHttps() = DiagnosticCoreProbe.selectedProfile(selectedProfileId)
+                override fun checkNetworkRecovery() = DiagnosticVpnProbe.recovery(run::shouldStop)
+            }
+            val results = DiagnosticScenarioRunner.run(scenario, nativeChecks = backend, shouldStop = run::shouldStop, allowLiveTraffic = allowLiveTraffic)
             DiagnosticResultCodec.encode(scenario, results, runCatching { CoreRuntime.coreVersionsSummary() }.getOrDefault(""))
         } catch (_: Exception) {
             failure("scenario_failed")

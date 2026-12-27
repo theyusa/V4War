@@ -49,11 +49,12 @@ object AutomatedDiagnosticsController {
     }
 
     @MainThread
-    fun start(confirmedLive: Boolean = false): Boolean {
+    fun start(confirmedLive: Boolean = false, selectedProfileId: Long = 0): Boolean {
         val initial = mutableState.value
         if (initial.running || initial.plan.isEmpty()) return false
         val plan = initial.plan.toList()
         if (plan.any { it.scenario.requiresLiveTraffic } && !confirmedLive) return false
+        if (plan.any { it.reportId == "selected-profile-https" } && selectedProfileId <= 0) return false
         mutableState.value = State(plan, running = true)
         scope.launch {
             val startedAt = System.currentTimeMillis()
@@ -69,7 +70,7 @@ object AutomatedDiagnosticsController {
                     try {
                         val raw = withContext(Dispatchers.IO) {
                             CoreServiceClient.callWithBindTimeout(10_000) { service ->
-                                service.runDiagnosticScenario(token, item.source.orEmpty(), if (item.source == null) item.scenario.id else "", confirmedLive && item.scenario.requiresLiveTraffic)
+                                service.runDiagnosticScenario(token, item.source.orEmpty(), if (item.source == null) item.scenario.id else "", confirmedLive && item.scenario.requiresLiveTraffic, if (item.reportId == "selected-profile-https") selectedProfileId else 0L)
                             }
                         }
                         try { DiagnosticResultCodec.decode(raw, item.scenario, item.reportId) }

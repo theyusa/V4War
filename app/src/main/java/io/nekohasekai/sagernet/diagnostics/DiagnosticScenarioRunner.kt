@@ -42,24 +42,33 @@ object DiagnosticScenarioRunner {
             fun result(status: DiagnosticStatus, message: String, evidence: DiagnosticEvidence = DiagnosticEvidence.CONFIGURATION) =
                 DiagnosticStepResult(index, status, evidence, message, (System.nanoTime() - started).coerceAtLeast(0) / 1_000_000, step.isAssertion)
             when (step) {
-                DiagnosticStep.AssertVpnHttps, DiagnosticStep.AssertVpnDnsA, DiagnosticStep.AssertDirectHttps, DiagnosticStep.AssertCurrentOutboundHttps -> {
+                DiagnosticStep.AssertVpnHttps, DiagnosticStep.AssertNetworkRecovery, DiagnosticStep.AssertVpnDnsA, DiagnosticStep.AssertVpnDnsAaaa, DiagnosticStep.AssertDirectHttps, DiagnosticStep.AssertCurrentOutboundHttps, DiagnosticStep.AssertSelectedProfileHttps -> {
                     val probe = if (!allowLiveTraffic || nativeChecks == null) DiagnosticProbeResult(DiagnosticStatus.BLOCKED, "Live traffic test not authorized or unavailable")
                     else try {
                         when (step) {
                             DiagnosticStep.AssertVpnHttps -> nativeChecks.checkVpnHttps()
+                            DiagnosticStep.AssertNetworkRecovery -> nativeChecks.checkNetworkRecovery()
                             DiagnosticStep.AssertVpnDnsA -> nativeChecks.checkVpnDnsA()
+                            DiagnosticStep.AssertVpnDnsAaaa -> nativeChecks.checkVpnDnsAaaa()
                             DiagnosticStep.AssertDirectHttps -> nativeChecks.checkDirectHttps()
                             DiagnosticStep.AssertCurrentOutboundHttps -> nativeChecks.checkCurrentOutboundHttps()
+                            DiagnosticStep.AssertSelectedProfileHttps -> nativeChecks.checkSelectedProfileHttps()
                             else -> error("Not a live probe")
                         }
                     } catch (_: Exception) { DiagnosticProbeResult(DiagnosticStatus.INCONCLUSIVE, "Live probe unavailable") }
                     val verifiedStatus = if (probe.status == DiagnosticStatus.PASS && !probe.trafficAttempted) DiagnosticStatus.INCONCLUSIVE else probe.status
                     result(verifiedStatus, probe.message, step.evidence).copy(trafficAttempted = probe.trafficAttempted)
                 }
-                DiagnosticStep.AssertDeviceVpnState, DiagnosticStep.AssertResourceSample -> {
+                DiagnosticStep.AssertDeviceVpnState, DiagnosticStep.AssertResourceSample, DiagnosticStep.AssertResourceHistory, DiagnosticStep.AssertSelectorHealth -> {
                     val observed = if (nativeChecks == null) DiagnosticProbeResult(DiagnosticStatus.BLOCKED, "Device backend unavailable")
                     else try {
-                        if (step == DiagnosticStep.AssertDeviceVpnState) nativeChecks.checkDeviceVpnState() else nativeChecks.checkResources()
+                        when (step) {
+                            DiagnosticStep.AssertDeviceVpnState -> nativeChecks.checkDeviceVpnState()
+                            DiagnosticStep.AssertResourceSample -> nativeChecks.checkResources()
+                            DiagnosticStep.AssertResourceHistory -> nativeChecks.checkResourceHistory()
+                            DiagnosticStep.AssertSelectorHealth -> nativeChecks.checkSelectorHealth()
+                            else -> error("Unexpected observation")
+                        }
                     } catch (_: Exception) { DiagnosticProbeResult(DiagnosticStatus.INCONCLUSIVE, "Device observation unavailable") }
                     result(if (observed.trafficAttempted) DiagnosticStatus.INCONCLUSIVE else observed.status, observed.message, step.evidence)
                 }

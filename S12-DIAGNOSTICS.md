@@ -83,3 +83,10 @@ Added bounded native configuration acceptance and synthetic route-walk checks th
 - JSON schema v1 accepts optional matrix (array of allowlisted setting objects) and repeat (integer). Up to eight expanded cases, 128 total steps and eight native checks per scenario. Every case restores the immutable baseline plus fresh routing before applying row settings.
 - Expanded cases and assertion counts are visible in the preview and report. Custom plans remain configuration/native-only; no live step can be imported.
 - Both variants passed 55 targeted diagnostics tests including four matrix regressions.
+
+### S12 profile, DNS, recovery and runtime observations
+- Opt-in selected-profile HTTPS probes use the actual selected profile and ordinary test generator with a private cache-free native instance. The selected profile must remain unchanged, VPN and kill switch must be inactive, and Xray, full custom configurations and external plugins are blocked. No profile identity enters the report.
+- Android VPN DNS AAAA lookup reports resolver response and answer count. Empty successful AAAA responses warn rather than assert IPv6 connectivity failure.
+- Manual underlying-network recovery scenario verifies VPN HTTPS before and after an observed transition, with a 30-second observation window and 2-second settling interval. Unchanged networks cannot pass. No network settings are changed.
+- Read-only selector health and 30-second to five-minute resource/traffic history summarize existing samples, reject stale or interrupted data, and exclude names, tags and raw errors. They do not force failover or generate throughput traffic.
+- Full OSS and F-Droid regression: 720 tests each, including 65 diagnostics, zero failures/errors/skips. Both debug builds and all eight APK 16 KB ZIP alignments passed. No device runtime validation or installation performed.

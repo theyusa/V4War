@@ -37,6 +37,23 @@ class DiagnosticDnsProbeTest {
         assertFalse(json.getBoolean("external_traffic_verified"))
     }
 
+    @Test fun aaaaAbsenceIsWarningNotIPv6Failure() {
+        assertEquals(DiagnosticStatus.PASS, DiagnosticDnsVerdict.responseAaaa(0, 1).status)
+        assertEquals(DiagnosticStatus.WARN, DiagnosticDnsVerdict.responseAaaa(0, 0).status)
+        assertEquals(DiagnosticStatus.FAIL, DiagnosticDnsVerdict.responseAaaa(2, 0).status)
+        assertTrue(DiagnosticDnsVerdict.responseAaaa(0, 0).trafficAttempted)
+        val scenario = DiagnosticBuiltIns.liveScenarios().single { it.id == "vpn-dns-aaaa" }
+        val backend = object : DiagnosticNativeChecks {
+            override fun checkConfig(config: JSONObject) = error("Unexpected check")
+            override fun checkRoute(config: JSONObject, domain: String, expected: DiagnosticRouteTarget) = error("Unexpected check")
+            override fun checkVpnDnsAaaa() = DiagnosticDnsVerdict.responseAaaa(0, 0)
+        }
+        assertEquals(DiagnosticStatus.BLOCKED, DiagnosticScenarioRunner.run(scenario, nativeChecks = backend).single().status)
+        val result = DiagnosticScenarioRunner.run(scenario, nativeChecks = backend, allowLiveTraffic = true).single()
+        assertEquals(DiagnosticStatus.WARN, result.status)
+        assertEquals(DiagnosticEvidence.DNS_RESOLUTION, result.evidence)
+    }
+
     @Test fun importedDnsTrafficIsNotPermitted() {
         val text = """{"schema_version":1,"id":"dns","name":"DNS","category":"DNS","steps":[{"action":"assert_vpn_dns_a","key":"current","value":true}]}"""
         assertTrue(runCatching { DiagnosticScenarioParser.parse(text) }.isFailure)

@@ -58,13 +58,18 @@ object DiagnosticBuiltIns {
     /** Live runs are opt-in and use only the already connected VPN. */
     fun observationScenarios(): List<DiagnosticScenario> = listOf(
         DiagnosticScenario("device-vpn-state", "Android VPN and core state", DiagnosticCategory.NETWORK, listOf(DiagnosticStep.AssertDeviceVpnState)),
+        DiagnosticScenario("resource-history", "Recent resource and traffic trends", DiagnosticCategory.PERF, listOf(DiagnosticStep.AssertResourceHistory)),
+        DiagnosticScenario("selector-health", "Auto-selector pool health", DiagnosticCategory.SELECTOR, listOf(DiagnosticStep.AssertSelectorHealth)),
         DiagnosticScenario("device-resources", "Background process resource sample", DiagnosticCategory.PERF, listOf(DiagnosticStep.AssertResourceSample)),
     )
 
     fun liveScenarios(): List<DiagnosticScenario> = listOf(
+        DiagnosticScenario("network-recovery", "VPN network transition recovery", DiagnosticCategory.NETWORK, listOf(DiagnosticStep.AssertNetworkRecovery)),
         DiagnosticScenario("vpn-https", "Active VPN HTTPS", DiagnosticCategory.VPN, listOf(DiagnosticStep.AssertVpnHttps)),
+        DiagnosticScenario("vpn-dns-aaaa", "VPN DNS AAAA resolution", DiagnosticCategory.DNS, listOf(DiagnosticStep.AssertVpnDnsAaaa)),
         DiagnosticScenario("vpn-dns-a", "VPN DNS A resolution", DiagnosticCategory.DNS, listOf(DiagnosticStep.AssertVpnDnsA)),
         DiagnosticScenario("direct-https", "Isolated Direct HTTPS", DiagnosticCategory.DIRECT, listOf(DiagnosticStep.AssertDirectHttps)),
+        DiagnosticScenario("selected-profile-https", "Selected profile HTTPS", DiagnosticCategory.VPN, listOf(DiagnosticStep.AssertSelectedProfileHttps)),
         DiagnosticScenario("current-outbound-https", "Current core outbound HTTPS", DiagnosticCategory.VPN, listOf(DiagnosticStep.AssertCurrentOutboundHttps)),
     )
 

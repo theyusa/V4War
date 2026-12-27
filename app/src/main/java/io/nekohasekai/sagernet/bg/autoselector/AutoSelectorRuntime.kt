@@ -609,6 +609,8 @@ object AutoSelectorRuntime {
     }
 
     /** AutoSelectorView of the running build (the member table only [withMembers]), or of the selector being measured. */
+    internal fun diagnosticSnapshot(): AutoSelectorStatus = synchronized(lock) { compose(true) }
+
     private fun compose(withMembers: Boolean): AutoSelectorStatus {
         val run = run
         val measuring = measuring

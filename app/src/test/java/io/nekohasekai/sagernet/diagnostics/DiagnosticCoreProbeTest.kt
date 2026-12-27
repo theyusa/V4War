@@ -43,6 +43,28 @@ class DiagnosticCoreProbeTest {
         Unit
     }
 
+    @Test fun selectedProfileProbeRequiresConsentAndNeverClaimsTunTraffic() {
+        val scenario = DiagnosticBuiltIns.liveScenarios().single { it.id == "selected-profile-https" }
+        var calls = 0
+        val backend = object : DiagnosticNativeChecks {
+            override fun checkConfig(config: JSONObject) = error("Unexpected config check")
+            override fun checkRoute(config: JSONObject, domain: String, expected: DiagnosticRouteTarget) = error("Unexpected route check")
+            override fun checkSelectedProfileHttps(): DiagnosticProbeResult {
+                calls++
+                return DiagnosticProbeResult(DiagnosticStatus.PASS, "HTTPS response", true)
+            }
+        }
+        assertEquals(DiagnosticStatus.BLOCKED, DiagnosticScenarioRunner.run(scenario, nativeChecks = backend).single().status)
+        assertEquals(0, calls)
+        val steps = DiagnosticScenarioRunner.run(scenario, nativeChecks = backend, allowLiveTraffic = true)
+        assertEquals(1, calls)
+        assertEquals(DiagnosticEvidence.EXTERNAL_NETWORK, steps.single().evidence)
+        val outcome = DiagnosticResultCodec.decode(DiagnosticResultCodec.encode(scenario, steps, "core"), scenario, scenario.id)
+        val report = JSONObject(DiagnosticReport(0, 1, "app", 35, "test", listOf(outcome)).toJson())
+        assertTrue(report.getBoolean("external_traffic_verified"))
+        assertFalse(report.getBoolean("vpn_traffic_tested"))
+    }
+
     @Test fun externalCoreProbeDoesNotClaimTunTraffic() {
         val scenario = DiagnosticBuiltIns.liveScenarios().single { it.id == "direct-https" }
         val backend = object : DiagnosticNativeChecks {

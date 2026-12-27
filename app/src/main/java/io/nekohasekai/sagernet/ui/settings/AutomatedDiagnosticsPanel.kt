@@ -21,6 +21,8 @@ import io.nekohasekai.sagernet.BuildConfig
 import io.nekohasekai.sagernet.R
 import io.nekohasekai.sagernet.databinding.LayoutAutomatedDiagnosticsBinding
 import io.nekohasekai.sagernet.diagnostics.*
+import io.nekohasekai.sagernet.database.DataStore
+import io.nekohasekai.sagernet.database.SagerDatabase
 import io.nekohasekai.sagernet.ui.SaveDocument
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -108,23 +110,52 @@ class AutomatedDiagnosticsPanel(private val host: Fragment) {
     }
 
     private fun startPlan() {
-        if (controller.state.value.plan.none { it.scenario.requiresLiveTraffic }) { controller.start(); return }
+        val plan = controller.state.value.plan
+        if (plan.size != 1 && plan.any { it.reportId == "network-recovery" }) {
+            notify(R.string.automated_recovery_run_alone)
+            return
+        }
+        if (plan.none { it.scenario.requiresLiveTraffic }) { controller.start(); return }
+        if (plan.none { it.reportId == "selected-profile-https" }) {
+            confirmLive(plan, 0L, "")
+            return
+        }
+        val id = DataStore.selectedProxy
+        host.lifecycleScope.launch {
+            val label = withContext(Dispatchers.IO) {
+                runCatching { SagerDatabase.proxyDao.getById(id)?.displayName() }.getOrNull()
+            }
+            if (binding == null || !host.isAdded || controller.state.value.running || controller.state.value.plan != plan) return@launch
+            if (id <= 0 || label == null || DataStore.selectedProxy != id) {
+                notify(R.string.automated_selected_profile_missing)
+                return@launch
+            }
+            confirmLive(plan, id, label)
+        }
+    }
+
+    private fun confirmLive(plan: List<DiagnosticPlanItem>, profileId: Long, profileLabel: String) {
         MaterialAlertDialogBuilder(host.requireContext()).setTitle(R.string.automated_live_confirm_title)
             .setMessage(buildString {
-                val selectedLive = controller.state.value.plan.filter { it.scenario.requiresLiveTraffic }.map { it.reportId }
+                val selectedLive = plan.filter { it.scenario.requiresLiveTraffic }.map { it.reportId }
                 val targets = buildList {
-                    if (selectedLive.any { it != "vpn-dns-a" }) add(DiagnosticProbeTargets.VPN_HTTPS)
-                    if ("vpn-dns-a" in selectedLive) add(DiagnosticProbeTargets.VPN_DNS_HOST)
+                    if (selectedLive.any { it !in setOf("vpn-dns-a", "vpn-dns-aaaa") }) add(DiagnosticProbeTargets.VPN_HTTPS)
+                    if (selectedLive.any { it in setOf("vpn-dns-a", "vpn-dns-aaaa") }) add(DiagnosticProbeTargets.VPN_DNS_HOST)
                 }
                 append(host.getString(R.string.automated_live_confirm, targets.joinToString(", ")))
-                if ("vpn-dns-a" in selectedLive) { appendLine(); appendLine(); append(host.getString(R.string.automated_live_dns_note)) }
-                val selected = controller.state.value.plan.map { it.reportId }
-                if ("vpn-https" in selected) { appendLine(); appendLine(); append(host.getString(R.string.automated_live_vpn_note)) }
-                if ("direct-https" in selected) { appendLine(); appendLine(); append(host.getString(R.string.automated_live_direct_note)) }
-                if ("current-outbound-https" in selected) { appendLine(); appendLine(); append(host.getString(R.string.automated_live_outbound_note)) }
+                if (selectedLive.any { it in setOf("vpn-dns-a", "vpn-dns-aaaa") }) { appendLine(); appendLine(); append(host.getString(R.string.automated_live_dns_note)) }
+                if ("network-recovery" in selectedLive) { appendLine(); appendLine(); append(host.getString(R.string.automated_live_recovery_note)) }
+                if ("vpn-https" in selectedLive) { appendLine(); appendLine(); append(host.getString(R.string.automated_live_vpn_note)) }
+                if ("direct-https" in selectedLive) { appendLine(); appendLine(); append(host.getString(R.string.automated_live_direct_note)) }
+                if ("current-outbound-https" in selectedLive) { appendLine(); appendLine(); append(host.getString(R.string.automated_live_outbound_note)) }
+                if ("selected-profile-https" in selectedLive) { appendLine(); appendLine(); append(host.getString(R.string.automated_live_selected_note, profileLabel)) }
             })
             .setNegativeButton(android.R.string.cancel, null)
-            .setPositiveButton(R.string.automated_start) { _, _ -> controller.start(confirmedLive = true) }.show()
+            .setPositiveButton(R.string.automated_start) { _, _ ->
+                if (controller.state.value.plan == plan && (profileId == 0L || DataStore.selectedProxy == profileId)) {
+                    controller.start(confirmedLive = true, selectedProfileId = profileId)
+                } else notify(R.string.automated_plan_changed)
+            }.show()
     }
 
     private fun chooseTests() {
@@ -272,11 +303,16 @@ class AutomatedDiagnosticsPanel(private val host: Fragment) {
         "core-generated" -> R.string.automated_native_core
         "route-metadata" -> R.string.automated_native_metadata
         "device-vpn-state" -> R.string.automated_device_vpn
+        "vpn-dns-aaaa" -> R.string.automated_vpn_dns_aaaa
         "vpn-dns-a" -> R.string.automated_vpn_dns_a
+        "resource-history" -> R.string.automated_resource_history
+        "selector-health" -> R.string.automated_selector_health
         "device-resources" -> R.string.automated_device_resources
         "route-walk" -> R.string.automated_native_route
+        "network-recovery" -> R.string.automated_network_recovery
         "vpn-https" -> R.string.automated_vpn_https
         "direct-https" -> R.string.automated_direct_https
+        "selected-profile-https" -> R.string.automated_selected_profile_https
         "current-outbound-https" -> R.string.automated_current_outbound_https
         else -> R.string.automated_custom_label
     })

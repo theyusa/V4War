@@ -7,6 +7,11 @@ import io.nekohasekai.sagernet.SagerNet
 import io.nekohasekai.sagernet.bg.test.TestEngine
 import io.nekohasekai.sagernet.bg.test.TestTags
 import io.nekohasekai.sagernet.database.DataStore
+import io.nekohasekai.sagernet.database.SagerDatabase
+import io.nekohasekai.sagernet.bg.proto.CoreConfigs
+import io.nekohasekai.sagernet.bg.test.collectPluginOutbounds
+import io.nekohasekai.sagernet.outbound.config.PortLease
+import org.json.JSONObject
 import io.nekohasekai.sagernet.diagnostics.DiagnosticDirectConfig
 import io.nekohasekai.sagernet.diagnostics.DiagnosticProbeResult
 import io.nekohasekai.sagernet.diagnostics.DiagnosticProbeTargets
@@ -59,6 +64,33 @@ internal object DiagnosticCoreProbe {
             if (directNetwork() != network) result.copy(status = DiagnosticStatus.INCONCLUSIVE, message = "Network or VPN state changed during Direct probe")
             else result
         } ?: blocked("Another test owns the Direct probe tag")
+    }
+
+    /** Uses the normal test generator, not a service start or a change to the selected profile. */
+    fun selectedProfile(profileId: Long): DiagnosticProbeResult = exclusive { stopped ->
+        if (profileId <= 0 || DataStore.selectedProxy != profileId) return@exclusive blocked("Selected profile changed or is unavailable")
+        val network = directNetwork() ?: return@exclusive blocked("Disconnect the VPN and disable any kill-switch hold before a selected profile probe")
+        if (SagerDatabase.proxyDao.getById(profileId) == null) return@exclusive blocked("Selected profile no longer exists")
+        if (collectPluginOutbounds(listOf(profileId)).isNotEmpty()) return@exclusive blocked("External plugin profiles require the regular profile test")
+        PortLease().use { ports ->
+            val generated = CoreConfigs.buildTest(listOf(profileId), ports)
+            if (!generated.ok || generated.needXray || generated.xrayConfig != null || generated.xrayFullConfigs.isNotEmpty() || generated.fullConfigs.isNotEmpty()) {
+                return@exclusive blocked("This profile requires a different probe runtime")
+            }
+            val tag = generated.outboundTags.singleOrNull()?.takeIf { generated.tagToProfileId[it] == profileId }
+                ?: return@exclusive blocked("Selected profile has no isolated test outbound")
+            val config = JSONObject(generated.coreConfig)
+            if ((config.optJSONArray("inbounds")?.length() ?: 0) != 0) return@exclusive blocked("Selected profile test needs a listener")
+            config.optJSONObject("experimental")?.remove("cache_file")
+            TestTags.tryHolding(listOf(tag)) {
+                if (stopped.get() || directNetwork() != network || DataStore.selectedProxy != profileId) return@tryHolding blocked("Network or profile changed before probe")
+                val request = request(tag).apply { coreConfig = config.toString() }
+                val result = awaitProbe(null, request, tag, stopped)
+                if (directNetwork() != network || DataStore.selectedProxy != profileId) {
+                    result.copy(status = DiagnosticStatus.INCONCLUSIVE, message = "Network or profile changed during probe")
+                } else result
+            } ?: blocked("Another test owns the selected profile outbound")
+        }
     }
 
     fun currentOutbound(): DiagnosticProbeResult = exclusive { stopped ->

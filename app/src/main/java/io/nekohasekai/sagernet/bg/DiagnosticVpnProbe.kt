@@ -7,15 +7,20 @@ import android.os.CancellationSignal
 import androidx.annotation.RequiresApi
 import android.os.Build
 import android.os.Process
+import android.os.SystemClock
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
 import io.nekohasekai.sagernet.Key
 import io.nekohasekai.sagernet.SagerNet
 import io.nekohasekai.sagernet.database.DataStore
+import io.nekohasekai.sagernet.diagnostics.DiagnosticNetworkTransition
 import io.nekohasekai.sagernet.diagnostics.DiagnosticProbeResult
 import io.nekohasekai.sagernet.diagnostics.DiagnosticStatus
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.withTimeoutOrNull
 import java.net.Inet4Address
+import java.net.Inet6Address
 import java.net.InetAddress
 import java.util.concurrent.Executor
 import kotlinx.coroutines.runBlocking
@@ -44,29 +49,32 @@ internal object DiagnosticVpnProbe {
         Snapshot(service, running, network)
     }
 
-    fun dnsA(): DiagnosticProbeResult {
+    fun dnsA() = dns(false)
+    fun dnsAaaa() = dns(true)
+
+    private fun dns(ipv6: Boolean): DiagnosticProbeResult {
         if (Build.VERSION.SDK_INT < 30) return DiagnosticProbeResult(DiagnosticStatus.BLOCKED, "Verified VPN DNS requires Android 11 or newer")
         val before = try { snapshot() } catch (_: Exception) { null }
             ?: return DiagnosticProbeResult(DiagnosticStatus.BLOCKED, "Requires a connected V4War VPN visible to this app UID")
-        val result = resolveA(before.network)
+        val result = resolve(before.network, ipv6)
         val after = try { snapshot() } catch (_: Exception) { null }
         if (after != before) return DiagnosticProbeResult(DiagnosticStatus.INCONCLUSIVE, "VPN or network changed during DNS lookup", result.trafficAttempted)
         return result
     }
 
     @RequiresApi(29)
-    private fun resolveA(network: Network): DiagnosticProbeResult = runBlocking {
+    private fun resolve(network: Network, ipv6: Boolean): DiagnosticProbeResult = runBlocking {
         val signal = CancellationSignal()
         val outcome = CompletableDeferred<DiagnosticProbeResult>()
         var attempted = false
         try {
             val resolver = DnsResolver.getInstance()
             resolver.query(network, io.nekohasekai.sagernet.diagnostics.DiagnosticProbeTargets.VPN_DNS_HOST,
-                DnsResolver.TYPE_A, DnsResolver.FLAG_NO_CACHE_LOOKUP or DnsResolver.FLAG_NO_CACHE_STORE,
+                (if (ipv6) DnsResolver.TYPE_AAAA else DnsResolver.TYPE_A), DnsResolver.FLAG_NO_CACHE_LOOKUP or DnsResolver.FLAG_NO_CACHE_STORE,
                 Executor { it.run() }, signal, object : DnsResolver.Callback<List<InetAddress>> {
                     override fun onAnswer(answer: List<InetAddress>, rcode: Int) {
-                        val count = answer.count { it is Inet4Address }
-                        outcome.complete(io.nekohasekai.sagernet.diagnostics.DiagnosticDnsVerdict.response(rcode, count))
+                        val count = answer.count { if (ipv6) it is Inet6Address else it is Inet4Address }
+                        outcome.complete(if (ipv6) io.nekohasekai.sagernet.diagnostics.DiagnosticDnsVerdict.responseAaaa(rcode, count) else io.nekohasekai.sagernet.diagnostics.DiagnosticDnsVerdict.response(rcode, count))
                     }
                     override fun onError(error: DnsResolver.DnsException) {
                         outcome.complete(DiagnosticProbeResult(DiagnosticStatus.INCONCLUSIVE, "Android DNS resolver returned an error", true))
@@ -74,10 +82,46 @@ internal object DiagnosticVpnProbe {
                 })
             attempted = true
             withTimeoutOrNull(TIMEOUT_MS.toLong()) { outcome.await() }
-                ?: DiagnosticProbeResult(DiagnosticStatus.TIMEOUT, "VPN DNS A lookup timed out", true)
+                ?: DiagnosticProbeResult(DiagnosticStatus.TIMEOUT, "VPN DNS lookup timed out", true)
         } catch (_: Exception) {
             DiagnosticProbeResult(DiagnosticStatus.INCONCLUSIVE, "VPN DNS lookup unavailable", attempted)
         } finally { signal.cancel() }
+    }
+
+    /** User changes connectivity manually; this never toggles Wi-Fi/mobile data or restarts a VPN. */
+    fun recovery(shouldStop: () -> Boolean): DiagnosticProbeResult = runBlocking {
+        suspend fun underlying() = withContext(Dispatchers.Main.immediate) { SagerNet.underlyingNetwork }
+        fun observed() = runCatching { snapshot() }.getOrNull()
+        fun cancelled(attempted: Boolean) = DiagnosticProbeResult(DiagnosticStatus.CANCELLED, "Recovery observation cancelled", attempted)
+        if (shouldStop()) return@runBlocking cancelled(false)
+        val before = observed() ?: return@runBlocking DiagnosticProbeResult(DiagnosticStatus.BLOCKED, "Connect a verified V4War VPN before testing recovery")
+        val initialNetwork = underlying() ?: return@runBlocking DiagnosticProbeResult(DiagnosticStatus.BLOCKED, "Underlying network unavailable")
+        val baseline = https()
+        if (shouldStop()) return@runBlocking cancelled(baseline.trafficAttempted)
+        if (baseline.status != DiagnosticStatus.PASS || underlying() != initialNetwork || observed() != before) {
+            return@runBlocking DiagnosticProbeResult(DiagnosticStatus.INCONCLUSIVE, "Stable baseline VPN HTTPS was not verified", baseline.trafficAttempted)
+        }
+        val deadline = SystemClock.elapsedRealtime() + 30_000
+        val transition = DiagnosticNetworkTransition(initialNetwork, SystemClock.elapsedRealtime())
+        while (SystemClock.elapsedRealtime() < deadline) {
+            if (shouldStop()) return@runBlocking cancelled(true)
+            val network = underlying()
+            val now = SystemClock.elapsedRealtime()
+            val settled = transition.sample(network, now)
+            val active = observed()
+            if (active != null && (active.service !== before.service || active.running.profileId != before.running.profileId)) {
+                return@runBlocking DiagnosticProbeResult(DiagnosticStatus.INCONCLUSIVE, "VPN service or profile changed during observation", true)
+            }
+            if (settled && active != null) {
+                val result = https()
+                if (shouldStop()) return@runBlocking cancelled(true)
+                if (underlying() != network || observed() != active) return@runBlocking DiagnosticProbeResult(DiagnosticStatus.INCONCLUSIVE, "Network changed during recovery verification", true)
+                return@runBlocking result.copy(message = "Underlying network transition observed; post-transition ${result.message}", trafficAttempted = true)
+            }
+            delay(250)
+        }
+        DiagnosticProbeResult(if (transition.transitionSeen) DiagnosticStatus.TIMEOUT else DiagnosticStatus.INCONCLUSIVE,
+            if (transition.transitionSeen) "Underlying network transition observed; no verified VPN recovery within 30 seconds" else "No underlying network transition observed within 30 seconds", true)
     }
 
     fun https(): DiagnosticProbeResult {
