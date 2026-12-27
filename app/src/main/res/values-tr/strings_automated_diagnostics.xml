@@ -67,7 +67,7 @@
     <string name="automated_vpn_dns_aaaa">VPN DNS AAAA çözümleme (canlı)</string>
     <string name="automated_network_recovery">VPN ağ geçişi ve kurtarma (canlı)</string>
     <string name="automated_live_recovery_note">Ağ kurtarma: VPN bağlı kalsın. Testi başlattıktan sonra ilk HTTPS kontrolü için birkaç saniye bekleyin ve 30 saniye içinde Wi-Fi/mobil veri geçişini elle yapın. Test alttaki ağı gözlemler ve geçişten önce ve sonra HTTPS kontrolü yapar. Ağ ayarlarını değiştirmez.</string>
-    <string name="automated_recovery_run_alone">Elle ağ veya seçici geçişi için yalnızca bir geçiş testi seçin.</string>
+    <string name="automated_recovery_run_alone">Yalnızca bir elle geçiş veya yeniden başlatma gözlemi testi seçin.</string>
     <string name="automated_resource_history">CPU, bellek ve trafik geçmişi (30 saniye–5 dakika)</string>
     <string name="automated_selector_health">Otomatik seçici havuzu ve etkin üye durumu</string>
     <string name="automated_vpn_http3">VPN HTTP/3 ve TCP geri dönüşü (canlı)</string>
@@ -90,4 +90,6 @@
     <string name="automated_selector_transition">VPN seçici üye geçişi (canlı)</string>
     <string name="automated_live_selector_transition_note">Yük dengelemesi kapalı, en az iki üyeli ve hazır bir otomatik seçiciye bağlanın. Test VPN HTTPS bağlantısını doğrular, ardından 45 saniye boyunca üye değişimini izler. Başlangıç doğrulamasından sonra normal seçici ekranından başka bir üye seçebilirsiniz. Tanılama üye sabitlemez veya değiştirmez. Bu test otomatik yük devretmeyi ya da trafiğin belirli bir üyeden geçtiğini kanıtlamaz.</string>
     <string name="automated_config_dns_topology">DNS topolojisi ve önbellek kalıcılığı (yapılandırma)</string>
+    <string name="automated_core_restart">VPN çekirdeğini yeniden başlatma gözlemi (canlı)</string>
+    <string name="automated_live_core_restart_note">Önce seçili VPN profiline bağlanın. İlk HTTPS kontrolünden sonra 60 saniye içinde normal VPN kontrolleriyle aynı profile yeniden bağlanın. Profil veya ayarları düzenlemeyin ve VPN korumasını devre dışı bırakmayın. Tanılama yalnızca yeni çekirdeği gözlemler ve HTTPS bağlantısını tekrar doğrular. VPN hizmetini yeniden başlatmaz; kaynak temizliğini veya sızıntı önlemeyi kanıtlamaz.</string>
 </resources>

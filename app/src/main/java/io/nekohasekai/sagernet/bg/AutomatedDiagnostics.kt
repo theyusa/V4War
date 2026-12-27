@@ -75,6 +75,7 @@ object AutomatedDiagnostics {
                 override fun checkSelectedProfileHttps() = DiagnosticCoreProbe.profile(selectedProfileId, profileStamp, scenario.id != DiagnosticProfileMatrix.SCENARIO_ID, run::shouldStop)
                 override fun checkNetworkRecovery() = DiagnosticVpnProbe.recovery(run::shouldStop)
                 override fun checkSelectorTransition() = DiagnosticVpnProbe.selectorTransition(run::shouldStop)
+                override fun checkCoreRestart() = DiagnosticVpnProbe.coreRestart(run::shouldStop)
                 override fun checkDirectDoq() = DiagnosticCoreProbe.directDoq(run::shouldStop)
                 override fun checkVpnHttp3() = DiagnosticVpnProbe.http3(run::shouldStop)
                 override fun checkVpnDnsTransport(transport: DiagnosticDnsTransport) = DiagnosticVpnProbe.dnsTransport(transport, run::shouldStop)

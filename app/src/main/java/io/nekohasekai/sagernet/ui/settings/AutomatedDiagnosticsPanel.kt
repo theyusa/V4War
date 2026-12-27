@@ -169,7 +169,7 @@ class AutomatedDiagnosticsPanel(private val host: Fragment) {
             showMatrixDraft(draft)
             return
         }
-        if (plan.size != 1 && plan.any { it.reportId in setOf("network-recovery", "selector-transition") }) {
+        if (plan.size != 1 && plan.any { it.reportId in setOf("network-recovery", "selector-transition", "core-restart") }) {
             notify(R.string.automated_recovery_run_alone)
             return
         }
@@ -203,6 +203,7 @@ class AutomatedDiagnosticsPanel(private val host: Fragment) {
                 if (selectedLive.any { it in setOf("vpn-dns-a", "vpn-dns-aaaa") }) { appendLine(); appendLine(); append(host.getString(R.string.automated_live_dns_note)) }
                 if ("network-recovery" in selectedLive) { appendLine(); appendLine(); append(host.getString(R.string.automated_live_recovery_note)) }
                 if ("selector-transition" in selectedLive) { appendLine(); appendLine(); append(host.getString(R.string.automated_live_selector_transition_note)) }
+                if ("core-restart" in selectedLive) { appendLine(); appendLine(); append(host.getString(R.string.automated_live_core_restart_note)) }
                 if (selectedLive.any { it.startsWith("vpn-dns-transport-") }) { appendLine(); appendLine(); append(host.getString(R.string.automated_live_dns_transport_note)) }
                 if ("vpn-http3" in selectedLive) { appendLine(); appendLine(); append(host.getString(R.string.automated_live_http3_note)) }
                 if ("vpn-https" in selectedLive) { appendLine(); appendLine(); append(host.getString(R.string.automated_live_vpn_note)) }
@@ -386,6 +387,7 @@ class AutomatedDiagnosticsPanel(private val host: Fragment) {
         "device-resources" -> R.string.automated_device_resources
         "route-walk" -> R.string.automated_native_route
         "selector-transition" -> R.string.automated_selector_transition
+        "core-restart" -> R.string.automated_core_restart
         "network-recovery" -> R.string.automated_network_recovery
         "vpn-http3" -> R.string.automated_vpn_http3
         "vpn-https" -> R.string.automated_vpn_https

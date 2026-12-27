@@ -42,7 +42,7 @@ object DiagnosticScenarioRunner {
             fun result(status: DiagnosticStatus, message: String, evidence: DiagnosticEvidence = DiagnosticEvidence.CONFIGURATION) =
                 DiagnosticStepResult(index, status, evidence, message, (System.nanoTime() - started).coerceAtLeast(0) / 1_000_000, step.isAssertion)
             when (step) {
-                DiagnosticStep.AssertVpnHttps, DiagnosticStep.AssertVpnHttp3, DiagnosticStep.AssertNetworkRecovery, DiagnosticStep.AssertSelectorTransition, DiagnosticStep.AssertVpnDnsA, DiagnosticStep.AssertVpnDnsAaaa, DiagnosticStep.AssertDirectDoq, is DiagnosticStep.AssertVpnDnsTransport, DiagnosticStep.AssertDirectHttps, DiagnosticStep.AssertCurrentOutboundHttps, DiagnosticStep.AssertSelectedProfileHttps -> {
+                DiagnosticStep.AssertVpnHttps, DiagnosticStep.AssertVpnHttp3, DiagnosticStep.AssertNetworkRecovery, DiagnosticStep.AssertSelectorTransition, DiagnosticStep.AssertCoreRestart, DiagnosticStep.AssertVpnDnsA, DiagnosticStep.AssertVpnDnsAaaa, DiagnosticStep.AssertDirectDoq, is DiagnosticStep.AssertVpnDnsTransport, DiagnosticStep.AssertDirectHttps, DiagnosticStep.AssertCurrentOutboundHttps, DiagnosticStep.AssertSelectedProfileHttps -> {
                     val probe = if (!allowLiveTraffic || nativeChecks == null) DiagnosticProbeResult(DiagnosticStatus.BLOCKED, "Live traffic test not authorized or unavailable")
                     else try {
                         when (step) {
@@ -50,6 +50,7 @@ object DiagnosticScenarioRunner {
                             DiagnosticStep.AssertVpnHttp3 -> nativeChecks.checkVpnHttp3()
                             DiagnosticStep.AssertNetworkRecovery -> nativeChecks.checkNetworkRecovery()
                             DiagnosticStep.AssertSelectorTransition -> nativeChecks.checkSelectorTransition()
+                            DiagnosticStep.AssertCoreRestart -> nativeChecks.checkCoreRestart()
                             DiagnosticStep.AssertDirectDoq -> nativeChecks.checkDirectDoq()
                             DiagnosticStep.AssertVpnDnsA -> nativeChecks.checkVpnDnsA()
                             DiagnosticStep.AssertVpnDnsAaaa -> nativeChecks.checkVpnDnsAaaa()

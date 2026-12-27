@@ -124,6 +124,46 @@ internal object DiagnosticVpnProbe {
             if (transition.transitionSeen) "Underlying network transition observed; no verified VPN recovery within 30 seconds" else "No underlying network transition observed within 30 seconds", true)
     }
 
+    /** Observe an ordinary user-operated reconnect, without changing or restoring any production state. */
+    fun coreRestart(shouldStop: () -> Boolean): DiagnosticProbeResult = runBlocking {
+        fun observed() = runCatching { snapshot() }.getOrNull()
+        fun result(status: DiagnosticStatus, message: String, attempted: Boolean = false) = DiagnosticProbeResult(status, message, attempted)
+        if (shouldStop()) return@runBlocking result(DiagnosticStatus.CANCELLED, "Core restart observation cancelled")
+        val before = observed() ?: return@runBlocking result(DiagnosticStatus.BLOCKED, "Connect a verified V4War VPN before observing a restart")
+        val profileId = before.running.profileId
+        suspend fun sameSelection() = withContext(Dispatchers.Main.immediate) {
+            DataStore.serviceMode == Key.MODE_VPN && DataStore.selectedProxy == profileId && CoreRuntime.running.let { it == null || it.profileId == profileId }
+        }
+        fun profileStamp() = runCatching {
+            io.nekohasekai.sagernet.database.SagerDatabase.proxyDao.getById(profileId)?.let {
+                io.nekohasekai.sagernet.diagnostics.DiagnosticProfileTarget.stamp(it.id, it.groupId, it.type, it.outboundJson)
+            }
+        }.getOrNull()
+        if (!sameSelection()) return@runBlocking result(DiagnosticStatus.BLOCKED, "The selected and running profiles must match")
+        val stamp = profileStamp() ?: return@runBlocking result(DiagnosticStatus.BLOCKED, "Selected profile is unavailable")
+        val baseline = https()
+        if (shouldStop()) return@runBlocking result(DiagnosticStatus.CANCELLED, "Core restart observation cancelled", baseline.trafficAttempted)
+        if (baseline.status != DiagnosticStatus.PASS || observed() != before || !sameSelection() || profileStamp() != stamp) return@runBlocking result(DiagnosticStatus.INCONCLUSIVE, "Stable pre-restart VPN HTTPS baseline was not verified", baseline.trafficAttempted)
+        val started = SystemClock.elapsedRealtime()
+        val transition = io.nekohasekai.sagernet.diagnostics.DiagnosticCoreRestartTransition<io.v4war.mobile.Instance, Snapshot>(before.running.instance, started)
+        while (SystemClock.elapsedRealtime() - started < 60_000) {
+            if (shouldStop()) return@runBlocking result(DiagnosticStatus.CANCELLED, "Core restart observation cancelled", true)
+            if (!sameSelection()) return@runBlocking result(DiagnosticStatus.INCONCLUSIVE, "Selected profile or service mode changed", true)
+            val active = observed()
+            if (active != null && active.running.profileId != profileId) return@runBlocking result(DiagnosticStatus.INCONCLUSIVE, "A different running profile was observed", true)
+            if (transition.sample(active?.running?.instance, active, SystemClock.elapsedRealtime()) && active != null) {
+                if (!sameSelection() || profileStamp() != stamp || observed() != active) return@runBlocking result(DiagnosticStatus.INCONCLUSIVE, "Profile or VPN was not stable before restart verification", true)
+                val after = https()
+                if (shouldStop()) return@runBlocking result(DiagnosticStatus.CANCELLED, "Core restart observation cancelled", true)
+                if (!sameSelection() || profileStamp() != stamp || observed() != active) return@runBlocking result(DiagnosticStatus.INCONCLUSIVE, "Profile or VPN changed during post-restart verification", true)
+                return@runBlocking after.copy(message = "New core instance observed for the same saved profile; post-restart ${after.message} (not cleanup or leak proof)", trafficAttempted = true)
+            }
+            delay(250)
+        }
+        result(if (transition.restartSeen) DiagnosticStatus.TIMEOUT else DiagnosticStatus.INCONCLUSIVE,
+            if (transition.restartSeen) "New VPN core did not settle within 60 seconds" else "No distinct verified VPN core observed within 60 seconds", true)
+    }
+
     /** Watches a member change; never pins a member, forces failure, or changes service settings. */
     fun selectorTransition(shouldStop: () -> Boolean): DiagnosticProbeResult = runBlocking {
         fun observed() = runCatching { snapshot() }.getOrNull()
