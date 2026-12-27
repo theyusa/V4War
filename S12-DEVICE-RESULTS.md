@@ -63,3 +63,17 @@ User reported RAM increasing from about 400 MB historically to peaks around 600 
 | Fresh process after APK update, VPN off | 198.1 | 146.6 | 344.7 | 113 | Main graphics 79.6 MiB, initial fresh bg |
 
 The 622 MiB foreground sample includes substantial main-process graphics and a recently stopped core process. FD count dropped considerably after stop, but PSS did not decrease immediately. Cannot infer leak from these samples. Capture Go heap/metrics and repeated stop/restart measurements with consistent foreground state, pool size and traffic. Do not assume private-other PSS is all Go heap or RSS/PSS are interchangeable.
+
+User displayed a historical gallery screenshot of the original 65-member automatic Smart Connect: HTTPUpgrade Trojan HC was the traffic-carrying member, 65/65 answered, no manual pin indicator. The phone UI was Gallery, not a simultaneous live selector screenshot. Current app log showed a newly generated two-member pool. User reported the error seems absent now. This is an important controlled comparison but does not prove H3 negotiation or C10 resolution. On the current 2-member pool, ADB samples totaled 325.2 MiB and 303.4 MiB PSS (background 203.2 MiB and 183.1 MiB respectively); pool size confirmed by app startup log, not the historical screenshot. Original 65-member snapshots were ~518–520 MiB combined. Memory-causality/cleanup and Go allocation profiling remain pending.
+
+### Go heap and lifecycle comparison
+
+Three foreground 30-second performance captures succeeded with trace, contention and app logs disabled. Same installed APK and app PIDs, HC (2) → oto (65) → HC (2); ordinary profile switch and automatic mode restored. Go runtime end metrics:
+
+| Pool | Live Go heap MiB | Goroutines | Released Go heap MiB |
+|---|---:|---:|---:|
+| HC before large pool | 17.8 | 223 | 28.7 |
+| oto 65 | 47.5 | 2367 | 36.4 |
+| HC after returning | 42.8 | 1647 | 71.0 |
+
+Large-pool goroutine profile includes 712 Xray pipe reads and 348 net/http persistent connection read loops (overlapping cumulative stack counts). After return, 456 background FDs vs 389 before the large pool, down from 596. Combined PSS measured 394.0, 469.4 and 522.1 MiB respectively after each profile at varying UI/traffic moments. `dumpsys` missed bg PSS in two transient samples, which were discarded. The final Go live heap and goroutine counts demonstrate retained resources at the observed moment, but do not establish permanent growth or identify the ownership bug. The source-verified Xray retained cancellation callback (XR-03), pooled HTTP transport lifecycle and Xray pipe teardown are concrete follow-up targets. No crypto or transport defaults altered. Capture archives kept locally under the ignored build diagnostics folder.
