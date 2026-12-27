@@ -4,14 +4,14 @@ import io.nekohasekai.sagernet.outbound.config.ConfigGenerator
 import io.nekohasekai.sagernet.outbound.config.GeneratorSettings
 import io.nekohasekai.sagernet.outbound.config.ProfileProvider
 import io.nekohasekai.sagernet.outbound.config.RoutingInput
-import io.nekohasekai.sagernet.outbound.types.Direct
+
 import org.json.JSONArray
 import org.json.JSONObject
 
-/** Synthetic Direct profile: generates configuration, never starts a core or sends traffic. */
+/** Synthetic profile fixtures: generate configuration, never start a core or send traffic. */
 object DiagnosticConfigCheck {
-    fun generate(settings: GeneratorSettings, routing: RoutingInput = RoutingInput.DEFAULT): JSONObject {
-        val direct = Direct().apply { name = "Diagnostics Direct" }
+    fun generate(settings: GeneratorSettings, routing: RoutingInput = RoutingInput.DEFAULT, fixture: DiagnosticConfigFixture = DiagnosticConfigFixture.DIRECT): JSONObject {
+        val direct = fixture.outbound()
         val result = ConfigGenerator(ProfileProvider { id -> if (id == 1L) direct else null }, settings, routing = routing).build(1L)
         check(result.error.isNullOrEmpty()) { "Configuration generation failed" }
         return JSONObject(result.coreConfig)
@@ -39,6 +39,7 @@ object DiagnosticConfigCheck {
     fun matches(config: JSONObject, path: String, expected: Boolean): Boolean {
         require(path in allowedPaths) { "Unsupported configuration assertion" }
         if (path in DiagnosticDnsConfigEvidence.paths) return DiagnosticDnsConfigEvidence.evaluate(config, path) == expected
+        if (path in DiagnosticTransportConfigEvidence.paths) return DiagnosticTransportConfigEvidence.evaluate(config, path) == expected
         return try {
             val actual = value(config, path)
             val enabled = when (path) {
@@ -104,7 +105,7 @@ object DiagnosticConfigCheck {
     }
 
     val packagePaths = setOf("tun.include_package", "tun.exclude_package")
-    val allowedPaths: Set<String> = packagePaths + DiagnosticDnsConfigEvidence.paths + setOf(
+    val allowedPaths: Set<String> = packagePaths + DiagnosticDnsConfigEvidence.paths + DiagnosticTransportConfigEvidence.paths + setOf(
         "lx.fast_fail", "lx.fast_fail.ipv6_only", "lx.fast_fail.ipv6_probe.confirmed_only",
         "dns.disable_cache", "dns.disable_expire", "dns.reverse_mapping", "dns.optimistic",
         "dns.adaptive_direct_servers", "tun.strict_route", "tun.auto_route", "tun.platform.http_proxy"

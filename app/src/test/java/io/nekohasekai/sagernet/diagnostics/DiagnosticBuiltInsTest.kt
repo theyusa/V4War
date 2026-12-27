@@ -7,7 +7,7 @@ import org.junit.Test
 class DiagnosticBuiltInsTest {
     @Test fun builtInScenariosPassWithConfigurationEvidenceOnly() {
         val scenarios = DiagnosticBuiltIns.scenarios()
-        assertEquals(setOf("fast-fail-config", "dns-cache-config", "dns-topology-config", "app-proxy-config", "tun-config"), scenarios.map { it.id }.toSet())
+        assertEquals(setOf("fast-fail-config", "transport-policy-config", "dns-cache-config", "dns-topology-config", "app-proxy-config", "tun-config"), scenarios.map { it.id }.toSet())
         assertEquals(scenarios.size, scenarios.map { it.id }.distinct().size)
         for (scenario in scenarios) {
             val results = DiagnosticScenarioRunner.run(scenario)

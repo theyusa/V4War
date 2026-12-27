@@ -92,4 +92,6 @@
     <string name="automated_config_dns_topology">DNS topology and persistence (configuration)</string>
     <string name="automated_core_restart">VPN core restart observation (live)</string>
     <string name="automated_live_core_restart_note">Connect the selected VPN profile first. After the initial HTTPS check, use the normal VPN controls to reconnect the same profile within 60 seconds. Do not edit profiles or settings or disable VPN protection. Diagnostics only observes the new core and verifies HTTPS again; it does not restart the VPN or prove cleanup or leak prevention.</string>
+    <string name="automated_config_transport_policy">Fast Fail, QUIC and MASQUE policy (configuration)</string>
+    <string name="automated_native_quic_policy">QUIC capability and route precedence (synthetic native)</string>
 </resources>

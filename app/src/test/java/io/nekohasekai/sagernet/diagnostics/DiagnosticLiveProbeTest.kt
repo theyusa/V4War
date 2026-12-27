@@ -39,6 +39,14 @@ class DiagnosticLiveProbeTest {
         assertEquals(DiagnosticEvidence.VPN_TRAFFIC, pass.evidence)
     }
 
+    @Test fun cancellationDuringSynchronousLiveProbeCannotBecomePass() {
+        val backend = Backend(DiagnosticProbeResult(DiagnosticStatus.PASS, "HTTP 204", true))
+        val result = DiagnosticScenarioRunner.run(scenario, nativeChecks = backend, allowLiveTraffic = true, shouldStop = { backend.calls > 0 }).single()
+        assertEquals(1, backend.calls)
+        assertEquals(DiagnosticStatus.CANCELLED, result.status)
+        assertTrue(result.trafficAttempted)
+    }
+
     @Test fun liveCannotBeCombinedWithIsolatedOverlay() {
         val mixed = scenario.copy(steps = listOf(DiagnosticStep.SetBoolean(DiagnosticBooleanSetting.FAKE_IP, true), DiagnosticStep.AssertVpnHttps))
         assertTrue(runCatching { DiagnosticScenarioRunner.run(mixed, allowLiveTraffic = true) }.isFailure)

@@ -369,6 +369,8 @@ class AutomatedDiagnosticsPanel(private val host: Fragment) {
         }
         return host.getString(when (id) {
         "fast-fail-config" -> R.string.automated_config_fast_fail
+        "transport-policy-config" -> R.string.automated_config_transport_policy
+        "quic-policy-route" -> R.string.automated_native_quic_policy
         "dns-cache-config" -> R.string.automated_config_dns
         "dns-topology-config" -> R.string.automated_config_dns_topology
         "app-proxy-config" -> R.string.automated_config_apps

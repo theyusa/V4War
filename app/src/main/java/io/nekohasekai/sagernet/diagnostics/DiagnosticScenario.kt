@@ -32,6 +32,8 @@ sealed class DiagnosticStep {
     data class AssertRoute(val domain: String, val target: DiagnosticRouteTarget) : DiagnosticStep()
     data class AssertRouteQuery(val query: DiagnosticRouteQuery, val target: DiagnosticRouteTarget) : DiagnosticStep()
     data class ResetOverlay(val caseNumber: Int) : DiagnosticStep()
+    data class SetFixture(val fixture: DiagnosticConfigFixture) : DiagnosticStep()
+    data class AssertMasquePolicy(val policy: DiagnosticMasquePolicy) : DiagnosticStep()
     data class SetScalar(val key: DiagnosticScalarSetting, val value: DiagnosticScalarValue) : DiagnosticStep()
     data class AssertScalar(val key: DiagnosticScalarSetting, val expected: DiagnosticScalarValue) : DiagnosticStep()
     data class AssertConfigScalar(val key: DiagnosticScalarSetting, val expected: DiagnosticScalarValue) : DiagnosticStep()
@@ -84,7 +86,7 @@ val DiagnosticStep.evidence: DiagnosticEvidence
 
 val DiagnosticStep.isAssertion: Boolean
     get() = when (this) {
-        is DiagnosticStep.ResetOverlay, is DiagnosticStep.SetBoolean, is DiagnosticStep.SetScalar, is DiagnosticStep.SetPackages, is DiagnosticStep.AddRouteRule -> false
+        is DiagnosticStep.ResetOverlay, is DiagnosticStep.SetFixture, is DiagnosticStep.SetBoolean, is DiagnosticStep.SetScalar, is DiagnosticStep.SetPackages, is DiagnosticStep.AddRouteRule -> false
         else -> true
     }
 val DiagnosticScenario.requiresLiveTraffic: Boolean

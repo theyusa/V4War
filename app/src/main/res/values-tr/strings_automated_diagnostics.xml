@@ -92,4 +92,6 @@
     <string name="automated_config_dns_topology">DNS topolojisi ve önbellek kalıcılığı (yapılandırma)</string>
     <string name="automated_core_restart">VPN çekirdeğini yeniden başlatma gözlemi (canlı)</string>
     <string name="automated_live_core_restart_note">Önce seçili VPN profiline bağlanın. İlk HTTPS kontrolünden sonra 60 saniye içinde normal VPN kontrolleriyle aynı profile yeniden bağlanın. Profil veya ayarları düzenlemeyin ve VPN korumasını devre dışı bırakmayın. Tanılama yalnızca yeni çekirdeği gözlemler ve HTTPS bağlantısını tekrar doğrular. VPN hizmetini yeniden başlatmaz; kaynak temizliğini veya sızıntı önlemeyi kanıtlamaz.</string>
+    <string name="automated_config_transport_policy">Fast Fail, QUIC ve MASQUE ilkesi (yapılandırma)</string>
+    <string name="automated_native_quic_policy">QUIC yeteneği ve rota önceliği (sentetik çekirdek)</string>
 </resources>

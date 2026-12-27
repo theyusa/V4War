@@ -21,9 +21,10 @@ object DiagnosticScenarioRunner {
         require(!scenario.requiresLiveTraffic || (steps.size == 1 && steps.single().evidence in setOf(DiagnosticEvidence.VPN_TRAFFIC, DiagnosticEvidence.EXTERNAL_NETWORK, DiagnosticEvidence.DNS_RESOLUTION)))
         require(steps.none { it.evidence == DiagnosticEvidence.DEVICE_STATE } || (steps.size == 1 && steps.single().evidence == DiagnosticEvidence.DEVICE_STATE))
         var settings = baseline
+        var fixture = DiagnosticConfigFixture.DIRECT
         var profile = RouteProfile.defaultProfile()
         val catalog = RuleSetCatalog(emptyList())
-        fun config() = DiagnosticConfigCheck.generate(settings, RoutingInput(profile, catalog))
+        fun config() = DiagnosticConfigCheck.generate(settings, RoutingInput(profile, catalog), fixture)
         fun status(check: () -> Boolean) = try {
             if (check()) DiagnosticStatus.PASS else DiagnosticStatus.FAIL
         } catch (_: Exception) { DiagnosticStatus.FAIL }
@@ -61,8 +62,12 @@ object DiagnosticScenarioRunner {
                             else -> error("Not a live probe")
                         }
                     } catch (_: Exception) { DiagnosticProbeResult(DiagnosticStatus.INCONCLUSIVE, "Live probe unavailable") }
-                    val verifiedStatus = if (probe.status == DiagnosticStatus.PASS && !probe.trafficAttempted) DiagnosticStatus.INCONCLUSIVE else probe.status
-                    result(verifiedStatus, probe.message, step.evidence).copy(trafficAttempted = probe.trafficAttempted)
+                    val verifiedStatus = when {
+                        shouldStop() -> DiagnosticStatus.CANCELLED
+                        probe.status == DiagnosticStatus.PASS && !probe.trafficAttempted -> DiagnosticStatus.INCONCLUSIVE
+                        else -> probe.status
+                    }
+                    result(verifiedStatus, if (verifiedStatus == DiagnosticStatus.CANCELLED && probe.status != DiagnosticStatus.CANCELLED) "Cancellation requested; active probe finished" else probe.message, step.evidence).copy(trafficAttempted = probe.trafficAttempted)
                 }
                 DiagnosticStep.AssertDeviceVpnState, DiagnosticStep.AssertResourceSample, DiagnosticStep.AssertResourceHistory, DiagnosticStep.AssertSelectorHealth -> {
                     val observed = if (nativeChecks == null) DiagnosticProbeResult(DiagnosticStatus.BLOCKED, "Device backend unavailable")
@@ -80,9 +85,16 @@ object DiagnosticScenarioRunner {
                 is DiagnosticStep.ResetOverlay -> {
                     require(step.caseNumber in 1..DiagnosticScenarioParser.MAX_CASES)
                     settings = baseline
+                    fixture = DiagnosticConfigFixture.DIRECT
                     profile = RouteProfile.defaultProfile()
                     result(DiagnosticStatus.PASS, "Matrix case ${step.caseNumber}: isolated baseline restored")
                 }
+                is DiagnosticStep.SetFixture -> {
+                    fixture = step.fixture
+                    result(DiagnosticStatus.PASS, "Synthetic profile fixture: ${fixture.wireName}")
+                }
+                is DiagnosticStep.AssertMasquePolicy -> result(status { step.policy.verify() },
+                    "MASQUE builder ${step.policy.name}: HTTP version=${step.policy.version}, fallback disabled=${step.policy.fallbackDisabled} (configuration only)")
                 is DiagnosticStep.SetScalar -> {
                     settings = step.key.apply(settings, step.value)
                     result(DiagnosticStatus.PASS, "Overlay updated: ${step.key.wireName}=${step.value.display}")

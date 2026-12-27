@@ -85,6 +85,7 @@ object DiagnosticScenarioParser {
             }
             return DiagnosticStep.AssertConfig(path, value as? Boolean ?: error("Expected boolean"))
         }
+        if (fields["action"] == "set_setting" && fields["key"] == "profile_fixture") return DiagnosticStep.SetFixture(DiagnosticConfigFixture.parse(fields["value"]))
         if (fields["action"] == "set_setting" && fields["key"] == "app_proxy_packages") {
             return DiagnosticStep.SetPackages(DiagnosticPackages.parse(fields["value"]))
         }
