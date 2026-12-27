@@ -3614,7 +3614,7 @@
     <string name="debug_api_token_regenerated">Debug API token regenerated</string>
     <string name="log_tab_log">Log</string>
     <string name="log_tab_dns">DNS</string>
-    <string name="log_tab_share">Share</string>
+    <string name="log_tab_share">Hotspot</string>
     <string name="log_tab_crashes">Crashes</string>
     <string name="log_source_all">All</string>
     <string name="log_source_singbox">sing-box</string>
@@ -3637,11 +3637,15 @@
     <string name="log_empty_matches">No matches for \"%1$s\"</string>
     <string name="log_empty_crashes_title">No crash reports</string>
     <string name="log_empty_crashes_desc">No uncaught crashes have been recorded. Tap refresh or check previous-session logs if needed.</string>
+    <string name="log_empty_dns_disabled_title">DNS logging is off</string>
+    <string name="log_empty_dns_disabled_desc">Disabled by default to save storage and battery. You can enable it in the Settings tab.</string>
     <string name="log_prev_session_tag">↑ prev session</string>
     <string name="log_pause_follow">Pause auto-scroll</string>
     <string name="log_resume_follow">Resume auto-scroll</string>
     <string name="log_tab_settings">Settings</string>
     <string name="log_settings_logging_title">Engine &amp; Logging</string>
+    <string name="log_settings_dns_logging">DNS query logging</string>
+    <string name="log_settings_dns_logging_sum">Record AdBlock DNS queries (off by default to prevent log bloat)</string>
     <string name="log_settings_privacy_title">Privacy &amp; Export</string>
     <string name="log_settings_debug_api_title">Developer &amp; AI Debug API</string>
     <string name="log_settings_clear_all">Clear all logs</string>

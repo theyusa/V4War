@@ -460,7 +460,7 @@ object AdBlockController {
         )
     }
 
-    fun isLoggingEnabled(): Boolean = runCatching { DataStore.adblockLoggingEnabled }.getOrDefault(true)
+    fun isLoggingEnabled(): Boolean = runCatching { DataStore.adblockLoggingEnabled }.getOrDefault(false)
 
     fun setLoggingEnabled(enabled: Boolean) {
         runCatching { DataStore.adblockLoggingEnabled = enabled }
@@ -674,7 +674,7 @@ object AdBlockController {
             runCatching {
                 DataStore.adblockProtectionLevel = PROTECTION_STANDARD
                 DataStore.adblockBlockDohBypass = true
-                DataStore.adblockLoggingEnabled = true
+                DataStore.adblockLoggingEnabled = false
                 DataStore.adblockLogRetentionDays = 7
                 DataStore.adblockUpdateIntervalHours = 24
                 DataStore.adblockUpdateWifiOnly = false

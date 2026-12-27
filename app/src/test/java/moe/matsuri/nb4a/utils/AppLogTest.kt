@@ -195,8 +195,9 @@ class AppLogTest {
 
     @Test
     fun defaultLogLevelAndCacheBypassCoverLogAndDebugApiKeys() {
-        assertEquals("info", SettingsRegistry.LOG_LEVEL.default)
-        assertTrue(SettingsRegistry.logAllows(SettingsRegistry.LOG_LEVEL.default, "info"))
+        assertEquals("warn", SettingsRegistry.LOG_LEVEL.default)
+        assertTrue(SettingsRegistry.logAllows(SettingsRegistry.LOG_LEVEL.default, "warn"))
+        assertFalse(SettingsRegistry.logAllows(SettingsRegistry.LOG_LEVEL.default, "info"))
         for (key in listOf(
             "log_level",
             "xray_log_level",
@@ -209,5 +210,29 @@ class AppLogTest {
         )) {
             assertTrue("Expected cache bypass for $key", SettingsStore.shouldBypassCache(key))
         }
+    }
+
+    @Test
+    fun defaultLevelsForLogLevelFollowsEffectiveSetting() {
+        assertEquals(
+            setOf(AppLog.Level.WARNING, AppLog.Level.ERROR),
+            io.nekohasekai.sagernet.ui.LogcatFragment.defaultLevelsForLogLevel("warn", verbose = false),
+        )
+        assertEquals(
+            setOf(AppLog.Level.INFO, AppLog.Level.WARNING, AppLog.Level.ERROR),
+            io.nekohasekai.sagernet.ui.LogcatFragment.defaultLevelsForLogLevel("info", verbose = false),
+        )
+        assertEquals(
+            AppLog.Level.entries.toSet(),
+            io.nekohasekai.sagernet.ui.LogcatFragment.defaultLevelsForLogLevel("debug", verbose = false),
+        )
+        assertEquals(
+            AppLog.Level.entries.toSet(),
+            io.nekohasekai.sagernet.ui.LogcatFragment.defaultLevelsForLogLevel("trace", verbose = false),
+        )
+        assertEquals(
+            AppLog.Level.entries.toSet(),
+            io.nekohasekai.sagernet.ui.LogcatFragment.defaultLevelsForLogLevel("warn", verbose = true),
+        )
     }
 }

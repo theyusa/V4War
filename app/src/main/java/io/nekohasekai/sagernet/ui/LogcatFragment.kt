@@ -29,6 +29,7 @@ import androidx.recyclerview.widget.RecyclerView
 import com.google.android.material.color.MaterialColors
 import com.google.android.material.tabs.TabLayout
 import io.nekohasekai.sagernet.R
+import io.nekohasekai.sagernet.adblock.AdBlockController
 import io.nekohasekai.sagernet.adblock.AdBlockDatabase
 import io.nekohasekai.sagernet.database.DataStore
 import io.nekohasekai.sagernet.databinding.ItemUnifiedLogEntryBinding
@@ -68,7 +69,7 @@ class LogcatFragment : ToolbarFragment(R.layout.layout_logcat),
 
     companion object {
         private var hideDestinations = false
-        private const val POLL_MS = 600L
+        private const val POLL_MS = 1000L
         private const val SEARCH_DEBOUNCE_MS = 150L
         private const val MAX_LINE_HITS = 64
 
@@ -83,6 +84,15 @@ class LogcatFragment : ToolbarFragment(R.layout.layout_logcat),
         private const val COLOR_WARNING = 0xFFF59E0B.toInt()
         private const val COLOR_ERROR = 0xFFEF4444.toInt()
         private const val COLOR_ALLOWED = 0xFF10B981.toInt()
+
+        internal fun defaultLevelsForLogLevel(logLevel: String, verbose: Boolean): Set<AppLog.Level> {
+            if (verbose) return AppLog.Level.entries.toSet()
+            return when (logLevel.trim().lowercase(Locale.US)) {
+                "trace", "debug" -> setOf(AppLog.Level.DEBUG, AppLog.Level.INFO, AppLog.Level.WARNING, AppLog.Level.ERROR)
+                "info" -> setOf(AppLog.Level.INFO, AppLog.Level.WARNING, AppLog.Level.ERROR)
+                else -> setOf(AppLog.Level.WARNING, AppLog.Level.ERROR)
+            }
+        }
     }
 
     private enum class LogSourceFilter { ALL, SINGBOX, XRAY, APP }
@@ -105,8 +115,6 @@ class LogcatFragment : ToolbarFragment(R.layout.layout_logcat),
     private var dnsVerdictFilter = DnsVerdictFilter.ALL
     private var shareSourceFilter = HotspotShareLogger.LogSource.ALL
     private val selectedLevels = mutableSetOf(
-        AppLog.Level.DEBUG,
-        AppLog.Level.INFO,
         AppLog.Level.WARNING,
         AppLog.Level.ERROR,
     )
@@ -122,8 +130,10 @@ class LogcatFragment : ToolbarFragment(R.layout.layout_logcat),
     private val applySearchRunnable = Runnable { compileSearchAndRefresh() }
 
     private var currentRows: List<DisplayRow> = emptyList()
+    private var lastLogStamp = Long.MIN_VALUE
     private var refreshJob: Job? = null
     private var syncingSettings = false
+    private var syncingChips = false
 
     private val saveLogs = registerForActivityResult(
         androidx.activity.result.contract.ActivityResultContracts.CreateDocument("text/plain")
@@ -201,7 +211,7 @@ class LogcatFragment : ToolbarFragment(R.layout.layout_logcat),
                 while (isActive) {
                     delay(POLL_MS)
                     if (follow && activeTab != TAB_CRASHES && activeTab != TAB_SETTINGS) {
-                        refreshNow()
+                        refreshNow(force = false)
                     }
                 }
             }
@@ -265,6 +275,7 @@ class LogcatFragment : ToolbarFragment(R.layout.layout_logcat),
         fun bindLevelChip(chipId: Int, level: AppLog.Level) {
             binding.logLevelChips.findViewById<com.google.android.material.chip.Chip>(chipId)
                 .setOnCheckedChangeListener { _, checked ->
+                    if (syncingChips) return@setOnCheckedChangeListener
                     if (checked) selectedLevels.add(level) else selectedLevels.remove(level)
                     refreshNow()
                 }
@@ -273,6 +284,7 @@ class LogcatFragment : ToolbarFragment(R.layout.layout_logcat),
         bindLevelChip(R.id.chip_level_info, AppLog.Level.INFO)
         bindLevelChip(R.id.chip_level_warning, AppLog.Level.WARNING)
         bindLevelChip(R.id.chip_level_error, AppLog.Level.ERROR)
+        syncLevelChipsFromSettings()
 
         binding.logSearch.doAfterTextChanged {
             binding.logSearch.removeCallbacks(applySearchRunnable)
@@ -306,10 +318,10 @@ class LogcatFragment : ToolbarFragment(R.layout.layout_logcat),
 
     private fun updateControlsForTab() {
         val isSettings = activeTab == TAB_SETTINGS
-        binding.logSourceScroll.isVisible = activeTab == TAB_LOG
+        binding.logSourceGroup.isVisible = activeTab == TAB_LOG
         binding.dnsVerdictGroup.isVisible = activeTab == TAB_DNS
-        binding.shareSourceScroll.isVisible = activeTab == TAB_SHARE
-        binding.logLevelChipsScroll.isVisible = activeTab == TAB_LOG || activeTab == TAB_SHARE
+        binding.shareSourceGroup.isVisible = activeTab == TAB_SHARE
+        binding.logLevelChips.isVisible = activeTab == TAB_LOG || activeTab == TAB_SHARE
         binding.logFilterBar.isVisible = activeTab != TAB_CRASHES && !isSettings
         binding.logSearchOptions.isVisible = activeTab == TAB_LOG
         binding.logControlsContainer.isVisible = activeTab != TAB_CRASHES && !isSettings
@@ -348,6 +360,11 @@ class LogcatFragment : ToolbarFragment(R.layout.layout_logcat),
             if (syncingSettings) return@setOnCheckedChangeListener
             DataStore.coreLogsVerbose = checked
             CoreLog.refreshSettings()
+            syncLevelChipsFromSettings()
+        }
+        panel.switchDnsLogging.setOnCheckedChangeListener { _, checked ->
+            if (syncingSettings) return@setOnCheckedChangeListener
+            AdBlockController.setLoggingEnabled(checked)
         }
         val openLogLevelPicker = View.OnClickListener {
             val ctx = context ?: return@OnClickListener
@@ -395,6 +412,7 @@ class LogcatFragment : ToolbarFragment(R.layout.layout_logcat),
                     else -> "warning"
                 }
                 CoreLog.refreshSettings()
+                syncLevelChipsFromSettings()
                 syncSettingsPanel()
             }
         }
@@ -459,6 +477,21 @@ class LogcatFragment : ToolbarFragment(R.layout.layout_logcat),
         }
     }
 
+    private fun syncLevelChipsFromSettings() {
+        val levels = defaultLevelsForLogLevel(DataStore.logLevel, DataStore.coreLogsVerbose)
+        selectedLevels.clear()
+        selectedLevels.addAll(levels)
+        syncingChips = true
+        try {
+            binding.chipLevelDebug.isChecked = AppLog.Level.DEBUG in levels
+            binding.chipLevelInfo.isChecked = AppLog.Level.INFO in levels
+            binding.chipLevelWarning.isChecked = AppLog.Level.WARNING in levels
+            binding.chipLevelError.isChecked = AppLog.Level.ERROR in levels
+        } finally {
+            syncingChips = false
+        }
+    }
+
     private fun syncSettingsPanel() {
         syncingSettings = true
         try {
@@ -466,6 +499,7 @@ class LogcatFragment : ToolbarFragment(R.layout.layout_logcat),
             panel.switchForwardCoreLogs.isChecked = DataStore.forwardCoreLogs
             panel.switchCoreLogsVerbose.isEnabled = DataStore.forwardCoreLogs
             panel.switchCoreLogsVerbose.isChecked = DataStore.coreLogsVerbose
+            panel.switchDnsLogging.isChecked = AdBlockController.isLoggingEnabled()
             panel.textCurrentLogLevel.text = DataStore.logLevel
             panel.switchHideSensitive.isChecked = DataStore.logExportRedact
             panel.switchHideDestinations.isChecked = hideDestinations
@@ -517,7 +551,26 @@ class LogcatFragment : ToolbarFragment(R.layout.layout_logcat),
         refreshNow()
     }
 
-    private fun refreshNow() {
+    private fun logStamp(srcFilter: LogSourceFilter): Long {
+        val sources = when (srcFilter) {
+            LogSourceFilter.ALL -> AppLog.Source.entries
+            LogSourceFilter.SINGBOX -> listOf(AppLog.Source.SINGBOX)
+            LogSourceFilter.XRAY -> listOf(AppLog.Source.XRAY)
+            LogSourceFilter.APP -> listOf(AppLog.Source.APP)
+        }
+        var stamp = 17L
+        for (source in sources) {
+            val file = AppLog.fileFor(source)
+            val persist = AppLog.persistFileFor(source)
+            stamp = stamp * 31L + file.length()
+            stamp = stamp * 31L + file.lastModified()
+            stamp = stamp * 31L + persist.length()
+            stamp = stamp * 31L + persist.lastModified()
+        }
+        return stamp
+    }
+
+    private fun refreshNow(force: Boolean = true) {
         val ctx = context?.applicationContext ?: return
         val tab = activeTab
         refreshJob?.cancel()
@@ -536,13 +589,18 @@ class LogcatFragment : ToolbarFragment(R.layout.layout_logcat),
         refreshJob = viewLifecycleOwner.lifecycleScope.launch {
             val rows = withContext(Dispatchers.IO) {
                 when (tab) {
-                    TAB_LOG -> loadLogRows(srcFilter, levels, q, regex, sensitive)
+                    TAB_LOG -> {
+                        val stamp = logStamp(srcFilter)
+                        if (!force && stamp == lastLogStamp) return@withContext null
+                        lastLogStamp = stamp
+                        loadLogRows(srcFilter, levels, q, regex, sensitive)
+                    }
                     TAB_DNS -> loadDnsRows(ctx, dnsFilter, q)
                     TAB_SHARE -> loadShareRows(shareFilter, levels, q)
                     TAB_CRASHES -> loadCrashRows()
                     else -> emptyList()
                 }
-            }
+            } ?: return@launch
             if (!isAdded || view == null || tab != activeTab) return@launch
             val searchChanged = adapter.submitSearch(q, regex, sensitive, hitBackground, hitForeground)
             if (rows != currentRows) {
@@ -702,6 +760,11 @@ class LogcatFragment : ToolbarFragment(R.layout.layout_logcat),
             binding.logEmptyTitle.setText(R.string.log_empty_crashes_title)
             binding.logEmptySubtitle.setText(R.string.log_empty_crashes_desc)
             binding.logEmptySubtitle.isVisible = true
+        } else if (tab == TAB_DNS && query.isEmpty() && !AdBlockController.isLoggingEnabled()) {
+            binding.logEmptyIcon.setImageResource(R.drawable.ic_baseline_bug_report_24)
+            binding.logEmptyTitle.setText(R.string.log_empty_dns_disabled_title)
+            binding.logEmptySubtitle.setText(R.string.log_empty_dns_disabled_desc)
+            binding.logEmptySubtitle.isVisible = true
         } else {
             binding.logEmptyIcon.setImageResource(R.drawable.ic_baseline_bug_report_24)
             binding.logEmptyTitle.text = if (query.isNotEmpty()) {
@@ -786,12 +849,14 @@ class LogcatFragment : ToolbarFragment(R.layout.layout_logcat),
                 val next = !item.isChecked
                 item.isChecked = next
                 DataStore.logExportRedact = next
+                if (activeTab == TAB_SETTINGS) syncSettingsPanel()
             }
 
             R.id.action_hide_destinations -> {
                 val next = !item.isChecked
                 item.isChecked = next
                 hideDestinations = next
+                if (activeTab == TAB_SETTINGS) syncSettingsPanel()
             }
 
             else -> return false

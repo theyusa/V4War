@@ -16,9 +16,9 @@
         android:id="@+id/log_tabs"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        app:tabGravity="start"
+        app:tabGravity="fill"
         app:tabIndicatorFullWidth="false"
-        app:tabMode="scrollable">
+        app:tabMode="auto">
 
         <com.google.android.material.tabs.TabItem
             android:layout_width="wrap_content"
@@ -58,60 +58,76 @@
         android:paddingBottom="4dp">
 
         <!-- Log tab: Source Segmented ButtonGroup -->
-        <HorizontalScrollView
-            android:id="@+id/log_source_scroll"
+        <com.google.android.material.button.MaterialButtonToggleGroup
+            android:id="@+id/log_source_group"
+            style="@style/Widget.Material3Expressive.MaterialButtonToggleGroup"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:scrollbars="none">
+            app:checkedButton="@id/btn_source_all"
+            app:selectionRequired="true"
+            app:singleSelection="true">
 
-            <com.google.android.material.button.MaterialButtonToggleGroup
-                android:id="@+id/log_source_group"
-                style="@style/Widget.Material3Expressive.MaterialButtonToggleGroup"
-                android:layout_width="wrap_content"
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btn_source_all"
+                style="?attr/materialButtonOutlinedStyle"
+                android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                app:checkedButton="@id/btn_source_all"
-                app:selectionRequired="true"
-                app:singleSelection="true">
+                android:layout_weight="1"
+                android:ellipsize="end"
+                android:insetTop="0dp"
+                android:insetBottom="0dp"
+                android:maxLines="1"
+                android:minHeight="36dp"
+                android:paddingHorizontal="4dp"
+                android:text="@string/log_source_all"
+                android:textAllCaps="false" />
 
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/btn_source_all"
-                    style="?attr/materialButtonOutlinedStyle"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:minHeight="36dp"
-                    android:text="@string/log_source_all"
-                    android:textAllCaps="false" />
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btn_source_singbox"
+                style="?attr/materialButtonOutlinedStyle"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:ellipsize="end"
+                android:insetTop="0dp"
+                android:insetBottom="0dp"
+                android:maxLines="1"
+                android:minHeight="36dp"
+                android:paddingHorizontal="4dp"
+                android:text="@string/log_source_singbox"
+                android:textAllCaps="false" />
 
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/btn_source_singbox"
-                    style="?attr/materialButtonOutlinedStyle"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:minHeight="36dp"
-                    android:text="@string/log_source_singbox"
-                    android:textAllCaps="false" />
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btn_source_xray"
+                style="?attr/materialButtonOutlinedStyle"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:ellipsize="end"
+                android:insetTop="0dp"
+                android:insetBottom="0dp"
+                android:maxLines="1"
+                android:minHeight="36dp"
+                android:paddingHorizontal="4dp"
+                android:text="@string/log_source_xray"
+                android:textAllCaps="false" />
 
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/btn_source_xray"
-                    style="?attr/materialButtonOutlinedStyle"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:minHeight="36dp"
-                    android:text="@string/log_source_xray"
-                    android:textAllCaps="false" />
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btn_source_app"
+                style="?attr/materialButtonOutlinedStyle"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:ellipsize="end"
+                android:insetTop="0dp"
+                android:insetBottom="0dp"
+                android:maxLines="1"
+                android:minHeight="36dp"
+                android:paddingHorizontal="4dp"
+                android:text="@string/log_source_app"
+                android:textAllCaps="false" />
 
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/btn_source_app"
-                    style="?attr/materialButtonOutlinedStyle"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:minHeight="36dp"
-                    android:text="@string/log_source_app"
-                    android:textAllCaps="false" />
-
-            </com.google.android.material.button.MaterialButtonToggleGroup>
-
-        </HorizontalScrollView>
+        </com.google.android.material.button.MaterialButtonToggleGroup>
 
         <!-- DNS tab: Verdict Segmented ButtonGroup -->
         <com.google.android.material.button.MaterialButtonToggleGroup
@@ -157,118 +173,165 @@
         </com.google.android.material.button.MaterialButtonToggleGroup>
 
         <!-- Share tab: Source Segmented ButtonGroup -->
-        <HorizontalScrollView
-            android:id="@+id/share_source_scroll"
+        <com.google.android.material.button.MaterialButtonToggleGroup
+            android:id="@+id/share_source_group"
+            style="@style/Widget.Material3Expressive.MaterialButtonToggleGroup"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:scrollbars="none"
-            android:visibility="gone">
+            android:visibility="gone"
+            app:checkedButton="@id/btn_share_all"
+            app:selectionRequired="true"
+            app:singleSelection="true">
 
-            <com.google.android.material.button.MaterialButtonToggleGroup
-                android:id="@+id/share_source_group"
-                style="@style/Widget.Material3Expressive.MaterialButtonToggleGroup"
-                android:layout_width="wrap_content"
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btn_share_all"
+                style="?attr/materialButtonOutlinedStyle"
+                android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                app:checkedButton="@id/btn_share_all"
-                app:selectionRequired="true"
-                app:singleSelection="true">
+                android:layout_weight="1"
+                android:ellipsize="end"
+                android:insetTop="0dp"
+                android:insetBottom="0dp"
+                android:maxLines="1"
+                android:minHeight="36dp"
+                android:paddingHorizontal="4dp"
+                android:text="@string/log_source_all"
+                android:textAllCaps="false" />
 
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/btn_share_all"
-                    style="?attr/materialButtonOutlinedStyle"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:minHeight="36dp"
-                    android:text="@string/log_source_all"
-                    android:textAllCaps="false" />
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btn_share_shizuku"
+                style="?attr/materialButtonOutlinedStyle"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:ellipsize="end"
+                android:insetTop="0dp"
+                android:insetBottom="0dp"
+                android:maxLines="1"
+                android:minHeight="36dp"
+                android:paddingHorizontal="4dp"
+                android:text="@string/log_source_shizuku"
+                android:textAllCaps="false" />
 
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/btn_share_shizuku"
-                    style="?attr/materialButtonOutlinedStyle"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:minHeight="36dp"
-                    android:text="@string/log_source_shizuku"
-                    android:textAllCaps="false" />
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btn_share_root"
+                style="?attr/materialButtonOutlinedStyle"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:ellipsize="end"
+                android:insetTop="0dp"
+                android:insetBottom="0dp"
+                android:maxLines="1"
+                android:minHeight="36dp"
+                android:paddingHorizontal="4dp"
+                android:text="@string/log_source_root"
+                android:textAllCaps="false" />
 
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/btn_share_root"
-                    style="?attr/materialButtonOutlinedStyle"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:minHeight="36dp"
-                    android:text="@string/log_source_root"
-                    android:textAllCaps="false" />
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btn_share_proxy"
+                style="?attr/materialButtonOutlinedStyle"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:ellipsize="end"
+                android:insetTop="0dp"
+                android:insetBottom="0dp"
+                android:maxLines="1"
+                android:minHeight="36dp"
+                android:paddingHorizontal="4dp"
+                android:text="@string/log_source_proxy"
+                android:textAllCaps="false" />
 
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/btn_share_proxy"
-                    style="?attr/materialButtonOutlinedStyle"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:minHeight="36dp"
-                    android:text="@string/log_source_proxy"
-                    android:textAllCaps="false" />
+        </com.google.android.material.button.MaterialButtonToggleGroup>
 
-            </com.google.android.material.button.MaterialButtonToggleGroup>
-
-        </HorizontalScrollView>
-
-        <!-- Level FilterChips (Log & Share tabs) -->
-        <HorizontalScrollView
-            android:id="@+id/log_level_chips_scroll"
+        <!-- Level FilterChips (Log & Hotspot tabs) -->
+        <LinearLayout
+            android:id="@+id/log_level_chips"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="4dp"
-            android:scrollbars="none">
+            android:layout_marginTop="6dp"
+            android:orientation="horizontal">
 
-            <com.google.android.material.chip.ChipGroup
-                android:id="@+id/log_level_chips"
-                android:layout_width="wrap_content"
+            <com.google.android.material.chip.Chip
+                android:id="@+id/chip_level_debug"
+                style="@style/Widget.Material3.Chip.Filter"
+                android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                app:singleLine="true">
+                android:layout_marginEnd="6dp"
+                android:layout_weight="1"
+                android:checked="false"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:text="@string/log_level_debug"
+                android:textAlignment="center"
+                app:chipEndPadding="4dp"
+                app:chipMinTouchTargetSize="36dp"
+                app:chipStartPadding="4dp"
+                app:textEndPadding="2dp"
+                app:textStartPadding="2dp" />
 
-                <com.google.android.material.chip.Chip
-                    android:id="@+id/chip_level_debug"
-                    style="@style/Widget.Material3.Chip.Filter"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:checked="true"
-                    android:text="@string/log_level_debug" />
+            <com.google.android.material.chip.Chip
+                android:id="@+id/chip_level_info"
+                style="@style/Widget.Material3.Chip.Filter"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginEnd="6dp"
+                android:layout_weight="1"
+                android:checked="false"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:text="@string/log_level_info"
+                android:textAlignment="center"
+                app:chipEndPadding="4dp"
+                app:chipMinTouchTargetSize="36dp"
+                app:chipStartPadding="4dp"
+                app:textEndPadding="2dp"
+                app:textStartPadding="2dp" />
 
-                <com.google.android.material.chip.Chip
-                    android:id="@+id/chip_level_info"
-                    style="@style/Widget.Material3.Chip.Filter"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:checked="true"
-                    android:text="@string/log_level_info" />
+            <com.google.android.material.chip.Chip
+                android:id="@+id/chip_level_warning"
+                style="@style/Widget.Material3.Chip.Filter"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginEnd="6dp"
+                android:layout_weight="1"
+                android:checked="true"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:text="@string/log_level_warning"
+                android:textAlignment="center"
+                app:chipEndPadding="4dp"
+                app:chipMinTouchTargetSize="36dp"
+                app:chipStartPadding="4dp"
+                app:textEndPadding="2dp"
+                app:textStartPadding="2dp" />
 
-                <com.google.android.material.chip.Chip
-                    android:id="@+id/chip_level_warning"
-                    style="@style/Widget.Material3.Chip.Filter"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:checked="true"
-                    android:text="@string/log_level_warning" />
+            <com.google.android.material.chip.Chip
+                android:id="@+id/chip_level_error"
+                style="@style/Widget.Material3.Chip.Filter"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:checked="true"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:text="@string/log_level_error"
+                android:textAlignment="center"
+                app:chipEndPadding="4dp"
+                app:chipMinTouchTargetSize="36dp"
+                app:chipStartPadding="4dp"
+                app:textEndPadding="2dp"
+                app:textStartPadding="2dp" />
 
-                <com.google.android.material.chip.Chip
-                    android:id="@+id/chip_level_error"
-                    style="@style/Widget.Material3.Chip.Filter"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:checked="true"
-                    android:text="@string/log_level_error" />
+        </LinearLayout>
 
-            </com.google.android.material.chip.ChipGroup>
-
-        </HorizontalScrollView>
-
-        <!-- Search row (Log, DNS, Share tabs) -->
+        <!-- Search row (Log, DNS, Hotspot tabs) -->
         <LinearLayout
             android:id="@+id/log_filter_bar"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="4dp"
+            android:layout_marginTop="6dp"
             android:gravity="center_vertical"
             android:orientation="horizontal">
 
@@ -277,6 +340,7 @@
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
+                android:minWidth="0dp"
                 app:boxCornerRadiusBottomEnd="24dp"
                 app:boxCornerRadiusBottomStart="24dp"
                 app:boxCornerRadiusTopEnd="24dp"
@@ -302,7 +366,7 @@
                 android:id="@+id/log_match_count"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="8dp"
+                android:layout_marginStart="6dp"
                 android:singleLine="true"
                 android:textAppearance="?attr/textAppearanceLabelSmall"
                 android:textColor="?attr/colorOnSurfaceVariant"
@@ -322,9 +386,11 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:contentDescription="@string/log_filter_case"
-                    android:minWidth="40dp"
+                    android:insetTop="0dp"
+                    android:insetBottom="0dp"
+                    android:minWidth="36dp"
                     android:minHeight="36dp"
-                    android:paddingHorizontal="8dp"
+                    android:paddingHorizontal="6dp"
                     android:text="Aa"
                     android:textAllCaps="false"
                     tools:ignore="HardcodedText" />
@@ -335,9 +401,11 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:contentDescription="@string/log_filter_regex"
-                    android:minWidth="40dp"
+                    android:insetTop="0dp"
+                    android:insetBottom="0dp"
+                    android:minWidth="36dp"
                     android:minHeight="36dp"
-                    android:paddingHorizontal="8dp"
+                    android:paddingHorizontal="6dp"
                     android:text=".*"
                     android:textAllCaps="false"
                     tools:ignore="HardcodedText" />
