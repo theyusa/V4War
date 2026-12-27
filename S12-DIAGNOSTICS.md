@@ -78,3 +78,8 @@ Added bounded native configuration acceptance and synthetic route-walk checks th
 - Added consented VPN DNS A lookup pinned to the verified V4War Android network (Android 11+), using DnsResolver cache-bypass flags and a bounded cancellation signal. Only response code and IPv4 answer count are reported; no resolved addresses. DNS result is separate from VPN HTTPS/external traffic and does not prove upstream identity or DNS leak prevention.
 - Full OSS and F-Droid JVM suites: 706 tests each, including 51 diagnostics, zero failures/errors/skips. Both debug variants assembled; all eight APKs passed zipalign -c -P 16 4. No device installation or runtime execution.
 - Remaining: production session ownership and recovery integration before any service mutation; profile alias selection/matrix; real UDP/QUIC/H3, AAAA/transport-specific DNS and leak evidence; network recovery, selector/failover and long-running performance. Current registry is a verified implementation checkpoint, not the completed end-to-end S12 plan.
+
+### S12 bounded matrix and repeat execution
+- JSON schema v1 accepts optional matrix (array of allowlisted setting objects) and repeat (integer). Up to eight expanded cases, 128 total steps and eight native checks per scenario. Every case restores the immutable baseline plus fresh routing before applying row settings.
+- Expanded cases and assertion counts are visible in the preview and report. Custom plans remain configuration/native-only; no live step can be imported.
+- Both variants passed 55 targeted diagnostics tests including four matrix regressions.

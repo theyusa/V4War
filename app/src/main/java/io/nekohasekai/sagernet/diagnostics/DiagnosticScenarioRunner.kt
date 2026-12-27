@@ -21,9 +21,9 @@ object DiagnosticScenarioRunner {
         require(!scenario.requiresLiveTraffic || (steps.size == 1 && steps.single().evidence in setOf(DiagnosticEvidence.VPN_TRAFFIC, DiagnosticEvidence.EXTERNAL_NETWORK, DiagnosticEvidence.DNS_RESOLUTION)))
         require(steps.none { it.evidence == DiagnosticEvidence.DEVICE_STATE } || (steps.size == 1 && steps.single().evidence == DiagnosticEvidence.DEVICE_STATE))
         var settings = baseline
-        val profile = RouteProfile.defaultProfile()
-        val routing = RoutingInput(profile, RuleSetCatalog(emptyList()))
-        fun config() = DiagnosticConfigCheck.generate(settings, routing)
+        var profile = RouteProfile.defaultProfile()
+        val catalog = RuleSetCatalog(emptyList())
+        fun config() = DiagnosticConfigCheck.generate(settings, RoutingInput(profile, catalog))
         fun status(check: () -> Boolean) = try {
             if (check()) DiagnosticStatus.PASS else DiagnosticStatus.FAIL
         } catch (_: Exception) { DiagnosticStatus.FAIL }
@@ -62,6 +62,12 @@ object DiagnosticScenarioRunner {
                         if (step == DiagnosticStep.AssertDeviceVpnState) nativeChecks.checkDeviceVpnState() else nativeChecks.checkResources()
                     } catch (_: Exception) { DiagnosticProbeResult(DiagnosticStatus.INCONCLUSIVE, "Device observation unavailable") }
                     result(if (observed.trafficAttempted) DiagnosticStatus.INCONCLUSIVE else observed.status, observed.message, step.evidence)
+                }
+                is DiagnosticStep.ResetOverlay -> {
+                    require(step.caseNumber in 1..DiagnosticScenarioParser.MAX_CASES)
+                    settings = baseline
+                    profile = RouteProfile.defaultProfile()
+                    result(DiagnosticStatus.PASS, "Matrix case ${step.caseNumber}: isolated baseline restored")
                 }
                 is DiagnosticStep.SetScalar -> {
                     settings = step.key.apply(settings, step.value)

@@ -203,9 +203,14 @@ class AutomatedDiagnosticsPanel(private val host: Fragment) {
     }
 
     private fun preview(item: DiagnosticPlanItem) {
-        MaterialAlertDialogBuilder(host.requireContext()).setTitle(R.string.automated_custom_label)
-            .setMessage(host.getString(R.string.automated_custom_preview, item.scenario.name,
+        val matrixCases = item.scenario.steps.count { it is DiagnosticStep.ResetOverlay }
+        val summary = buildString {
+            append(host.getString(R.string.automated_custom_preview, item.scenario.name,
                 item.scenario.steps.size, item.scenario.steps.count { it.isAssertion }))
+            if (matrixCases > 0) { appendLine(); appendLine(); append(host.getString(R.string.automated_matrix_preview, matrixCases)) }
+        }
+        MaterialAlertDialogBuilder(host.requireContext()).setTitle(R.string.automated_custom_label)
+            .setMessage(summary)
             .setNegativeButton(android.R.string.cancel, null)
             .setPositiveButton(R.string.automated_use_plan) { _, _ -> controller.select(listOf(item)) }.show()
     }

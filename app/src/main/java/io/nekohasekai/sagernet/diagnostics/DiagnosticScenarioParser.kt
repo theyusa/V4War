@@ -9,6 +9,7 @@ object DiagnosticScenarioParser {
     const val MAX_LENGTH = 65536
     const val MAX_STEPS = 128
     const val MAX_NATIVE_STEPS = 8
+    const val MAX_CASES = 8
 
     fun parse(text: String): DiagnosticScenario {
         require(text.length <= MAX_LENGTH) { "Scenario too large" }
@@ -16,7 +17,8 @@ object DiagnosticScenarioParser {
             reader.isLenient = false
             val fields = readObject(reader, 0)
             require(reader.peek() == JsonToken.END_DOCUMENT) { "Trailing input" }
-            require(fields.keys == setOf("schema_version", "id", "name", "category", "steps")) { "Invalid scenario fields" }
+            val required = setOf("schema_version", "id", "name", "category", "steps")
+            require(fields.keys.containsAll(required) && fields.keys.all { it in required || it == "matrix" || it == "repeat" }) { "Invalid scenario fields" }
             require(fields["schema_version"] == 1L) { "Unsupported schema version" }
             val id = fields["id"] as? String ?: error("Missing ID")
             require(id.matches(Regex("[A-Za-z0-9_-]{1,80}"))) { "Invalid ID" }
@@ -25,9 +27,37 @@ object DiagnosticScenarioParser {
             val category = DiagnosticCategory.valueOf(fields["category"] as? String ?: error("Missing category"))
             val steps = fields["steps"] as? List<*> ?: error("Missing steps")
             require(steps.size in 1..MAX_STEPS) { "Invalid step count" }
-            val parsed = steps.map { parseStep(it) }
+            val parsed = expand(fields, steps.map { parseStep(it) })
+            require(parsed.size in 1..MAX_STEPS) { "Expanded scenario exceeds step limit" }
             require(parsed.count { it.evidence == DiagnosticEvidence.LOCAL_RUNTIME } <= MAX_NATIVE_STEPS) { "Too many native checks" }
             DiagnosticScenario(id, name, category, parsed)
+        }
+    }
+
+    /** Matrix rows supply allowlisted setting overlays; each row/repetition starts from the same baseline. */
+    private fun expand(fields: Map<String, Any>, steps: List<DiagnosticStep>): List<DiagnosticStep> {
+        if ("matrix" !in fields && "repeat" !in fields) return steps
+        val repetitions = if ("repeat" in fields) fields["repeat"] as? Long ?: error("Expected repeat integer") else 1L
+        require(repetitions in 1L..MAX_CASES.toLong()) { "Invalid repeat count" }
+        val rows = if ("matrix" in fields) fields["matrix"] as? List<*> ?: error("Expected matrix array") else listOf(emptyMap<String, Any>())
+        require(rows.isNotEmpty() && rows.size.toLong() * repetitions <= MAX_CASES) { "Too many matrix cases" }
+        val overlays = rows.map { raw ->
+            val row = raw as? Map<*, *> ?: error("Expected matrix settings object")
+            require(row.size <= 16) { "Too many matrix settings" }
+            row.map { (key, value) ->
+                require(key is String)
+                parseStep(mapOf("action" to "set_setting", "key" to key, "value" to value))
+            }
+        }
+        val expandedCount = overlays.sumOf { it.size + steps.size + 1 } * repetitions
+        require(expandedCount <= MAX_STEPS) { "Expanded scenario exceeds step limit" }
+        return buildList {
+            var caseNumber = 0
+            for (row in overlays) repeat(repetitions.toInt()) {
+                add(DiagnosticStep.ResetOverlay(++caseNumber))
+                addAll(row)
+                addAll(steps)
+            }
         }
     }
 

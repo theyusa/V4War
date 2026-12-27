@@ -59,4 +59,5 @@
     <string name="automated_vpn_dns_a">Active VPN DNS A lookup (live)</string>
     <string name="automated_evidence_dns_resolution">VPN DNS resolver result</string>
     <string name="automated_live_dns_note">DNS: requests an IPv4 address on the verified V4War VPN network, with Android resolver cache bypass flags. This does not prove which upstream DNS server answered or that DNS leakage is impossible.</string>
+    <string name="automated_matrix_preview">%1$d expanded cases. Each starts with fresh isolated settings and routing.</string>
 </resources>

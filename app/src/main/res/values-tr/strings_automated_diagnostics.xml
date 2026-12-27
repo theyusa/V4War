@@ -59,4 +59,5 @@
     <string name="automated_vpn_dns_a">Etkin VPN DNS A sorgusu (canlı)</string>
     <string name="automated_evidence_dns_resolution">VPN DNS çözümleyici sonucu</string>
     <string name="automated_live_dns_note">DNS: doğrulanmış V4War VPN ağında IPv4 adresi sorgular ve Android çözümleyicisinin önbelleğini atlama bayraklarını kullanır. Yanıtın hangi üst DNS sunucusundan geldiğini veya DNS sızıntısı olmadığını kanıtlamaz.</string>
+    <string name="automated_matrix_preview">%1$d genişletilmiş koşul. Her biri yeni, yalıtılmış ayarlar ve yönlendirmeyle başlar.</string>
 </resources>
