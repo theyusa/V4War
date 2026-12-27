@@ -348,4 +348,32 @@ class Phase2PluginSecurityTest {
         assertEquals("u1", built.json.string("username"))
         assertEquals("p1", built.json.string("password"))
     }
+
+    @Test
+    fun recordIfNewerUpgradesSameVersionTagOnlyEntryWithManifestMetadata() {
+        val releases = HashMap<String, PluginRemoteRelease>()
+        val tagOnly = PluginRemoteRelease(
+            protocolType = "juicity",
+            latestVersion = "1.2.0",
+            downloadUrl = "https://example.com/juicity-1.2.0.apk",
+            packageName = "",
+            size = 0L,
+            sha256 = "",
+        )
+        val manifest = PluginRemoteRelease(
+            protocolType = "juicity",
+            latestVersion = "1.2.0",
+            downloadUrl = "https://example.com/v4war-plugin-juicity-1.2.0.apk",
+            packageName = "tr.theyusa.v4war.plugin.juicity",
+            size = 123456L,
+            sha256 = "a".repeat(64),
+        )
+        PluginUpdateChecker.recordIfNewer(releases, tagOnly)
+        PluginUpdateChecker.recordIfNewer(releases, manifest)
+        assertEquals(manifest, releases["juicity"])
+
+        // A tag-only entry of the same version must not overwrite an existing manifest entry.
+        PluginUpdateChecker.recordIfNewer(releases, tagOnly)
+        assertEquals(manifest, releases["juicity"])
+    }
 }

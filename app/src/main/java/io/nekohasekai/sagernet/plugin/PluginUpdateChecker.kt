@@ -257,12 +257,19 @@ object PluginUpdateChecker {
         }
     }
 
-    private fun recordIfNewer(
+    internal fun recordIfNewer(
         into: MutableMap<String, PluginRemoteRelease>,
         candidate: PluginRemoteRelease,
     ) {
         val prev = into[candidate.protocolType]
-        if (prev == null || isNewerVersion(candidate.latestVersion, prev.latestVersion)) {
+        if (prev == null) {
+            into[candidate.protocolType] = candidate
+            return
+        }
+        val cmp = Semver.compare(candidate.latestVersion.trim(), prev.latestVersion.trim()) ?: return
+        if (cmp > 0 || (cmp == 0 && prev.sha256.isBlank() &&
+                (candidate.sha256.isNotBlank() || (prev.size <= 0L && candidate.size > 0L)))
+        ) {
             into[candidate.protocolType] = candidate
         }
     }

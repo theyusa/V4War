@@ -1,5 +1,6 @@
 package io.nekohasekai.sagernet.diagnostics
 
+import io.nekohasekai.sagernet.outbound.json.JsonInput
 import java.security.MessageDigest
 
 /** A local-only profile reference. Neither the ID nor the content stamp is included in reports. */
@@ -7,6 +8,14 @@ internal class DiagnosticProfileTarget(val id: Long, val stamp: String) {
     init { require(id > 0 && stamp.matches(Regex("[a-f0-9]{64}"))) }
 
     companion object {
+        private val VOLATILE_SELECTOR_KEYS = listOf(
+            "pool",
+            "pool_ranked_at",
+            "last_built",
+            "last_built_at",
+            "history",
+        )
+
         fun stamp(id: Long, group: Long, type: String, json: String): String {
             val digest = MessageDigest.getInstance("SHA-256")
             for (field in listOf(id.toString(), group.toString(), type, json)) {
@@ -15,6 +24,19 @@ internal class DiagnosticProfileTarget(val id: Long, val stamp: String) {
                 digest.update(bytes)
             }
             return digest.digest().joinToString("") { "%02x".format(it.toInt() and 255) }
+        }
+
+        fun stableStamp(id: Long, group: Long, type: String, json: String): String {
+            if (type == "autoselector") {
+                val obj = JsonInput.parseObjectOrNull(json)
+                if (obj != null) {
+                    for (key in VOLATILE_SELECTOR_KEYS) {
+                        obj.remove(key)
+                    }
+                    return stamp(id, group, type, obj.toCompact())
+                }
+            }
+            return stamp(id, group, type, json)
         }
     }
 }

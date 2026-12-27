@@ -177,6 +177,8 @@ object PluginDownloadManager {
             )
         }
 
+        dir.listFiles { f -> f.isFile && (f.name.endsWith(".part") || f.name.endsWith(".bak")) }
+            ?.forEach { runCatching { it.delete() } }
         val part = File(dir, target.name + ".part")
         part.delete()
         val httpReq = Request.Builder()

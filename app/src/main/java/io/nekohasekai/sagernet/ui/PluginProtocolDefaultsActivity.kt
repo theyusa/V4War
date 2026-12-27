@@ -151,6 +151,13 @@ class PluginProtocolDefaultsActivity : ThemedActivity() {
             }
             screen.addPreference(infoCategory)
 
+            val hasUpdate = installed != null &&
+                !latestVersion.isNullOrBlank() &&
+                PluginUpdateChecker.isNewerVersion(
+                    latestVersion!!,
+                    installed.versionName.trim().ifEmpty { "0.0.0" },
+                )
+
             infoCategory.addPreference(
                 Preference(ctx).apply {
                     setIcon(
@@ -160,7 +167,7 @@ class PluginProtocolDefaultsActivity : ThemedActivity() {
                     setTitle(R.string.plugin_info_status)
                     summary = when {
                         installed == null -> getString(R.string.plugin_info_status_not_installed)
-                        !latestVersion.isNullOrBlank() -> getString(
+                        hasUpdate -> getString(
                             R.string.plugin_info_status_update,
                             installed.versionName.ifBlank { "1.0" },
                             latestVersion,
@@ -171,7 +178,7 @@ class PluginProtocolDefaultsActivity : ThemedActivity() {
                         )
                     }
                     isPersistent = false
-                    if (installed == null || !latestVersion.isNullOrBlank()) {
+                    if (installed == null || hasUpdate) {
                         setOnPreferenceClickListener {
                             val remote = PluginUpdateChecker.cachedRelease(protocolType)
                             val targetUrl = remote?.downloadUrl?.takeIf { it.isNotBlank() }

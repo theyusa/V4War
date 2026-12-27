@@ -364,7 +364,9 @@ object PluginProcessGuard {
                 try {
                     awaitListenerOrCleanup(entry.label, entry.port, nextProc, entry.timeoutMs)
                 } catch (err: Exception) {
-                    Logs.w("plugin[${entry.protocolType}]: restarted process did not become ready: ${err.message}")
+                    if (!entry.stopping.get()) {
+                        Logs.w("plugin[${entry.protocolType}]: restarted process did not become ready: ${err.message}")
+                    }
                     cleanupAbandonedEntry(entry)
                     break
                 }

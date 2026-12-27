@@ -31,6 +31,18 @@ class DiagnosticProfileMatrixTest {
         assertTrue(runCatching { DiagnosticProfileTarget(1, "invalid") }.isFailure)
     }
 
+    @Test fun stableStampIgnoresVolatileAutoSelectorMetadataOnly() {
+        val before = """{"type":"autoselector","urltest_mode":"fastest","pinned_id":10,"pool":[1,2],"pool_ranked_at":100,"last_built":[1,2],"last_built_at":200,"history":{"a":1}}"""
+        val afterVolatile = """{"type":"autoselector","urltest_mode":"fastest","pinned_id":10,"pool":[3,4],"pool_ranked_at":999,"last_built":[3,4],"last_built_at":888,"history":{"b":2}}"""
+        val changedConfig = """{"type":"autoselector","urltest_mode":"fastest","pinned_id":99,"pool":[1,2],"pool_ranked_at":100,"last_built":[1,2],"last_built_at":200,"history":{"a":1}}"""
+        val baseStamp = DiagnosticProfileTarget.stableStamp(1, 7, "autoselector", before)
+        assertEquals(baseStamp, DiagnosticProfileTarget.stableStamp(1, 7, "autoselector", afterVolatile))
+        assertNotEquals(baseStamp, DiagnosticProfileTarget.stableStamp(1, 7, "autoselector", changedConfig))
+
+        val nonSelector = DiagnosticProfileTarget.stableStamp(1, 7, "vless", before)
+        assertNotEquals(nonSelector, DiagnosticProfileTarget.stableStamp(1, 7, "vless", afterVolatile))
+    }
+
     @Test fun matrixNeedsConsentAndExportsOnlyAliases() {
         val plan = DiagnosticBuiltIns.liveScenarios().single { it.id == DiagnosticProfileMatrix.SCENARIO_ID }
         val rows = DiagnosticProfileMatrix.rows(listOf(target(752131), target(847222)))

@@ -136,7 +136,7 @@ internal object DiagnosticVpnProbe {
         }
         fun profileStamp() = runCatching {
             io.nekohasekai.sagernet.database.SagerDatabase.proxyDao.getById(profileId)?.let {
-                io.nekohasekai.sagernet.diagnostics.DiagnosticProfileTarget.stamp(it.id, it.groupId, it.type, it.outboundJson)
+                io.nekohasekai.sagernet.diagnostics.DiagnosticProfileTarget.stableStamp(it.id, it.groupId, it.type, it.outboundJson)
             }
         }.getOrNull()
         if (!sameSelection()) return@runBlocking result(DiagnosticStatus.BLOCKED, "The selected and running profiles must match")
