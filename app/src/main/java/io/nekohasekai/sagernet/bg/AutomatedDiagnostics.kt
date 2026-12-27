@@ -56,7 +56,7 @@ object AutomatedDiagnostics {
         optJSONObject("experimental")?.remove("cache_file")
     }.toString()
 
-    fun run(token: String, scenarioJson: String, builtInId: String, allowLiveTraffic: Boolean, selectedProfileId: Long = 0): String {
+    fun run(token: String, scenarioJson: String, builtInId: String, allowLiveTraffic: Boolean, selectedProfileId: Long = 0, profileStamp: String = ""): String {
         val run = try { gate.acquire(token) } catch (_: Exception) { return failure("invalid_scenario") }
             ?: return failure("busy")
         return try {
@@ -68,7 +68,7 @@ object AutomatedDiagnostics {
             val backend = object : DiagnosticNativeChecks by nativeChecks {
                 override fun checkDirectHttps() = DiagnosticCoreProbe.direct(run::shouldStop)
                 override fun checkCurrentOutboundHttps() = DiagnosticCoreProbe.currentOutbound(run::shouldStop)
-                override fun checkSelectedProfileHttps() = DiagnosticCoreProbe.selectedProfile(selectedProfileId, run::shouldStop)
+                override fun checkSelectedProfileHttps() = DiagnosticCoreProbe.profile(selectedProfileId, profileStamp, scenario.id != DiagnosticProfileMatrix.SCENARIO_ID, run::shouldStop)
                 override fun checkNetworkRecovery() = DiagnosticVpnProbe.recovery(run::shouldStop)
                 override fun checkDirectDoq() = DiagnosticCoreProbe.directDoq(run::shouldStop)
                 override fun checkVpnHttp3() = DiagnosticVpnProbe.http3(run::shouldStop)

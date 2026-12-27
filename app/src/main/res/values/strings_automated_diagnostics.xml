@@ -79,4 +79,12 @@
     <string name="automated_live_dns_transport_note">DNS transport probes send a fixed A query to Google Public DNS over the verified VPN network, including certificate verification for encrypted transports. They do not change resolver settings or prove the absence of DNS leaks.</string>
     <string name="automated_direct_doq">Isolated Direct DNS over QUIC (live)</string>
     <string name="automated_live_doq_note">Direct DoQ performs a real lookup through a private native core with only the fixed QUIC resolver. Disconnect the VPN; do not start another connection during the test. This checks Direct connectivity, not VPN DNS or leaks. Cancellation waits for the native lookup to finish.</string>
+    <string name="automated_profile_matrix">Profile HTTPS comparison (live)</string>
+    <string name="automated_profile_alias">Profile alias %1$d</string>
+    <string name="automated_matrix_select">Choose two to %1$d different existing profiles. You can select profiles across groups; no profile is changed.</string>
+    <string name="automated_matrix_duplicate">This profile is already in the comparison.</string>
+    <string name="automated_matrix_add">Add profile</string>
+    <string name="automated_matrix_continue">Review comparison</string>
+    <string name="automated_matrix_run_alone">Select only profile HTTPS comparison to run the profile matrix.</string>
+    <string name="automated_matrix_consent">Each authorized profile uses the same fixed HTTPS endpoint through an isolated native test core, in sequence. VPN and kill switch must be inactive; do not edit profiles, groups or DNS settings during the test. Unsupported profiles are blocked. Profile names are shown only here; exported reports use aliases. This is outbound connectivity, not Android TUN, UDP or negotiated MASQUE protocol evidence.</string>
 </resources>

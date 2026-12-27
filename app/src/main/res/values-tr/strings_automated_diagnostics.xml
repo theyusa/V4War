@@ -79,4 +79,12 @@
     <string name="automated_live_dns_transport_note">DNS aktarım testleri doğrulanmış VPN ağı üzerinden Google Public DNS sunucusuna sabit bir A sorgusu gönderir. Şifreli aktarımda sertifika doğrulanır. DNS ayarlarını değiştirmez ve DNS sızıntısı olmadığını kanıtlamaz.</string>
     <string name="automated_direct_doq">İzole Direct QUIC üzerinden DNS (canlı)</string>
     <string name="automated_live_doq_note">Direct DoQ, yalnızca sabit QUIC çözümleyicisi olan izole bir core ile gerçek DNS sorgusu yapar. VPN bağlantısını kesin ve test sırasında başka bağlantı başlatmayın. VPN DNS veya sızıntı kaniti değildir. İptalde native sorgunun bitmesi beklenir.</string>
+    <string name="automated_profile_matrix">Profil HTTPS karşılaştırması (canlı)</string>
+    <string name="automated_profile_alias">Profil takma adı %1$d</string>
+    <string name="automated_matrix_select">İki ile %1$d arasında farklı mevcut profil seçin. Farklı gruplardan profil seçebilirsiniz; hiçbir profil değiştirilmez.</string>
+    <string name="automated_matrix_duplicate">Bu profil zaten karşılaştırmaya eklenmiş.</string>
+    <string name="automated_matrix_add">Profil ekle</string>
+    <string name="automated_matrix_continue">Karşılaştırmayı incele</string>
+    <string name="automated_matrix_run_alone">Profil matrisi için yalnızca profil HTTPS karşılaştırmasını seçin.</string>
+    <string name="automated_matrix_consent">Onaylanan profiller aynı sabit HTTPS hedefine izole native core üzerinden sırayla bağlanır. VPN ve kill switch etkin olmamalıdır; test sırasında profilleri, grupları veya DNS ayarlarını değiştirmeyin. Desteklenmeyen profiller engellenir. Profil adları yalnızca yerel arayüzde görünür; dışa aktarılan raporlarda takma adlar kullanılır. Bu test outbound bağlantısını doğrular; Android TUN, UDP veya anlaşılan MASQUE protokolünün kanıtı değildir.</string>
 </resources>

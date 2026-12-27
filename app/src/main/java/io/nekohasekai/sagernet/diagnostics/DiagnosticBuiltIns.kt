@@ -75,6 +75,7 @@ object DiagnosticBuiltIns {
         DiagnosticScenario("vpn-dns-a", "VPN DNS A resolution", DiagnosticCategory.DNS, listOf(DiagnosticStep.AssertVpnDnsA)),
         DiagnosticScenario("direct-doq", "Isolated Direct DNS over QUIC", DiagnosticCategory.DNS, listOf(DiagnosticStep.AssertDirectDoq)),
         DiagnosticScenario("direct-https", "Isolated Direct HTTPS", DiagnosticCategory.DIRECT, listOf(DiagnosticStep.AssertDirectHttps)),
+        DiagnosticScenario(DiagnosticProfileMatrix.SCENARIO_ID, "Profile comparison matrix", DiagnosticCategory.VPN, listOf(DiagnosticStep.AssertSelectedProfileHttps)),
         DiagnosticScenario("selected-profile-https", "Selected profile HTTPS", DiagnosticCategory.VPN, listOf(DiagnosticStep.AssertSelectedProfileHttps)),
         DiagnosticScenario("current-outbound-https", "Current core outbound HTTPS", DiagnosticCategory.VPN, listOf(DiagnosticStep.AssertCurrentOutboundHttps)),
     )

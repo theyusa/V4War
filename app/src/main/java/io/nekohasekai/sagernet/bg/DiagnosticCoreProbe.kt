@@ -11,6 +11,7 @@ import io.nekohasekai.sagernet.database.SagerDatabase
 import io.nekohasekai.sagernet.bg.proto.CoreConfigs
 import io.nekohasekai.sagernet.bg.test.collectPluginOutbounds
 import io.nekohasekai.sagernet.outbound.config.PortLease
+import io.nekohasekai.sagernet.diagnostics.DiagnosticProfileTarget
 import io.nekohasekai.sagernet.diagnostics.DiagnosticProfileProbeConfig
 import io.nekohasekai.sagernet.diagnostics.DiagnosticDirectDoq
 import io.nekohasekai.sagernet.diagnostics.DiagnosticDirectConfig
@@ -101,11 +102,18 @@ internal object DiagnosticCoreProbe {
     }
 
     /** Uses the normal test generator, not a service start or a change to the selected profile. */
-    fun selectedProfile(profileId: Long, shouldStop: () -> Boolean): DiagnosticProbeResult = exclusive { stopped ->
+    fun profile(profileId: Long, profileStamp: String, requireSelected: Boolean, shouldStop: () -> Boolean): DiagnosticProbeResult = exclusive { stopped ->
         if (stopped.get() || shouldStop()) return@exclusive cancelled(false)
-        if (profileId <= 0 || DataStore.selectedProxy != profileId) return@exclusive blocked("Selected profile changed or is unavailable")
+        val target = runCatching { DiagnosticProfileTarget(profileId, profileStamp) }.getOrNull()
+            ?: return@exclusive blocked("Profile authorization is unavailable")
+        fun matches(): Boolean {
+            if (requireSelected && DataStore.selectedProxy != target.id) return false
+            val row = SagerDatabase.proxyDao.getById(target.id) ?: return false
+            return DiagnosticProfileTarget.stamp(row.id, row.groupId, row.type, row.outboundJson) == target.stamp
+        }
+        if (!matches()) return@exclusive blocked("Authorized profile changed or is unavailable")
         val network = directNetwork() ?: return@exclusive blocked("Disconnect the VPN and disable any kill-switch hold before a selected profile probe")
-        if (SagerDatabase.proxyDao.getById(profileId) == null) return@exclusive blocked("Selected profile no longer exists")
+
         if (collectPluginOutbounds(listOf(profileId)).isNotEmpty()) return@exclusive blocked("External plugin profiles require the regular profile test")
         PortLease().use { ports ->
             val generated = CoreConfigs.buildTest(listOf(profileId), ports)
@@ -119,15 +127,17 @@ internal object DiagnosticCoreProbe {
             }
             val tag = prepared.tag
             TestTags.tryHolding(listOf(tag)) {
-                if (directNetwork() != network || DataStore.selectedProxy != profileId) return@tryHolding blocked("Network or profile changed before probe")
+                if (directNetwork() != network || !matches()) return@tryHolding blocked("Network or profile changed before probe")
                 val request = request(tag).apply {
                     coreConfig = prepared.core
                     needXray = prepared.xray != null
                     xrayConfig = prepared.xray.orEmpty()
                     xrayOutboundDNSStrategy = prepared.xrayDnsStrategy
                 }
-                val result = awaitProbe(null, request, tag, stopped, shouldStop)
-                if (result.status != DiagnosticStatus.CANCELLED && (directNetwork() != network || DataStore.selectedProxy != profileId)) {
+                val outcome = awaitProbe(null, request, tag, stopped, shouldStop)
+                val engine = if (prepared.xray != null) "Xray bridge" else "sing-box"
+                val result = outcome.copy(message = "$engine: ${outcome.message}")
+                if (result.status != DiagnosticStatus.CANCELLED && (directNetwork() != network || !matches())) {
                     result.copy(status = DiagnosticStatus.INCONCLUSIVE, message = "Network or profile changed during probe")
                 } else result
             } ?: blocked("Another test owns the selected profile outbound")

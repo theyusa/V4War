@@ -55,6 +55,6 @@ interface ICoreService {
   String coreVersions();
 
   // Bounded isolated automated diagnostics, exactly one input is nonempty.
-  String runDiagnosticScenario(String token, String scenarioJson, String builtInId, boolean allowLiveTraffic, long selectedProfileId);
+  String runDiagnosticScenario(String token, String scenarioJson, String builtInId, boolean allowLiveTraffic, long selectedProfileId, String profileStamp);
   boolean cancelDiagnosticScenario(String token);
 }

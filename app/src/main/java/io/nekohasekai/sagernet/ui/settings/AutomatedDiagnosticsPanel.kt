@@ -1,5 +1,6 @@
 package io.nekohasekai.sagernet.ui.settings
 
+import android.app.Activity
 import android.content.ClipData
 import android.content.Intent
 import android.net.Uri
@@ -23,6 +24,7 @@ import io.nekohasekai.sagernet.databinding.LayoutAutomatedDiagnosticsBinding
 import io.nekohasekai.sagernet.diagnostics.*
 import io.nekohasekai.sagernet.database.DataStore
 import io.nekohasekai.sagernet.database.SagerDatabase
+import io.nekohasekai.sagernet.ui.ProfileSelectActivity
 import io.nekohasekai.sagernet.ui.SaveDocument
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -36,6 +38,55 @@ import java.nio.ByteBuffer
 class AutomatedDiagnosticsPanel(private val host: Fragment) {
     private val controller = AutomatedDiagnosticsController
     private var binding: LayoutAutomatedDiagnosticsBinding? = null
+
+    private data class ProfileChoice(val target: DiagnosticProfileTarget, val label: String)
+    private data class MatrixDraft(val plan: List<DiagnosticPlanItem>, val profiles: MutableList<ProfileChoice> = mutableListOf())
+    private var matrixDraft: MatrixDraft? = null
+    private val matrixPicker = host.registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+        val draft = matrixDraft ?: return@registerForActivityResult
+        if (!matrixCurrent(draft)) { matrixDraft = null; return@registerForActivityResult }
+        val id = if (result.resultCode == Activity.RESULT_OK) result.data?.getLongExtra(ProfileSelectActivity.EXTRA_PROFILE_ID, 0L) ?: 0L else 0L
+        if (id <= 0L) { showMatrixDraft(draft); return@registerForActivityResult }
+        host.lifecycleScope.launch {
+            val choice = withContext(Dispatchers.IO) { readProfileChoice(id) }
+            if (!matrixCurrent(draft)) return@launch
+            if (choice == null) notify(R.string.automated_selected_profile_missing)
+            else if (draft.profiles.any { it.target.id == id }) notify(R.string.automated_matrix_duplicate)
+            else if (draft.profiles.size < DiagnosticProfileMatrix.MAX_PROFILES) draft.profiles.add(choice)
+            showMatrixDraft(draft)
+        }
+    }
+
+    private fun readProfileChoice(id: Long): ProfileChoice? = runCatching {
+        val row = SagerDatabase.proxyDao.getById(id) ?: return@runCatching null
+        ProfileChoice(DiagnosticProfileTarget(row.id, DiagnosticProfileTarget.stamp(row.id, row.groupId, row.type, row.outboundJson)),
+            "${row.displayName().take(120)} (${row.displayType().take(32)})")
+    }.getOrNull()
+
+    private fun matrixCurrent(draft: MatrixDraft): Boolean = binding != null && host.isAdded && matrixDraft === draft &&
+        !controller.state.value.running && controller.state.value.plan == draft.plan
+
+    private fun showMatrixDraft(draft: MatrixDraft) {
+        if (!matrixCurrent(draft)) return
+        val dialog = MaterialAlertDialogBuilder(host.requireContext()).setTitle(R.string.automated_profile_matrix)
+            .setMessage(buildString {
+                appendLine(host.getString(R.string.automated_matrix_select, DiagnosticProfileMatrix.MAX_PROFILES))
+                draft.profiles.forEachIndexed { index, choice ->
+                    appendLine(); append(host.getString(R.string.automated_profile_alias, index + 1)); append(": "); append(choice.label)
+                }
+            })
+            .setPositiveButton(R.string.automated_matrix_add) { _, _ ->
+                if (matrixCurrent(draft)) try { matrixPicker.launch(Intent(host.requireContext(), ProfileSelectActivity::class.java)) }
+                catch (_: Exception) { matrixDraft = null; notify(R.string.automated_selected_profile_missing) }
+            }
+            .setNeutralButton(R.string.automated_matrix_continue) { _, _ ->
+                if (matrixCurrent(draft)) { matrixDraft = null; confirmLive(draft.plan, matrix = draft.profiles.toList()) }
+            }
+            .setNegativeButton(android.R.string.cancel) { _, _ -> matrixDraft = null }
+            .setOnCancelListener { matrixDraft = null }.show()
+        dialog.getButton(android.app.AlertDialog.BUTTON_POSITIVE).isEnabled = draft.profiles.size < DiagnosticProfileMatrix.MAX_PROFILES
+        dialog.getButton(android.app.AlertDialog.BUTTON_NEUTRAL).isEnabled = draft.profiles.size >= 2
+    }
 
     private val openScenario = host.registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) importScenario(uri)
@@ -73,9 +124,9 @@ class AutomatedDiagnosticsPanel(private val host: Fragment) {
 
     private fun render(state: AutomatedDiagnosticsController.State) {
         val b = binding ?: return
-        val checks = state.plan.sumOf { item -> item.scenario.steps.count { it.isAssertion } }
+        val checks = state.plannedChecks
         b.automatedScope.setText(if (state.plan.any { it.scenario.requiresLiveTraffic }) R.string.automated_live_scope else R.string.automated_diagnostics_scope)
-        b.automatedPlan.text = host.getString(R.string.automated_plan_summary, state.plan.size, checks)
+        b.automatedPlan.text = host.getString(R.string.automated_plan_summary, state.totalRuns, checks)
         b.automatedPlanDetails.text = state.plan.joinToString("\n") { item ->
             val label = if (item.source == null) name(item.reportId) else item.scenario.name
             val evidence = if (item.scenario.steps.any { it.evidence == DiagnosticEvidence.EXTERNAL_NETWORK }) R.string.automated_evidence_external
@@ -92,13 +143,13 @@ class AutomatedDiagnosticsPanel(private val host: Fragment) {
         b.automatedStop.isVisible = state.running
         b.automatedStop.isEnabled = !state.stopping
         b.automatedProgress.isVisible = state.running
-        b.automatedProgress.max = state.plan.size.coerceAtLeast(1)
+        b.automatedProgress.max = state.totalRuns.coerceAtLeast(1)
         b.automatedProgress.setProgressCompat(state.completed, true)
         val report = state.report
         b.automatedStatus.text = when {
             state.stopping -> host.getString(R.string.automated_stopping)
             state.running -> host.getString(R.string.automated_running,
-                (state.completed + 1).coerceAtMost(state.plan.size), state.plan.size, name(state.current?.reportId.orEmpty()))
+                (state.completed + 1).coerceAtMost(state.totalRuns), state.totalRuns, name(state.currentReportId))
             report != null -> host.getString(R.string.automated_complete,
                 report.scenarios.count { it.status == DiagnosticStatus.PASS }, report.scenarios.size,
                 report.assertions.count { it.status == DiagnosticStatus.PASS }, report.plannedAssertions)
@@ -111,30 +162,32 @@ class AutomatedDiagnosticsPanel(private val host: Fragment) {
 
     private fun startPlan() {
         val plan = controller.state.value.plan
+        if (plan.any { it.reportId == DiagnosticProfileMatrix.SCENARIO_ID }) {
+            if (plan.size != 1) { notify(R.string.automated_matrix_run_alone); return }
+            val draft = MatrixDraft(plan)
+            matrixDraft = draft
+            showMatrixDraft(draft)
+            return
+        }
         if (plan.size != 1 && plan.any { it.reportId == "network-recovery" }) {
             notify(R.string.automated_recovery_run_alone)
             return
         }
         if (plan.none { it.scenario.requiresLiveTraffic }) { controller.start(); return }
-        if (plan.none { it.reportId == "selected-profile-https" }) {
-            confirmLive(plan, 0L, "")
-            return
-        }
+        if (plan.none { it.reportId == "selected-profile-https" }) { confirmLive(plan); return }
         val id = DataStore.selectedProxy
         host.lifecycleScope.launch {
-            val label = withContext(Dispatchers.IO) {
-                runCatching { SagerDatabase.proxyDao.getById(id)?.displayName() }.getOrNull()
-            }
+            val choice = withContext(Dispatchers.IO) { readProfileChoice(id) }
             if (binding == null || !host.isAdded || controller.state.value.running || controller.state.value.plan != plan) return@launch
-            if (id <= 0 || label == null || DataStore.selectedProxy != id) {
+            if (id <= 0 || choice == null || DataStore.selectedProxy != id) {
                 notify(R.string.automated_selected_profile_missing)
                 return@launch
             }
-            confirmLive(plan, id, label)
+            confirmLive(plan, selected = choice)
         }
     }
 
-    private fun confirmLive(plan: List<DiagnosticPlanItem>, profileId: Long, profileLabel: String) {
+    private fun confirmLive(plan: List<DiagnosticPlanItem>, selected: ProfileChoice? = null, matrix: List<ProfileChoice> = emptyList()) {
         MaterialAlertDialogBuilder(host.requireContext()).setTitle(R.string.automated_live_confirm_title)
             .setMessage(buildString {
                 val selectedLive = plan.filter { it.scenario.requiresLiveTraffic }.map { it.reportId }
@@ -155,12 +208,17 @@ class AutomatedDiagnosticsPanel(private val host: Fragment) {
                 if ("direct-doq" in selectedLive) { appendLine(); appendLine(); append(host.getString(R.string.automated_live_doq_note)) }
                 if ("direct-https" in selectedLive) { appendLine(); appendLine(); append(host.getString(R.string.automated_live_direct_note)) }
                 if ("current-outbound-https" in selectedLive) { appendLine(); appendLine(); append(host.getString(R.string.automated_live_outbound_note)) }
-                if ("selected-profile-https" in selectedLive) { appendLine(); appendLine(); append(host.getString(R.string.automated_live_selected_note, profileLabel)) }
+                if (selected != null) { appendLine(); appendLine(); append(host.getString(R.string.automated_live_selected_note, selected.label)) }
+                if (matrix.isNotEmpty()) {
+                    appendLine(); appendLine(); appendLine(host.getString(R.string.automated_matrix_consent))
+                    matrix.forEachIndexed { index, choice -> appendLine("${host.getString(R.string.automated_profile_alias, index + 1)}: ${choice.label}") }
+                }
             })
             .setNegativeButton(android.R.string.cancel, null)
             .setPositiveButton(R.string.automated_start) { _, _ ->
-                if (controller.state.value.plan == plan && (profileId == 0L || DataStore.selectedProxy == profileId)) {
-                    controller.start(confirmedLive = true, selectedProfileId = profileId)
+                if (controller.state.value.plan == plan && (selected == null || DataStore.selectedProxy == selected.target.id)) {
+                    if (!controller.start(confirmedLive = true, selectedProfile = selected?.target,
+                            matrixProfiles = matrix.map { it.target }, matrixLabels = matrix.map { it.label })) notify(R.string.automated_plan_changed)
                 } else notify(R.string.automated_plan_changed)
             }.show()
     }
@@ -302,7 +360,12 @@ class AutomatedDiagnosticsPanel(private val host: Fragment) {
 
     private fun notify(resource: Int) = Toast.makeText(host.requireContext(), resource, Toast.LENGTH_SHORT).show()
 
-    private fun name(id: String): String = host.getString(when (id) {
+    private fun name(id: String): String {
+        DiagnosticProfileMatrix.aliasNumber(id)?.let { index ->
+            val alias = host.getString(R.string.automated_profile_alias, index)
+            return controller.state.value.aliasLabels[id]?.let { "$alias: $it" } ?: alias
+        }
+        return host.getString(when (id) {
         "fast-fail-config" -> R.string.automated_config_fast_fail
         "dns-cache-config" -> R.string.automated_config_dns
         "app-proxy-config" -> R.string.automated_config_apps
@@ -325,10 +388,13 @@ class AutomatedDiagnosticsPanel(private val host: Fragment) {
         "vpn-https" -> R.string.automated_vpn_https
         "direct-doq" -> R.string.automated_direct_doq
         "direct-https" -> R.string.automated_direct_https
+        DiagnosticProfileMatrix.SCENARIO_ID -> R.string.automated_profile_matrix
         "selected-profile-https" -> R.string.automated_selected_profile_https
         "current-outbound-https" -> R.string.automated_current_outbound_https
         else -> R.string.automated_custom_label
     })
+
+    }
 
     private fun status(value: DiagnosticStatus): String = host.getString(when (value) {
         DiagnosticStatus.PASS -> R.string.automated_status_pass

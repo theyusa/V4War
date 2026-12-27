@@ -31,8 +31,13 @@ object AutomatedDiagnosticsController {
         val completed: Int = 0,
         val current: DiagnosticPlanItem? = null,
         val report: DiagnosticReport? = null,
+        val totalRuns: Int = plan.size,
+        val plannedChecks: Int = plan.sumOf { item -> item.scenario.steps.count { it.isAssertion } },
+        val currentReportId: String = "",
+        val aliasLabels: Map<String, String> = emptyMap(),
     )
 
+    private data class Execution(val item: DiagnosticPlanItem, val reportId: String, val profile: DiagnosticProfileTarget? = null)
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private val mutableState = MutableStateFlow(State(builtIns.filterNot { it.scenario.requiresLiveTraffic || it.scenario.steps.any { step -> step.evidence == DiagnosticEvidence.DEVICE_STATE } }))
     val state = mutableState.asStateFlow()
@@ -44,39 +49,52 @@ object AutomatedDiagnosticsController {
         if (plan.any { it.source != null }) {
             if (plan.size != 1) return false
         } else if (plan.distinct().size != plan.size || !builtIns.containsAll(plan)) return false
-        mutableState.value = mutableState.value.copy(plan = plan.toList())
+        mutableState.value = State(plan.toList(), report = mutableState.value.report, aliasLabels = mutableState.value.aliasLabels)
         return true
     }
 
     @MainThread
-    fun start(confirmedLive: Boolean = false, selectedProfileId: Long = 0): Boolean {
+    internal fun start(confirmedLive: Boolean = false, selectedProfile: DiagnosticProfileTarget? = null,
+                       matrixProfiles: List<DiagnosticProfileTarget> = emptyList(), matrixLabels: List<String> = emptyList()): Boolean {
         val initial = mutableState.value
         if (initial.running || initial.plan.isEmpty()) return false
         val plan = initial.plan.toList()
         if (plan.any { it.scenario.requiresLiveTraffic } && !confirmedLive) return false
-        if (plan.any { it.reportId == "selected-profile-https" } && selectedProfileId <= 0) return false
-        mutableState.value = State(plan, running = true)
+        val matrix = plan.singleOrNull()?.takeIf { it.reportId == DiagnosticProfileMatrix.SCENARIO_ID }
+        if (plan.any { it.reportId == DiagnosticProfileMatrix.SCENARIO_ID } && matrix == null) return false
+        val execution = if (matrix != null) {
+            if (selectedProfile != null || matrixLabels.size != matrixProfiles.size) return false
+            runCatching { DiagnosticProfileMatrix.rows(matrixProfiles).map { Execution(matrix, it.reportId, it.target) } }.getOrNull() ?: return false
+        } else {
+            if (matrixProfiles.isNotEmpty() || matrixLabels.isNotEmpty() || (plan.any { it.reportId == "selected-profile-https" } && selectedProfile == null)) return false
+            plan.map { Execution(it, it.reportId, selectedProfile.takeIf { _ -> it.reportId == "selected-profile-https" }) }
+        }
+        val aliases = if (matrix == null) emptyMap() else execution.mapIndexed { index, entry -> entry.reportId to matrixLabels[index].take(160) }.toMap()
+        val checks = execution.sumOf { entry -> entry.item.scenario.steps.count { it.isAssertion } }
+        mutableState.value = State(plan, running = true, totalRuns = execution.size, plannedChecks = checks, aliasLabels = aliases)
         scope.launch {
             val startedAt = System.currentTimeMillis()
             val started = SystemClock.elapsedRealtime()
             val results = mutableListOf<DiagnosticScenarioResult>()
-            for (item in plan) {
-                mutableState.value = mutableState.value.copy(current = item)
+            for (entry in execution) {
+                val item = entry.item
+                mutableState.value = mutableState.value.copy(current = item, currentReportId = entry.reportId)
                 val result = if (mutableState.value.stopping) {
-                    DiagnosticResultCodec.cancelled(item.scenario, item.reportId)
+                    DiagnosticResultCodec.cancelled(item.scenario, entry.reportId)
                 } else {
                     val token = UUID.randomUUID().toString()
                     activeToken = token
                     try {
                         val raw = withContext(Dispatchers.IO) {
                             CoreServiceClient.callWithBindTimeout(10_000) { service ->
-                                service.runDiagnosticScenario(token, item.source.orEmpty(), if (item.source == null) item.scenario.id else "", confirmedLive && item.scenario.requiresLiveTraffic, if (item.reportId == "selected-profile-https") selectedProfileId else 0L)
+                                service.runDiagnosticScenario(token, item.source.orEmpty(), if (item.source == null) item.scenario.id else "",
+                                    confirmedLive && item.scenario.requiresLiveTraffic, entry.profile?.id ?: 0L, entry.profile?.stamp.orEmpty())
                             }
                         }
-                        try { DiagnosticResultCodec.decode(raw, item.scenario, item.reportId) }
-                        catch (_: Exception) { failure(item, "invalid_response") }
+                        try { DiagnosticResultCodec.decode(raw, item.scenario, entry.reportId) }
+                        catch (_: Exception) { failure(entry, "invalid_response") }
                     } catch (_: Exception) {
-                        failure(item, "service_unavailable")
+                        failure(entry, "service_unavailable")
                     } finally { activeToken = null }
                 }
                 results.add(result)
@@ -84,7 +102,7 @@ object AutomatedDiagnosticsController {
             }
             val report = DiagnosticReport(startedAt, SystemClock.elapsedRealtime() - started,
                 BuildConfig.VERSION_NAME, Build.VERSION.SDK_INT, Build.SUPPORTED_ABIS.firstOrNull().orEmpty(), results.toList())
-            mutableState.value = State(plan, completed = results.size, report = report)
+            mutableState.value = State(plan, completed = results.size, report = report, totalRuns = execution.size, plannedChecks = checks, aliasLabels = aliases)
         }
         return true
     }
@@ -109,6 +127,7 @@ object AutomatedDiagnosticsController {
         }
     }
 
-    private fun failure(item: DiagnosticPlanItem, code: String) =
-        DiagnosticScenarioResult(item.reportId, item.scenario.category, emptyList(), error = code, plannedAssertions = item.scenario.steps.count { it.isAssertion })
+    private fun failure(entry: Execution, code: String) =
+        DiagnosticScenarioResult(entry.reportId, entry.item.scenario.category, emptyList(), error = code,
+            plannedAssertions = entry.item.scenario.steps.count { it.isAssertion })
 }
