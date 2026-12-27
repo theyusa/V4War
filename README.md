@@ -33,16 +33,6 @@ Import a profile or subscription, choose which apps use the VPN, and compare con
 2. Open **Profiles** and tap **+** to scan a QR code, paste a link or import a file.
 3. Select a profile, connect from the home screen and approve Android’s VPN request. Check **Tools → Network → IP Lookup** to see your exit IP.
 
-### Updates with Obtainium
-
-Install [Obtainium](https://obtainium.imranr.dev/) and tap **[Add V4War to Obtainium](https://apps.obtainium.imranr.dev/redirect?r=obtainium://app/%7B%22id%22%3A%22tr.theyusa.v4war%22%2C%22url%22%3A%22https%3A%2F%2Fgithub.com%2Ftheyusa%2FV4War%22%2C%22author%22%3A%22theyusa%22%2C%22name%22%3A%22V4War%22%7D)** on your Android device. Confirm the import to track GitHub releases.
-
-If the browser doesn’t open Obtainium, choose **Add App** in Obtainium and paste the repository URL below.
-
-```text
-https://github.com/theyusa/V4War
-```
-
 **Telegram** · [@v4war](https://t.me/v4war)
 
 <table>
@@ -78,7 +68,7 @@ https://github.com/theyusa/V4War
 
 ## ⚙️ Architecture & Dual-Core Engine
 
-V4War compiles against **`V4WarCore.aar`**, combining **sing-box** and **Xray-core** inside a single core runtime with synchronized schema validation (`sing-box.json`):
+V4War compiles against **`V4WarCore.aar`**, combining **sing-box 1.15 (`sing-box-lx`)** and **Xray-core** inside a single core runtime with synchronized schema validation (`sing-box.json`), **16 KiB page-size alignment**, and automatic Go heap memory return after instance close or idle:
 
 - **Unified Dual-Core Routing:** Runs `sing-box` for modern TUN/inbound routing alongside on-demand **Xray-core** execution for `XHTTP` (`splithttp`), `mKCP`, `FinalMask`, `VLESS REALITY`, and custom Xray configs — plus **after-VPN `.srs` rule-set downloads** and automatic **`geoip.dat` / `geosite.dat`** fetching.
 - **Anti-Censorship & `lx` Tuning:**
@@ -103,7 +93,7 @@ V4War compiles against **`V4WarCore.aar`**, combining **sing-box** and **Xray-co
 
 ### Orchestration: Auto Selector & Proxy Chain
 
-- **Auto Selector (`AutoSelectorPlanner`):** Multi-group active probing (`URL test`), jitter/latency/tier priority strategies, passive per-site real-traffic memory, automatic filtering of uninstalled external plugins, and built-in exclusion of high-latency anonymity profiles (`Tor`) or local plugins behind a group front proxy.
+- **Auto Selector (`AutoSelectorPlanner`):** Multi-group active probing (`URL test`), jitter/latency/tier priority strategies, **soft-pin failover & automatic failback**, **one-tap lowest-latency selection**, passive per-site real-traffic memory, automatic filtering of uninstalled external plugins, and built-in exclusion of high-latency anonymity profiles (`Tor`) or local plugins behind a group front proxy.
 - **Proxy Chain (`ChainBuilder`):** Multi-hop chaining across native protocols, `AutoSelector`, and **external protocol plugins** (`PluginOutbound`), enforcing entry-hop placement for local SOCKS5 plugins with step-by-step **Test Hops** diagnostics.
 
 **Supported Import Formats:** Standard share links, `sing-box` JSON, `v2rayN`, `Shadowsocks` SIP002/008, Clash YAML outbounds, `.ovpn` profiles, and deep links.
@@ -245,6 +235,7 @@ Share your active VPN tunnel with phones, PCs, and consoles over **Wi-Fi Hotspot
 
 - **Theme Studio (`Settings → Appearance`):** Live interactive miniature preview card with 5 surface modes — **Pure AMOLED**, **AMOLED**, **Dark**, **Light**, and **System**, 3-tone seed harmonization, Android 12+ **Monet** dynamic colors, and optional live background.
 - **Home screen** — Use **Edit home screen** to choose which cards appear alongside the live speed graph.
+- **Automated Diagnostics & Optimized Logs:** Categorized diagnostic suite with 3 quick presets (`Quick`, `Full Suite`, `Multi-Profile`), automatic core-restart and Smart Connect switch verification, and privacy-redacted JSON reports. Log viewer defaults to **Warn/Error** with optional DNS query logging and a dedicated **Hotspot** tab.
 - **Smart Updates (`oss`):** Self-updating via `v4war-update.json` with SHA-256 checksum & APK signer certificate pinning, release notes viewer, and **Shizuku silent background installation** (`UpdateUserService`).
 - **Backup, WebDAV & Security:** Encrypted or desktop-compatible `.v4wbackup` / legacy `.thrbackup` archives, WebDAV cloud sync, automatic credential sanitization (`HotspotBackupSanitizer`), AdBlock rule-sets, Home-screen Widgets, Android TV D-pad navigation, and a local loopback **Debug HTTP API** (`/state`, `/logs`, `/crashes`, `/export`) on debug builds.
 
@@ -320,7 +311,7 @@ The [core sync workflow](.github/workflows/sync-core.yml) checks [v4war-core](ht
 Built upon the work of the open-source community:
 
 - **Upstream:** [throneproj/ThroneForAndroid](https://github.com/throneproj/ThroneForAndroid)
-- **Cores:** [theyusa/v4war-core](https://github.com/theyusa/v4war-core), [throneproj/sing-box](https://github.com/throneproj/sing-box) & [throneproj/Xray-core](https://github.com/throneproj/Xray-core)
+- **Cores:** [theyusa/v4war-core](https://github.com/theyusa/v4war-core), [theyusa/v4war-sing-box](https://github.com/theyusa/v4war-sing-box) (based on [Leadaxe/sing-box-lx](https://github.com/Leadaxe/sing-box-lx)) & [theyusa/v4war-xray-core](https://github.com/theyusa/v4war-xray-core)
 - **External Protocol Plugins:** [theyusa/v4war-plugins](https://github.com/theyusa/v4war-plugins) (`Tor`, `DNSTT`, `Juicity`, `Mieru`, `NaiveProxy`, `MasterDnsVPN`, `slipstream-rust`)
 - **Rootless TUN Engine:** [heiher/hev-socks5-tunnel](https://github.com/heiher/hev-socks5-tunnel)
 - **Privilege & Shell Frameworks:** [RikkaApps/Shizuku](https://github.com/RikkaApps/Shizuku) & [topjohnwu/libsu](https://github.com/topjohnwu/libsu)

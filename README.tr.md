@@ -33,16 +33,6 @@ Profilinizi veya aboneliğinizi içe aktarın, VPN kullanacak uygulamaları seç
 2. **Profiller** ekranında **+** düğmesine dokunun. QR kodu tarayın, panodan bağlantı yapıştırın veya dosyadan profil aktarın.
 3. Bir profil seçip ana ekrandan bağlanın ve Android’in VPN iznini onaylayın. Çıkış IP adresinizi **Araçlar → Ağ → IP Sorgulama** bölümünden kontrol edebilirsiniz.
 
-### Obtainium ile güncelleme
-
-Android cihazınıza [Obtainium’u kurun](https://obtainium.imranr.dev/) ve **[V4War’ı Obtainium’a ekle](https://apps.obtainium.imranr.dev/redirect?r=obtainium://app/%7B%22id%22%3A%22tr.theyusa.v4war%22%2C%22url%22%3A%22https%3A%2F%2Fgithub.com%2Ftheyusa%2FV4War%22%2C%22author%22%3A%22theyusa%22%2C%22name%22%3A%22V4War%22%7D)** bağlantısına dokunun. GitHub sürümlerini takip etmek için içe aktarmayı onaylayın.
-
-Tarayıcı Obtainium’u açmazsa uygulamada **Uygulama ekle** seçeneğine dokunup aşağıdaki depo adresini yapıştırın.
-
-```text
-https://github.com/theyusa/V4War
-```
-
 **Telegram** · [@v4war](https://t.me/v4war)
 
 <table>
@@ -78,7 +68,7 @@ https://github.com/theyusa/V4War
 
 ## ⚙️ Mimari ve Çift Çekirdek Motoru
 
-V4War, senkronize şema doğrulaması (`sing-box.json`) ile **sing-box** ve **Xray-core** motorlarını tek bir çalışma zamanında birleştiren **`V4WarCore.aar`** üzerine inşa edilmiştir:
+V4War, senkronize şema doğrulaması (`sing-box.json`), **16 KiB sayfa boyutu uyumu** ve oturum kapanışında/boşta kalındığında otomatik Go bellek iadesi ile **sing-box 1.15 (`sing-box-lx`)** ve **Xray-core** motorlarını tek bir çalışma zamanında birleştiren **`V4WarCore.aar`** üzerine inşa edilmiştir:
 
 - **Birleşik Çift Çekirdek Yönlendirmesi:** Modern TUN ve gelen ağ yönlendirmesi için `sing-box`, `XHTTP` (`splithttp`), `mKCP`, `FinalMask`, `VLESS REALITY` ve özel Xray yapılandırmaları için ihtiyaç anında **Xray-core** çalıştırır. Ayrıca **VPN bağlandıktan sonra `.srs` kural seti indirme** ve otomatik **`geoip.dat` / `geosite.dat`** indirme desteği içerir.
 - **Sansür Aşma ve `lx` İnce Ayarları:**
@@ -103,7 +93,7 @@ V4War, senkronize şema doğrulaması (`sing-box.json`) ile **sing-box** ve **Xr
 
 ### Akıllı Yönlendirme: Otomatik Seçici ve Proxy Zinciri
 
-- **Otomatik Seçici (`AutoSelectorPlanner`):** Çoklu grup aktif URL testi, jitter/gecikme/katman önceliklendirme stratejileri, site bazlı pasif gerçek trafik belleği, kurulu olmayan eklentileri otomatik eleme ve `Tor` gibi dinamik anonimlik profilleri ile ön proxy arkasındaki yerel eklentileri akıllı şekilde ayıklama.
+- **Otomatik Seçici (`AutoSelectorPlanner`):** Çoklu grup aktif URL testi, jitter/gecikme/katman önceliklendirme stratejileri, **soft-pin yedek geçişi (failover) ve otomatik geri dönüş (failback)**, **tek dokunuşla en düşük ms seçimi**, site bazlı pasif gerçek trafik belleği, kurulu olmayan eklentileri otomatik eleme ve `Tor` gibi dinamik anonimlik profilleri ile ön proxy arkasındaki yerel eklentileri akıllı şekilde ayıklama.
 - **Proxy Zinciri (`ChainBuilder`):** Yerel protokoller, `Otomatik Seçici` ve **harici protokol eklentileri** (`PluginOutbound`) arasında çoklu atlama desteği; yerel SOCKS5 eklentileri için yalnızca giriş adımı kuralını zorlar ve **Adımları Test Et (`Test Hops`)** ile adım adım tanılama sunar.
 
 **Desteklenen İçe Aktarma Biçimleri:** Standart paylaşım bağlantıları, `sing-box` JSON, `v2rayN`, `Shadowsocks` SIP002/008, Clash YAML outbound'ları, `.ovpn` profilleri ve deeplink bağlantıları.
@@ -245,6 +235,7 @@ Aktif VPN tünelinizi **Wi-Fi Hotspot**, **USB RNDIS Paylaşımı** veya **Bluet
 
 - **Theme Studio (`Ayarlar → Görünüm`):** Canlı mini önizleme kartıyla **Pure AMOLED**, **AMOLED**, **Koyu**, **Açık** ve **Sistem** yüzey modları, 3 tonlu tohum renk uyumu, Android 12+ **Monet** dinamik renkler ve isteğe bağlı canlı arka plan desteği.
 - **Ana ekran** — **Ana ekranı düzenle** seçeneğiyle canlı hız grafiğinin yanında hangi kartların görüneceğini seçin.
+- **Otomatik Tanılama ve Optimize Günlükler:** 3 hazır paketli (`Hızlı`, `Tam paket`, `Çoklu profil`) kategorili test seçici, otomatik çekirdek yeniden başlatma ve Smart Connect geçiş doğrulaması ile gizlilik maskeli JSON raporları. Günlük ekranı varsayılan olarak **Uyarı/Hata** seviyesinde açılır; isteğe bağlı DNS sorgu günlüğü ve ayrı **Hotspot** sekmesi içerir.
 - **Akıllı Güncellemeler (`oss`):** `v4war-update.json` üzerinden SHA-256 ve imza sertifikası sabitlemeli (pinning) güncelleme denetleyicisi, sürüm notları görüntüleyici ve **Shizuku ile sessiz arka plan kurulumu** (`UpdateUserService`).
 - **Yedekleme, WebDAV ve Güvenlik:** Parolalı veya masaüstü uyumlu `.v4wbackup` / eski `.thrbackup` arşivleri, WebDAV senkronizasyonu, otomatik hassas veri temizliği (`HotspotBackupSanitizer`), Reklam Engelleme (AdBlock) kural setleri, Ana Ekran Widget'ları, Android TV D-pad kumanda desteği ve debug derlemelerinde yerel **Debug HTTP API** (`/state`, `/logs`, `/crashes`, `/export`).
 
@@ -320,7 +311,7 @@ gh release download "aar-$CORE_REF" -R theyusa/v4war-core -p sing-box.json -D ap
 Açık kaynak topluluğunun değerli projeleri üzerine inşa edilmiştir:
 
 - **Upstream:** [throneproj/ThroneForAndroid](https://github.com/throneproj/ThroneForAndroid)
-- **Çekirdekler:** [theyusa/v4war-core](https://github.com/theyusa/v4war-core), [throneproj/sing-box](https://github.com/throneproj/sing-box) & [throneproj/Xray-core](https://github.com/throneproj/Xray-core)
+- **Çekirdekler:** [theyusa/v4war-core](https://github.com/theyusa/v4war-core), [theyusa/v4war-sing-box](https://github.com/theyusa/v4war-sing-box) ([Leadaxe/sing-box-lx](https://github.com/Leadaxe/sing-box-lx) tabanlı) & [theyusa/v4war-xray-core](https://github.com/theyusa/v4war-xray-core)
 - **Harici Protokol Eklentileri:** [theyusa/v4war-plugins](https://github.com/theyusa/v4war-plugins) (`Tor`, `DNSTT`, `Juicity`, `Mieru`, `NaiveProxy`, `MasterDnsVPN`, `slipstream-rust`)
 - **Rootsuz TUN Motoru:** [heiher/hev-socks5-tunnel](https://github.com/heiher/hev-socks5-tunnel)
 - **Yetki ve Kabuk Çatıları:** [RikkaApps/Shizuku](https://github.com/RikkaApps/Shizuku) & [topjohnwu/libsu](https://github.com/topjohnwu/libsu)
