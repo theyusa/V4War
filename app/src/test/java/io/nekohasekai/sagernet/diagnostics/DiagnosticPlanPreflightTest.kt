@@ -29,6 +29,11 @@ class DiagnosticPlanPreflightTest {
             DiagnosticPlanPreflight.evaluate(vpn, DiagnosticPlanPreflight.Connection.OFF, 33)[vpn.single()])
     }
 
+    @Test fun directAndProfileMatrixCanRunTogetherWhileOffline() {
+        val combined = plan("direct-https", DiagnosticProfileMatrix.SCENARIO_ID)
+        assertTrue(DiagnosticPlanPreflight.evaluate(combined, DiagnosticPlanPreflight.Connection.OFF, 33).isEmpty())
+    }
+
     @Test fun excludedResultsExportReasonWithoutClaimingTraffic() {
         val item = plan("network-recovery").single()
         val result = DiagnosticResultCodec.excluded(item.scenario, item.reportId, DiagnosticPlanPreflight.Exclusion.SEPARATE_RUN)

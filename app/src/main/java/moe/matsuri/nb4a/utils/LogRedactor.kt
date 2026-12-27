@@ -21,7 +21,11 @@ class LogRedactor(private val hideDestinations: Boolean) {
         )
         // The logged start config names the servers by domain as well as by IP.
         val SERVER = Regex(
-            """(?i)("?)(server|server_name|sni|host|address|path|service_name)\1(\s*[:=]\s*)("(?:[^"\\]|\\.)*"|[^\s,;&}\]]+)"""
+            """(?i)("?)(server|server_name|sni|host|address|path|service_name|profile_name|profile)\1(\s*[:=]\s*)("(?:[^"\\]|\\.)*"|[^\s,;&}\]]+)"""
+        )
+        // Sing-box / Xray log lines embed outbound tags in brackets, e.g. outbound/vless[MyPrivateNode] or selector[Home].
+        val OUTBOUND_TAG_BRACKET = Regex(
+            """(?i)\b(outbound|inbound|endpoint|selector|urltest|proxy|vless|vmess|trojan|shadowsocks|hysteria2?|tuic|wireguard|amnezia|masque|xrayfull|route)(/[a-z0-9_\-]+)?\[([^\]]+)\]"""
         )
         // The core logs the connected Wi-Fi ("ssid NAME", "SSID=NAME, BSSID=…"); route rules list them as arrays.
         val WIFI = Regex("""(?i)\b(b?ssid)(\s*[:=]\s*|\s+)("(?:[^"\\]|\\.)*"|[^\s,;]+)""")
@@ -37,11 +41,17 @@ class LogRedactor(private val hideDestinations: Boolean) {
     fun redact(line: String): String {
         var s = URL.replaceEach(line) { m ->
             val (_, scheme, credentials, host, rest) = m.groupValues
-            "$scheme://" + (if (credentials.isNotEmpty()) "<redacted>@" else "") + host +
+            val safeHost = if (hideDestinations) "<redacted>" else host
+            "$scheme://" + (if (credentials.isNotEmpty()) "<redacted>@" else "") + safeHost +
                     (if (rest.isNotEmpty()) "/<redacted>" else "")
         }
         s = redactValues(SECRET, s)
         s = redactValues(SERVER, s)
+        s = OUTBOUND_TAG_BRACKET.replaceEach(s) { m ->
+            val prefix = m.groupValues[1]
+            val sub = m.groupValues[2]
+            "$prefix$sub[<redacted>]"
+        }
         s = WIFI_LIST.replaceEach(s) { m -> m.groupValues[1] + "[\"<redacted>\"]" }
         s = WIFI.replaceEach(s) { m -> m.groupValues[1] + m.groupValues[2] + "<redacted>" }
         s = UUID.replace(s, "<uuid>")

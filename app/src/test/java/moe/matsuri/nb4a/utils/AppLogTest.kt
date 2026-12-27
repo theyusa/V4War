@@ -182,6 +182,15 @@ class AppLogTest {
         val dnsLine = strictRedactor.redact("dns lookup for secret.example.org")
         assertFalse(dnsLine.contains("secret.example.org"))
         assertTrue(dnsLine.contains("<domain>.org"))
+
+        val profileRedacted = strictRedactor.redact(
+            "outbound/vless[MyPrivateHomeNode] profile_name=\"Turkey-VIP\" https://u:p@my-secret-host.example.com/ws?k=1"
+        )
+        assertFalse(profileRedacted.contains("MyPrivateHomeNode"))
+        assertFalse(profileRedacted.contains("Turkey-VIP"))
+        assertFalse(profileRedacted.contains("my-secret-host.example.com"))
+        assertTrue(profileRedacted.contains("outbound/vless[<redacted>]"))
+        assertTrue(profileRedacted.contains("profile_name=\"<redacted>\""))
     }
 
     @Test

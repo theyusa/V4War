@@ -378,7 +378,7 @@ class HomeFragment : ToolbarFragment(R.layout.layout_home) {
             if ((old == 6) != (new == 6)) resetStun()
         }
         resetPanels()
-        val editor = HomeCardEditor(view.findViewById(R.id.home_content_container), ::launchActivity) { editing ->
+        val editor = HomeCardEditor(view.findViewById(R.id.home_content_container)) { editing ->
             if (editing) {
                 (activity as? MainActivity)?.driveBottomBar(1)
             } else {

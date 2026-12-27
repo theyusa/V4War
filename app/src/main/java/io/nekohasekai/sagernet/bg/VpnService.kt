@@ -266,48 +266,72 @@ class VpnService : BaseVpnService(),
         // so plugin child processes can reach the underlying network directly without looping back into TUN.
         val hasActivePlugins = io.nekohasekai.sagernet.plugin.PluginProcessGuard.hasActivePlugins()
         val keepSelf = DataStore.mixedInboundDisabled
-        val policy = VpnPackagePolicy.decide(
-            include = options.getIncludePackage().toList(),
-            exclude = options.getExcludePackage().toList(),
+        val includeOptions = options.getIncludePackage().toList()
+        val excludeOptions = options.getExcludePackage().toList()
+        Logs.i(
+            "AppProxyTrace stage=open-tun-options dataStoreProxyApps=${DataStore.proxyApps} " +
+                "dataStoreBypass=${DataStore.bypass} hasActivePlugins=$hasActivePlugins keepSelf=$keepSelf " +
+                "include=${includeOptions.size}:$includeOptions exclude=${excludeOptions.size}:$excludeOptions"
         )
+        val policy = VpnPackagePolicy.decide(
+            include = includeOptions,
+            exclude = excludeOptions,
+        )
+        Logs.i("AppProxyTrace stage=open-tun-policy decision=${policy.javaClass.simpleName}")
         if (policy is VpnPackagePolicy.Decision.Rejected) {
+            Logs.w("AppProxyTrace stage=open-tun-rejected reason=${policy.reason}")
             throw IllegalStateException(policyErrorMessage(policy.reason))
         }
 
+        val allowedPackages = ArrayList<String>()
         if (policy is VpnPackagePolicy.Decision.Include) {
             val packages = VpnPackagePolicy.packagesForBuilder(policy, packageName, hasActivePlugins)
             val added = packages.count { pkg ->
                 try {
                     // Builder can accept an unknown name on API 37, leaving the VPN with no UIDs.
-                    packageManager.getPackageUid(pkg, 0)
+                    val uid = packageManager.getPackageUid(pkg, 0)
                     builder.addAllowedApplication(pkg)
+                    allowedPackages.add(pkg)
+                    Logs.i("AppProxyTrace stage=allow pkg=$pkg uid=$uid result=added")
                     true
                 } catch (_: PackageManager.NameNotFoundException) {
+                    Logs.w("AppProxyTrace stage=allow pkg=$pkg uid=-1 result=not_found")
                     false
                 }
             }
             VpnPackagePolicy.includeRejectReason(added)?.let { reason ->
+                Logs.w("AppProxyTrace stage=open-tun-rejected reason=$reason added=$added")
                 throw IllegalStateException(policyErrorMessage(reason))
             }
             if (VpnPackagePolicy.shouldIncludeOwnPackage(policy, packageName, hasActivePlugins, keepSelf)) {
                 builder.addAllowedApplication(packageName)
+                allowedPackages.add(packageName)
+                Logs.i("AppProxyTrace stage=allow pkg=$packageName uid=${Process.myUid()} result=added_self")
             }
         }
 
         val excludedPackages = LinkedHashSet<String>()
         if (policy is VpnPackagePolicy.Decision.Exclude) {
             policy.packages.forEach { pkg ->
-                if (keepSelf && !hasActivePlugins && pkg == packageName) return@forEach
+                if (keepSelf && !hasActivePlugins && pkg == packageName) {
+                    Logs.i("AppProxyTrace stage=disallow pkg=$pkg result=skipped_keep_self")
+                    return@forEach
+                }
                 if (excludedPackages.add(pkg)) {
                     try {
+                        val uid = packageManager.getPackageUid(pkg, 0)
                         builder.addDisallowedApplication(pkg)
+                        Logs.i("AppProxyTrace stage=disallow pkg=$pkg uid=$uid result=added")
                     } catch (_: PackageManager.NameNotFoundException) {
+                        excludedPackages.remove(pkg)
+                        Logs.w("AppProxyTrace stage=disallow pkg=$pkg uid=-1 result=not_found")
                     }
                 }
             }
         }
         if (VpnPackagePolicy.shouldExcludeOwnPackage(policy, hasActivePlugins) && excludedPackages.add(packageName)) {
             builder.addDisallowedApplication(packageName)
+            Logs.i("AppProxyTrace stage=disallow pkg=$packageName uid=${Process.myUid()} result=added_self")
         }
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q && options.isHTTPProxyEnabled()) {
@@ -329,7 +353,8 @@ class VpnService : BaseVpnService(),
         conn = connection
         Logs.i(
             "VpnLifecycleTrace stage=tun-open hasActivePlugins=$hasActivePlugins " +
-                "disallowedSelf=${packageName in excludedPackages}"
+                "disallowedSelf=${packageName in excludedPackages} " +
+                "allowedCount=${allowedPackages.size} excludedCount=${excludedPackages.size}"
         )
         // The core's tunnel has replaced the kill switch's: nothing went out in between.
         releaseBlock()
@@ -367,6 +392,10 @@ class VpnService : BaseVpnService(),
         releaseBlock()
         DataStore.vpnService = null
         super.onDestroy()
+        if (data.closeReceiverRegistered) {
+            runCatching { unregisterReceiver(data.receiver) }
+            data.closeReceiverRegistered = false
+        }
         data.notification?.destroy()
         data.binder.close()
     }

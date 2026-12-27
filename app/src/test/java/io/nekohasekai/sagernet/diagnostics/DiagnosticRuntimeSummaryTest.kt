@@ -106,4 +106,27 @@ class DiagnosticRuntimeSummaryTest {
             assertEquals(DiagnosticStatus.BLOCKED, result.status)
         }
     }
+
+    @Test fun quiescenceWindowRequiresFiveMinutesOfContinuousSamples() {
+        val start = 10_000L
+        val shortTimes = LongArray(60) { start + it * 1_000L }
+        val shortResult = DiagnosticRuntimeSummary.history(
+            batch(times = shortTimes),
+            nowMs = shortTimes.last() + 500L,
+            startedAtMs = start,
+            minDurationMs = DiagnosticRuntimeSummary.QUIESCENCE_MIN_DURATION_MS,
+        )
+        assertEquals(DiagnosticStatus.INCONCLUSIVE, shortResult.status)
+        assertTrue(shortResult.message.contains("300 seconds"))
+
+        val fullTimes = LongArray(302) { start + it * 1_000L }
+        val fullResult = DiagnosticRuntimeSummary.history(
+            batch(times = fullTimes),
+            nowMs = fullTimes.last() + 500L,
+            startedAtMs = start,
+            minDurationMs = DiagnosticRuntimeSummary.QUIESCENCE_MIN_DURATION_MS,
+        )
+        assertEquals(DiagnosticStatus.PASS, fullResult.status)
+        assertTrue(fullResult.message.contains("Observed 300 s"))
+    }
 }

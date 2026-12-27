@@ -277,4 +277,13 @@ class AdBlockControllerTest {
             bridge.policyCalls,
         )
     }
+
+    @Test
+    fun effectiveBypassPackagesAlwaysIncludesSelfOnceSortedAndTrimmed() {
+        val result = AdBlockController.effectiveBypassPackages(
+            "tr.theyusa.v4war",
+            listOf("com.example.app", " tr.theyusa.v4war ", "", "   ", "com.alpha.app"),
+        )
+        assertEquals(listOf("com.alpha.app", "com.example.app", "tr.theyusa.v4war"), result)
+    }
 }

@@ -31,6 +31,7 @@ import io.v4war.mobile.Mobile
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import java.util.concurrent.atomic.AtomicBoolean
 
 /**
  * User can customize visibility of notification since Android 8.
@@ -197,6 +198,7 @@ class ServiceNotification(
 
     @Volatile
     private var closed = false
+    private val destroyed = AtomicBoolean(false)
 
     private val builder = NotificationCompat.Builder(service as Context, channel)
         .setWhen(0)
@@ -307,6 +309,7 @@ class ServiceNotification(
 
     private suspend fun show() =
         useBuilder {
+            if (closed) return@useBuilder
             try {
                 if (Build.VERSION.SDK_INT >= 34) {
                     (service as Service).startForeground(
@@ -333,9 +336,10 @@ class ServiceNotification(
 
     fun destroy() {
         closed = true
+        if (!destroyed.compareAndSet(false, true)) return
         listenPostSpeed = false
         ServiceCompat.stopForeground(service as Service, ServiceCompat.STOP_FOREGROUND_REMOVE)
-        service.unregisterReceiver(this)
+        runCatching { (service as Context).unregisterReceiver(this) }
         Mobile.setScreenOff(false)
     }
 }

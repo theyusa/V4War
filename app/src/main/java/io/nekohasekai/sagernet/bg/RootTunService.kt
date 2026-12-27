@@ -132,6 +132,11 @@ class RootTunService : Service(), BaseService.Interface {
 
     override fun onDestroy() {
         if (instance === this) instance = null
+        if (data.closeReceiverRegistered) {
+            runCatching { unregisterReceiver(data.receiver) }
+            data.closeReceiverRegistered = false
+        }
+        data.notification?.destroy()
         super.onDestroy()
         data.binder.close()
     }

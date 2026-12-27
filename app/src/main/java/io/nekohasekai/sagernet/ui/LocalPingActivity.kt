@@ -91,7 +91,6 @@ class LocalPingActivity : ThemedActivity(), SagerConnection.Callback {
         ) {
             if (pingJob?.isActive == true) stopPing()
             samples.clear()
-            HomeTool.PING.clear()
             refreshStatsAndLog()
         }
         copyAction?.container?.visibility = View.GONE
@@ -564,15 +563,7 @@ class LocalPingActivity : ThemedActivity(), SagerConnection.Callback {
         }
     }
 
-    private fun publishPingSummary() {
-        if (samples.isEmpty()) return
-        val finalStats = LocalPingEngine.computeStats(samples)
-        HomeTool.PING.record(
-            toolLatency(finalStats.avgMs.takeIf { finalStats.received > 0 }),
-            String.format("%.0f%%", finalStats.lossPercent),
-            finalStats.received.toString() + "/" + finalStats.sent,
-        )
-    }
+    private fun publishPingSummary() = Unit
 
     private fun stopPing() {
         pingJob?.cancel()

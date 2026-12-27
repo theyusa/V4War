@@ -1086,6 +1086,9 @@ object AdBlockController {
         }.getOrNull()
     }
 
+    internal fun effectiveBypassPackages(selfPackageName: String, userBypassApps: Collection<String>): List<String> =
+        (userBypassApps + selfPackageName).map { it.trim() }.filter { it.isNotEmpty() }.distinct().sorted()
+
     internal fun syncEnginePolicy(packages: List<String>, enabled: Boolean) {
         bridge.setBypassPackages(packages)
         bridge.setEnabled(enabled)
@@ -1104,7 +1107,7 @@ object AdBlockController {
                 customAllowFile = compiled.customAllowFile.absolutePath,
                 customBlockFile = compiled.customBlockFile.absolutePath,
             )
-            syncEnginePolicy(DataStore.adblockBypassApps.toList(), enabledOverride)
+            syncEnginePolicy(effectiveBypassPackages(context.packageName, DataStore.adblockBypassApps), enabledOverride)
             Logs.i(
                 "AdBlock core synced: enabled=$enabledOverride, ad=${compiled.adCount}, " +
                     "security=${compiled.securityCount}, whitelist=${compiled.whitelistCount}, " +

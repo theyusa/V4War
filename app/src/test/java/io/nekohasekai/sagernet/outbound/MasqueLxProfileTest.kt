@@ -35,19 +35,31 @@ class MasqueLxProfileTest {
         assertTrue(runtime.contains("network_list"))
     }
 
-    @Test fun cloudflareCapsuleDefaultAndExplicitTrue() {
+    @Test fun cloudflareCapsuleDefaultAndExplicitValues() {
         assertFalse(profile().capsule_include_context_id)
         assertTrue(profile().capsule_context_unspecified)
         assertFalse(profile().exportToJson().contains("capsule_include_context_id"))
+        assertFalse(profile().exportToJson().contains("disable_capsule_context_id"))
         assertFalse(profile().build(BuildContext.DEFAULT).json.contains("capsule_include_context_id"))
+        assertFalse(profile().build(BuildContext.DEFAULT).json.contains("disable_capsule_context_id"))
+
         val explicitFalse = profile(", \"capsule_include_context_id\":false")
         assertFalse(explicitFalse.capsule_context_unspecified)
-        assertTrue(explicitFalse.exportToJson().contains("capsule_include_context_id"))
-        assertFalse(explicitFalse.exportToJson().bool("capsule_include_context_id"))
+        assertFalse(explicitFalse.capsule_include_context_id)
+        assertTrue(explicitFalse.exportToJson().bool("disable_capsule_context_id"))
+        assertTrue(explicitFalse.build(BuildContext.DEFAULT).json.bool("disable_capsule_context_id"))
+        assertFalse(explicitFalse.build(BuildContext.DEFAULT).json.contains("capsule_include_context_id"))
+
+        val explicitDisable = profile(", \"disable_capsule_context_id\":true")
+        assertFalse(explicitDisable.capsule_context_unspecified)
+        assertFalse(explicitDisable.capsule_include_context_id)
+        assertTrue(explicitDisable.build(BuildContext.DEFAULT).json.bool("disable_capsule_context_id"))
+
         val node = profile(", \"capsule_include_context_id\":true")
         assertTrue(node.capsule_include_context_id)
-        assertTrue(node.exportToJson().bool("capsule_include_context_id"))
-        assertTrue(node.build(BuildContext.DEFAULT).json.bool("capsule_include_context_id"))
+        assertFalse(node.exportToJson().contains("disable_capsule_context_id"))
+        assertFalse(node.build(BuildContext.DEFAULT).json.contains("capsule_include_context_id"))
+        assertFalse(node.build(BuildContext.DEFAULT).json.contains("disable_capsule_context_id"))
     }
 
     @Test fun privateKeyRemovedWhenStrippingCredentials() {

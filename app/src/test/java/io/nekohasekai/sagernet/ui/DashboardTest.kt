@@ -66,22 +66,11 @@ class DashboardTest {
         assertEquals(tiles, HomeLayout.decode(HomeLayout.encode(tiles), defaults))
     }
 
-    @Test fun toolsStartHiddenAndKeepChosenSizeAndOrder() {
-        val defaults = linkedMapOf("status" to 6, "tool_ping" to 3, "tool_lookup" to 3)
-        val tiles = HomeLayout.decode("tool_ping:6:true,status:6:true", defaults)
-        assertEquals(listOf("tool_ping", "status"), tiles.filter { it.visible }.map { it.key })
-        assertEquals(4, tiles.first().width)
-        HomeLayout.resize(tiles.first())
-        assertEquals(2, tiles.first().width)
-        assertEquals(tiles, HomeLayout.decode(HomeLayout.encode(tiles), defaults))
-    }
-
-    @Test fun quickToolTargetsAreSingleHosts() {
-        assertEquals("cloudflare.com", homeToolHost(" cloudflare.com. "))
-        assertEquals("1.1.1.1", homeToolHost("1.1.1.1"))
-        for (input in listOf("", "-c", "host name", "https://example.com/", "1.2.3.999", "host:443", "a..b")) {
-            assertEquals(null, homeToolHost(input))
-        }
+    @Test fun removedToolCardsAreSafelyIgnoredInSavedLayouts() {
+        val defaults = linkedMapOf("status" to 6, "speed" to 6)
+        val tiles = HomeLayout.decode("tool_ping:3:true,tool_lookup:3:true,status:6:true", defaults)
+        assertEquals(listOf("status", "speed"), tiles.map { it.key })
+        assertTrue(tiles.first().visible)
     }
 
     @Test fun summarySkipsMissingSamples() {

@@ -73,6 +73,19 @@ object CoreConfigs {
         }
         val generated = generator(routing, settings, dns).build(profile.id, landing, front, ports, groupName)
         if (!generated.ok) error(generated.error ?: "config generation failed")
+        if (settings.vpnMode) {
+            val root = io.nekohasekai.sagernet.outbound.json.JsonInput.parseObject(generated.coreConfig)
+            val tun = root.array("inbounds").firstOrNull {
+                it is io.nekohasekai.sagernet.outbound.json.JsonObject && it.string("type") == "tun"
+            } as? io.nekohasekai.sagernet.outbound.json.JsonObject
+            val includePkg = tun?.array("include_package")?.strings().orEmpty()
+            val excludePkg = tun?.array("exclude_package")?.strings().orEmpty()
+            Logs.i(
+                "AppProxyTrace stage=config-generated enabled=${settings.perAppEnabled} " +
+                    "bypass=${settings.perAppBypass} dataStoreCount=${settings.perAppPackages.size} " +
+                    "tunInclude=${includePkg.size}:$includePkg tunExclude=${excludePkg.size}:$excludePkg"
+            )
+        }
         return generated
     }
 

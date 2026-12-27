@@ -43,7 +43,12 @@ class AutomatedDiagnosticsPanel(private val host: Fragment) {
     private var binding: LayoutAutomatedDiagnosticsBinding? = null
 
     private data class ProfileChoice(val target: DiagnosticProfileTarget, val label: String)
-    private data class MatrixDraft(val plan: List<DiagnosticPlanItem>, val profiles: MutableList<ProfileChoice> = mutableListOf())
+    private data class MatrixDraft(
+        val plan: List<DiagnosticPlanItem>,
+        val exclusions: Map<DiagnosticPlanItem, DiagnosticPlanPreflight.Exclusion> = emptyMap(),
+        val selected: ProfileChoice? = null,
+        val profiles: MutableList<ProfileChoice> = mutableListOf(),
+    )
     private var matrixDraft: MatrixDraft? = null
     private val matrixPicker = host.registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
         val draft = matrixDraft ?: return@registerForActivityResult
@@ -83,7 +88,10 @@ class AutomatedDiagnosticsPanel(private val host: Fragment) {
                 catch (_: Exception) { matrixDraft = null; notify(R.string.automated_selected_profile_missing) }
             }
             .setNeutralButton(R.string.automated_matrix_continue) { _, _ ->
-                if (matrixCurrent(draft)) { matrixDraft = null; confirmLive(draft.plan, matrix = draft.profiles.toList()) }
+                if (matrixCurrent(draft)) {
+                    matrixDraft = null
+                    reviewPlan(draft.plan, draft.exclusions, draft.selected, matrix = draft.profiles.toList())
+                }
             }
             .setNegativeButton(android.R.string.cancel) { _, _ -> matrixDraft = null }
             .setOnCancelListener { matrixDraft = null }.show()
@@ -99,6 +107,8 @@ class AutomatedDiagnosticsPanel(private val host: Fragment) {
         if (uri != null && report != null) exportReport(uri, report)
     }
 
+    private var detailsExpanded: Boolean? = null
+
     fun bind(view: View) {
         val b = LayoutAutomatedDiagnosticsBinding.bind(view.findViewById(R.id.automated_diagnostics))
         binding = b
@@ -112,6 +122,14 @@ class AutomatedDiagnosticsPanel(private val host: Fragment) {
         b.automatedStart.setOnClickListener {
             if (controller.state.value.running) controller.stop() else startPlan()
         }
+        val toggleDetails = View.OnClickListener {
+            val current = detailsExpanded ?: (controller.state.value.plan.size <= 5)
+            detailsExpanded = !current
+            b.automatedPlanDetails.isVisible = !current
+            b.automatedPlanToggle.text = if (!current) "▲" else "▼"
+        }
+        b.automatedPlanHeader.setOnClickListener(toggleDetails)
+        b.automatedPlanToggle.setOnClickListener(toggleDetails)
         b.automatedResults.setOnClickListener { controller.state.value.report?.let(::showResults) }
         b.automatedSave.setOnClickListener {
             controller.state.value.report?.let { report ->
@@ -156,10 +174,16 @@ class AutomatedDiagnosticsPanel(private val host: Fragment) {
         b.automatedStart.isEnabled = !state.stopping && state.plan.isNotEmpty()
         b.automatedStart.setText(if (state.running) R.string.stop else R.string.automated_start)
         b.automatedStop.isVisible = false
-        b.automatedProgress.visibility = if (state.running) View.VISIBLE else View.INVISIBLE
+        b.automatedProgress.isVisible = state.running
         b.automatedProgress.max = state.totalRuns.coerceAtLeast(1)
         b.automatedProgress.setProgressCompat(state.completed, false)
         val report = state.report
+        val hasPlan = state.plan.isNotEmpty()
+        val expanded = hasPlan && (detailsExpanded ?: (state.plan.size <= 5))
+        b.automatedPlanCard.isVisible = true
+        b.automatedPlanDetails.isVisible = expanded
+        b.automatedPlanToggle.isVisible = hasPlan
+        b.automatedPlanToggle.text = if (expanded) "▲" else "▼"
         b.automatedStatus.text = when {
             state.stopping -> host.getString(R.string.automated_stopping)
             state.running -> host.getString(R.string.automated_running,
@@ -180,10 +204,12 @@ class AutomatedDiagnosticsPanel(private val host: Fragment) {
             }
             else -> ""
         }
-        b.automatedStatus.isVisible = true
-        b.automatedResults.isVisible = true
+        val showResults = state.running || state.stopping || report != null
+        b.automatedResultsCard.isVisible = showResults
+        b.automatedStatus.isVisible = showResults
+        b.automatedResults.isVisible = report != null
         b.automatedResults.isEnabled = report != null && !state.running
-        b.automatedExport.isVisible = true
+        b.automatedExport.isVisible = report != null
         b.automatedShare.isEnabled = report != null && !state.running
         b.automatedSave.isEnabled = report != null && !state.running
     }
@@ -199,15 +225,17 @@ class AutomatedDiagnosticsPanel(private val host: Fragment) {
         val plan = controller.state.value.plan
         if (plan.isEmpty()) return
         val exclusions = DiagnosticPlanPreflight.evaluate(plan, connection(), Build.VERSION.SDK_INT)
-        if (plan.singleOrNull()?.let { it !in exclusions && it.reportId == DiagnosticProfileMatrix.SCENARIO_ID } == true) {
-            val draft = MatrixDraft(plan)
-            matrixDraft = draft
-            showMatrixDraft(draft)
-            return
-        }
+        val hasMatrix = plan.any { it !in exclusions && it.reportId == DiagnosticProfileMatrix.SCENARIO_ID }
         val profileNeeded = plan.any { it !in exclusions && it.reportId == "selected-profile-https" }
+        fun next(effectiveExclusions: Map<DiagnosticPlanItem, DiagnosticPlanPreflight.Exclusion>, selected: ProfileChoice?) {
+            if (hasMatrix) {
+                val draft = MatrixDraft(plan, effectiveExclusions, selected)
+                matrixDraft = draft
+                showMatrixDraft(draft)
+            } else reviewPlan(plan, effectiveExclusions, selected)
+        }
         if (!profileNeeded) {
-            reviewPlan(plan, exclusions)
+            next(exclusions, null)
             return
         }
         val id = DataStore.selectedProxy
@@ -216,8 +244,8 @@ class AutomatedDiagnosticsPanel(private val host: Fragment) {
             if (!planCurrent(plan)) return@launch
             if (choice == null || DataStore.selectedProxy != id) {
                 val profile = plan.single { it.reportId == "selected-profile-https" }
-                reviewPlan(plan, exclusions + (profile to DiagnosticPlanPreflight.Exclusion.PROFILE_REQUIRED))
-            } else reviewPlan(plan, exclusions, choice)
+                next(exclusions + (profile to DiagnosticPlanPreflight.Exclusion.PROFILE_REQUIRED), null)
+            } else next(exclusions, choice)
         }
     }
 
@@ -228,11 +256,12 @@ class AutomatedDiagnosticsPanel(private val host: Fragment) {
         plan: List<DiagnosticPlanItem>,
         exclusions: Map<DiagnosticPlanItem, DiagnosticPlanPreflight.Exclusion>,
         selected: ProfileChoice? = null,
+        matrix: List<ProfileChoice> = emptyList(),
     ) {
         val runnable = plan.filterNot { it in exclusions }
         fun proceed() {
             if (!planCurrent(plan)) return
-            if (runnable.any { it.scenario.requiresLiveTraffic }) confirmLive(plan, selected, exclusions = exclusions)
+            if (runnable.any { it.scenario.requiresLiveTraffic }) confirmLive(plan, selected, matrix = matrix, exclusions = exclusions)
             else controller.start(exclusions = exclusions)
         }
         if (exclusions.isEmpty()) {
@@ -464,6 +493,7 @@ class AutomatedDiagnosticsPanel(private val host: Fragment) {
         "dns-topology-config" -> R.string.automated_config_dns_topology
         "app-proxy-config" -> R.string.automated_config_apps
         "tun-config" -> R.string.automated_config_tun
+        "settings-matrix-config" -> R.string.automated_config_settings_matrix
         "core-generated" -> R.string.automated_native_core
         "route-metadata" -> R.string.automated_native_metadata
         "device-vpn-state" -> R.string.automated_device_vpn

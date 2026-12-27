@@ -126,4 +126,43 @@ class VpnPackagePolicyTest {
         assertEquals(VpnPackagePolicy.Decision.AllApplications, decision)
         assertTrue(VpnPackagePolicy.shouldExcludeOwnPackage(decision, hasActivePlugins = true))
     }
+
+    @Test
+    fun switchingFromSelectOnlyToBypassAndAllAppsNeverRetainsOldList() {
+        val selected = listOf("org.telegram.messenger", "dev.imranr.obtainium", "com.instagram.android")
+
+        val includeDecision = VpnPackagePolicy.decide(include = selected, exclude = emptyList())
+        assertEquals(VpnPackagePolicy.Decision.Include(selected), includeDecision)
+        assertEquals(
+            selected,
+            VpnPackagePolicy.packagesForBuilder(includeDecision, "io.nekohasekai.sagernet", hasActivePlugins = false),
+        )
+
+        val bypassDecision = VpnPackagePolicy.decide(include = emptyList(), exclude = selected)
+        assertEquals(VpnPackagePolicy.Decision.Exclude(selected), bypassDecision)
+        assertTrue(VpnPackagePolicy.packagesForBuilder(bypassDecision, "io.nekohasekai.sagernet", hasActivePlugins = false).isEmpty())
+
+        val allAppsDecision = VpnPackagePolicy.decide(include = emptyList(), exclude = emptyList())
+        assertEquals(VpnPackagePolicy.Decision.AllApplications, allAppsDecision)
+        assertFalse(VpnPackagePolicy.shouldIncludeOwnPackage(allAppsDecision, "io.nekohasekai.sagernet", hasActivePlugins = false, keepSelf = true))
+    }
+
+    @Test
+    fun selectOnlyDeduplicatesAndKeepsOwnPackageOutWhenPluginsActive() {
+        val decision = VpnPackagePolicy.decide(
+            include = listOf("org.telegram.messenger", " org.telegram.messenger ", "io.nekohasekai.sagernet", ""),
+            exclude = emptyList(),
+        )
+        assertEquals(
+            VpnPackagePolicy.Decision.Include(listOf("org.telegram.messenger", "io.nekohasekai.sagernet")),
+            decision,
+        )
+        assertEquals(
+            listOf("org.telegram.messenger"),
+            VpnPackagePolicy.packagesForBuilder(decision, "io.nekohasekai.sagernet", hasActivePlugins = true),
+        )
+        assertFalse(
+            VpnPackagePolicy.shouldIncludeOwnPackage(decision, "io.nekohasekai.sagernet", hasActivePlugins = true, keepSelf = true),
+        )
+    }
 }

@@ -312,11 +312,19 @@ class MasqueClient : Outbound("masque-client") {
                 http2_connect_mode = mode
             }
         }
-        capsule_context_unspecified = !obj.contains("capsule_include_context_id")
-        capsule_include_context_id = if (!capsule_context_unspecified) {
-            obj.bool("capsule_include_context_id")
-        } else {
-            profile != "cloudflare"
+        when {
+            obj.contains("disable_capsule_context_id") -> {
+                capsule_context_unspecified = false
+                capsule_include_context_id = !obj.bool("disable_capsule_context_id")
+            }
+            obj.contains("capsule_include_context_id") -> {
+                capsule_context_unspecified = false
+                capsule_include_context_id = obj.bool("capsule_include_context_id")
+            }
+            else -> {
+                capsule_context_unspecified = true
+                capsule_include_context_id = profile != "cloudflare"
+            }
         }
         // Listable: the core accepts a bare string as well as an array.
         if (obj.contains("address")) address = MasqueClient.hostPrefixed(jsonStringList(obj["address"], "address"))
@@ -451,7 +459,7 @@ class MasqueClient : Outbound("masque-client") {
         if (version != 0) obj["version"] = version
         if (disable_version_fallback) obj["disable_version_fallback"] = true
         if (http2_connect_mode.isNotEmpty()) obj["http2_connect_mode"] = http2_connect_mode
-        if (!capsule_context_unspecified) obj["capsule_include_context_id"] = capsule_include_context_id
+        if (!capsule_context_unspecified && !capsule_include_context_id) obj["disable_capsule_context_id"] = true
         if (address.isNotEmpty()) obj["address"] = JsonValues.stringArray(address)
         if (mtu > 0) obj["mtu"] = mtu
     }

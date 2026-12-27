@@ -1,13 +1,13 @@
 package io.nekohasekai.sagernet.bg
 
 import io.nekohasekai.sagernet.diagnostics.*
+import io.nekohasekai.sagernet.ktx.Logs
 import io.v4war.mobile.Mobile
 import io.v4war.mobile.RouteTestRequest
 import org.json.JSONObject
 import io.nekohasekai.sagernet.ktx.app
 import java.io.File
 import kotlinx.coroutines.runBlocking
-import kotlinx.coroutines.delay
 import io.nekohasekai.sagernet.bg.autoselector.AutoSelectorRuntime
 import io.nekohasekai.sagernet.bg.autoselector.AutoSelectorStatus
 
@@ -52,39 +52,45 @@ object AutomatedDiagnostics {
         } catch (_: Exception) { DiagnosticStatus.INCONCLUSIVE }
     }
 
-    private fun selectorHealth(shouldStop: () -> Boolean): DiagnosticProbeResult = runBlocking {
-        val active = CoreRuntime.running ?: return@runBlocking DiagnosticProbeResult(DiagnosticStatus.BLOCKED, "No running core observed")
+    private fun sleepOrStop(ms: Long): Boolean = try {
+        Thread.sleep(ms)
+        false
+    } catch (_: InterruptedException) {
+        Thread.currentThread().interrupt()
+        true
+    }
+
+    private fun selectorHealth(shouldStop: () -> Boolean): DiagnosticProbeResult {
+        val active = CoreRuntime.running ?: return DiagnosticProbeResult(DiagnosticStatus.BLOCKED, "No running core observed")
         val deadline = android.os.SystemClock.elapsedRealtime() + 6_000L
         while (true) {
-            if (shouldStop()) return@runBlocking DiagnosticProbeResult(DiagnosticStatus.CANCELLED, "Smart Connect observation cancelled")
+            if (shouldStop()) return DiagnosticProbeResult(DiagnosticStatus.CANCELLED, "Smart Connect observation cancelled")
             val sample = AutoSelectorRuntime.diagnosticHealth(active.instance)
-            if (CoreRuntime.running !== active) return@runBlocking DiagnosticProbeResult(DiagnosticStatus.INCONCLUSIVE, "Core changed during selector sampling")
+            if (CoreRuntime.running !== active) return DiagnosticProbeResult(DiagnosticStatus.INCONCLUSIVE, "Core changed during selector sampling")
             val pending = sample == null || sample.phase == AutoSelectorStatus.PHASE_MEASURING ||
                 sample.corePhase in setOf("starting", "probing", "sample_unavailable")
             if (!pending || android.os.SystemClock.elapsedRealtime() >= deadline) {
-                return@runBlocking sample?.let { DiagnosticRuntimeSummary.selector(it) }
+                return sample?.let { DiagnosticRuntimeSummary.selector(it) }
                     ?: DiagnosticProbeResult(DiagnosticStatus.INCONCLUSIVE, "Smart Connect runtime attachment unavailable")
             }
-            delay(250L)
+            if (sleepOrStop(250L)) return DiagnosticProbeResult(DiagnosticStatus.CANCELLED, "Smart Connect observation cancelled")
         }
-        @Suppress("UNREACHABLE_CODE")
-        error("Unreachable selector observation")
     }
 
-    private fun timedResources(shouldStop: () -> Boolean): DiagnosticProbeResult = runBlocking {
+    private fun timedResources(shouldStop: () -> Boolean): DiagnosticProbeResult {
         val active = CoreRuntime.running
-            ?: return@runBlocking DiagnosticProbeResult(DiagnosticStatus.BLOCKED, "Start the core before recording resources")
+            ?: return DiagnosticProbeResult(DiagnosticStatus.BLOCKED, "Start the core before recording resources")
         val started = android.os.SystemClock.elapsedRealtime()
         // Allow a full 30 seconds between the first and last one-second samples.
         val deadline = started + 33_000L
         while (android.os.SystemClock.elapsedRealtime() < deadline) {
-            if (shouldStop()) return@runBlocking DiagnosticProbeResult(DiagnosticStatus.CANCELLED, "Resource observation cancelled")
-            if (CoreRuntime.running !== active) return@runBlocking DiagnosticProbeResult(DiagnosticStatus.INCONCLUSIVE, "Core changed during resource observation")
-            delay(250L)
+            if (shouldStop()) return DiagnosticProbeResult(DiagnosticStatus.CANCELLED, "Resource observation cancelled")
+            if (CoreRuntime.running !== active) return DiagnosticProbeResult(DiagnosticStatus.INCONCLUSIVE, "Core changed during resource observation")
+            if (sleepOrStop(250L)) return DiagnosticProbeResult(DiagnosticStatus.CANCELLED, "Resource observation cancelled")
         }
         val batch = LiveStatsRecorder.batch(0L, 0L)
-        if (CoreRuntime.running !== active) return@runBlocking DiagnosticProbeResult(DiagnosticStatus.INCONCLUSIVE, "Core changed during resource observation")
-        DiagnosticRuntimeSummary.history(batch, android.os.SystemClock.elapsedRealtime(), started)
+        if (CoreRuntime.running !== active) return DiagnosticProbeResult(DiagnosticStatus.INCONCLUSIVE, "Core changed during resource observation")
+        return DiagnosticRuntimeSummary.history(batch, android.os.SystemClock.elapsedRealtime(), started)
     }
 
     // Do not touch the normal core's shared cache database even when no VPN is running.
@@ -114,13 +120,18 @@ object AutomatedDiagnostics {
                 override fun checkVpnHttp3() = DiagnosticVpnProbe.http3(run::shouldStop)
                 override fun checkVpnDnsTransport(transport: DiagnosticDnsTransport) = DiagnosticVpnProbe.dnsTransport(transport, run::shouldStop)
             }
-            val results = runBlocking {
-                liveSessions.run(scenario, allowLiveTraffic, run::shouldStop) {
-                    DiagnosticScenarioRunner.run(scenario, nativeChecks = backend, shouldStop = run::shouldStop, allowLiveTraffic = allowLiveTraffic)
+            val results = if (run.shouldStop()) {
+                DiagnosticResultCodec.cancelled(scenario, if (builtInId.isNotEmpty()) scenario.id else "custom").steps
+            } else {
+                runBlocking {
+                    liveSessions.run(scenario, allowLiveTraffic, run::shouldStop) {
+                        DiagnosticScenarioRunner.run(scenario, nativeChecks = backend, shouldStop = run::shouldStop, allowLiveTraffic = allowLiveTraffic)
+                    }
                 }
             }
             DiagnosticResultCodec.encode(scenario, results, runCatching { CoreRuntime.coreVersionsSummary() }.getOrDefault(""))
-        } catch (_: Exception) {
+        } catch (e: Exception) {
+            Logs.w("AutomatedDiagnostics failed: ${e.javaClass.simpleName}")
             failure("scenario_failed")
         } finally { gate.release(run) }
     }

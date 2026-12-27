@@ -33,7 +33,6 @@ import io.nekohasekai.sagernet.utils.Theme
 
 internal class HomeCardEditor(
     private val container: LinearLayout,
-    private val launchTool: (View, Class<*>) -> Unit,
     private val onEditingChanged: (Boolean) -> Unit,
 ) {
     private val context = container.context
@@ -56,10 +55,7 @@ internal class HomeCardEditor(
         card("route", R.id.home_card_running_mode, R.string.menu_route, R.drawable.ic_maps_directions),
         card("apps", R.id.home_card_app_proxy, R.string.home_app_proxy_title, R.drawable.ic_navigation_apps),
         card("dns", R.id.home_card_diag_dns_leak, R.string.home_diag_dns_title, R.drawable.ic_action_dns),
-    ) + HomeTool.entries.map { tool ->
-        val tile = HomeToolCard(context, tool) { launchTool(it, tool.destination) }
-        Card(tool.key, tile, tool.title, 3, tool.icon)
-    }
+    )
     private val sizes = HomeCardSizes()
 
     private val accessibility = defaults.associate { it.key to it.view.importantForAccessibility }
@@ -217,7 +213,6 @@ internal class HomeCardEditor(
             R.string.home_resources to listOf("cpu", "ram", "connections"),
             R.string.home_controls to listOf("route", "apps", "smart", "share"),
             R.string.home_tests to listOf("stun", "dns", "access"),
-            R.string.menu_tools to HomeTool.entries.map { it.key },
         )
         val config = context.resources.configuration
         val columns = if (config.screenWidthDp / config.fontScale.coerceAtLeast(1f) >= 350) 2 else 1
@@ -337,7 +332,7 @@ internal class HomeCardEditor(
                 val card = defaults.first { it.key == tile.key }
                 card.view.importantForAccessibility = if (editing) View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
                     else accessibility.getValue(tile.key)
-                if (card.view is HomeToolCard) card.view.resize(tile.width) else sizes.apply(tile, card.view)
+                sizes.apply(tile, card.view)
                 val view = if (editing) editable(tile, card) else card.view
                 val scale = context.resources.configuration.fontScale.coerceAtLeast(1f)
                 val height = if (tile.key == "status" && tile.width == 6) ViewGroup.LayoutParams.WRAP_CONTENT else {

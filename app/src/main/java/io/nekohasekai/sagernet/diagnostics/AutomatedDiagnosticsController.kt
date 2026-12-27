@@ -68,18 +68,25 @@ object AutomatedDiagnosticsController {
         if (!plan.containsAll(exclusions.keys)) return false
         val runnable = plan.filterNot { it in exclusions }
         if (runnable.any { it.scenario.requiresLiveTraffic } && !confirmedLive) return false
-        val matrix = plan.singleOrNull()?.takeIf { it in runnable && it.reportId == DiagnosticProfileMatrix.SCENARIO_ID }
-        if (runnable.any { it.reportId == DiagnosticProfileMatrix.SCENARIO_ID } && matrix == null) return false
-        val execution = if (matrix != null) {
-            if (selectedProfile != null || matrixLabels.size != matrixProfiles.size) return false
-            runCatching { DiagnosticProfileMatrix.rows(matrixProfiles).map { Execution(matrix, it.reportId, it.target) } }.getOrNull() ?: return false
-        } else {
-            if (matrixProfiles.isNotEmpty() || matrixLabels.isNotEmpty() || (runnable.any { it.reportId == "selected-profile-https" } && selectedProfile == null)) return false
-            plan.map { Execution(it, it.reportId, selectedProfile.takeIf { _ -> it.reportId == "selected-profile-https" }, exclusions[it]) }
+        val hasMatrix = runnable.any { it.reportId == DiagnosticProfileMatrix.SCENARIO_ID }
+        if (hasMatrix) {
+            if (matrixProfiles.size !in 2..DiagnosticProfileMatrix.MAX_PROFILES || matrixLabels.size != matrixProfiles.size) return false
+        } else if (matrixProfiles.isNotEmpty() || matrixLabels.isNotEmpty()) return false
+        if (runnable.any { it.reportId == "selected-profile-https" } && selectedProfile == null) return false
+        val aliases = mutableMapOf<String, String>()
+        val execution = plan.flatMap { item ->
+            if (item !in exclusions && item.reportId == DiagnosticProfileMatrix.SCENARIO_ID) {
+                val rows = runCatching { DiagnosticProfileMatrix.rows(matrixProfiles) }.getOrNull() ?: return false
+                rows.mapIndexed { index, row ->
+                    aliases[row.reportId] = matrixLabels[index].take(160)
+                    Execution(item, row.reportId, row.target)
+                }
+            } else {
+                listOf(Execution(item, item.reportId, selectedProfile.takeIf { _ -> item.reportId == "selected-profile-https" }, exclusions[item]))
+            }
         }
-        val aliases = if (matrix == null) emptyMap() else execution.mapIndexed { index, entry -> entry.reportId to matrixLabels[index].take(160) }.toMap()
         val checks = execution.sumOf { entry -> entry.item.scenario.steps.count { it.isAssertion } }
-        mutableState.value = State(plan, running = true, totalRuns = execution.size, plannedChecks = checks, aliasLabels = aliases)
+        mutableState.value = State(plan, running = true, totalRuns = execution.size, plannedChecks = checks, aliasLabels = aliases.toMap())
         scope.launch {
             val startedAt = System.currentTimeMillis()
             val started = SystemClock.elapsedRealtime()

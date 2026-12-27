@@ -57,18 +57,22 @@ object KillSwitch {
         return builder.establish()
     }
 
-    /** The apps the core's tunnel would leave out stay out of this one too, and the app itself always does. */
+    /** Matches VpnService.openTun() per-app filtering using VpnPackagePolicy while keeping this app outside the block tunnel. */
     private fun selectApps(service: VpnService, builder: BaseVpnService.Builder) {
         val own = service.packageName
-        val packages = if (DataStore.proxyApps) {
-            GeneratorSettings.splitLines(DataStore.individual).filter { it != own }
-        } else {
-            emptyList()
-        }
-        if (packages.isNotEmpty() && !DataStore.bypass) {
-            val added = packages.count {
+        val hasActivePlugins = io.nekohasekai.sagernet.plugin.PluginProcessGuard.hasActivePlugins()
+        val configured = if (DataStore.proxyApps) GeneratorSettings.splitLines(DataStore.individual) else emptyList()
+        val policy = VpnPackagePolicy.decide(
+            include = if (!DataStore.bypass) configured else emptyList(),
+            exclude = if (DataStore.bypass) configured else emptyList(),
+        )
+        if (policy is VpnPackagePolicy.Decision.Include) {
+            val packages = VpnPackagePolicy.packagesForBuilder(policy, own, hasActivePlugins)
+                .filterNot { it == own }
+            val added = packages.count { pkg ->
                 try {
-                    builder.addAllowedApplication(it)
+                    service.packageManager.getPackageUid(pkg, 0)
+                    builder.addAllowedApplication(pkg)
                     true
                 } catch (_: PackageManager.NameNotFoundException) {
                     false
@@ -78,10 +82,14 @@ object KillSwitch {
             if (added > 0) return
         }
         builder.addDisallowedApplication(own)
-        if (DataStore.bypass) for (app in packages) {
-            try {
-                builder.addDisallowedApplication(app)
-            } catch (_: PackageManager.NameNotFoundException) {
+        if (policy is VpnPackagePolicy.Decision.Exclude) {
+            for (app in policy.packages) {
+                if (app == own) continue
+                try {
+                    service.packageManager.getPackageUid(app, 0)
+                    builder.addDisallowedApplication(app)
+                } catch (_: PackageManager.NameNotFoundException) {
+                }
             }
         }
     }

@@ -11,6 +11,7 @@ import androidx.core.content.FileProvider
 import androidx.core.view.isVisible
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.lifecycleScope
+import com.google.android.material.tabs.TabLayout
 import io.nekohasekai.sagernet.BuildConfig
 import io.nekohasekai.sagernet.R
 import io.nekohasekai.sagernet.database.DataStore
@@ -70,7 +71,20 @@ class DiagnosticsFragment : Fragment(R.layout.layout_diagnostics) {
         super.onViewCreated(view, savedInstanceState)
         val binding = LayoutDiagnosticsBinding.bind(view)
         this.binding = binding
-        view.applyListInsets()
+        binding.diagnosticsTabProfile.applyListInsets()
+        binding.diagnosticsTabAutomated.applyListInsets()
+        val initialTab = savedInstanceState?.getInt(STATE_TAB, 0) ?: 0
+        binding.diagnosticsTabs.apply {
+            removeAllTabs()
+            addTab(newTab().setText(R.string.diagnostics_profile), initialTab == 0)
+            addTab(newTab().setText(R.string.automated_diagnostics_title), initialTab == 1)
+            addOnTabSelectedListener(object : TabLayout.OnTabSelectedListener {
+                override fun onTabSelected(tab: TabLayout.Tab) = showTab(tab.position)
+                override fun onTabUnselected(tab: TabLayout.Tab) = Unit
+                override fun onTabReselected(tab: TabLayout.Tab) = Unit
+            })
+        }
+        showTab(initialTab)
         automatedPanel.bind(view)
         statusColors = binding.diagnosticsStatus.textColors
 
@@ -96,6 +110,18 @@ class DiagnosticsFragment : Fragment(R.layout.layout_diagnostics) {
         binding.diagnosticsSave.setOnClickListener {
             savedArchive()?.let { startFilesForResult(saveArchive, it.name) }
         }
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        outState.putInt(STATE_TAB, binding?.diagnosticsTabs?.selectedTabPosition ?: 0)
+        super.onSaveInstanceState(outState)
+    }
+
+    private fun showTab(position: Int) {
+        val b = binding ?: return
+        val automated = position == 1
+        b.diagnosticsTabProfile.isVisible = !automated
+        b.diagnosticsTabAutomated.isVisible = automated
     }
 
     override fun onStart() {
@@ -213,6 +239,7 @@ class DiagnosticsFragment : Fragment(R.layout.layout_diagnostics) {
 
     private companion object {
         const val TICK_MS = 250L
+        const val STATE_TAB = "diagnostics_tab"
 
         fun clockText(ms: Long): String {
             val secs = (ms.coerceAtLeast(0) + 999) / 1000

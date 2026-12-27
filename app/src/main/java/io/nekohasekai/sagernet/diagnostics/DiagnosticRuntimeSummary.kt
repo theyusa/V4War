@@ -5,6 +5,8 @@ import io.nekohasekai.sagernet.bg.autoselector.AutoSelectorStatus
 
 /** Only aggregate counters enter reports. Never include member names, tags, errors or history markers. */
 internal object DiagnosticRuntimeSummary {
+    const val DEFAULT_MIN_DURATION_MS = 30_000L
+    const val QUIESCENCE_MIN_DURATION_MS = 300_000L
     private fun unknown(reason: String) = DiagnosticProbeResult(DiagnosticStatus.INCONCLUSIVE, reason)
 
     fun selector(state: AutoSelectorStatus, nowMs: Long = System.currentTimeMillis()): DiagnosticProbeResult {
@@ -44,16 +46,26 @@ internal object DiagnosticRuntimeSummary {
         return DiagnosticProbeResult(DiagnosticStatus.PASS, "Active member has recent Smart Connect URL health evidence, age_ms=$ageMs, $details")
     }
 
-    fun history(batch: LiveStatsBatch, nowMs: Long, startedAtMs: Long = 0L): DiagnosticProbeResult {
+    fun history(
+        batch: LiveStatsBatch,
+        nowMs: Long,
+        startedAtMs: Long = 0L,
+        minDurationMs: Long = DEFAULT_MIN_DURATION_MS,
+    ): DiagnosticProbeResult {
         val times = batch.times
         if (times.isEmpty() || times.size > 600 || batch.values.size != times.size * LiveStatsBatch.FIELDS || nowMs - times.last() !in 0L..5_000L) return unknown("Recent performance samples unavailable")
         if (startedAtMs > 0L && batch.markerTimes.any { it > startedAtMs }) return unknown("Core changed during resource observation")
-        val boundary = maxOf(nowMs - 300_000L, batch.markerTimes.maxOrNull() ?: 0L, startedAtMs)
+        val requiredMs = minDurationMs.coerceIn(DEFAULT_MIN_DURATION_MS, QUIESCENCE_MIN_DURATION_MS)
+        val windowMs = if (requiredMs > DEFAULT_MIN_DURATION_MS) requiredMs + 5_000L else maxOf(300_000L, requiredMs)
+        val boundary = maxOf(nowMs - windowMs, batch.markerTimes.maxOrNull() ?: 0L, startedAtMs)
         var first = times.lastIndex
         while (first > 0 && times[first - 1] > boundary && times[first] - times[first - 1] in 1L..2_500L) first--
         val duration = times.last() - times[first]
-        if (duration < 30_000L) return unknown(if (startedAtMs > 0L) "Requires 30 seconds of continuous samples collected after the test started"
-            else "Requires 30 seconds of continuous samples since the last service change")
+        if (duration < requiredMs) {
+            val requiredSec = requiredMs / 1000L
+            return unknown(if (startedAtMs > 0L) "Requires $requiredSec seconds of continuous samples collected after the test started"
+                else "Requires $requiredSec seconds of continuous samples since the last service change")
+        }
         fun value(i: Int, field: Int) = batch.values[i * LiveStatsBatch.FIELDS + field].toDouble()
         var cpu = 0.0
         var bytes = 0.0

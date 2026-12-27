@@ -17,6 +17,10 @@ class ProxyService : Service(), BaseService.Interface {
         super<BaseService.Interface>.onStartCommand(intent, flags, startId)
 
     override fun onDestroy() {
+        if (data.closeReceiverRegistered) {
+            runCatching { unregisterReceiver(data.receiver) }
+            data.closeReceiverRegistered = false
+        }
         data.notification?.destroy()
         data.binder.close()
         super.onDestroy()
