@@ -72,6 +72,21 @@ object DiagnosticConfigCheck {
         } catch (_: Exception) { false }
     }
 
+    fun matchesScalar(config: JSONObject, key: DiagnosticScalarSetting, expected: DiagnosticScalarValue): Boolean {
+        key.requireValid(expected)
+        return try {
+            val actual = value(config, key.configPath)
+            when (expected) {
+                is DiagnosticScalarValue.Integer -> when (actual) {
+                    is Int -> actual == expected.value
+                    is Long -> actual == expected.value.toLong()
+                    else -> false
+                }
+                is DiagnosticScalarValue.Choice -> if (expected.value == "auto") actual == null else actual == expected.value
+            }
+        } catch (_: Exception) { false }
+    }
+
     fun matchesPackages(config: JSONObject, path: String, expected: List<String>): Boolean {
         require(path in packagePaths)
         return try {

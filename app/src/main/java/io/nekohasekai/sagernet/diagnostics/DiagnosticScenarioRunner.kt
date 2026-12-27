@@ -54,6 +54,16 @@ object DiagnosticScenarioRunner {
                     val verifiedStatus = if (probe.status == DiagnosticStatus.PASS && !probe.trafficAttempted) DiagnosticStatus.INCONCLUSIVE else probe.status
                     result(verifiedStatus, probe.message, step.evidence).copy(trafficAttempted = probe.trafficAttempted)
                 }
+                is DiagnosticStep.SetScalar -> {
+                    settings = step.key.apply(settings, step.value)
+                    result(DiagnosticStatus.PASS, "Overlay updated: ${step.key.wireName}=${step.value.display}")
+                }
+                is DiagnosticStep.AssertScalar -> result(
+                    status { step.key.requireValid(step.expected); step.key.read(settings) == step.expected },
+                    "Overlay ${step.key.wireName}: expected=${step.expected.display}")
+                is DiagnosticStep.AssertConfigScalar -> result(
+                    status { DiagnosticConfigCheck.matchesScalar(config(), step.key, step.expected) },
+                    "Generated configuration ${step.key.configPath}: expected=${step.expected.display}")
                 is DiagnosticStep.SetBoolean -> {
                     settings = DiagnosticSettingsOverlay.apply(settings, step.key, step.value)
                     result(DiagnosticStatus.PASS, "Overlay updated: ${step.key.wireName}=${step.value}")

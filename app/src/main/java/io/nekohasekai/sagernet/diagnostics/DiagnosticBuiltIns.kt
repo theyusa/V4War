@@ -8,6 +8,9 @@ object DiagnosticBuiltIns {
     private fun check(path: String, expected: Boolean) = DiagnosticStep.AssertConfig(path, expected)
     private fun packages(path: String, expected: List<String>) = DiagnosticStep.AssertConfigPackages(path, expected)
 
+    private fun setScalar(key: DiagnosticScalarSetting, raw: Any) = DiagnosticStep.SetScalar(key, key.parse(raw))
+    private fun checkScalar(key: DiagnosticScalarSetting, raw: Any) = DiagnosticStep.AssertConfigScalar(key, key.parse(raw))
+
     fun scenarios(): List<DiagnosticScenario> {
         val sample = listOf("example.diagnostics.alpha", "example.diagnostics.beta")
         return listOf(
@@ -21,6 +24,8 @@ object DiagnosticBuiltIns {
                 check("dns.adaptive_direct_servers", false),
             )),
             DiagnosticScenario("dns-cache-config", "DNS cache configuration", DiagnosticCategory.DNS, listOf(
+                setScalar(DiagnosticScalarSetting.DNS_CACHE_CAPACITY, 4096L), checkScalar(DiagnosticScalarSetting.DNS_CACHE_CAPACITY, 4096L),
+                setScalar(DiagnosticScalarSetting.DNS_CACHE_CAPACITY, 65536L), checkScalar(DiagnosticScalarSetting.DNS_CACHE_CAPACITY, 65536L),
                 set(DNS_DISABLE_CACHE, false), set(DNS_DISABLE_EXPIRE, false), set(DNS_OPTIMISTIC, true),
                 check("dns.optimistic", true), set(DNS_DISABLE_CACHE, true),
                 check("dns.disable_cache", true), check("dns.optimistic", false),
@@ -40,6 +45,12 @@ object DiagnosticBuiltIns {
                 set(VPN_MODE, true), set(TUN_STRICT_ROUTE, true), check("tun.auto_route", true), check("tun.strict_route", true),
                 set(HTTP_PROXY, true), check("tun.platform.http_proxy", true),
                 set(HTTP_PROXY, false), check("tun.platform.http_proxy", false),
+                setScalar(DiagnosticScalarSetting.TUN_MTU, 1280L), checkScalar(DiagnosticScalarSetting.TUN_MTU, 1280L),
+                setScalar(DiagnosticScalarSetting.TUN_MTU, 1500L), checkScalar(DiagnosticScalarSetting.TUN_MTU, 1500L),
+                setScalar(DiagnosticScalarSetting.TUN_STACK, "gvisor"), checkScalar(DiagnosticScalarSetting.TUN_STACK, "gvisor"),
+                setScalar(DiagnosticScalarSetting.TUN_STACK, "mixed"), checkScalar(DiagnosticScalarSetting.TUN_STACK, "mixed"),
+                setScalar(DiagnosticScalarSetting.TUN_STACK, "system"), checkScalar(DiagnosticScalarSetting.TUN_STACK, "system"),
+                setScalar(DiagnosticScalarSetting.TUN_STACK, "auto"), checkScalar(DiagnosticScalarSetting.TUN_STACK, "auto"),
             )),
         )
     }

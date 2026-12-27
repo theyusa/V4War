@@ -17,6 +17,9 @@ sealed class DiagnosticStep {
     object AssertDirectHttps : DiagnosticStep()
     data class AddRouteRule(val rule: String, val target: DiagnosticRouteTarget) : DiagnosticStep()
     data class AssertRoute(val domain: String, val target: DiagnosticRouteTarget) : DiagnosticStep()
+    data class SetScalar(val key: DiagnosticScalarSetting, val value: DiagnosticScalarValue) : DiagnosticStep()
+    data class AssertScalar(val key: DiagnosticScalarSetting, val expected: DiagnosticScalarValue) : DiagnosticStep()
+    data class AssertConfigScalar(val key: DiagnosticScalarSetting, val expected: DiagnosticScalarValue) : DiagnosticStep()
     data class SetBoolean(val key: DiagnosticBooleanSetting, val value: Boolean) : DiagnosticStep()
     data class AssertConfig(val path: String, val expected: Boolean) : DiagnosticStep()
     data class SetPackages(val packages: List<String>) : DiagnosticStep()
@@ -63,7 +66,7 @@ val DiagnosticStep.evidence: DiagnosticEvidence
 
 val DiagnosticStep.isAssertion: Boolean
     get() = when (this) {
-        is DiagnosticStep.SetBoolean, is DiagnosticStep.SetPackages, is DiagnosticStep.AddRouteRule -> false
+        is DiagnosticStep.SetBoolean, is DiagnosticStep.SetScalar, is DiagnosticStep.SetPackages, is DiagnosticStep.AddRouteRule -> false
         else -> true
     }
 val DiagnosticScenario.requiresLiveTraffic: Boolean

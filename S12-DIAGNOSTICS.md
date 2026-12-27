@@ -62,3 +62,8 @@ Added bounded native configuration acceptance and synthetic route-walk checks th
 - Direct checks require no running VPN/core or kill switch; no temporary VPN, profile switch or persistent configuration mutation is performed.
 - Native completion is awaited before releasing exclusive test ownership. Reports separate external traffic from VPN traffic; consent explains the external endpoint and limitations.
 - Focused OSS and F-Droid diagnostic unit tests passed. Actual device traffic, lifecycle recovery and visual verification remain pending.
+
+### S12 typed scalar settings
+- Imported scenarios support bounded integer TUN MTU (1280..9000), DNS cache capacity (1024..262144), and exact TUN stack choices (auto, gvisor, mixed, system). All changes are immutable overlays.
+- Assertions distinguish requested settings from generated effective values and reject wrong JSON types; the own-package exclusion regression verifies forced gVisor without modifying the service.
+- Built-in DNS and TUN suites now exercise scalar changes. Four additional JVM tests passed in both variants.

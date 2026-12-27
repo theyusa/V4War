@@ -46,6 +46,7 @@ object DiagnosticScenarioParser {
         }
         if (fields["action"] == "assert_config") {
             val path = fields["key"] as? String ?: error("Missing path")
+            DiagnosticScalarSetting.fromConfigPath(path)?.let { return DiagnosticStep.AssertConfigScalar(it, it.parse(fields["value"])) }
             require(path in DiagnosticConfigCheck.allowedPaths) { "Unsupported configuration path" }
             val value = fields["value"]
             if (value is List<*> && path in DiagnosticConfigCheck.packagePaths) {
@@ -55,6 +56,14 @@ object DiagnosticScenarioParser {
         }
         if (fields["action"] == "set_setting" && fields["key"] == "app_proxy_packages") {
             return DiagnosticStep.SetPackages(DiagnosticPackages.parse(fields["value"]))
+        }
+        DiagnosticScalarSetting.fromWireName(fields["key"] as? String ?: "")?.let { key ->
+            val scalar = key.parse(fields["value"])
+            return when (fields["action"]) {
+                "set_setting" -> DiagnosticStep.SetScalar(key, scalar)
+                "assert_setting" -> DiagnosticStep.AssertScalar(key, scalar)
+                else -> error("Unsupported scalar action")
+            }
         }
         val key = DiagnosticBooleanSetting.fromWireName(fields["key"] as? String ?: "") ?: error("Unsupported setting")
         val boolean = fields["value"] as? Boolean ?: error("Expected boolean")
