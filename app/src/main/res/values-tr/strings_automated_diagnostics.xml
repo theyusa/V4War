@@ -70,4 +70,11 @@
     <string name="automated_recovery_run_alone">Elle ağ geçişi için yalnızca ağ kurtarma testini seçin.</string>
     <string name="automated_resource_history">CPU, bellek ve trafik geçmişi (30 saniye–5 dakika)</string>
     <string name="automated_selector_health">Otomatik seçici havuzu ve etkin üye durumu</string>
+    <string name="automated_vpn_http3">VPN HTTP/3 ve TCP geri dönüşü (canlı)</string>
+    <string name="automated_live_http3_note">HTTP/3 için Android 15 veya üzeri ve doğrulanmış V4War VPN gerekir. Anlaşılan protokol kontrol edilir. HTTP/2 veya HTTP/1.1 ile başarılı geri dönüş uyarı olarak gösterilir.</string>
+    <string name="automated_dns_udp">VPN UDP DNS (canlı)</string>
+    <string name="automated_dns_tcp">VPN TCP DNS (canlı)</string>
+    <string name="automated_dns_dot">VPN TLS üzerinden DNS (canlı)</string>
+    <string name="automated_dns_doh">VPN HTTPS üzerinden DNS (canlı)</string>
+    <string name="automated_live_dns_transport_note">DNS aktarım testleri doğrulanmış VPN ağı üzerinden Google Public DNS sunucusuna sabit bir A sorgusu gönderir. Şifreli aktarımda sertifika doğrulanır. DNS ayarlarını değiştirmez ve DNS sızıntısı olmadığını kanıtlamaz.</string>
 </resources>

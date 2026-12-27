@@ -124,6 +124,23 @@ internal object DiagnosticVpnProbe {
             if (transition.transitionSeen) "Underlying network transition observed; no verified VPN recovery within 30 seconds" else "No underlying network transition observed within 30 seconds", true)
     }
 
+    fun dnsTransport(transport: io.nekohasekai.sagernet.diagnostics.DiagnosticDnsTransport, shouldStop: () -> Boolean): DiagnosticProbeResult {
+        val before = runCatching { snapshot() }.getOrNull()
+            ?: return DiagnosticProbeResult(DiagnosticStatus.BLOCKED, "Requires a verified connected V4War VPN")
+        val result = DiagnosticDnsTransportProbe.run(before.network, transport, shouldStop)
+        if (runCatching { snapshot() }.getOrNull() != before) return result.copy(status = DiagnosticStatus.INCONCLUSIVE, message = "VPN or network changed during DNS transport probe")
+        return result
+    }
+
+    fun http3(shouldStop: () -> Boolean): DiagnosticProbeResult {
+        if (Build.VERSION.SDK_INT < 35) return DiagnosticProbeResult(DiagnosticStatus.BLOCKED, "HTTP/3 probe requires Android 15 or newer")
+        val before = runCatching { snapshot() }.getOrNull()
+            ?: return DiagnosticProbeResult(DiagnosticStatus.BLOCKED, "Requires a verified connected V4War VPN")
+        val result = DiagnosticHttp3Probe.run(before.network, shouldStop)
+        if (runCatching { snapshot() }.getOrNull() != before) return result.copy(status = DiagnosticStatus.INCONCLUSIVE, message = "VPN or network changed during HTTP/3 request")
+        return result
+    }
+
     fun https(): DiagnosticProbeResult {
         val before = try { snapshot() } catch (_: Exception) { null }
         if (before == null) return DiagnosticProbeResult(DiagnosticStatus.BLOCKED,

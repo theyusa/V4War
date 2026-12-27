@@ -139,12 +139,17 @@ class AutomatedDiagnosticsPanel(private val host: Fragment) {
             .setMessage(buildString {
                 val selectedLive = plan.filter { it.scenario.requiresLiveTraffic }.map { it.reportId }
                 val targets = buildList {
-                    if (selectedLive.any { it !in setOf("vpn-dns-a", "vpn-dns-aaaa") }) add(DiagnosticProbeTargets.VPN_HTTPS)
-                    if (selectedLive.any { it in setOf("vpn-dns-a", "vpn-dns-aaaa") }) add(DiagnosticProbeTargets.VPN_DNS_HOST)
+                    if (selectedLive.any { !it.startsWith("vpn-dns-") }) add(DiagnosticProbeTargets.VPN_HTTPS)
+                    if (selectedLive.any { it.startsWith("vpn-dns-") }) add(DiagnosticProbeTargets.VPN_DNS_HOST)
+                    if ("vpn-dns-transport-udp" in selectedLive || "vpn-dns-transport-tcp" in selectedLive) add("8.8.8.8:53")
+                    if ("vpn-dns-transport-dot" in selectedLive) add("dns.google (8.8.8.8:853)")
+                    if ("vpn-dns-transport-doh" in selectedLive) add("https://dns.google/dns-query (8.8.8.8:443)")
                 }
                 append(host.getString(R.string.automated_live_confirm, targets.joinToString(", ")))
                 if (selectedLive.any { it in setOf("vpn-dns-a", "vpn-dns-aaaa") }) { appendLine(); appendLine(); append(host.getString(R.string.automated_live_dns_note)) }
                 if ("network-recovery" in selectedLive) { appendLine(); appendLine(); append(host.getString(R.string.automated_live_recovery_note)) }
+                if (selectedLive.any { it.startsWith("vpn-dns-transport-") }) { appendLine(); appendLine(); append(host.getString(R.string.automated_live_dns_transport_note)) }
+                if ("vpn-http3" in selectedLive) { appendLine(); appendLine(); append(host.getString(R.string.automated_live_http3_note)) }
                 if ("vpn-https" in selectedLive) { appendLine(); appendLine(); append(host.getString(R.string.automated_live_vpn_note)) }
                 if ("direct-https" in selectedLive) { appendLine(); appendLine(); append(host.getString(R.string.automated_live_direct_note)) }
                 if ("current-outbound-https" in selectedLive) { appendLine(); appendLine(); append(host.getString(R.string.automated_live_outbound_note)) }
@@ -303,6 +308,10 @@ class AutomatedDiagnosticsPanel(private val host: Fragment) {
         "core-generated" -> R.string.automated_native_core
         "route-metadata" -> R.string.automated_native_metadata
         "device-vpn-state" -> R.string.automated_device_vpn
+        "vpn-dns-transport-udp" -> R.string.automated_dns_udp
+        "vpn-dns-transport-tcp" -> R.string.automated_dns_tcp
+        "vpn-dns-transport-dot" -> R.string.automated_dns_dot
+        "vpn-dns-transport-doh" -> R.string.automated_dns_doh
         "vpn-dns-aaaa" -> R.string.automated_vpn_dns_aaaa
         "vpn-dns-a" -> R.string.automated_vpn_dns_a
         "resource-history" -> R.string.automated_resource_history
@@ -310,6 +319,7 @@ class AutomatedDiagnosticsPanel(private val host: Fragment) {
         "device-resources" -> R.string.automated_device_resources
         "route-walk" -> R.string.automated_native_route
         "network-recovery" -> R.string.automated_network_recovery
+        "vpn-http3" -> R.string.automated_vpn_http3
         "vpn-https" -> R.string.automated_vpn_https
         "direct-https" -> R.string.automated_direct_https
         "selected-profile-https" -> R.string.automated_selected_profile_https

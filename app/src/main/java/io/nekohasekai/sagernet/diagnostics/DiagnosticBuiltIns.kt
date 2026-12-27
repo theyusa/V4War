@@ -65,7 +65,12 @@ object DiagnosticBuiltIns {
 
     fun liveScenarios(): List<DiagnosticScenario> = listOf(
         DiagnosticScenario("network-recovery", "VPN network transition recovery", DiagnosticCategory.NETWORK, listOf(DiagnosticStep.AssertNetworkRecovery)),
+        DiagnosticScenario("vpn-http3", "VPN HTTP/3 and TCP fallback", DiagnosticCategory.QUIC, listOf(DiagnosticStep.AssertVpnHttp3)),
         DiagnosticScenario("vpn-https", "Active VPN HTTPS", DiagnosticCategory.VPN, listOf(DiagnosticStep.AssertVpnHttps)),
+        DiagnosticScenario("vpn-dns-transport-udp", "VPN UDP DNS", DiagnosticCategory.DNS, listOf(DiagnosticStep.AssertVpnDnsTransport(DiagnosticDnsTransport.UDP))),
+        DiagnosticScenario("vpn-dns-transport-tcp", "VPN TCP DNS", DiagnosticCategory.DNS, listOf(DiagnosticStep.AssertVpnDnsTransport(DiagnosticDnsTransport.TCP))),
+        DiagnosticScenario("vpn-dns-transport-dot", "VPN DNS over TLS", DiagnosticCategory.DNS, listOf(DiagnosticStep.AssertVpnDnsTransport(DiagnosticDnsTransport.DOT))),
+        DiagnosticScenario("vpn-dns-transport-doh", "VPN DNS over HTTPS", DiagnosticCategory.DNS, listOf(DiagnosticStep.AssertVpnDnsTransport(DiagnosticDnsTransport.DOH))),
         DiagnosticScenario("vpn-dns-aaaa", "VPN DNS AAAA resolution", DiagnosticCategory.DNS, listOf(DiagnosticStep.AssertVpnDnsAaaa)),
         DiagnosticScenario("vpn-dns-a", "VPN DNS A resolution", DiagnosticCategory.DNS, listOf(DiagnosticStep.AssertVpnDnsA)),
         DiagnosticScenario("direct-https", "Isolated Direct HTTPS", DiagnosticCategory.DIRECT, listOf(DiagnosticStep.AssertDirectHttps)),

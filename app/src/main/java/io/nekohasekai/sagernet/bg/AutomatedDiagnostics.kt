@@ -68,6 +68,8 @@ object AutomatedDiagnostics {
             val backend = object : DiagnosticNativeChecks by nativeChecks {
                 override fun checkSelectedProfileHttps() = DiagnosticCoreProbe.selectedProfile(selectedProfileId)
                 override fun checkNetworkRecovery() = DiagnosticVpnProbe.recovery(run::shouldStop)
+                override fun checkVpnHttp3() = DiagnosticVpnProbe.http3(run::shouldStop)
+                override fun checkVpnDnsTransport(transport: DiagnosticDnsTransport) = DiagnosticVpnProbe.dnsTransport(transport, run::shouldStop)
             }
             val results = DiagnosticScenarioRunner.run(scenario, nativeChecks = backend, shouldStop = run::shouldStop, allowLiveTraffic = allowLiveTraffic)
             DiagnosticResultCodec.encode(scenario, results, runCatching { CoreRuntime.coreVersionsSummary() }.getOrDefault(""))

@@ -12,9 +12,11 @@ interface DiagnosticNativeChecks {
     fun checkDirectHttps(): DiagnosticProbeResult = DiagnosticProbeResult(DiagnosticStatus.BLOCKED, "Direct probe unavailable")
     fun checkSelectedProfileHttps(): DiagnosticProbeResult = DiagnosticProbeResult(DiagnosticStatus.BLOCKED, "Selected profile probe unavailable")
     fun checkCurrentOutboundHttps(): DiagnosticProbeResult = DiagnosticProbeResult(DiagnosticStatus.BLOCKED, "Current outbound probe unavailable")
+    fun checkVpnDnsTransport(transport: DiagnosticDnsTransport): DiagnosticProbeResult = DiagnosticProbeResult(DiagnosticStatus.BLOCKED, "VPN DNS transport probe unavailable")
     fun checkVpnDnsAaaa(): DiagnosticProbeResult = DiagnosticProbeResult(DiagnosticStatus.BLOCKED, "VPN DNS AAAA probe unavailable")
     fun checkVpnDnsA(): DiagnosticProbeResult = DiagnosticProbeResult(DiagnosticStatus.BLOCKED, "VPN DNS probe unavailable")
     fun checkNetworkRecovery(): DiagnosticProbeResult = DiagnosticProbeResult(DiagnosticStatus.BLOCKED, "Network recovery probe unavailable")
+    fun checkVpnHttp3(): DiagnosticProbeResult = DiagnosticProbeResult(DiagnosticStatus.BLOCKED, "HTTP/3 probe unavailable")
     fun checkVpnHttps(): DiagnosticProbeResult = DiagnosticProbeResult(DiagnosticStatus.BLOCKED, "Live VPN probe unavailable")
     fun checkConfig(config: JSONObject): DiagnosticStatus
     fun checkRoute(config: JSONObject, domain: String, expected: DiagnosticRouteTarget): DiagnosticStatus

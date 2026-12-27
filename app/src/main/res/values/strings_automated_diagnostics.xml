@@ -70,4 +70,11 @@
     <string name="automated_recovery_run_alone">Select only the network recovery test for a manual network transition.</string>
     <string name="automated_resource_history">CPU, memory and traffic over the last 30 seconds to 5 minutes</string>
     <string name="automated_selector_health">Auto-selector pool and active member health</string>
+    <string name="automated_vpn_http3">VPN HTTP/3 and TCP fallback (live)</string>
+    <string name="automated_live_http3_note">HTTP/3 requires Android 15 or newer and a verified V4War VPN. The test checks the negotiated protocol; successful HTTP/2 or HTTP/1.1 fallback is a warning.</string>
+    <string name="automated_dns_udp">VPN UDP DNS (live)</string>
+    <string name="automated_dns_tcp">VPN TCP DNS (live)</string>
+    <string name="automated_dns_dot">VPN DNS over TLS (live)</string>
+    <string name="automated_dns_doh">VPN DNS over HTTPS (live)</string>
+    <string name="automated_live_dns_transport_note">DNS transport probes send a fixed A query to Google Public DNS over the verified VPN network, including certificate verification for encrypted transports. They do not change resolver settings or prove the absence of DNS leaks.</string>
 </resources>

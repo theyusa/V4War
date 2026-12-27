@@ -42,14 +42,16 @@ object DiagnosticScenarioRunner {
             fun result(status: DiagnosticStatus, message: String, evidence: DiagnosticEvidence = DiagnosticEvidence.CONFIGURATION) =
                 DiagnosticStepResult(index, status, evidence, message, (System.nanoTime() - started).coerceAtLeast(0) / 1_000_000, step.isAssertion)
             when (step) {
-                DiagnosticStep.AssertVpnHttps, DiagnosticStep.AssertNetworkRecovery, DiagnosticStep.AssertVpnDnsA, DiagnosticStep.AssertVpnDnsAaaa, DiagnosticStep.AssertDirectHttps, DiagnosticStep.AssertCurrentOutboundHttps, DiagnosticStep.AssertSelectedProfileHttps -> {
+                DiagnosticStep.AssertVpnHttps, DiagnosticStep.AssertVpnHttp3, DiagnosticStep.AssertNetworkRecovery, DiagnosticStep.AssertVpnDnsA, DiagnosticStep.AssertVpnDnsAaaa, is DiagnosticStep.AssertVpnDnsTransport, DiagnosticStep.AssertDirectHttps, DiagnosticStep.AssertCurrentOutboundHttps, DiagnosticStep.AssertSelectedProfileHttps -> {
                     val probe = if (!allowLiveTraffic || nativeChecks == null) DiagnosticProbeResult(DiagnosticStatus.BLOCKED, "Live traffic test not authorized or unavailable")
                     else try {
                         when (step) {
                             DiagnosticStep.AssertVpnHttps -> nativeChecks.checkVpnHttps()
+                            DiagnosticStep.AssertVpnHttp3 -> nativeChecks.checkVpnHttp3()
                             DiagnosticStep.AssertNetworkRecovery -> nativeChecks.checkNetworkRecovery()
                             DiagnosticStep.AssertVpnDnsA -> nativeChecks.checkVpnDnsA()
                             DiagnosticStep.AssertVpnDnsAaaa -> nativeChecks.checkVpnDnsAaaa()
+                            is DiagnosticStep.AssertVpnDnsTransport -> nativeChecks.checkVpnDnsTransport(step.transport)
                             DiagnosticStep.AssertDirectHttps -> nativeChecks.checkDirectHttps()
                             DiagnosticStep.AssertCurrentOutboundHttps -> nativeChecks.checkCurrentOutboundHttps()
                             DiagnosticStep.AssertSelectedProfileHttps -> nativeChecks.checkSelectedProfileHttps()
