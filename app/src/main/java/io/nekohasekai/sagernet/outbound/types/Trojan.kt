@@ -52,6 +52,7 @@ class Trojan : Outbound("trojan") {
             ParseDiag.warn("security", vtr(R.string.validation_trojan_no_tls))
         }
         transport.parseFromLink(url)
+        tls.nameFromLinkHost(server, transport.linkHost(url.query), true).let { if (it.isNotEmpty()) tls.server_name = it }
         multiplex.parseFromLink(url)
         return true
     }
@@ -89,6 +90,8 @@ class Trojan : Outbound("trojan") {
         // a password missing from the link or JSON is a null QString on the desktop, which adds no user-info
         if (password.isNotEmpty()) url.setUserName(password)
         if (tls.enabled) url.addQueryItems(tls.exportToLink())
+        // Without a name parseFromLink would take the host, while this profile uses the server address.
+        if (tls.nameFromLinkHost(server, transport.sentHost(), true).isNotEmpty()) url.addQueryItem("sni", server)
         if (transport.type.isNotEmpty()) url.addQueryItems(transport.exportToLink(tls.enabled))
         url.addQueryItems(multiplex.exportToLink())
         url.addQueryItems(baseLinkQuery())

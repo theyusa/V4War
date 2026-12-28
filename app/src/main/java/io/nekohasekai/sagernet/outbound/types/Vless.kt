@@ -118,6 +118,7 @@ class Vless : Outbound("vless") {
         encryption = q.value("encryption").trim().ifEmpty { "none" }
         transport.parseFromLink(url)
         tls.parseFromLink(url)
+        tls.nameFromLinkHost(server, transport.linkHost(q), true).let { if (it.isNotEmpty()) tls.server_name = it }
         val packetEncoding = q.value("packetEncoding")
         packet_encoding = if (packetEncoding.isEmpty()) "xudp" else vlessImportPacketEncoding(packetEncoding)
         multiplex.parseFromLink(url)
@@ -243,6 +244,8 @@ class Vless : Outbound("vless") {
         url.addQueryItem("encryption", encryption.ifEmpty { "none" })
         if (flow.isNotEmpty()) url.addQueryItem("flow", flow)
         url.addQueryItems(tls.exportToLink())
+        // Without a name parseFromLink would take the host, while this profile uses the server address.
+        if (tls.nameFromLinkHost(server, transport.sentHost(), true).isNotEmpty()) url.addQueryItem("sni", server)
         url.addQueryItems(transport.exportToLink(tls.enabled))
         url.addQueryItems(multiplex.exportToLink())
         url.addQueryItem("packetEncoding", packet_encoding.ifEmpty { "none" })

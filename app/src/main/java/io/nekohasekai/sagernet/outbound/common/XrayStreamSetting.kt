@@ -1176,7 +1176,7 @@ class XrayTls {
     /** xrayTLS::ParseFromJson: also the DB loader, so only an import normalises or drops values. */
     fun parseFromJson(obj: JsonObject): Boolean {
         if (obj.isEmpty()) return false
-        if (obj.contains("serverName")) serverName = obj.string("serverName")
+        if (obj.contains("serverName")) serverName = obj.string("serverName").trim()
         if (obj.contains("pinnedPeerCertSha256")) pinnedPeerCertSha256 = obj.string("pinnedPeerCertSha256")
         if (obj.contains("verifyPeerCertByName")) verifyPeerCertByName = obj.string("verifyPeerCertByName")
         val importing = ParseDiag.active()
@@ -1287,7 +1287,7 @@ class XrayReality {
     /** xrayReality::ParseFromJson: also the DB loader, so only an import drops or reports values. */
     fun parseFromJson(obj: JsonObject): Boolean {
         if (obj.isEmpty()) return false
-        if (obj.contains("serverName")) serverName = obj.string("serverName")
+        if (obj.contains("serverName")) serverName = obj.string("serverName").trim()
         if (obj.contains("fingerprint")) {
             val value = obj.string("fingerprint")
             fingerprint = if (ParseDiag.active()) xrayKnownFingerprint(value, true, "realitySettings.fingerprint") else value

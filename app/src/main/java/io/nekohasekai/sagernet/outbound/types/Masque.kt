@@ -48,6 +48,7 @@ class Masque : Outbound("masque") {
 
     override fun hasTls(): Boolean = true
     override fun mustTls(): Boolean = true
+    override fun dropsReality(): Boolean = true
     override fun getTls(): Tls = tls
     override fun serverPortOptional(): Boolean = true
     override fun displayType(): String = "MASQUE"

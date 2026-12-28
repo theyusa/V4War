@@ -82,6 +82,23 @@ object TransportChecks {
     fun quicTransportUtls(utls: Boolean): String = if (utls) vtr(R.string.validation_transport_quic_utls) else ""
 }
 
+/** TlsNameFromHost (utils.cpp): the first host of a Host value without its port, empty unless that is a domain name. */
+private fun tlsNameFromHost(host: String): String {
+    val first = QtStrings.splitSkipEmpty(host, ",").firstOrNull()?.trim() ?: return ""
+    val name = if (first.count { it == ':' } == 1 && '/' !in first) first.substringBefore(':') else first
+    return if (name.isEmpty() || Hosts.isIpAddress(name) || Validation.host(name).isNotEmpty()) "" else Hosts.toAceHost(name)
+}
+
+/**
+ * LinkTlsName (utils.cpp): the TLS name a share link without one takes from its [host]; empty also when the server
+ * address is that name already. [ipServerOnly]: a link format whose missing name means the server address, so only an
+ * IP address gives way.
+ */
+internal fun linkTlsName(server: String, host: String, ipServerOnly: Boolean): String {
+    if (ipServerOnly && !Hosts.isIpAddress(server)) return ""
+    return tlsNameFromHost(host).takeUnless { it.equals(server, ignoreCase = true) }.orEmpty()
+}
+
 /** Transport (include/configs/common/transport.h, src/configs/common/transport.cpp): the sing-box V2Ray transport. */
 class Transport {
     @JvmField var type: String = ""
@@ -111,6 +128,26 @@ class Transport {
     @JvmField var finalmask: JsonObject = JsonObject()
 
     fun isRaw(): Boolean = type.isEmpty() || type == "tcp" || type == "raw"
+
+    /** Transport::SentHost (transport.cpp): the host that ws, httpupgrade and http send; empty for the other types. */
+    fun sentHost(): String = when (type) {
+        "ws" -> host.ifEmpty {
+            var found = ""
+            for (i in 0 until headers.size - 1 step 2) {
+                if (headers[i].equals("host", ignoreCase = true) && headers[i + 1].isNotEmpty()) {
+                    found = headers[i + 1]
+                    break
+                }
+            }
+            found
+        }
+        "httpupgrade", "http" -> host
+        else -> ""
+    }
+
+    /** Transport::LinkHost (transport.cpp): the same for the link it was read from; for gRPC the authority, which sing-box cannot send. */
+    fun linkHost(query: io.nekohasekai.sagernet.outbound.link.LinkQuery): String =
+        if (type == "grpc") query.valueFully("authority") else sentHost()
 
     fun parseFromLink(link: String): Boolean = parseFromLink(LinkParser.parse(link))
 

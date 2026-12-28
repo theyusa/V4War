@@ -73,10 +73,11 @@ object Punycode {
  */
 object Hosts {
 
-    /** toAceHost (utils.cpp:74-93): per element of a comma list; ASCII hosts untouched; unconvertible names untouched. */
+    /** toAceHost (utils.cpp): trimmed, per element of a comma list; ASCII and unconvertible names stay as they are. */
     @JvmStatic
-    fun toAceHost(host: String): String {
-        if (host.contains(',')) return host.split(',').joinToString(",") { toAceHost(it.trim()) }
+    fun toAceHost(text: String): String {
+        val host = text.trim()
+        if (host.contains(',')) return host.split(',').joinToString(",") { toAceHost(it) }
         if (isAscii(host)) return host
         val ace = toAce(host)
         return if (ace.isEmpty()) host else ace

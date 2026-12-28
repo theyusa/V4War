@@ -51,6 +51,7 @@ class Http : Outbound("http") {
     @JvmField var tls: Tls = Tls()
 
     override fun hasTls(): Boolean = true
+    override fun dropsReality(): Boolean = version == 3
     override fun getTls(): Tls = tls
     override fun displayType(): String = if (tls.enabled) "HTTPS" else "HTTP"
 
