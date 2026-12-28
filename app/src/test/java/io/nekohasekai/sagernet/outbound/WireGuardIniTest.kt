@@ -73,6 +73,13 @@ class WireGuardIniTest {
         }
     }
 
+    @Test fun amneziaLinkTreatsPlusAsSpaceInSignaturePackets() {
+        val link = "amneziawg://${key(2)}@example.org:51820?private_key=${key(1)}&i1=<b+0x1234>&i2=<r+8>"
+        val restored = OutboundFactory.parseLink(link) as WireGuard
+        assertEquals("<b 0x1234>", restored.i1)
+        assertEquals("<r 8>", restored.i2)
+    }
+
     @Test fun unsupportedOptionsAreReportedWithoutCopyingCommands() {
         val result = ProfileImport.parse(config.replace("[Interface]", "[Interface]\nPostUp = secret-command"))
         assertEquals(1, result.outbounds.size)

@@ -301,12 +301,11 @@ internal class ProfileRowHolder(view: View, private val adapter: ProfileListAdap
         moreButton.setHapticClickListener { button ->
             boundProfile?.let { adapter.host?.itemMenu?.showMenu(button, it, adapter) }
         }
-        val showError = View.OnClickListener {
+        // Only the result opens the error; the error line selects the profile like the rest of the card.
+        result.setOnClickListener {
             val text = boundProfile?.testError
             if (!text.isNullOrBlank()) it.context.alert(text).tryToShow()
         }
-        result.setOnClickListener(showError)
-        error.setOnClickListener(showError)
         services?.setOnClickListener {
             val bound = boundProfile ?: return@setOnClickListener
             if (bound.serviceChecks.isNotEmpty()) {
@@ -359,7 +358,6 @@ internal class ProfileRowHolder(view: View, private val adapter: ProfileListAdap
         error.text = content.error?.let(Protocols::genFriendlyMsg)
         error.maxLines = if (adapter.isCompact) 1 else 2
         result.isClickable = content.error != null
-        error.isClickable = content.error != null
 
         val rows = content.rows
         val reserved = adapter.neighbourRows(bindingAdapterPosition) and rows.inv()
