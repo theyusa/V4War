@@ -1,5 +1,6 @@
 package io.nekohasekai.sagernet.ui.json
 
+import io.nekohasekai.sagernet.ui.showUserMessage
 import android.content.Context
 import android.content.Intent
 import android.graphics.Typeface
@@ -454,7 +455,7 @@ class JsonEditorActivity : ThemedActivity() {
     private fun showProblems() {
         val shown = issues
         if (shown.isEmpty()) {
-            Toast.makeText(this, R.string.json_problems_none, Toast.LENGTH_SHORT).show()
+            showUserMessage(this, R.string.json_problems_none, Toast.LENGTH_SHORT)
             return
         }
         val source = checkedText

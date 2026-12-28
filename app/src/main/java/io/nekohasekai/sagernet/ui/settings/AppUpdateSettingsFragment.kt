@@ -1,5 +1,6 @@
 package io.nekohasekai.sagernet.ui.settings
 
+import io.nekohasekai.sagernet.ui.showUserMessage
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
@@ -248,7 +249,7 @@ internal class AppUpdatePreferenceBinder(private val fragment: SettingsScreenFra
     private fun openUnknownSourcesSettings() {
         val context = fragment.requireContext()
         if (Build.VERSION.SDK_INT < 26) {
-            Toast.makeText(context, R.string.app_update_allow_install_granted, Toast.LENGTH_SHORT).show()
+            showUserMessage(context, R.string.app_update_allow_install_granted, Toast.LENGTH_SHORT)
             return
         }
         val intent = Intent(
@@ -257,7 +258,7 @@ internal class AppUpdatePreferenceBinder(private val fragment: SettingsScreenFra
         )
         runCatching { unknownSourcesLauncher.launch(intent) }
             .onFailure {
-                Toast.makeText(context, R.string.update_permission_message, Toast.LENGTH_SHORT).show()
+                showUserMessage(context, R.string.update_permission_message, Toast.LENGTH_SHORT)
             }
     }
 

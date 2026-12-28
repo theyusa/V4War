@@ -1,5 +1,6 @@
 package io.nekohasekai.sagernet.ui.settings
 
+import io.nekohasekai.sagernet.ui.showUserMessage
 import android.os.Build
 import android.os.SystemClock
 import android.text.format.Formatter
@@ -132,7 +133,7 @@ object DiagnosticsCapture {
         })
         val showing = listeners.isNotEmpty()
         changed()
-        if (!showing) Toast.makeText(app, notice, Toast.LENGTH_LONG).show()
+        if (!showing) showUserMessage(app, notice, Toast.LENGTH_LONG)
     }
 
     private fun changed() {

@@ -213,7 +213,7 @@ class WarpEndpointFinderActivity : ThemedActivity() {
         val candidates = if (rawCustom.isNotEmpty()) {
             val parsed = WarpEndpointScanner.parseCustomCandidates(rawCustom, scanMode)
             if (parsed.isEmpty()) {
-                Toast.makeText(this, getString(R.string.warp_finder_custom_invalid), Toast.LENGTH_SHORT).show()
+                showUserMessage(this, getString(R.string.warp_finder_custom_invalid), Toast.LENGTH_SHORT)
                 return
             }
             parsed
@@ -334,7 +334,7 @@ class WarpEndpointFinderActivity : ThemedActivity() {
     private fun copyEndpoint(endpoint: String) {
         val clipboard = getSystemService(CLIPBOARD_SERVICE) as? ClipboardManager ?: return
         clipboard.setPrimaryClip(ClipData.newPlainText("WARP Endpoint", endpoint))
-        Toast.makeText(this, getString(R.string.warp_finder_copied, endpoint), Toast.LENGTH_SHORT).show()
+        showUserMessage(this, getString(R.string.warp_finder_copied, endpoint), Toast.LENGTH_SHORT)
     }
 
     private fun applyEndpoint(item: WarpEndpointResult) {
@@ -346,7 +346,7 @@ class WarpEndpointFinderActivity : ThemedActivity() {
         refreshCurrentEndpointBanner()
         if (results.isNotEmpty()) renderResults(results)
         if (DataStore.enableWarp) needReload()
-        Toast.makeText(this, getString(R.string.warp_finder_applied, item.endpoint), Toast.LENGTH_SHORT).show()
+        showUserMessage(this, getString(R.string.warp_finder_applied, item.endpoint), Toast.LENGTH_SHORT)
         if (DataStore.enableWarp && DataStore.serviceState.connected) {
             statusText.text = getString(R.string.warp_finder_testing_applied, item.endpoint)
             lifecycleScope.launch {

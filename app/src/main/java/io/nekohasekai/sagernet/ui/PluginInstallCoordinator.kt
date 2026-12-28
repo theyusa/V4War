@@ -103,7 +103,7 @@ class PluginInstallCoordinator(
                 Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, "package:${activity.packageName}".toUri()),
             )
         }.onFailure {
-            Toast.makeText(activity, R.string.plugin_install_permission_msg, Toast.LENGTH_LONG).show()
+            showUserMessage(activity, R.string.plugin_install_permission_msg, Toast.LENGTH_LONG)
         }
     }
 
@@ -161,11 +161,11 @@ class PluginInstallCoordinator(
                 if (lastSucceededKey != key) {
                     lastSucceededKey = key
                     PluginDownloadManager.dismiss()
-                    Toast.makeText(
+                    showUserMessage(
                         activity,
                         activity.getString(R.string.plugin_install_succeeded, state.request.displayName),
                         Toast.LENGTH_SHORT,
-                    ).show()
+                    )
                     onInstalled(state.request.protocolType)
                 }
             }
@@ -267,11 +267,11 @@ class PluginInstallCoordinator(
         runCatching {
             activity.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(target)))
         }.onFailure {
-            Toast.makeText(
+            showUserMessage(
                 activity,
                 activity.getString(R.string.plugins_open_link_failed, target),
                 Toast.LENGTH_SHORT,
-            ).show()
+            )
         }
     }
 }

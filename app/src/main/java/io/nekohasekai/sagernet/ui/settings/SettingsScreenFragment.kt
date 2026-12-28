@@ -1,5 +1,6 @@
 package io.nekohasekai.sagernet.ui.settings
 
+import io.nekohasekai.sagernet.ui.showUserMessage
 import android.graphics.Color
 import android.os.Bundle
 import android.view.View
@@ -81,7 +82,7 @@ abstract class SettingsScreenFragment(@XmlRes private val preferences: Int) : Pr
     protected fun <T : Preference> pref(key: String): T = findPreference(key)!!
 
     protected fun toast(@StringRes message: Int, vararg args: Any) {
-        Toast.makeText(requireContext(), getString(message, *args), Toast.LENGTH_SHORT).show()
+        showUserMessage(requireContext(), getString(message, *args), Toast.LENGTH_SHORT)
     }
 
     /** A change of any of [keys] prompts a service reload. */

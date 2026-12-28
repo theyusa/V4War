@@ -526,7 +526,7 @@ class GroupSettingsActivity : ThemedActivity(R.layout.layout_config_settings), O
                 profile to proxyLabel(id)
             } ?: return@launch
             if (picked.first.type == AUTO_SELECTOR) {
-                Toast.makeText(this@GroupSettingsActivity, R.string.grp_no_auto_selector, Toast.LENGTH_LONG).show()
+                showUserMessage(this@GroupSettingsActivity, R.string.grp_no_auto_selector, Toast.LENGTH_LONG)
                 return@launch
             }
             picked.second?.let { proxyLabels[id] = it }

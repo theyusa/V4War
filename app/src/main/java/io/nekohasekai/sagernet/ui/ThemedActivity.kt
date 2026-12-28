@@ -182,7 +182,7 @@ abstract class ThemedActivity : AppCompatActivity {
         }
     }
 
-    fun snackbar(@StringRes resId: Int): Snackbar = snackbar("").setText(resId)
+    fun snackbar(@StringRes resId: Int): Snackbar = snackbar(getText(resId))
     fun snackbar(text: CharSequence): Snackbar =
         io.nekohasekai.sagernet.ui.settings.ExpressiveSettingsHelper.styleExpressiveSnackbar(
             snackbarInternal(text),

@@ -52,10 +52,10 @@ object PackageNameInput {
                 val names = input.text.toString().split(Regex("[\\s,]+")).filter { it.isNotEmpty() }
                 val invalid = names.filterNot { PACKAGE_NAME.matches(it) }
                 if (invalid.isNotEmpty()) {
-                    Toast.makeText(
+                    showUserMessage(
                         context, context.getString(R.string.picker_invalid_package, invalid.joinToString(", ")),
                         Toast.LENGTH_LONG,
-                    ).show()
+                    )
                 }
                 val valid = names.filter { PACKAGE_NAME.matches(it) }.distinct()
                 if (valid.isNotEmpty()) onResult(valid)

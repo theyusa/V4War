@@ -132,7 +132,7 @@ object SubscribeFlows {
                 } catch (e: Exception) {
                     Logs.w(e)
                     onMainDispatcher {
-                        Toast.makeText(activity, e.readableMessage, Toast.LENGTH_LONG).show()
+                        showUserMessage(activity, e.readableMessage, Toast.LENGTH_LONG)
                     }
                 } finally {
                     chars.fill('\u0000')
@@ -376,11 +376,11 @@ object SubscribeFlows {
 
     private fun notify(activity: FragmentActivity, text: CharSequence) {
         if (activity.isFinishing || activity.isDestroyed) {
-            Toast.makeText(app, text, Toast.LENGTH_LONG).show()
+            showUserMessage(app, text, Toast.LENGTH_LONG)
         } else if (activity is MainActivity) {
             activity.snackbar(text).show()
         } else {
-            Toast.makeText(activity, text, Toast.LENGTH_LONG).show()
+            showUserMessage(activity, text, Toast.LENGTH_LONG)
         }
     }
 

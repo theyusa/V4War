@@ -148,7 +148,7 @@ class VpnAuthActivity : ThemedActivity(), SagerConnection.Callback {
                     reset()
                     showChallenge(next)
                 } else {
-                    if (shown == null) Toast.makeText(this, R.string.vpn_auth_gone, Toast.LENGTH_SHORT).show()
+                    if (shown == null) showUserMessage(this, R.string.vpn_auth_gone, Toast.LENGTH_SHORT)
                     finish()
                 }
             }
@@ -256,7 +256,7 @@ class VpnAuthActivity : ThemedActivity(), SagerConnection.Callback {
             val remaining = challenge.deadline - System.currentTimeMillis() / 1000
             if (remaining <= 0) {
                 // The core drops an expired challenge itself, so cancelling it would only fail.
-                Toast.makeText(this, R.string.vpn_auth_expired, Toast.LENGTH_SHORT).show()
+                showUserMessage(this, R.string.vpn_auth_expired, Toast.LENGTH_SHORT)
                 finish()
                 return
             }
@@ -384,20 +384,20 @@ class VpnAuthActivity : ThemedActivity(), SagerConnection.Callback {
     }
 
     private fun notRunning() {
-        Toast.makeText(this, R.string.vpn_auth_gone, Toast.LENGTH_SHORT).show()
+        showUserMessage(this, R.string.vpn_auth_gone, Toast.LENGTH_SHORT)
         finish()
     }
 
     private fun openUrl(url: String) {
         val uri = Uri.parse(url)
         if (uri.scheme != "https" || uri.host.isNullOrBlank()) {
-            Toast.makeText(this, R.string.vpn_auth_no_browser, Toast.LENGTH_SHORT).show()
+            showUserMessage(this, R.string.vpn_auth_no_browser, Toast.LENGTH_SHORT)
             return
         }
         try {
             startActivity(Intent(Intent.ACTION_VIEW, uri).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
         } catch (_: ActivityNotFoundException) {
-            Toast.makeText(this, R.string.vpn_auth_no_browser, Toast.LENGTH_SHORT).show()
+            showUserMessage(this, R.string.vpn_auth_no_browser, Toast.LENGTH_SHORT)
         }
     }
 

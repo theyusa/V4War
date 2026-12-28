@@ -314,7 +314,7 @@ class PluginProtocolDefaultsActivity : ThemedActivity() {
                         if (obj.isEmpty()) "" else obj.toCompact(),
                     )
                     needReload()
-                    Toast.makeText(ctx, getString(R.string.plugins_settings_saved, displayName), Toast.LENGTH_SHORT).show()
+                    showUserMessage(ctx, getString(R.string.plugins_settings_saved, displayName), Toast.LENGTH_SHORT)
                 }
 
                 override fun getString(key: String, defValue: String?): String? {
@@ -437,7 +437,7 @@ class PluginProtocolDefaultsActivity : ThemedActivity() {
                         setOnPreferenceChangeListener { pref, newValue ->
                             val raw = newValue?.toString()?.trim().orEmpty()
                             if (raw.isNotEmpty() && JsonInput.parseObjectOrNull(raw) == null) {
-                                Toast.makeText(ctx, R.string.plugins_settings_invalid_json, Toast.LENGTH_SHORT).show()
+                                showUserMessage(ctx, R.string.plugins_settings_invalid_json, Toast.LENGTH_SHORT)
                                 return@setOnPreferenceChangeListener false
                             }
                             PluginPreferences.setDefaultExtraConfig(protocolType, raw)
@@ -473,7 +473,7 @@ class PluginProtocolDefaultsActivity : ThemedActivity() {
                         val raw = newValue?.toString()?.trim().orEmpty()
                         val parsed = if (raw.isEmpty()) 0 else raw.toIntOrNull()
                         if (parsed == null || (parsed != 0 && parsed !in 1..65535)) {
-                            Toast.makeText(ctx, R.string.plugins_settings_invalid_port, Toast.LENGTH_SHORT).show()
+                            showUserMessage(ctx, R.string.plugins_settings_invalid_port, Toast.LENGTH_SHORT)
                             return@setOnPreferenceChangeListener false
                         }
                         PluginPreferences.setDefaultLocalPort(protocolType, parsed)
@@ -504,7 +504,7 @@ class PluginProtocolDefaultsActivity : ThemedActivity() {
                         if (parsed == null ||
                             parsed !in PluginPreferences.MIN_STARTUP_TIMEOUT_MS..PluginPreferences.MAX_STARTUP_TIMEOUT_MS
                         ) {
-                            Toast.makeText(ctx, R.string.plugin_defaults_timeout_invalid, Toast.LENGTH_SHORT).show()
+                            showUserMessage(ctx, R.string.plugin_defaults_timeout_invalid, Toast.LENGTH_SHORT)
                             return@setOnPreferenceChangeListener false
                         }
                         PluginPreferences.setStartupTimeoutMs(protocolType, parsed)
@@ -533,11 +533,11 @@ class PluginProtocolDefaultsActivity : ThemedActivity() {
                                 needReload()
                                 buildScreen()
                                 view?.let { applyExpressiveSettingsStyle() }
-                                Toast.makeText(
+                                showUserMessage(
                                     ctx,
                                     getString(R.string.plugin_defaults_reset_done, displayName),
                                     Toast.LENGTH_SHORT,
-                                ).show()
+                                )
                             }
                             .showExpressive()
                         true
@@ -556,20 +556,20 @@ class PluginProtocolDefaultsActivity : ThemedActivity() {
 
         private fun openUrl(url: String) {
             if (!PluginUpdateChecker.isSafeHttpsUrl(url)) {
-                Toast.makeText(
+                showUserMessage(
                     requireContext(),
                     getString(R.string.plugins_open_link_failed, url),
                     Toast.LENGTH_SHORT,
-                ).show()
+                )
                 return
             }
             val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url))
             runCatching { startActivity(intent) }.onFailure {
-                Toast.makeText(
+                showUserMessage(
                     requireContext(),
                     getString(R.string.plugins_open_link_failed, url),
                     Toast.LENGTH_SHORT,
-                ).show()
+                )
             }
         }
     }

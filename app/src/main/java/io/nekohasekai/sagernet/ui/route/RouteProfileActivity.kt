@@ -1,5 +1,6 @@
 package io.nekohasekai.sagernet.ui.route
 
+import io.nekohasekai.sagernet.ui.showUserMessage
 import android.annotation.SuppressLint
 import android.content.Intent
 import android.os.Bundle
@@ -467,11 +468,11 @@ class RouteProfileActivity : ThemedActivity(R.layout.layout_route_profile) {
                     saved
                 }
                 if (removed > 0) {
-                    Toast.makeText(
+                    showUserMessage(
                         this@RouteProfileActivity,
                         resources.getQuantityString(R.plurals.route_profile_empty_rules_removed, removed, removed),
                         Toast.LENGTH_SHORT
-                    ).show()
+                    )
                 }
                 setResult(RESULT_OK, Intent().putExtra(EXTRA_SAVED_ID, id))
                 finish()

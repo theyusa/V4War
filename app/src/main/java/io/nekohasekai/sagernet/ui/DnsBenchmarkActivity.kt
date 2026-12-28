@@ -281,7 +281,7 @@ class DnsBenchmarkActivity : ThemedActivity() {
                 return@setOnClickListener
             }
             if (!customEndpoints.contains(raw)) customEndpoints.add(0, raw)
-            Toast.makeText(this, raw, Toast.LENGTH_SHORT).show()
+            showUserMessage(this, raw, Toast.LENGTH_SHORT)
             dialog.dismiss()
         }
         dialog.show()
@@ -291,7 +291,7 @@ class DnsBenchmarkActivity : ThemedActivity() {
         val domain = binding.editDomain.text?.toString().orEmpty().trim().ifEmpty { "cloudflare.com" }
         val targets = DnsBenchmarkEngine.buildTargets(selectedSource, selectedFilter, customEndpoints)
         if (targets.isEmpty()) {
-            Toast.makeText(this, R.string.dns_bench_results_empty, Toast.LENGTH_SHORT).show()
+            showUserMessage(this, R.string.dns_bench_results_empty, Toast.LENGTH_SHORT)
             return
         }
 
@@ -512,7 +512,7 @@ class DnsBenchmarkActivity : ThemedActivity() {
         if (toDirect) DnsBenchmarkEngine.applyToDirectDns(address)
         refreshActiveDnsBanner()
         needReload()
-        Toast.makeText(this, getString(R.string.dns_bench_applied, address), Toast.LENGTH_SHORT).show()
+        showUserMessage(this, getString(R.string.dns_bench_applied, address), Toast.LENGTH_SHORT)
     }
 
     private fun rttSemanticColor(

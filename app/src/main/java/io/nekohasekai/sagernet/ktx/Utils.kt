@@ -1,5 +1,6 @@
 package io.nekohasekai.sagernet.ktx
 
+import io.nekohasekai.sagernet.ui.showUserMessage
 import android.animation.Animator
 import android.animation.AnimatorListenerAdapter
 import android.content.ActivityNotFoundException
@@ -147,7 +148,7 @@ fun Fragment.safeSnackbar(text: CharSequence) {
             Logs.w(e)
         }
     }
-    Toast.makeText(app, text, Toast.LENGTH_LONG).show()
+    showUserMessage(app, text, Toast.LENGTH_LONG)
 }
 
 fun ThemedActivity.startFilesForResult(

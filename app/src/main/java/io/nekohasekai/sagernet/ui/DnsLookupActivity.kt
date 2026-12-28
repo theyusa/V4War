@@ -196,7 +196,7 @@ class DnsLookupActivity : ThemedActivity(), SagerConnection.Callback {
     private fun executeLookup() {
         val domain = binding.editDomain.text?.toString().orEmpty().trim()
         if (domain.isEmpty()) {
-            Toast.makeText(this, R.string.dns_lookup_empty_error, Toast.LENGTH_SHORT).show()
+            showUserMessage(this, R.string.dns_lookup_empty_error, Toast.LENGTH_SHORT)
             return
         }
         saveHistory(domain)

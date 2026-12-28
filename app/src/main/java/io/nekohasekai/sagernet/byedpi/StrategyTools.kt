@@ -1,5 +1,6 @@
 package io.nekohasekai.sagernet.byedpi
 
+import io.nekohasekai.sagernet.ui.showUserMessage
 import android.app.Activity
 import androidx.core.view.isVisible
 import com.google.android.material.tabs.TabLayout
@@ -187,7 +188,7 @@ internal class StrategyTools(val host: ByeDpiSettingsActivity) {
         if (it.resultCode == Activity.RESULT_OK && target != null) saveDestination(target, true)
     }
 
-    private fun toast(text: String) = Toast.makeText(host,text,Toast.LENGTH_LONG).show()
+    private fun toast(text: String) = showUserMessage(host,text,Toast.LENGTH_LONG)
     private fun io(block: suspend () -> Unit) {
         host.lifecycleScope.launch {
             try {

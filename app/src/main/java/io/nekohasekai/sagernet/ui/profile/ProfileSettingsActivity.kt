@@ -1,5 +1,6 @@
 package io.nekohasekai.sagernet.ui.profile
 
+import io.nekohasekai.sagernet.ui.showUserMessage
 import android.annotation.SuppressLint
 import android.content.DialogInterface
 import android.content.Intent
@@ -285,7 +286,7 @@ abstract class ProfileSettingsActivity<T : Outbound>(
         val parsed = createEntity()
         val obj = JsonInput.parseObject(text)
         if (obj.isEmpty() || !parsed.parseFromJson(obj)) {
-            Toast.makeText(this, R.string.raw_json_invalid, Toast.LENGTH_SHORT).show()
+            showUserMessage(this, R.string.raw_json_invalid, Toast.LENGTH_SHORT)
             return
         }
         rawJsonSynced = text
@@ -375,11 +376,11 @@ abstract class ProfileSettingsActivity<T : Outbound>(
                     attachValidation(this@MyPreferenceFragmentCompat)
                 }
             } catch (e: Exception) {
-                Toast.makeText(
+                showUserMessage(
                     SagerNet.application,
                     "Error on createPreferences, please try again.",
                     Toast.LENGTH_SHORT
-                ).show()
+                )
                 Logs.e(e)
             }
         }

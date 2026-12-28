@@ -1,5 +1,6 @@
 package io.nekohasekai.sagernet.ui.profiles
 
+import io.nekohasekai.sagernet.ui.showUserMessage
 import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
@@ -218,7 +219,7 @@ internal class SubscriptionInfoCard(val view: View) {
         try {
             context.startActivity(Intent(Intent.ACTION_VIEW, uri))
         } catch (e: ActivityNotFoundException) {
-            Toast.makeText(context, context.getString(R.string.subinfo_no_app, uri.toString()), Toast.LENGTH_SHORT).show()
+            showUserMessage(context, context.getString(R.string.subinfo_no_app, uri.toString()), Toast.LENGTH_SHORT)
         }
     }
 

@@ -225,7 +225,7 @@ class TracerouteActivity : ThemedActivity() {
     private fun startTrace() {
         val host = TracerouteEngine.sanitizeHost(binding.editHost.text?.toString().orEmpty())
         if (host.isEmpty()) {
-            Toast.makeText(this, R.string.ping_empty_host_error, Toast.LENGTH_SHORT).show()
+            showUserMessage(this, R.string.ping_empty_host_error, Toast.LENGTH_SHORT)
             return
         }
         currentTargetHost = host
@@ -251,11 +251,11 @@ class TracerouteActivity : ThemedActivity() {
             binding.progressIndicator.visibility = View.GONE
             binding.btnStartStop.setText(R.string.traceroute_start)
             if (hops.size == 1 && hops[0].reachedTarget && DataStore.serviceState.connected) {
-                Toast.makeText(
+                showUserMessage(
                     this@TracerouteActivity,
                     R.string.traceroute_vpn_intercepted,
                     Toast.LENGTH_LONG,
-                ).show()
+                )
             }
         }
     }

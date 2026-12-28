@@ -201,7 +201,7 @@ class ResolverScannerActivity : ThemedActivity() {
             ResolverScannerEngine.CURATED_RESOLVERS.map(ResolverScannerEngine::normalizeResolverHostPort)
         }
         if (candidates.isEmpty()) {
-            Toast.makeText(this, R.string.resolver_scanner_no_candidates, Toast.LENGTH_SHORT).show()
+            showUserMessage(this, R.string.resolver_scanner_no_candidates, Toast.LENGTH_SHORT)
             return
         }
 
@@ -318,6 +318,6 @@ class ResolverScannerActivity : ThemedActivity() {
             json["resolver"] = top.first()
         }
         PluginPreferences.setDefaultExtraConfig(proto, json.toCompact())
-        Toast.makeText(this, getString(R.string.resolver_scanner_applied, proto.uppercase(), top.first()), Toast.LENGTH_SHORT).show()
+        showUserMessage(this, getString(R.string.resolver_scanner_applied, proto.uppercase(), top.first()), Toast.LENGTH_SHORT)
     }
 }

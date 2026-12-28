@@ -54,7 +54,7 @@ class ScannerActivity : ThemedActivity(),
         if (!packageManager.hasSystemFeature(PackageManager.FEATURE_CAMERA_ANY)) {
             binding.ivFlashlight.isVisible = false
             if (savedInstanceState == null) {
-                Toast.makeText(this, R.string.scanner_no_camera, Toast.LENGTH_LONG).show()
+                showUserMessage(this, R.string.scanner_no_camera, Toast.LENGTH_LONG)
                 startFilesForResult(importCodeFile, "image/*")
             }
             return
@@ -81,14 +81,14 @@ class ScannerActivity : ThemedActivity(),
             } catch (e: Exception) {
                 Logs.w(e)
                 onMainDispatcher {
-                    Toast.makeText(app, e.readableMessage, Toast.LENGTH_LONG).show()
+                    showUserMessage(app, e.readableMessage, Toast.LENGTH_LONG)
                 }
             }
             onMainDispatcher {
                 if (texts.isNotEmpty()) {
                     importTexts(texts)
                 } else if (uris.isNotEmpty()) {
-                    Toast.makeText(app, R.string.action_import_err, Toast.LENGTH_SHORT).show()
+                    showUserMessage(app, R.string.action_import_err, Toast.LENGTH_SHORT)
                 }
                 if (uris.isNotEmpty() || !::cameraScan.isInitialized) finish()
             }
@@ -149,7 +149,7 @@ class ScannerActivity : ThemedActivity(),
         if (finished.getAndSet(true)) return true
         val text = result?.text
         if (text.isNullOrBlank()) {
-            Toast.makeText(app, R.string.action_import_err, Toast.LENGTH_SHORT).show()
+            showUserMessage(app, R.string.action_import_err, Toast.LENGTH_SHORT)
         } else {
             importTexts(listOf(text))
         }

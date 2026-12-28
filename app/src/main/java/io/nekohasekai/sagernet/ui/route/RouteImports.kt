@@ -1,5 +1,6 @@
 package io.nekohasekai.sagernet.ui.route
 
+import io.nekohasekai.sagernet.ui.showUserMessage
 import android.content.Context
 import android.widget.Toast
 import androidx.annotation.StringRes
@@ -51,10 +52,10 @@ object RouteImports {
                 val autoUpdate = binding.autoUpdate.isChecked
                 activity.lifecycleScope.launch {
                     val ids = withContext(Dispatchers.IO) { RemoteRouteUpdater.addRemote(entries, autoUpdate) }
-                    Toast.makeText(
+                    showUserMessage(
                         activity, activity.resources.getQuantityString(R.plurals.route_remote_added, ids.size, ids.size),
                         Toast.LENGTH_SHORT
-                    ).show()
+                    )
                     onAdded?.invoke()
                 }
             }
@@ -96,7 +97,7 @@ object RouteImports {
                 .setPositiveButton(R.string.yes) { _, _ ->
                     activity.lifecycleScope.launch {
                         withContext(Dispatchers.IO) { RouteManager.save(profile) }
-                        Toast.makeText(activity, activity.getString(R.string.route_imported, profile.name), Toast.LENGTH_SHORT).show()
+                        showUserMessage(activity, activity.getString(R.string.route_imported, profile.name), Toast.LENGTH_SHORT)
                         onAdded()
                     }
                 }

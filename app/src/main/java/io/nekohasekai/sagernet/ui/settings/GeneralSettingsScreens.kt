@@ -1,5 +1,6 @@
 package io.nekohasekai.sagernet.ui.settings
 
+import io.nekohasekai.sagernet.ui.showUserMessage
 import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.net.Uri
@@ -273,11 +274,11 @@ class GeneralSettingsFragment : SettingsScreenFragment(R.xml.settings_general) {
         pref<SwitchPreference>(SettingsRegistry.DISABLE_MIXED_INBOUND.key).setOnPreferenceChangeListener { _, newValue ->
             val disabled = newValue as Boolean
             if (disabled && DataStore.serviceMode != Key.MODE_VPN) {
-                Toast.makeText(
+                showUserMessage(
                     requireContext(),
                     getString(R.string.disable_mixed_inbound_proxy_toast, DataStore.inboundSocksPort),
                     Toast.LENGTH_LONG
-                ).show()
+                )
             }
             updateMixedState(disabled)
             needReload()

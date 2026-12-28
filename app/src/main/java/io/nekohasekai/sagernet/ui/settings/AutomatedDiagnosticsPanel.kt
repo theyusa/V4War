@@ -1,5 +1,6 @@
 package io.nekohasekai.sagernet.ui.settings
 
+import io.nekohasekai.sagernet.ui.showUserMessage
 import android.app.Activity
 import android.content.ClipData
 import android.content.Intent
@@ -821,7 +822,7 @@ class AutomatedDiagnosticsPanel(private val host: Fragment) {
                     output.use { it.write(report.toJson().toByteArray(Charsets.UTF_8)) }
                 }.isSuccess
             }
-            Toast.makeText(context, if (success) R.string.automated_report_saved else R.string.automated_report_error, Toast.LENGTH_SHORT).show()
+            showUserMessage(context, if (success) R.string.automated_report_saved else R.string.automated_report_error, Toast.LENGTH_SHORT)
         }
     }
 
@@ -842,7 +843,7 @@ class AutomatedDiagnosticsPanel(private val host: Fragment) {
         }
     }
 
-    private fun notify(resource: Int) = Toast.makeText(host.requireContext(), resource, Toast.LENGTH_SHORT).show()
+    private fun notify(resource: Int) = showUserMessage(host.requireContext(), resource, Toast.LENGTH_SHORT)
 
     private fun name(id: String): String {
         DiagnosticProfileMatrix.aliasNumber(id)?.let { index ->

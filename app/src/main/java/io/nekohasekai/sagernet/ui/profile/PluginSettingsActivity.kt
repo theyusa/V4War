@@ -1,5 +1,6 @@
 package io.nekohasekai.sagernet.ui.profile
 
+import io.nekohasekai.sagernet.ui.showUserMessage
 import android.content.Intent
 import androidx.preference.EditTextPreference
 import androidx.preference.Preference
@@ -391,7 +392,7 @@ class PluginSettingsActivity : BindingSettingsActivity<PluginOutbound>() {
                                     }
                                     val merged = MieruOptions.merge(current, preset)
                                     if (merged == null) {
-                                        android.widget.Toast.makeText(ctx, R.string.mieru_invalid_pattern, android.widget.Toast.LENGTH_LONG).show()
+                                        showUserMessage(ctx, R.string.mieru_invalid_pattern, android.widget.Toast.LENGTH_LONG)
                                     } else if (merged != editor.text) {
                                         editor.text = merged
                                         DataStore.dirty = true

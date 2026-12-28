@@ -596,7 +596,7 @@ class BackupFragment : Fragment(R.layout.layout_backup) {
                 settings = available.settings && view.restoreSettings.isChecked,
             )
             if (!choice.any()) {
-                Toast.makeText(requireContext(), R.string.backup_restore_select_part, Toast.LENGTH_SHORT).show()
+                showUserMessage(requireContext(), R.string.backup_restore_select_part, Toast.LENGTH_SHORT)
                 return@setOnClickListener
             }
             pending = null

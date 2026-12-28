@@ -1,5 +1,6 @@
 package io.nekohasekai.sagernet.update
 
+import io.nekohasekai.sagernet.ui.showUserMessage
 import android.content.Context
 import android.content.Intent
 import android.os.Build
@@ -225,7 +226,7 @@ class UpdateActivity : ThemedActivity() {
                 Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, "package:$packageName".toUri())
             )
         } catch (e: Exception) {
-            Toast.makeText(this, R.string.update_permission_message, Toast.LENGTH_LONG).show()
+            showUserMessage(this, R.string.update_permission_message, Toast.LENGTH_LONG)
         }
     }
 

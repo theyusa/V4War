@@ -156,7 +156,7 @@ object SmartConnectHelper {
         } else {
             activity.getString(R.string.smart_connect_selected, selector.displayName())
         }
-        Toast.makeText(activity, msg, Toast.LENGTH_SHORT).show()
+        showUserMessage(activity, msg, Toast.LENGTH_SHORT)
     }
 
     internal fun openCreateEditor(activity: FragmentActivity, groupId: Long) {

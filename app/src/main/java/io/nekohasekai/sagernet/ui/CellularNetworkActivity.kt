@@ -106,10 +106,10 @@ class CellularNetworkActivity : ThemedActivity() {
             } catch (_: SecurityException) {
             }
         }
-        Toast.makeText(
+        showUserMessage(
             this,
             R.string.cellular_network_method_unavailable,
             Toast.LENGTH_LONG,
-        ).show()
+        )
     }
 }

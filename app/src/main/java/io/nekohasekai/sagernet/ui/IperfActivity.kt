@@ -429,7 +429,7 @@ class IperfActivity : ThemedActivity() {
     private fun startTest() {
         val rawHost = binding.editHost.text?.toString().orEmpty().trim()
         if (rawHost.isEmpty()) {
-            Toast.makeText(this, R.string.ping_empty_host_error, Toast.LENGTH_SHORT).show()
+            showUserMessage(this, R.string.ping_empty_host_error, Toast.LENGTH_SHORT)
             return
         }
         val (host, parsedPort) = Iperf3Engine.parseHostPort(rawHost, 5201)

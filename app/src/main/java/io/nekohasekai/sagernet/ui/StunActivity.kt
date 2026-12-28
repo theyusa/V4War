@@ -223,7 +223,7 @@ class StunActivity : ThemedActivity() {
         val socketFactory = if (binding.switchPhysicalNetwork.isChecked) {
             val physicalNetwork = findPhysicalNetwork()
             if (physicalNetwork == null) {
-                Toast.makeText(this, R.string.stun_no_physical_network, Toast.LENGTH_SHORT).show()
+                showUserMessage(this, R.string.stun_no_physical_network, Toast.LENGTH_SHORT)
                 DefaultStunSocketFactory()
             } else {
                 AndroidStunSocketFactory(physicalNetwork)

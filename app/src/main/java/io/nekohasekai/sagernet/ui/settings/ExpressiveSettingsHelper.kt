@@ -1301,8 +1301,23 @@ object ExpressiveSettingsHelper {
         view.elevation = 4f * density
 
         view.findViewById<TextView>(com.google.android.material.R.id.snackbar_text)?.apply {
-            maxLines = 4
-            ellipsize = TextUtils.TruncateAt.END
+            maxLines = Int.MAX_VALUE
+            ellipsize = null
+            maxHeight = (resources.displayMetrics.heightPixels * 0.45f).toInt()
+            if (text.length > 40 || '\n' in text) {
+                if (snackbar.duration != com.google.android.material.snackbar.Snackbar.LENGTH_INDEFINITE) {
+                    snackbar.duration = (text.length * 80L).coerceIn(8000L, 60000L).toInt()
+                }
+            }
+            addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ ->
+                if (lineCount > 2 && !hasOnClickListeners()) {
+                    movementMethod = android.text.method.ScrollingMovementMethod.getInstance()
+                    setOnClickListener {
+                        io.nekohasekai.sagernet.ui.showUserMessage(context, text, android.widget.Toast.LENGTH_LONG)
+                        snackbar.dismiss()
+                    }
+                }
+            }
             setTextColor(textColor)
         }
 

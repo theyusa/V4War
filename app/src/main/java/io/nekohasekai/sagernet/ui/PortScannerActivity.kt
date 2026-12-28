@@ -206,12 +206,12 @@ class PortScannerActivity : ThemedActivity() {
     private fun startScan() {
         val host = binding.editHost.text?.toString().orEmpty().trim()
         if (host.isEmpty()) {
-            Toast.makeText(this, R.string.ping_empty_host_error, Toast.LENGTH_SHORT).show()
+            showUserMessage(this, R.string.ping_empty_host_error, Toast.LENGTH_SHORT)
             return
         }
         val ports = PortScannerEngine.parsePorts(binding.editPorts.text?.toString().orEmpty())
         if (ports.isEmpty()) {
-            Toast.makeText(this, R.string.port_empty_error, Toast.LENGTH_SHORT).show()
+            showUserMessage(this, R.string.port_empty_error, Toast.LENGTH_SHORT)
             return
         }
 
