@@ -1747,7 +1747,11 @@ private fun attachPreferenceInfoHelper(list: androidx.recyclerview.widget.Recycl
             }
             (if (hasValue) "••••••••" else pref.notSetSummary()).also { summaryView.text = it }
         } else {
-            summaryView.text?.toString()?.trim().orEmpty()
+            if (summaryView.visibility == View.VISIBLE) {
+                summaryView.text?.toString()?.trim().orEmpty()
+            } else {
+                ""
+            }
         }
         val summary = when (pref) {
             is androidx.preference.TwoStatePreference -> {

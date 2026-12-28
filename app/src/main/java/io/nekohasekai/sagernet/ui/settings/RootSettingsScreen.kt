@@ -1,13 +1,18 @@
 package io.nekohasekai.sagernet.ui.settings
 
 import androidx.lifecycle.lifecycleScope
+import androidx.preference.EditTextPreference
 import androidx.preference.Preference
+import androidx.preference.PreferenceCategory
 import androidx.preference.SwitchPreference
 import io.nekohasekai.sagernet.Key
 import io.nekohasekai.sagernet.R
 import io.nekohasekai.sagernet.bg.root.RootClient
 import io.nekohasekai.sagernet.bg.root.RootExtras
 import io.nekohasekai.sagernet.database.DataStore
+import io.nekohasekai.sagernet.database.SettingValidators
+import io.nekohasekai.sagernet.database.SettingsRegistry
+import io.nekohasekai.sagernet.database.preference.EditTextPreferenceModifiers
 import io.nekohasekai.sagernet.ktx.needReload
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -104,6 +109,49 @@ class RootSettingsFragment : SettingsScreenFragment(R.xml.settings_root) {
             true
         }
         showBattery()
+
+        val transparentCategory = pref<PreferenceCategory>(KEY_TRANSPARENT_INBOUND)
+        transparentCategory.isVisible = !rootMode
+        if (!rootMode) {
+            val tproxyEnable = pref<SwitchPreference>(SettingsRegistry.TPROXY_INBOUND_ENABLE.key)
+            val tproxyPort = pref<EditTextPreference>(SettingsRegistry.TPROXY_INBOUND_PORT.key)
+            val tproxyNet = pref<Preference>(SettingsRegistry.TPROXY_INBOUND_NETWORK.key)
+            tproxyPort.setOnBindEditTextListener(EditTextPreferenceModifiers.Port)
+            gateText(
+                tproxyPort.key,
+                SettingChecks.listenPort(SettingChecks.Listener.TPROXY),
+                invalid = R.string.invalid_port,
+                valid = SettingValidators::isPort,
+            )
+            fun syncTproxy(on: Boolean) {
+                tproxyPort.isEnabled = on
+                tproxyNet.isEnabled = on
+            }
+            syncTproxy(tproxyEnable.isChecked)
+            tproxyEnable.setOnPreferenceChangeListener { _, newValue ->
+                syncTproxy(newValue as Boolean)
+                needReload()
+                true
+            }
+
+            val redirectEnable = pref<SwitchPreference>(SettingsRegistry.REDIRECT_INBOUND_ENABLE.key)
+            val redirectPort = pref<EditTextPreference>(SettingsRegistry.REDIRECT_INBOUND_PORT.key)
+            redirectPort.setOnBindEditTextListener(EditTextPreferenceModifiers.Port)
+            gateText(
+                redirectPort.key,
+                SettingChecks.listenPort(SettingChecks.Listener.REDIRECT),
+                invalid = R.string.invalid_port,
+                valid = SettingValidators::isPort,
+            )
+            redirectPort.isEnabled = redirectEnable.isChecked
+            redirectEnable.setOnPreferenceChangeListener { _, newValue ->
+                redirectPort.isEnabled = newValue as Boolean
+                needReload()
+                true
+            }
+
+            reloadOn(SettingsRegistry.TPROXY_INBOUND_NETWORK.key)
+        }
     }
 
     override fun onResume() {
@@ -202,6 +250,7 @@ class RootSettingsFragment : SettingsScreenFragment(R.xml.settings_root) {
         const val KEY_STATUS = "rootStatus"
         const val KEY_TETHER_OFFLOAD = "rootTetherOffload"
         const val KEY_BATTERY_EXEMPTIONS = "rootBatteryExemptions"
+        const val KEY_TRANSPARENT_INBOUND = "rootTransparentInbound"
 
         /** Root mode's own options; VPN mode shows VPN + root instead. */
         val ROOT_MODE_KEYS = listOf(
