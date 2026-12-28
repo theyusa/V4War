@@ -1005,9 +1005,6 @@
     <string name="picker_selected">%d selected</string>
     <string name="app_not_installed">%s (not installed)</string>
     <string name="block_excluded_apps">Keep excluded apps out</string>
-    <string name="apps_port_password">Protect port %1$d</string>
-    <string name="apps_port_password_set">Port %1$d now asks for a password</string>
-    <string name="apps_port_password_show">Show</string>
     <string name="route_new">New</string>
     <string name="route_new_structured">Structured profile</string>
     <string name="route_new_remote">Remote profile</string>
@@ -1138,10 +1135,6 @@
         <item quantity="one">%d rule selected</item>
         <item quantity="other">%d rules selected</item>
     </plurals>
-    <string name="stats_mixed">LAN: %1$s</string>
-    <string name="lan_network_hotspot">Hotspot</string>
-    <string name="lan_network_usb">USB</string>
-    <string name="lan_network_bluetooth">Bluetooth</string>
     <string name="route_rule_category_rule">Rule</string>
     <string name="route_rule_category_match">Match</string>
     <string name="route_rule_name">Name</string>

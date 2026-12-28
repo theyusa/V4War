@@ -38,7 +38,6 @@ import io.nekohasekai.sagernet.ktx.crossFadeFrom
 import io.nekohasekai.sagernet.ktx.onMainDispatcher
 import io.nekohasekai.sagernet.ktx.runOnDefaultDispatcher
 import io.nekohasekai.sagernet.route.RouteRule
-import io.nekohasekai.sagernet.ui.settings.ExpressiveSettingsHelper
 import io.nekohasekai.sagernet.utils.PackageCache
 import io.nekohasekai.sagernet.widget.applyListInsets
 import kotlinx.coroutines.Dispatchers
@@ -46,7 +45,6 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import java.util.UUID
 import kotlin.coroutines.coroutineContext
 
 /**
@@ -198,7 +196,6 @@ class AppManagerActivity : ThemedActivity() {
     private var initialBypass = true
     private var initialIndividual = ""
     private var initialBlockExcludedApps = true
-    private var initialInboundAuth = false
     private var reloadDispatched = false
 
     private fun initProxiedUids(cache: PackageCache.Snapshot, str: String = DataStore.individual) {
@@ -228,31 +225,12 @@ class AppManagerActivity : ThemedActivity() {
         DataStore.proxyApps = true
     }
 
-    /** What keeps the excluded apps out, shown with a mode: the tun's rule, and a password while the port has none. */
+    /** Keeps excluded apps out of the VPN tunnel while per-app mode is active. */
     private fun showGuards() {
         val excludes = DataStore.proxyApps
-        val portHidden = DataStore.rootPortLock && (DataStore.rootMode || DataStore.rootVpnRedirect)
-        val portOpen = !DataStore.mixedInboundDisabled && !DataStore.inboundAuth && !DataStore.appendHttpProxy && !portHidden
-        binding.blockExcludedApps.isVisible = !(DataStore.rootMode && DataStore.rootTproxy)
-        binding.portPassword.isVisible = portOpen
-        binding.portPassword.text = getString(R.string.apps_port_password, DataStore.inboundSocksPort)
-        binding.guards.isVisible = excludes && (binding.blockExcludedApps.isVisible || portOpen)
-    }
-
-    private fun setPortPassword() {
-        if (DataStore.inboundUser.isEmpty()) DataStore.inboundUser = "v4war"
-        if (DataStore.inboundPass.isEmpty()) DataStore.inboundPass = UUID.randomUUID().toString().replace("-", "").take(16)
-        DataStore.inboundAuth = true
-        showGuards()
-        Snackbar.make(binding.list, getString(R.string.apps_port_password_set, DataStore.inboundSocksPort), Snackbar.LENGTH_LONG)
-            .setAction(R.string.apps_port_password_show) {
-                ExpressiveSettingsHelper.showExpressiveInfoDialog(
-                    context = this,
-                    title = getString(R.string.apps_port_password, DataStore.inboundSocksPort),
-                    message = "${getString(R.string.username)}: ${DataStore.inboundUser}\n${getString(R.string.password)}: ${DataStore.inboundPass}",
-                )
-            }
-            .show()
+        val canBlockExcluded = !(DataStore.rootMode && DataStore.rootTproxy)
+        binding.blockExcludedApps.isVisible = canBlockExcluded
+        binding.guards.isVisible = excludes && canBlockExcluded
     }
 
     override fun onResume() {
@@ -265,8 +243,7 @@ class AppManagerActivity : ThemedActivity() {
         val changed = initialProxyApps != DataStore.proxyApps ||
             initialBypass != DataStore.bypass ||
             initialIndividual != DataStore.individual ||
-            initialBlockExcludedApps != DataStore.blockExcludedApps ||
-            initialInboundAuth != DataStore.inboundAuth
+            initialBlockExcludedApps != DataStore.blockExcludedApps
         if (changed && DataStore.serviceState.connected) {
             reloadDispatched = true
             SagerNet.reloadService()
@@ -321,7 +298,6 @@ class AppManagerActivity : ThemedActivity() {
         initialBypass = DataStore.bypass
         initialIndividual = DataStore.individual
         initialBlockExcludedApps = DataStore.blockExcludedApps
-        initialInboundAuth = DataStore.inboundAuth
 
         binding.bypassGroup.check(
             when {
@@ -340,7 +316,6 @@ class AppManagerActivity : ThemedActivity() {
         }
         binding.blockExcludedApps.isChecked = DataStore.blockExcludedApps
         binding.blockExcludedApps.setOnCheckedChangeListener { _, isChecked -> DataStore.blockExcludedApps = isChecked }
-        binding.portPassword.setOnClickListener { setPortPassword() }
         showGuards()
         binding.bypassGroup.post {
             val chip = findViewById<View>(binding.bypassGroup.checkedChipId) ?: return@post

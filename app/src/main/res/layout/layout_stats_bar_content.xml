@@ -68,15 +68,4 @@
         android:textSize="16sp"
         tools:text="@string/connection_test_available" />
 
-    <TextView
-        android:id="@+id/lan_address"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="2dp"
-        android:textColor="?whiteOrTextPrimary"
-        android:textSize="12sp"
-        android:visibility="gone"
-        tools:text="LAN: 192.168.1.103:2080"
-        tools:visibility="visible" />
-
 </LinearLayout>
