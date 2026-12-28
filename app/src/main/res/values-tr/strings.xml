@@ -3900,4 +3900,7 @@
     <string name="autosel_skip_member">tek tek seçilmedi</string>
     <string name="autosel_members_use_all">Tümünü kullan</string>
     <string name="autosel_udp_candidate">UDP adayı: %1$s</string>
+    <string name="choose_file">Dosya seç</string>
+    <string name="pem_no_certificate">Seçilen dosyada geçerli bir PEM veya DER sertifika bulunamadı.</string>
+    <string name="pem_no_private_key">Seçilen dosyada geçerli bir PEM, DER veya OpenSSH özel anahtarı bulunamadı.</string>
 </resources>

@@ -3,6 +3,7 @@ package io.nekohasekai.sagernet.ui.profile
 import androidx.preference.PreferenceFragmentCompat
 import io.nekohasekai.sagernet.R
 import io.nekohasekai.sagernet.database.DataStore
+import io.nekohasekai.sagernet.outbound.common.Pem
 import io.nekohasekai.sagernet.outbound.types.IkeV2
 import io.nekohasekai.sagernet.ui.ValidationForm
 import io.nekohasekai.sagernet.validation.Validation
@@ -59,7 +60,9 @@ class IkeV2SettingsActivity : BindingSettingsActivity<IkeV2>() {
         portInput("serverPort")
         numberInput("nat_traversal_port", "tcp_fallback_port", "mtu")
         passwordSummary("password", "pre_shared_key", "client_key")
-        multilineInput("certificate", "client_certificate", "client_key", "ike_proposals", "esp_proposals")
+        multilineInput("ike_proposals", "esp_proposals")
+        pemInput(Pem.Kind.Certificate, "certificate", "client_certificate")
+        pemInput(Pem.Kind.PrivateKey, "client_key")
     }
 
     override fun ValidationForm.bindValidation() {

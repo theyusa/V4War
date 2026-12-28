@@ -4077,4 +4077,7 @@
     <string name="autosel_skip_member">not selected individually</string>
     <string name="autosel_members_use_all">Use all</string>
     <string name="autosel_udp_candidate">UDP candidate: %1$s</string>
+    <string name="choose_file">Choose file</string>
+    <string name="pem_no_certificate">No PEM or DER certificate found in the selected file.</string>
+    <string name="pem_no_private_key">No PEM, DER, or OpenSSH private key found in the selected file.</string>
 </resources>
