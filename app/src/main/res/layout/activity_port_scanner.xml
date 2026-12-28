@@ -35,427 +35,100 @@
             android:paddingTop="8dp"
             android:paddingBottom="28dp">
 
-            <!-- Controls Card -->
-            <com.google.android.material.card.MaterialCardView
-                android:id="@+id/card_controls"
+            <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                app:cardBackgroundColor="?attr/cardElevatedSurfaceColor"
-                app:cardCornerRadius="20dp"
-                app:cardElevation="0dp"
-                app:strokeColor="?attr/colorOutline"
-                app:strokeWidth="?attr/cardStrokeWidth">
+                android:gravity="center_vertical">
 
                 <LinearLayout
-                    android:layout_width="match_parent"
+                    android:id="@+id/hostBox"
+                    android:layout_width="0dp"
                     android:layout_height="wrap_content"
-                    android:orientation="vertical"
-                    android:padding="16dp">
+                    android:layout_weight="1"
+                    android:gravity="center_vertical"
+                    android:paddingStart="14dp"
+                    android:paddingEnd="4dp">
 
-                    <LinearLayout
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:gravity="center_vertical"
-                        android:orientation="horizontal">
-
-                        <ImageView
-                            android:id="@+id/icon_port_scanner"
-                            android:layout_width="40dp"
-                            android:layout_height="40dp"
-                            android:layout_marginEnd="12dp"
-                            android:importantForAccessibility="no" />
-
-                        <LinearLayout
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:layout_weight="1"
-                            android:orientation="vertical">
-
-                            <TextView
-                                android:layout_width="match_parent"
-                                android:layout_height="wrap_content"
-                                android:fontFamily="sans-serif-medium"
-                                android:text="@string/tools_port_scanner"
-                                android:textColor="?android:attr/textColorPrimary"
-                                android:textSize="15.5sp"
-                                android:textStyle="bold" />
-
-                            <TextView
-                                android:layout_width="match_parent"
-                                android:layout_height="wrap_content"
-                                android:layout_marginTop="2dp"
-                                android:text="@string/tools_row_port_scanner_summary"
-                                android:textColor="?android:attr/textColorSecondary"
-                                android:textSize="12.5sp" />
-                        </LinearLayout>
-                    </LinearLayout>
-
-                    <!-- Protocol Selector -->
-                    <LinearLayout
-                        android:id="@+id/group_protocol"
-                        android:layout_width="match_parent"
-                        android:layout_height="44dp"
-                        android:layout_marginTop="12dp"
-                        android:background="@drawable/bg_ping_pill_track"
-                        android:orientation="horizontal"
-                        android:padding="4dp">
-
-                        <TextView
-                            android:id="@+id/btn_proto_tcp"
-                            android:layout_width="0dp"
-                            android:layout_height="match_parent"
-                            android:layout_weight="1"
-                            android:background="@drawable/bg_ping_pill_selected"
-                            android:clickable="true"
-                            android:focusable="true"
-                            android:gravity="center"
-                            android:text="TCP"
-                            android:textColor="?android:attr/textColorPrimary"
-                            android:textSize="13.5sp"
-                            android:textStyle="bold" />
-
-                        <TextView
-                            android:id="@+id/btn_proto_udp"
-                            android:layout_width="0dp"
-                            android:layout_height="match_parent"
-                            android:layout_weight="1"
-                            android:clickable="true"
-                            android:focusable="true"
-                            android:gravity="center"
-                            android:text="UDP"
-                            android:textColor="?android:attr/textColorSecondary"
-                            android:textSize="13.5sp"
-                            android:textStyle="bold" />
-
-                        <TextView
-                            android:id="@+id/btn_proto_both"
-                            android:layout_width="0dp"
-                            android:layout_height="match_parent"
-                            android:layout_weight="1"
-                            android:clickable="true"
-                            android:focusable="true"
-                            android:gravity="center"
-                            android:text="TCP + UDP"
-                            android:textColor="?android:attr/textColorSecondary"
-                            android:textSize="13sp"
-                            android:textStyle="bold" />
-                    </LinearLayout>
-
-                    <!-- Host Input -->
                     <EditText
                         android:id="@+id/edit_host"
-                        android:layout_width="match_parent"
-                        android:layout_height="52dp"
-                        android:layout_marginTop="10dp"
-                        android:background="@drawable/bg_ping_box"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:background="@null"
                         android:drawablePadding="10dp"
                         android:hint="@string/ping_target_hint"
                         android:inputType="textUri"
-                        android:maxLines="1"
-                        android:paddingHorizontal="14dp"
+                        android:imeOptions="actionDone"
+                        android:singleLine="true"
+                        android:minHeight="54dp"
                         android:text="1.1.1.1"
-                        android:textColor="?android:attr/textColorPrimary"
-                        android:textColorHint="?android:attr/textColorSecondary"
-                        android:textSize="14.5sp"
-                        app:drawableStartCompat="@drawable/ic_test_latency_24"
+                        android:textSize="16sp"
+                        app:drawableStartCompat="@drawable/ic_hardware_router"
                         app:drawableTint="?android:attr/textColorSecondary" />
 
-                    <!-- Ports / Range Input -->
-                    <EditText
-                        android:id="@+id/edit_ports"
-                        android:layout_width="match_parent"
-                        android:layout_height="50dp"
-                        android:layout_marginTop="8dp"
-                        android:background="@drawable/bg_ping_box"
-                        android:hint="@string/port_scanner_ports_hint"
-                        android:inputType="text"
-                        android:maxLines="1"
-                        android:paddingHorizontal="14dp"
-                        android:text="22, 53, 80, 443, 853, 1080, 8080, 8443"
-                        android:textColor="?android:attr/textColorPrimary"
-                        android:textColorHint="?android:attr/textColorSecondary"
-                        android:textSize="13.5sp" />
-
-                    <!-- Port Profile Capsule Track -->
-                    <LinearLayout
-                        android:id="@+id/box_params_container"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="10dp"
-                        android:background="@drawable/bg_ping_card_outer"
-                        android:orientation="horizontal"
-                        android:padding="10dp">
-
-                        <LinearLayout
-                            android:id="@+id/track_profiles"
-                            android:layout_width="match_parent"
-                            android:layout_height="38dp"
-                            android:background="@drawable/bg_ping_pill_track"
-                            android:orientation="horizontal"
-                            android:padding="3dp">
-
-                            <TextView
-                                android:id="@+id/opt_prof_common"
-                                android:layout_width="0dp"
-                                android:layout_height="match_parent"
-                                android:layout_weight="1"
-                                android:background="@drawable/bg_ping_pill_selected"
-                                android:clickable="true"
-                                android:focusable="true"
-                                android:gravity="center"
-                                android:text="@string/port_prof_common"
-                                android:textColor="?android:attr/textColorPrimary"
-                                android:textSize="12.5sp"
-                                android:textStyle="bold" />
-
-                            <TextView
-                                android:id="@+id/opt_prof_vpn"
-                                android:layout_width="0dp"
-                                android:layout_height="match_parent"
-                                android:layout_weight="1"
-                                android:clickable="true"
-                                android:focusable="true"
-                                android:gravity="center"
-                                android:text="VPN / QUIC"
-                                android:textColor="?android:attr/textColorSecondary"
-                                android:textSize="12.5sp" />
-
-                            <TextView
-                                android:id="@+id/opt_prof_web"
-                                android:layout_width="0dp"
-                                android:layout_height="match_parent"
-                                android:layout_weight="1"
-                                android:clickable="true"
-                                android:focusable="true"
-                                android:gravity="center"
-                                android:text="Web / CDN"
-                                android:textColor="?android:attr/textColorSecondary"
-                                android:textSize="12.5sp" />
-                        </LinearLayout>
-                    </LinearLayout>
-
-                    <!-- Direct Physical & Start Button -->
-                    <LinearLayout
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="10dp"
-                        android:gravity="center_vertical"
-                        android:orientation="horizontal">
-
-                        <LinearLayout
-                            android:id="@+id/btn_direct_physical"
-                            android:layout_width="0dp"
-                            android:layout_height="44dp"
-                            android:layout_weight="1"
-                            android:background="@drawable/bg_ping_pill_selected"
-                            android:clickable="true"
-                            android:focusable="true"
-                            android:foreground="?attr/selectableItemBackgroundBorderless"
-                            android:gravity="center"
-                            android:orientation="horizontal"
-                            android:paddingHorizontal="12dp">
-
-                            <ImageView
-                                android:id="@+id/icon_direct_physical"
-                                android:layout_width="16dp"
-                                android:layout_height="16dp"
-                                android:importantForAccessibility="no"
-                                android:src="@drawable/ic_baseline_alt_route_24"
-                                app:tint="?android:attr/textColorPrimary" />
-
-                            <TextView
-                                android:id="@+id/text_direct_physical"
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:layout_marginStart="6dp"
-                                android:ellipsize="end"
-                                android:maxLines="1"
-                                android:text="@string/ping_bypass_vpn"
-                                android:textColor="?android:attr/textColorPrimary"
-                                android:textSize="13sp"
-                                android:textStyle="bold" />
-                        </LinearLayout>
-
-                        <Space
-                            android:layout_width="8dp"
-                            android:layout_height="wrap_content" />
-
-                        <com.google.android.material.button.MaterialButton
-                            android:id="@+id/btn_start_stop"
-                            style="@style/Widget.SagerNet.Button"
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:layout_weight="1.15"
-                            android:insetTop="0dp"
-                            android:insetBottom="0dp"
-                            android:minHeight="44dp"
-                            android:text="@string/port_scan_start"
-                            app:icon="@drawable/ic_baseline_speed_24"
-                            app:iconGravity="textStart" />
-                    </LinearLayout>
+                    <ImageButton
+                        android:id="@+id/clearHost"
+                        android:layout_width="46dp"
+                        android:layout_height="48dp"
+                        android:background="?attr/selectableItemBackgroundBorderless"
+                        android:contentDescription="@string/sni_clear_host"
+                        android:padding="13dp"
+                        android:src="@drawable/ic_navigation_close"
+                        app:tint="?android:attr/textColorSecondary" />
                 </LinearLayout>
-            </com.google.android.material.card.MaterialCardView>
 
-            <!-- Summary Card -->
-            <com.google.android.material.card.MaterialCardView
-                android:id="@+id/card_summary"
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btn_start_stop"
+                    style="@style/Widget.SagerNet.Button"
+                    android:layout_width="54dp"
+                    android:layout_height="54dp"
+                    android:layout_marginStart="8dp"
+                    android:contentDescription="@string/port_scan_start"
+                    android:insetTop="0dp"
+                    android:insetBottom="0dp"
+                    android:padding="0dp"
+                    app:cornerRadius="20dp"
+                    app:icon="@drawable/ic_baseline_play_arrow_24"
+                    app:iconGravity="textStart"
+                    app:iconPadding="0dp" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:id="@+id/choices"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:orientation="vertical" />
+
+            <io.nekohasekai.sagernet.ui.PortRadarView
+                android:id="@+id/radar"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dp" />
+
+            <TextView
+                android:id="@+id/radarHint"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center"
+                android:text="@string/radar_hint"
+                android:textColor="?android:attr/textColorSecondary"
+                android:textSize="13sp" />
+
+            <LinearLayout
+                android:id="@+id/stats"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="12dp"
-                android:visibility="gone"
-                app:cardBackgroundColor="?attr/cardElevatedSurfaceColor"
-                app:cardCornerRadius="20dp"
-                app:cardElevation="0dp"
-                app:strokeColor="?attr/colorOutline"
-                app:strokeWidth="?attr/cardStrokeWidth">
+                android:visibility="gone" />
 
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:baselineAligned="false"
-                    android:orientation="horizontal"
-                    android:padding="16dp">
-
-                    <LinearLayout
-                        android:id="@+id/tile_scan_total"
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_weight="1"
-                        android:orientation="vertical"
-                        android:padding="10dp">
-
-                        <TextView
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="@string/port_stat_probed"
-                            android:textColor="?android:attr/textColorSecondary"
-                            android:textSize="11.5sp" />
-
-                        <TextView
-                            android:id="@+id/text_stat_total"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="2dp"
-                            android:fontFamily="sans-serif-medium"
-                            android:fontFeatureSettings="tnum"
-                            android:text="-"
-                            android:textColor="?android:attr/textColorPrimary"
-                            android:textSize="15sp"
-                            android:textStyle="bold" />
-                    </LinearLayout>
-
-                    <Space
-                        android:layout_width="8dp"
-                        android:layout_height="wrap_content" />
-
-                    <LinearLayout
-                        android:id="@+id/tile_scan_open"
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_weight="1"
-                        android:orientation="vertical"
-                        android:padding="10dp">
-
-                        <TextView
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="@string/port_stat_open"
-                            android:textColor="?android:attr/textColorSecondary"
-                            android:textSize="11.5sp" />
-
-                        <TextView
-                            android:id="@+id/text_stat_open"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="2dp"
-                            android:fontFamily="sans-serif-medium"
-                            android:fontFeatureSettings="tnum"
-                            android:text="-"
-                            android:textColor="?android:attr/textColorPrimary"
-                            android:textSize="15sp"
-                            android:textStyle="bold" />
-                    </LinearLayout>
-
-                    <Space
-                        android:layout_width="8dp"
-                        android:layout_height="wrap_content" />
-
-                    <LinearLayout
-                        android:id="@+id/tile_scan_filtered"
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_weight="1"
-                        android:orientation="vertical"
-                        android:padding="10dp">
-
-                        <TextView
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="@string/port_stat_filtered"
-                            android:textColor="?android:attr/textColorSecondary"
-                            android:textSize="11.5sp" />
-
-                        <TextView
-                            android:id="@+id/text_stat_filtered"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="2dp"
-                            android:fontFamily="sans-serif-medium"
-                            android:fontFeatureSettings="tnum"
-                            android:text="-"
-                            android:textColor="?android:attr/textColorPrimary"
-                            android:textSize="15sp"
-                            android:textStyle="bold" />
-                    </LinearLayout>
-                </LinearLayout>
-            </com.google.android.material.card.MaterialCardView>
-
-            <!-- Results Card -->
-            <com.google.android.material.card.MaterialCardView
-                android:id="@+id/card_results"
+            <LinearLayout
+                android:id="@+id/container_results"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="12dp"
-                app:cardBackgroundColor="?attr/cardElevatedSurfaceColor"
-                app:cardCornerRadius="20dp"
-                app:cardElevation="0dp"
-                app:strokeColor="?attr/colorOutline"
-                app:strokeWidth="?attr/cardStrokeWidth">
-
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:orientation="vertical"
-                    android:padding="16dp">
-
-                    <TextView
-                        android:id="@+id/text_results_header"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:fontFamily="sans-serif-medium"
-                        android:text="@string/port_results_title"
-                        android:textColor="?android:attr/textColorPrimary"
-                        android:textSize="14.5sp"
-                        android:textStyle="bold" />
-
-                    <TextView
-                        android:id="@+id/text_results_empty"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="8dp"
-                        android:text="@string/port_results_empty"
-                        android:textColor="?android:attr/textColorSecondary"
-                        android:textSize="12.5sp" />
-
-                    <LinearLayout
-                        android:id="@+id/container_results"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="8dp"
-                        android:orientation="vertical"
-                        android:visibility="gone" />
-                </LinearLayout>
-            </com.google.android.material.card.MaterialCardView>
+                android:orientation="vertical"
+                android:visibility="gone" />
         </LinearLayout>
     </androidx.core.widget.NestedScrollView>
 </LinearLayout>

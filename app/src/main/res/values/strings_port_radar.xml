@@ -1,0 +1,17 @@
+<resources>
+    <string name="radar_title">Port scanner</string>
+    <string name="radar_both">Both</string>
+    <string name="radar_edit">Edit ports</string>
+    <string name="radar_count">ports</string>
+    <string name="radar_opened">open ports</string>
+    <string name="radar_open">Open</string>
+    <string name="radar_closed">Closed</string>
+    <string name="radar_unknown">Uncertain</string>
+    <string name="radar_silent">No reply</string>
+    <string name="radar_hint">Open ports appear on the inner ring.</string>
+    <string name="radar_running">Checking</string>
+    <string name="radar_stopped">Stopped</string>
+    <string name="radar_compact">Numbers in the circles show port counts. See details below.</string>
+    <string name="radar_legend">Results by protocol</string>
+    <string name="radar_pending">Waiting</string>
+</resources>

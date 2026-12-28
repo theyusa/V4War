@@ -1,0 +1,17 @@
+<resources>
+    <string name="radar_title">Port Tarayıcı</string>
+    <string name="radar_both">İkisi</string>
+    <string name="radar_edit">Portları düzenle</string>
+    <string name="radar_count">port</string>
+    <string name="radar_opened">açık port</string>
+    <string name="radar_open">Açık</string>
+    <string name="radar_closed">Kapalı</string>
+    <string name="radar_unknown">Belirsiz</string>
+    <string name="radar_silent">Yanıt yok</string>
+    <string name="radar_hint">Merkeze en yakın halka açık portları gösterir.</string>
+    <string name="radar_running">Taranıyor</string>
+    <string name="radar_stopped">Durduruldu</string>
+    <string name="radar_compact">Dairelerde port sayıları var. Ayrıntılar aşağıda.</string>
+    <string name="radar_legend">Protokole göre sonuçlar</string>
+    <string name="radar_pending">Bekliyor</string>
+</resources>
