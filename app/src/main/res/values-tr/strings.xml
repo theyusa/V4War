@@ -1014,6 +1014,9 @@
     <string name="group_default_name">Varsayılan</string>
     <string name="group_archived">Arşiv</string>
     <string name="test_connect_ok">Bağlantı Tamam</string>
+    <string name="test_stalled">Takılıyor</string>
+    <string name="url_test_check_stall">Takılan sunucuları tespit et</string>
+    <string name="url_test_check_stall_sum">URL testinde küçük veri çekerek bağlanıp donan sunucuları ayırır</string>
     <string name="grp_new_group">Yeni grup</string>
     <string name="grp_update_all_confirm">Tüm abonelikler güncellensin mi?</string>
     <string name="grp_update_subscription">Aboneliği güncelle</string>

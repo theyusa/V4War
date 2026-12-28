@@ -1221,6 +1221,9 @@
     <string name="group_default_name">Default</string>
     <string name="group_archived">Archive</string>
     <string name="test_connect_ok">Connect OK</string>
+    <string name="test_stalled">Stalled</string>
+    <string name="url_test_check_stall">Detect stalling servers</string>
+    <string name="url_test_check_stall_sum">Also load a small payload during URL tests to catch servers that connect but freeze</string>
 
     <!-- groups and subscriptions -->
     <!-- Groups screen (dialog_manage_groups, GroupItem) -->

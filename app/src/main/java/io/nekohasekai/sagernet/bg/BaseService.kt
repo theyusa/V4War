@@ -354,6 +354,7 @@ class BaseService {
                             DataStore.testUrl,
                             DataStore.urlTestTimeoutMs,
                             exitsThroughVpn(proxy.profile),
+                            DataStore.urlTestCheckStall,
                         )
                     } catch (e: CancellationException) {
                         synchronized(urlTestLock) {

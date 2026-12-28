@@ -40,7 +40,14 @@ internal fun currentTestOutboundTags(core: CoreConfig): List<String> {
  * [vpnExit] a failure whose tunnel is up is [ProxyEntity.LATENCY_CONNECT_ONLY] (url_test_current,
  * mainwindow_view.cpp:405-433).
  */
-suspend fun urlTestCurrent(instance: Instance, core: CoreConfig, url: String, timeoutMs: Int, vpnExit: Boolean): Int {
+suspend fun urlTestCurrent(
+    instance: Instance,
+    core: CoreConfig,
+    url: String,
+    timeoutMs: Int,
+    vpnExit: Boolean,
+    checkStall: Boolean = false,
+): Int {
     val currentTag = if (JsonInput.parseObjectOrNull(core.coreConfig) != null) {
         TestTags.ofCurrent(core.coreConfig)
     } else {
@@ -51,6 +58,7 @@ suspend fun urlTestCurrent(instance: Instance, core: CoreConfig, url: String, ti
         this.url = url
         this.timeoutMs = timeoutMs
         maxConcurrency = 1
+        this.checkStall = checkStall
         currentTestOutboundTags(core).forEach(::addOutboundTag)
         if (vpnExit) addVPNEndpointTag(currentTag)
     }
@@ -62,6 +70,10 @@ suspend fun urlTestCurrent(instance: Instance, core: CoreConfig, url: String, ti
             Mobile.startURLTest(instance, CoreRuntime.platform, request, object : URLTestHandler {
                 override fun onResult(tag: String?, latencyMs: Int, error: String?, inconclusive: Boolean) {
                     if (error.isNullOrEmpty()) latency.set(latencyMs) else failure.set(error)
+                }
+
+                override fun onStalled(tag: String?) {
+                    latency.set(ProxyEntity.LATENCY_STALLED)
                 }
 
                 override fun onVPNStatus(tag: String?, connected: Boolean, state: String?, err: String?) {
@@ -77,6 +89,7 @@ suspend fun urlTestCurrent(instance: Instance, core: CoreConfig, url: String, ti
     val error = failure.get()
     if (error != null && tunnelUp.get() && !ProxyEntity.isTestAborted(error)) return ProxyEntity.LATENCY_CONNECT_ONLY
     val result = latency.get()
+    if (error == null && result == ProxyEntity.LATENCY_STALLED) return result
     if (error != null || result < 0) throw IllegalStateException(error ?: "url test produced no result")
     return result
 }

@@ -99,9 +99,13 @@ internal class RowContent(
             // Profile::DisplayTestResult: a failed or connect-only test shows its verdict alone
             when {
                 phase == RowPhase.TESTING -> result.append(context.getString(R.string.connection_test_testing))
-                latency == ProxyEntity.LATENCY_CONNECT_ONLY || latency < 0 -> result.append(
+                latency == ProxyEntity.LATENCY_CONNECT_ONLY || latency == ProxyEntity.LATENCY_STALLED || latency < 0 -> result.append(
                     context.getString(
-                        if (latency == ProxyEntity.LATENCY_CONNECT_ONLY) R.string.test_connect_ok else R.string.profile_test_failed
+                        when (latency) {
+                            ProxyEntity.LATENCY_CONNECT_ONLY -> R.string.test_connect_ok
+                            ProxyEntity.LATENCY_STALLED -> R.string.test_stalled
+                            else -> R.string.profile_test_failed
+                        }
                     ),
                     ForegroundColorSpan(color),
                     Spanned.SPAN_EXCLUSIVE_EXCLUSIVE,

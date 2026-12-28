@@ -161,6 +161,7 @@ internal class ProbeResult(
     @JvmField val measured: Boolean = true,
     @JvmField val connectOnly: Boolean = false,
     @JvmField val service: String = "",
+    @JvmField val stalled: Boolean = false,
 )
 
 /** A candidate kept out of a test build: [invalid] when its config fails the core check, else it cannot be measured. */
@@ -359,7 +360,9 @@ internal abstract class LatencySweep(protected val session: TestSession) {
     /** Runs [probe] and reports its profiles; the core's error, nothing reported, when its box could not start. */
     private suspend fun runProbe(probe: TestProbe, batch: List<ProxyEntity>, results: Channel<ProbeResult>): String? {
         val reported: MutableSet<Long> = ConcurrentHashMap.newKeySet()
-        val emit: (ProbeResult) -> Unit = { if (reported.add(it.profileId) || it.connectOnly) results.trySend(it) }
+        val emit: (ProbeResult) -> Unit = {
+            if (reported.add(it.profileId) || it.connectOnly || it.stalled) results.trySend(it)
+        }
         if (session.cancelled) {
             probe.profileIds.forEach { emit(ProbeResult(it, error = ERROR_ABORTED, measured = false)) }
             return null

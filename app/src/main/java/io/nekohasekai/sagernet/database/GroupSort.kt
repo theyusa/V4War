@@ -417,7 +417,8 @@ object GroupSort {
     @JvmStatic
     fun latencyKey(latency: Int): Int = when {
         latency == 0 -> 100000
-        latency == ProxyEntity.LATENCY_CONNECT_ONLY -> 99998
+        latency == ProxyEntity.LATENCY_CONNECT_ONLY -> 99997
+        latency == ProxyEntity.LATENCY_STALLED -> 99998
         latency < 0 -> 99999
         else -> latency
     }

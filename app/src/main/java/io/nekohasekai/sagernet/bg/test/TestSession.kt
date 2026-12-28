@@ -54,6 +54,7 @@ internal class TestSession(
         val url: String = spec.url.ifBlank { DataStore.testUrl }
         val timeoutMs: Int = spec.timeoutMs.takeIf { it > 0 } ?: DataStore.urlTestTimeoutMs
         val concurrency: Int = spec.concurrency.takeIf { it > 0 } ?: DataStore.testConcurrent
+        val checkStall: Boolean = DataStore.urlTestCheckStall
         val speedMode: Int = spec.speedMode.takeIf { it in SpeedTestSettings.FULL..SpeedTestSettings.COUNTRY }
             ?: DataStore.speedTestMode
         val speedTimeoutMs: Int = spec.speedTimeoutMs.takeIf { it > 0 } ?: DataStore.speedTestTimeoutMs
@@ -277,7 +278,7 @@ internal class TestSession(
         }
         val stored = ArrayList<ProxyEntity>()
         persist(results) {
-            ProfileManager.saveUrlTestResult(it.profileId, it.latency, it.error, it.connectOnly)?.let(stored::add)
+            ProfileManager.saveUrlTestResult(it.profileId, it.latency, it.error, it.connectOnly, it.stalled)?.let(stored::add)
         }
         for (profile in stored) {
             if (profile.isUnavailable() && canAutoClear(profile.testError.orEmpty())) {
@@ -290,27 +291,34 @@ internal class TestSession(
         // A failing hook must not end the session, whose other results are still to come.
         if (hook != null) for (profile in stored) runCatching { hook(profile) }.onFailure { Logs.w(it) }
         for (result in results) {
-            val latency = if (result.measured) latencyCode(result.latency, result.error, result.connectOnly) else 0
-            if (result.connectOnly) {
-                failed.decrementAndGet()
-                ok.incrementAndGet()
-                notification.changed()
-            } else {
-                counted(ProxyEntity.isWorking(latency), ProxyEntity.isUnavailable(latency))
+            val latency = if (result.measured) latencyCode(result.latency, result.error, result.connectOnly, result.stalled) else 0
+            when {
+                result.connectOnly -> {
+                    failed.decrementAndGet()
+                    ok.incrementAndGet()
+                    notification.changed()
+                }
+                result.stalled -> {
+                    ok.decrementAndGet()
+                    notification.changed()
+                }
+                else -> counted(ProxyEntity.isWorking(latency), ProxyEntity.isUnavailable(latency))
             }
             if (ProxyEntity.isUnavailable(latency)) {
                 Logs.w("[${nameOf(result.profileId)}] test error: ${result.error}")
+            } else if (latency == ProxyEntity.LATENCY_STALLED) {
+                Logs.w("[${nameOf(result.profileId)}] URL test stalled under load")
             } else if (ProxyEntity.isWorking(latency)) {
                 Logs.i("[${nameOf(result.profileId)}] URL test ok: ${latency}ms${if (result.connectOnly) " (connect-only)" else ""}")
             }
-            notifyClient { it.onUrlResult(result.profileId, latency, if (result.connectOnly) "" else result.error) }
+            notifyClient { it.onUrlResult(result.profileId, latency, if (result.connectOnly || result.stalled) "" else result.error) }
         }
     }
 
     /** The running connection's URL test is shown, never stored; its error is logged (mainwindow_view.cpp:446-448). */
     fun reportCurrentUrl(result: ProbeResult) {
         if (result.error.isNotEmpty()) Logs.w("UrlTest error: ${result.error}")
-        val latency = latencyCode(result.latency, result.error, result.connectOnly)
+        val latency = latencyCode(result.latency, result.error, result.connectOnly, result.stalled)
         if (ProxyEntity.isWorking(latency)) {
             Logs.i("[${nameOf(result.profileId)}] Current URL test ok: ${latency}ms")
         }
@@ -466,8 +474,9 @@ internal class TestSession(
             return outbound.displayName().ifEmpty { outbound.displayType().ifEmpty { profile.type } }
         }
 
-        /** The latency code of a core result: ms, aborted = untested (0), a VPN tunnel that is up, else failed (-1). */
-        fun latencyCode(latencyMs: Int, error: String, connectOnly: Boolean): Int = when {
+        /** The latency code of a core result: ms, stalled, aborted = untested (0), a VPN tunnel that is up, else failed (-1). */
+        fun latencyCode(latencyMs: Int, error: String, connectOnly: Boolean, stalled: Boolean = false): Int = when {
+            stalled -> ProxyEntity.LATENCY_STALLED
             error.isEmpty() -> latencyMs
             ProxyEntity.isTestAborted(error) -> 0
             connectOnly -> ProxyEntity.LATENCY_CONNECT_ONLY

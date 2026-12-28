@@ -11,6 +11,11 @@
             app:icon="@drawable/ic_baseline_alt_route_24"
             app:key="direct_test_url"
             app:title="@string/direct_test_url" />
+        <SwitchPreference
+            app:icon="@drawable/ic_baseline_speed_24"
+            app:key="url_test_check_stall"
+            app:summary="@string/url_test_check_stall_sum"
+            app:title="@string/url_test_check_stall" />
     </PreferenceCategory>
 
     <PreferenceCategory app:title="@string/cag_exit_country">

@@ -171,8 +171,13 @@ data class ProxyEntity(
      * profile untested; a failed VPN profile whose tunnel is up ([connectOnly]) is [LATENCY_CONNECT_ONLY], a working
      * result that keeps no error (the desktop logs none for it); else -1.
      */
-    fun applyUrlResult(latencyMs: Int, error: String, connectOnly: Boolean = false) {
+    fun applyUrlResult(latencyMs: Int, error: String, connectOnly: Boolean = false, stalled: Boolean = false) {
         when {
+            stalled -> {
+                recordLatency(LATENCY_STALLED)
+                testError = null
+            }
+
             error.isEmpty() -> {
                 recordLatency(latencyMs)
                 testError = null
@@ -232,6 +237,7 @@ data class ProxyEntity(
     @ColorInt
     fun latencyColor(): Int = when {
         latency == LATENCY_CONNECT_ONLY -> COLOR_CONNECT_ONLY
+        latency == LATENCY_STALLED -> COLOR_MEDIUM
         latency < 0 -> COLOR_FAILED
         latency == 0 -> 0
         latency <= 100 -> COLOR_FAST
@@ -244,6 +250,9 @@ data class ProxyEntity(
 
         /** kLatencyConnectOnly (Profile.h:37): the egress probe failed but the VPN tunnel is up. */
         const val LATENCY_CONNECT_ONLY = -2
+
+        /** kLatencyStalled (Profile.h): passed the URL test, but freezes under load. */
+        const val LATENCY_STALLED = -4
 
         /** The rate text of a failed speed test. */
         const val SPEED_NA = "N/A"
@@ -258,9 +267,10 @@ data class ProxyEntity(
         @JvmStatic
         fun isWorking(latency: Int): Boolean = latency > 0 || latency == LATENCY_CONNECT_ONLY
 
-        /** Profile::IsUnavailable for a latency code: a failed test; connect-only counts as working. */
+        /** Profile::IsUnavailable for a latency code: a failed test; connect-only counts as working, stalled as neither. */
         @JvmStatic
-        fun isUnavailable(latency: Int): Boolean = latency < 0 && latency != LATENCY_CONNECT_ONLY
+        fun isUnavailable(latency: Int): Boolean =
+            latency < 0 && latency != LATENCY_CONNECT_ONLY && latency != LATENCY_STALLED
 
         /** TestRunner.cpp:37-39. */
         @JvmStatic

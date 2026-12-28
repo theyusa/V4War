@@ -189,6 +189,7 @@ internal object DiagnosticCoreProbe {
                 }
                 if (!verdict.compareAndSet(null, result)) verdict.set(DiagnosticProbeResult(DiagnosticStatus.INCONCLUSIVE, "Duplicate native result"))
             }
+            override fun onStalled(tag: String?) = Unit
             override fun onVPNStatus(tag: String?, connected: Boolean, state: String?, err: String?) = Unit
             override fun onDone() { done.complete(Unit) }
         })

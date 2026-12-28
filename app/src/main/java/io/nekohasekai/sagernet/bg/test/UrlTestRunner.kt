@@ -24,6 +24,7 @@ internal class UrlTestRunner(session: TestSession) : LatencySweep(session) {
             url = session.options.url
             timeoutMs = session.options.timeoutMs
             maxConcurrency = session.options.concurrency
+            checkStall = session.options.checkStall
         }
         // The probe box closes with the test, so the verdict is asked for up front (TestRunner.cpp:171-176).
         probe.tagsOf(batch.filter { it.isVpnProfile() }.mapTo(HashSet()) { it.id }).forEach(request::addVPNEndpointTag)
@@ -49,6 +50,7 @@ internal class UrlTestRunner(session: TestSession) : LatencySweep(session) {
             url = session.options.url
             timeoutMs = session.options.timeoutMs
             maxConcurrency = 1
+            checkStall = session.options.checkStall
             if (exitsThroughVpn(ProfileManager.getProfile(running.profileId))) addVPNEndpointTag(CoreConfig.TAG_PROXY)
         }
         // The last emitted result wins: the verdict comes after the failure it replaces.
@@ -90,6 +92,11 @@ internal class UrlTestRunner(session: TestSession) : LatencySweep(session) {
                 failures[tag] = result
             }
             emit(result)
+        }
+
+        override fun onStalled(tag: String?) = guarded {
+            val id = profileOf(tag) ?: return@guarded
+            emit(ProbeResult(id, stalled = true))
         }
 
         override fun onVPNStatus(tag: String?, connected: Boolean, state: String?, err: String?) = guarded {
