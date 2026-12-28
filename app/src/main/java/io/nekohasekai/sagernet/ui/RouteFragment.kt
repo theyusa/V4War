@@ -729,87 +729,87 @@ class RouteFragment : ToolbarFragment(R.layout.layout_route), Toolbar.OnMenuItem
             .show()
         progressDialog = dialog
         viewLifecycleOwner.lifecycleScope.launch {
-            if (running) {
-                val (updated, error, activeName, activeSets) = withContext(Dispatchers.IO) {
-                    val active = RouteManager.get(RouteManager.activeRouteId())
-                    val name = active?.name?.ifBlank { "Default" } ?: "Default"
-                    val sets = active?.rules.orEmpty()
-                        .filterNot { it.disabled }
-                        .flatMap { it.rule_set }
-                        .map { it.trim() }
-                        .filter { it.isNotEmpty() }
-                        .distinct()
-                        .map { RuleSetLabels.shortName(it) }
-                    try {
-                        val result = JSONObject(service!!.updateRuleSets())
-                        RuleSetRefreshOutcome(result.optInt("updated"), result.optString("error"), name, sets)
-                    } catch (e: Exception) {
-                        RuleSetRefreshOutcome(0, e.readableMessage, name, sets)
+            try {
+                if (running) {
+                    val (updated, error, activeName, activeSets) = withContext(Dispatchers.IO) {
+                        val active = RouteManager.get(RouteManager.activeRouteId())
+                        val name = active?.name?.ifBlank { "Default" } ?: "Default"
+                        val sets = active?.rules.orEmpty()
+                            .filterNot { it.disabled }
+                            .flatMap { it.rule_set }
+                            .map { it.trim() }
+                            .filter { it.isNotEmpty() }
+                            .distinct()
+                            .map { RuleSetLabels.shortName(it) }
+                        try {
+                            val result = JSONObject(service!!.updateRuleSets())
+                            RuleSetRefreshOutcome(result.optInt("updated"), result.optString("error"), name, sets)
+                        } catch (e: Exception) {
+                            RuleSetRefreshOutcome(0, e.readableMessage, name, sets)
+                        }
                     }
-                }
-                ruleSetUpdateBusy = false
-                dialog.dismiss()
-                progressDialog = null
-                onServiceStateChanged()
-                val summary = when {
-                    updated == 0 && error.isEmpty() && activeSets.isEmpty() ->
-                        getString(R.string.route_rule_sets_none_in_profile, activeName)
-                    updated == 0 && error.isEmpty() ->
-                        getString(R.string.route_rule_sets_up_to_date, activeName) + "\n\n" + activeSets.joinToString("\n") { "• $it" }
-                    activeSets.isNotEmpty() ->
-                        resources.getQuantityString(R.plurals.route_rule_sets_refreshed, updated, updated) +
-                            "\n\n" + activeSets.joinToString("\n") { "• $it" }
-                    else -> resources.getQuantityString(R.plurals.route_rule_sets_refreshed, updated, updated)
-                }
-                message(R.string.route_rule_sets_title, if (error.isEmpty()) summary else summary + "\n\n" + error)
-            } else {
-                val (activeName, hadTargets, prefetch) = withContext(Dispatchers.IO) {
-                    val active = RouteManager.get(RouteManager.activeRouteId())
-                    val name = active?.name?.ifBlank { "Default" } ?: "Default"
-                    if (active == null) {
-                        Triple(name, false, io.nekohasekai.sagernet.bg.proto.RuleSetPrefetcher.Result(emptyList(), emptyList()))
-                    } else {
-                        val catalog = RouteManager.catalog()
-                        val targets = io.nekohasekai.sagernet.bg.proto.RuleSetPrefetcher.resolveTargets(active, catalog)
-                        val res = io.nekohasekai.sagernet.bg.proto.RuleSetPrefetcher.prefetchProfile(
-                            active, catalog, DataStore.rulesetMirror
-                        ) { idx, total, label ->
-                            activity?.runOnUiThread {
-                                binding.progress.text = "$idx / $total · $label"
+                    dialog.dismiss()
+                    val summary = when {
+                        updated == 0 && error.isEmpty() && activeSets.isEmpty() ->
+                            getString(R.string.route_rule_sets_none_in_profile, activeName)
+                        updated == 0 && error.isEmpty() ->
+                            getString(R.string.route_rule_sets_up_to_date, activeName) + "\n\n" + activeSets.joinToString("\n") { "• $it" }
+                        activeSets.isNotEmpty() ->
+                            resources.getQuantityString(R.plurals.route_rule_sets_refreshed, updated, updated) +
+                                "\n\n" + activeSets.joinToString("\n") { "• $it" }
+                        else -> resources.getQuantityString(R.plurals.route_rule_sets_refreshed, updated, updated)
+                    }
+                    message(R.string.route_rule_sets_title, if (error.isEmpty()) summary else summary + "\n\n" + error)
+                } else {
+                    val (activeName, hadTargets, prefetch) = withContext(Dispatchers.IO) {
+                        val active = RouteManager.get(RouteManager.activeRouteId())
+                        val name = active?.name?.ifBlank { "Default" } ?: "Default"
+                        if (active == null) {
+                            Triple(name, false, io.nekohasekai.sagernet.bg.proto.RuleSetPrefetcher.Result(emptyList(), emptyList()))
+                        } else {
+                            val catalog = RouteManager.catalog()
+                            val targets = io.nekohasekai.sagernet.bg.proto.RuleSetPrefetcher.resolveTargets(active, catalog)
+                            val res = io.nekohasekai.sagernet.bg.proto.RuleSetPrefetcher.prefetchProfile(
+                                active, catalog, DataStore.rulesetMirror
+                            ) { idx, total, label ->
+                                activity?.runOnUiThread {
+                                    binding.progress.text = "$idx / $total · $label"
+                                }
                             }
+                            Triple(name, targets.isNotEmpty(), res)
                         }
-                        Triple(name, targets.isNotEmpty(), res)
                     }
-                }
-                ruleSetUpdateBusy = false
-                dialog.dismiss()
-                progressDialog = null
-                onServiceStateChanged()
-                val body = when {
-                    !hadTargets -> getString(R.string.route_rule_sets_none_in_profile, activeName)
-                    prefetch.failed.isEmpty() -> {
-                        val list = prefetch.downloaded.joinToString("\n") { item ->
-                            val kb = (item.bytes + 1023) / 1024
-                            "• ${item.label} (${kb} KB)"
+                    dialog.dismiss()
+                    val body = when {
+                        !hadTargets -> getString(R.string.route_rule_sets_none_in_profile, activeName)
+                        prefetch.failed.isEmpty() -> {
+                            val list = prefetch.downloaded.joinToString("\n") { item ->
+                                val kb = (item.bytes + 1023) / 1024
+                                "• ${item.label} (${kb} KB)"
+                            }
+                            getString(R.string.route_rule_sets_prefetched_ok, prefetch.downloaded.size, activeName) + "\n\n" + list
                         }
-                        getString(R.string.route_rule_sets_prefetched_ok, prefetch.downloaded.size, activeName) + "\n\n" + list
-                    }
-                    else -> {
-                        val parts = ArrayList<String>()
-                        if (prefetch.downloaded.isNotEmpty()) {
+                        else -> {
+                            val parts = ArrayList<String>()
+                            if (prefetch.downloaded.isNotEmpty()) {
+                                parts.add(
+                                    getString(R.string.route_rule_sets_prefetched_ok, prefetch.downloaded.size, activeName) + "\n" +
+                                        prefetch.downloaded.joinToString("\n") { "• ${it.label} (${(it.bytes + 1023) / 1024} KB)" }
+                                )
+                            }
                             parts.add(
-                                getString(R.string.route_rule_sets_prefetched_ok, prefetch.downloaded.size, activeName) + "\n" +
-                                    prefetch.downloaded.joinToString("\n") { "• ${it.label} (${(it.bytes + 1023) / 1024} KB)" }
+                                getString(R.string.route_rule_sets_prefetched_failed) + "\n" +
+                                    prefetch.failed.joinToString("\n") { "• ${it.label}: ${it.error}" }
                             )
+                            parts.joinToString("\n\n")
                         }
-                        parts.add(
-                            getString(R.string.route_rule_sets_prefetched_failed) + "\n" +
-                                prefetch.failed.joinToString("\n") { "• ${it.label}: ${it.error}" }
-                        )
-                        parts.joinToString("\n\n")
                     }
+                    message(R.string.route_rule_sets_title, body)
                 }
-                message(R.string.route_rule_sets_title, body)
+            } finally {
+                ruleSetUpdateBusy = false
+                if (progressDialog === dialog) progressDialog = null
+                if (isAdded) onServiceStateChanged()
             }
         }
     }
