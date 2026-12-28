@@ -16,7 +16,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.util.Locale
 
-internal fun RouteProfileActivity.pickPreset(profile: RouteProfile, catalog: RuleSetCatalog, add: (RouteRule) -> Unit) {
+internal fun RouteProfileActivity.pickPreset(profile: RouteProfile, catalog: RuleSetCatalog, add: (List<RouteRule>) -> Unit) {
     val ctx = this
     val mint = FlowExit.PROXY.color(ctx)
     val blue = FlowExit.DIRECT.color(ctx)
@@ -59,7 +59,7 @@ internal fun RouteProfileActivity.pickPreset(profile: RouteProfile, catalog: Rul
         render()
         val rows = options.map { item ->
             RouteChoice(item.title, item.detail, icon, if (icon == apps) blue else mint, badgeText = item.badgeText) {
-                add(RoutePresets.draft(item, target))
+                add(RoutePresets.drafts(item, target))
             }
         }
         routeChoices(getString(title), rows, if (rows.isEmpty()) empty else R.string.preset_none,

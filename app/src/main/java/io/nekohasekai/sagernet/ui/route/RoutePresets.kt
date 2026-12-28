@@ -6,7 +6,13 @@ import java.util.Locale
 
 /** UI drafts only. Nothing here saves profiles or changes the active route. */
 internal object RoutePresets {
-    data class Option(val title: String, val detail: String, val rule: RouteRule, val badgeText: String = "")
+    data class Option(
+        val title: String,
+        val detail: String,
+        val rule: RouteRule,
+        val badgeText: String = "",
+        val companionRules: List<Pair<String, RouteRule>> = emptyList(),
+    )
     private val iso = Locale.getISOCountries().toSet()
     private val countries = Regex("geoip-([a-z]{2})", RegexOption.IGNORE_CASE)
     private val services = listOf("youtube", "telegram", "google", "netflix", "spotify",
@@ -57,6 +63,7 @@ internal object RoutePresets {
             val badgeText: String
             val detailParts = ArrayList<String>()
             val rule = RouteRule().apply { rule_set.add(tag) }
+            val companionRules = ArrayList<Pair<String, RouteRule>>()
             if (country) {
                 val code = countries.matchEntire(tag)?.groupValues?.get(1)?.uppercase(Locale.ROOT)
                     ?: return@mapNotNull null
@@ -70,7 +77,9 @@ internal object RoutePresets {
                     detailParts.add(geositeTag)
                 }
                 REGIONAL_TLDS[code]?.let { tlds ->
-                    rule.domain_suffix.addAll(tlds)
+                    // Separate rule so sing-box does NOT AND domain_suffix with rule_set.
+                    val tldTitle = "$title (${tlds.joinToString(", ")})"
+                    companionRules.add(tldTitle to RouteRule().apply { domain_suffix.addAll(tlds) })
                     detailParts.addAll(tlds)
                 }
             } else {
@@ -79,7 +88,7 @@ internal object RoutePresets {
                 badgeText = ""
                 detailParts.add(tag)
             }
-            Option(title, detailParts.joinToString(" · "), rule, badgeText = badgeText)
+            Option(title, detailParts.joinToString(" · "), rule, badgeText = badgeText, companionRules = companionRules)
         }.sortedWith(compareBy<Option> {
             if (country) {
                 val code = it.rule.rule_set.first().substringAfter('-').uppercase(Locale.ROOT)
@@ -99,6 +108,26 @@ internal object RoutePresets {
             outbound_id = target
             action = if (target == OutboundIds.BLOCK) "reject" else "route"
         }
+    }
+
+    /**
+     * Expands an [Option] into one or more independent sing-box rules.
+     * Companion rules (such as offline regional TLDs) are emitted BEFORE the rule-set rule
+     * as separate rules so sing-box evaluates them as OR rather than AND.
+     */
+    fun drafts(option: Option, target: Long): List<RouteRule> {
+        require(target in listOf(OutboundIds.PROXY, OutboundIds.DIRECT, OutboundIds.BLOCK))
+        val out = ArrayList<RouteRule>(option.companionRules.size + 1)
+        for ((companionTitle, companionRule) in option.companionRules) {
+            out.add(companionRule.copy().apply {
+                require(hasMatchConditions())
+                name = companionTitle
+                outbound_id = target
+                action = if (target == OutboundIds.BLOCK) "reject" else "route"
+            })
+        }
+        out.add(draft(option, target))
+        return out
     }
 
     // Compare the match independently of its label and destination, including disabled rules.

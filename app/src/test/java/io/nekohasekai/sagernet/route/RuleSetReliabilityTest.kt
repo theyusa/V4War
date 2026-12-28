@@ -41,7 +41,7 @@ class RuleSetReliabilityTest {
     }
 
     @Test
-    fun regionalPresetsBundleOfflineTldsAndGeositeForIranChinaRussiaTurkey() {
+    fun regionalPresetsSplitOfflineTldsAndRuleSetsIntoSeparateRules() {
         val catalog = RuleSetCatalog(
             listOf(
                 "geoip-ir" to "https://raw.githubusercontent.com/Chocolate4U/Iran-sing-box-rules/rule-set/geoip-ir.srs",
@@ -57,17 +57,44 @@ class RuleSetReliabilityTest {
         val options = RoutePresets.sets(catalog, country = true, locale = Locale.ENGLISH)
         val byCode = options.associateBy { it.rule.rule_set.first().substringAfter('-').uppercase(Locale.ROOT) }
 
-        assertEquals(listOf("geoip-ir", "geosite-ir"), byCode.getValue("IR").rule.rule_set)
-        assertEquals(listOf(".ir"), byCode.getValue("IR").rule.domain_suffix)
+        val expectedTlds = mapOf(
+            "IR" to listOf(".ir"),
+            "CN" to listOf(".cn"),
+            "RU" to listOf(".ru", ".xn--p1ai"),
+            "TR" to listOf(".tr"),
+        )
+        for ((code, tlds) in expectedTlds) {
+            val rules = RoutePresets.drafts(byCode.getValue(code), OutboundIds.DIRECT)
+            assertEquals("Regional preset $code should emit 2 separate rules (offline TLD + geo rule-sets)", 2, rules.size)
 
-        assertEquals(listOf("geoip-cn", "geosite-cn"), byCode.getValue("CN").rule.rule_set)
-        assertEquals(listOf(".cn"), byCode.getValue("CN").rule.domain_suffix)
+            val tldRule = rules[0]
+            assertEquals(tlds, tldRule.domain_suffix)
+            assertTrue("TLD rule must NOT mix rule_set (would AND in sing-box)", tldRule.rule_set.isEmpty())
+            val tldJson = tldRule.toConfigJson("direct")
+            assertTrue(tldJson["domain_suffix"] != null)
+            assertTrue(tldJson["rule_set"] == null)
 
-        assertEquals(listOf("geoip-ru", "geosite-ru"), byCode.getValue("RU").rule.rule_set)
-        assertEquals(listOf(".ru", ".xn--p1ai"), byCode.getValue("RU").rule.domain_suffix)
+            val geoRule = rules[1]
+            val lower = code.lowercase(Locale.ROOT)
+            assertEquals(listOf("geoip-$lower", "geosite-$lower"), geoRule.rule_set)
+            assertTrue("Geo rule must NOT mix domain_suffix (would AND in sing-box)", geoRule.domain_suffix.isEmpty())
+            val geoJson = geoRule.toConfigJson("direct")
+            assertTrue(geoJson["rule_set"] != null)
+            assertTrue(geoJson["domain_suffix"] == null)
+        }
+    }
 
-        assertEquals(listOf("geoip-tr", "geosite-tr"), byCode.getValue("TR").rule.rule_set)
-        assertEquals(listOf(".tr"), byCode.getValue("TR").rule.domain_suffix)
+    @Test
+    fun packageNameAndDomainSuffixInSameRuleEmitFlatAndRule() {
+        val combined = RouteRule().apply {
+            package_name.add("com.example.browser")
+            domain_suffix.add(".ir")
+            outbound_id = OutboundIds.DIRECT
+        }
+        val json = combined.toConfigJson("direct")
+        assertTrue(json["package_name"] != null)
+        assertTrue(json["domain_suffix"] != null)
+        assertEquals(null, json["type"])
     }
 
     @Test

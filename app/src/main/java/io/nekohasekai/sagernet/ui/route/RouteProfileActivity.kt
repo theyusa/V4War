@@ -637,27 +637,40 @@ class RouteProfileActivity : ThemedActivity(R.layout.layout_route_profile) {
             snackbarInternal(getString(R.string.preset_managed)).show()
             return
         }
-        pickPreset(p, model.catalog ?: RuleSetCatalog(emptyList())) { rule ->
+        pickPreset(p, model.catalog ?: RuleSetCatalog(emptyList())) { rules ->
             if (model.profile !== p || model.saving) return@pickPreset
-            val conflict = RoutePresets.conflict(p, rule)
-            val error = ruleIssues(rule).firstOrNull { it.severity == Severity.Error }
+            val added = ArrayList<RouteRule>()
+            var firstConflict: RouteRule? = null
+            var firstError: String? = null
+            for (rule in rules) {
+                val conflict = RoutePresets.conflict(p, rule)
+                val error = ruleIssues(rule).firstOrNull { it.severity == Severity.Error }
+                when {
+                    conflict != null -> if (firstConflict == null) firstConflict = conflict
+                    error != null -> if (firstError == null) firstError = error.message
+                    else -> {
+                        if (added.isEmpty()) undoManager.flush()
+                        p.rules.add(rule)
+                        rulesAdapter.notifyItemInserted(p.rules.lastIndex)
+                        resolveNames(rule)
+                        added.add(rule)
+                    }
+                }
+            }
             when {
-                conflict != null -> snackbarInternal(getString(R.string.preset_same, conflict.name)).show()
-                error != null -> snackbarInternal(error.message).show()
-                else -> {
-                    undoManager.flush()
+                added.isNotEmpty() -> {
                     if (p.id == 0L && p.name.isBlank()) {
-                        p.name = rule.name
+                        p.name = added.last().name
                         headerAdapter.notifyItemChanged(0)
                     }
-                    p.rules.add(rule)
-                    rulesAdapter.notifyItemInserted(p.rules.lastIndex)
                     countChanged()
                     markDirty()
-                    resolveNames(rule)
                     list.post { list.scrollToPositionAnimated(list.adapter!!.itemCount - 1) }
-                    snackbarInternal(getString(R.string.preset_added, rule.name)).show()
+                    val label = added.joinToString(" + ") { it.name }
+                    snackbarInternal(getString(R.string.preset_added, label)).show()
                 }
+                firstConflict != null -> snackbarInternal(getString(R.string.preset_same, firstConflict.name)).show()
+                firstError != null -> snackbarInternal(firstError).show()
             }
         }
     }
