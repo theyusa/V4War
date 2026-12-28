@@ -36,6 +36,7 @@ abstract class SettingsScreenFragment(@XmlRes private val preferences: Int) : Pr
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
         listView.layoutManager = FixedLinearLayoutManager(listView)
+        listView.itemAnimator = null
         applyExpressiveSettingsStyle()
     }
 

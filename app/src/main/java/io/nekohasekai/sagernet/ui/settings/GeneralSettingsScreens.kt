@@ -138,6 +138,7 @@ class GeneralSettingsFragment : SettingsScreenFragment(R.xml.settings_general) {
 
         bindVpnAndProxy()
         bindBehaviour()
+        showRootSettings()
     }
 
     private fun bindVpnAndProxy() {
