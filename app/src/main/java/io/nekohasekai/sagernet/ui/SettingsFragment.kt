@@ -1,8 +1,10 @@
 package io.nekohasekai.sagernet.ui
 
+import android.content.Intent
 import android.graphics.Color
 import android.os.Bundle
 import android.view.View
+import android.widget.FrameLayout
 import androidx.activity.OnBackPressedCallback
 import androidx.core.content.ContextCompat
 import androidx.fragment.app.Fragment
@@ -13,10 +15,16 @@ import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.google.android.material.appbar.AppBarLayout
 import io.nekohasekai.sagernet.R
+import io.nekohasekai.sagernet.database.DataStore
+import io.nekohasekai.sagernet.ktx.confirmAction
 import io.nekohasekai.sagernet.ktx.getColorAttr
 import io.nekohasekai.sagernet.ktx.openNavigation
+import io.nekohasekai.sagernet.ktx.triggerFullRestart
 import io.nekohasekai.sagernet.ui.settings.ExpressiveSettingsHelper
 import io.nekohasekai.sagernet.ui.settings.SettingsScreenFragment
+import io.nekohasekai.sagernet.ui.settings.SettingsSearchAction
+import io.nekohasekai.sagernet.ui.settings.SettingsSearchEntry
+import io.nekohasekai.sagernet.ui.settings.SettingsSearchOverlay
 import io.nekohasekai.sagernet.ui.settings.applyExpressiveSettingsStyle
 import io.nekohasekai.sagernet.utils.Theme
 import io.nekohasekai.sagernet.widget.applyListInsets
@@ -26,9 +34,14 @@ class SettingsFragment : ToolbarFragment(R.layout.layout_config_settings),
     PreferenceFragmentCompat.OnPreferenceStartFragmentCallback {
 
     private var floatingHeader: ExpressiveSettingsHelper.FloatingPillHeader? = null
+    private var searchOverlay: SettingsSearchOverlay? = null
 
     private val backCallback = object : OnBackPressedCallback(false) {
         override fun handleOnBackPressed() {
+            if (searchOverlay?.isShowing == true) {
+                searchOverlay?.hide()
+                return
+            }
             navigateBack()
         }
     }
@@ -83,7 +96,22 @@ class SettingsFragment : ToolbarFragment(R.layout.layout_config_settings),
 
         val appbar = view.findViewById<AppBarLayout>(R.id.appbar)
         appbar?.setBackgroundColor(screenBg)
-        floatingHeader = ExpressiveSettingsHelper.attachFloatingPillHeader(appbar, ctx)
+        floatingHeader = ExpressiveSettingsHelper.attachFloatingPillHeader(appbar, ctx)?.also { header ->
+            header.addActionButton(
+                context = ctx,
+                iconRes = R.drawable.ic_baseline_manage_search_24,
+                contentDescription = getString(R.string.settings_search_hint),
+            ) {
+                openSearch()
+            }
+        }
+        view.findViewById<FrameLayout>(R.id.settings_search_overlay)?.let { overlayContainer ->
+            searchOverlay = SettingsSearchOverlay(
+                container = overlayContainer,
+                onClose = { updateBackEnabled() },
+                onSelect = { entry -> openSearchResult(entry) },
+            )
+        }
 
         requireActivity().onBackPressedDispatcher.addCallback(viewLifecycleOwner, backCallback)
         childFragmentManager.addOnBackStackChangedListener(backStackListener)
@@ -113,9 +141,47 @@ class SettingsFragment : ToolbarFragment(R.layout.layout_config_settings),
     }
 
     override fun onDestroyView() {
+        searchOverlay = null
         floatingHeader = null
         childFragmentManager.removeOnBackStackChangedListener(backStackListener)
         super.onDestroyView()
+    }
+
+    private fun openSearch() {
+        searchOverlay?.show()
+        updateBackEnabled()
+    }
+
+    private fun updateBackEnabled() {
+        val nested = childFragmentManager.backStackEntryCount > 0 || returnNavId() != 0
+        backCallback.isEnabled = nested || searchOverlay?.isShowing == true
+    }
+
+    private fun openSearchResult(entry: SettingsSearchEntry) {
+        when (entry.action) {
+            SettingsSearchAction.OPEN_PLUGINS -> {
+                startActivity(Intent(requireContext(), PluginManagerActivity::class.java))
+            }
+            SettingsSearchAction.OPEN_BACKUP -> {
+                (activity as? MainActivity)?.displayTools(ToolsFragment.TAB_BACKUP)
+            }
+            SettingsSearchAction.RESET_SETTINGS -> {
+                requireContext().confirmAction(
+                    getString(R.string.confirm_reset_settings),
+                    getString(R.string.reset_settings_message),
+                    R.string.confirm_restore,
+                ) {
+                    DataStore.configurationStore.reset()
+                    triggerFullRestart(requireContext())
+                }
+            }
+            SettingsSearchAction.OPEN_SCREEN -> {
+                val extras = Bundle().apply {
+                    putString(SettingsScreenFragment.ARG_HIGHLIGHT_KEY, entry.key)
+                }
+                openScreen(entry.screenClass, entry.screenTitle, extras)
+            }
+        }
     }
 
     override fun onPreferenceStartFragment(caller: PreferenceFragmentCompat, pref: Preference): Boolean {
@@ -229,7 +295,7 @@ class SettingsFragment : ToolbarFragment(R.layout.layout_config_settings),
         val toolbar = toolbar ?: return
         val hasReturnTarget = returnNavId() != 0
         val nested = childFragmentManager.backStackEntryCount > 0 || hasReturnTarget
-        backCallback.isEnabled = nested
+        updateBackEnabled()
         val current = childFragmentManager.findFragmentById(R.id.settings)
         val screenTitle = if (nested) {
             localizedTitle(current)

@@ -1555,7 +1555,7 @@ class ConfigGenerator @JvmOverloads constructor(
             )
         }
 
-        if (settings.fakeIp || (!state.forTest && state.usesTorPlugin)) {
+        if (!state.forTest && (settings.fakeIp || state.usesTorPlugin)) {
             val fakeServer = jsonObjectOf("tag" to Tags.DNS_FAKE, "type" to "fakeip", "inet4_range" to "198.18.0.0/15")
             // No inet6_range makes the transport answer AAAA empty itself; the rule stays on both types.
             // Not fc00::/18: the Tun's fc00::/7 private-range bypass would route fake addresses outside it.
@@ -1571,7 +1571,11 @@ class ConfigGenerator @JvmOverloads constructor(
         // Keep the route profile order across unconditional and network-scoped rules.
         for ((server, conditions, selectors) in pre.dnsRoutes) {
             if (state.forTest && server == Tags.DNS_REMOTE) continue
-            val disableIPv6 = if (server == Tags.DNS_DIRECT) buildContext.directDnsDisableIpv6 else settings.remoteDnsDisableIpv6
+            val disableIPv6 = when {
+                state.forTest -> false
+                server == Tags.DNS_DIRECT -> buildContext.directDnsDisableIpv6
+                else -> settings.remoteDnsDisableIpv6
+            }
             appendDnsRoutingRules(rules, selectors, server, disableIPv6, race, conditions)
         }
         // A test box builds no dns-remote server at all, so its fall-through goes out direct.
@@ -1579,7 +1583,11 @@ class ConfigGenerator @JvmOverloads constructor(
         appendDnsRoute(
             rules, JsonObject(),
             if (useDirectFinalDns) Tags.DNS_DIRECT else Tags.DNS_REMOTE,
-            if (useDirectFinalDns) buildContext.directDnsDisableIpv6 else settings.remoteDnsDisableIpv6,
+            when {
+                state.forTest -> false
+                useDirectFinalDns -> buildContext.directDnsDisableIpv6
+                else -> settings.remoteDnsDisableIpv6
+            },
             race,
         )
 

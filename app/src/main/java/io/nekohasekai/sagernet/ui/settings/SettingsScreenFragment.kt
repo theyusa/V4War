@@ -1,12 +1,15 @@
 package io.nekohasekai.sagernet.ui.settings
 
 import io.nekohasekai.sagernet.ui.showUserMessage
+import android.animation.ValueAnimator
 import android.graphics.Color
+import android.graphics.drawable.ColorDrawable
 import android.os.Bundle
 import android.view.View
 import android.widget.Toast
 import androidx.annotation.StringRes
 import androidx.annotation.XmlRes
+import androidx.core.graphics.ColorUtils
 import androidx.preference.EditTextPreference
 import androidx.preference.Preference
 import androidx.preference.PreferenceFragmentCompat
@@ -38,6 +41,45 @@ abstract class SettingsScreenFragment(@XmlRes private val preferences: Int) : Pr
         listView.layoutManager = FixedLinearLayoutManager(listView)
         listView.itemAnimator = null
         applyExpressiveSettingsStyle()
+        val highlightKey = arguments?.getString(ARG_HIGHLIGHT_KEY)
+        if (!highlightKey.isNullOrEmpty()) {
+            arguments?.remove(ARG_HIGHLIGHT_KEY)
+            scrollAndHighlightPreference(highlightKey)
+        }
+    }
+
+    private fun scrollAndHighlightPreference(key: String) {
+        scrollToPreference(key)
+        listView?.postDelayed({
+            if (!isAdded) return@postDelayed
+            val rv = listView ?: return@postDelayed
+            val adapter = rv.adapter as? PreferenceGroup.PreferencePositionCallback ?: return@postDelayed
+            val pos = adapter.getPreferenceAdapterPosition(key)
+            if (pos < 0) return@postDelayed
+            rv.scrollToPosition(pos)
+            rv.post {
+                if (!isAdded) return@post
+                val holder = rv.findViewHolderForAdapterPosition(pos) ?: return@post
+                val itemView = holder.itemView
+                val accent = requireContext().getColorAttr(androidx.appcompat.R.attr.colorPrimary)
+                val highlight = ColorDrawable(ColorUtils.setAlphaComponent(accent, 76))
+                highlight.setBounds(0, 0, itemView.width, itemView.height)
+                itemView.overlay.add(highlight)
+                ValueAnimator.ofInt(76, 0).apply {
+                    duration = 1400L
+                    startDelay = 250L
+                    addUpdateListener { anim ->
+                        highlight.alpha = anim.animatedValue as Int
+                    }
+                    addListener(object : android.animation.AnimatorListenerAdapter() {
+                        override fun onAnimationEnd(animation: android.animation.Animator) {
+                            itemView.overlay.remove(highlight)
+                        }
+                    })
+                    start()
+                }
+            }
+        }, 120L)
     }
 
     private var form: ValidationForm? = null
@@ -197,6 +239,7 @@ abstract class SettingsScreenFragment(@XmlRes private val preferences: Int) : Pr
 
     companion object {
         const val ARG_TITLE = "title"
+        const val ARG_HIGHLIGHT_KEY = "highlightKey"
     }
 }
 

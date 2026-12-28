@@ -385,6 +385,7 @@ class BaseService {
                         for (id in requestIds) {
                             broadcast { it.cbUrlTestResult(id, latencyMs, errorMsg) }
                         }
+                        if (latencyMs > 0) TileService.requestSync(SagerNet.application)
                     }
                 }
             }
@@ -453,6 +454,7 @@ class BaseService {
         fun stateChanged(s: State, msg: String?) = launch {
             val profileName = profileName
             broadcast { it.stateChanged(s.ordinal, profileName, msg) }
+            TileService.requestSync(SagerNet.application)
         }
 
         override fun close() {

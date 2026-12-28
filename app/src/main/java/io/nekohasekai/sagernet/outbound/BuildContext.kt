@@ -65,9 +65,15 @@ data class BuildContext(
     /** Global default core backend for dual-core protocols: "auto", "sing-box", or "xray". */
     val defaultCore: String = "auto",
 ) {
-    /** getDirectDomainStrategy (xrayStreamSetting.cpp:1342-1349). */
-    fun directDomainStrategy(): String =
-        if (directDnsDisableIpv6 && (routeOwnsDns || !useDnsObject)) "ipv4_only" else defaultDomainStrategy
+    /**
+     * getDirectDomainStrategy (xrayStreamSetting.cpp:1342-1349).
+     * During URL tests ([buildingTestConfig]), downgrade strict `ipv4_only` to `prefer_ipv4` so IPv6-only
+     * (AAAA-only) servers are not falsely reported as unreachable while still preferring IPv4 when available.
+     */
+    fun directDomainStrategy(): String {
+        val strategy = if (directDnsDisableIpv6 && (routeOwnsDns || !useDnsObject)) "ipv4_only" else defaultDomainStrategy
+        return if (buildingTestConfig && strategy == "ipv4_only") "prefer_ipv4" else strategy
+    }
 
     /** getXrayOutboundDomainStrategy (xrayStreamSetting.cpp:289-299). */
     fun xrayOutboundDomainStrategy(): String = when (directDomainStrategy()) {

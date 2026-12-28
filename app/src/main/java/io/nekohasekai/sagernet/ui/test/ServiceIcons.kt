@@ -10,6 +10,7 @@ import android.graphics.Matrix
 import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.PorterDuff
+import android.graphics.PorterDuffColorFilter
 import android.graphics.PorterDuffXfermode
 import android.graphics.RectF
 import android.graphics.Typeface
@@ -20,6 +21,7 @@ import android.util.LruCache
 import androidx.annotation.ColorInt
 import androidx.annotation.DrawableRes
 import androidx.appcompat.content.res.AppCompatResources
+import androidx.core.graphics.ColorUtils
 import io.nekohasekai.sagernet.R
 import java.util.Locale
 import kotlin.math.max
@@ -82,6 +84,8 @@ internal object ServiceIcons {
         else -> 0
     }
 
+    private val DARK_MONO_GLYPHS = setOf("x", "twitter", "x_twitter", "github", "grok", "openrouter")
+
     private val TILE_COLORS = intArrayOf(
         0xff5b7fd6.toInt(), 0xff2e9c8f.toInt(), 0xff4c9a4f.toInt(), 0xffc9892b.toInt(),
         0xffd9674e.toInt(), 0xffc9578a.toInt(), 0xff8a63c9.toInt(), 0xff3794b8.toInt(),
@@ -118,7 +122,9 @@ internal object ServiceIcons {
             else -> 0
         }
         val glyph = glyph(id)
-        val key = "$state/$size/$foreground/$muted/$badgeColor/${id.length}/$id" + if (glyph == 0) name else ""
+        val surface = TestFormat.themeColor(context, com.google.android.material.R.attr.colorSurface, Color.WHITE)
+        val darkSurface = ColorUtils.calculateLuminance(surface) < 0.35
+        val key = "$state/$size/$foreground/$muted/$badgeColor/$darkSurface/${id.length}/$id" + if (glyph == 0) name else ""
         cache[key]?.let { return it }
 
         val bitmap = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
@@ -128,8 +134,12 @@ internal object ServiceIcons {
         val area = (if (state == State.PLAIN) 24f else 20.2f) * unit
         val logo = if (glyph != 0) AppCompatResources.getDrawable(context, glyph)?.mutate() else null
         if (logo != null) {
-            // Vector glyphs support tint directly; raster PNG platform logos desaturate instead of turning solid grey.
-            if (greyed) {
+            // Dark monochrome raster logos (X, GitHub, Grok, OpenRouter) lose contrast on dark cards; tint them light.
+            if (darkSurface && id in DARK_MONO_GLYPHS) {
+                logo.colorFilter = PorterDuffColorFilter(if (greyed) muted else foreground, PorterDuff.Mode.SRC_IN)
+                if (greyed) logo.alpha = 165
+            } else if (greyed) {
+                // Vector glyphs support tint directly; raster PNG platform logos desaturate instead of turning solid grey.
                 if (logo is BitmapDrawable) {
                     logo.colorFilter = ColorMatrixColorFilter(ColorMatrix().apply { setSaturation(0f) })
                     logo.alpha = 140

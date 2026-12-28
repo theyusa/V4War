@@ -643,6 +643,10 @@
     <string name="tri_state_off">Kapalı</string>
     <string name="mux_state_custom">Özel</string>
     <string name="settings_general">Genel ve Bağlantı</string>
+    <string name="settings_search_hint">Ayarlarda ara…</string>
+    <string name="settings_search_examples">Örnek: parola, DNS, MTU, hotspot, WARP, dil…</string>
+    <string name="settings_search_empty">\"%1$s\" için ayar bulunamadı</string>
+    <string name="settings_search_clear">Aramayı temizle</string>
     <string name="settings_general_sum">Servis modu, VPN/TUN, yerel vekil sunucu, pil ve davranış</string>
     <string name="settings_appearance">Görünüm ve Bildirimler</string>
     <string name="settings_appearance_sum">Tema stüdyosu, renkler, dokunsal geri bildirim, profil listesi ve bildirim</string>

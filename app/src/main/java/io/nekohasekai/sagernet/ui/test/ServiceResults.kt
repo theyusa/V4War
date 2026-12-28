@@ -26,8 +26,8 @@ internal object ServiceResults : OnPreferenceDataStoreChangeListener {
     const val STATUS_UNKNOWN = "unknown"
     const val STATUS_FAILED = "failed"
 
-    private const val ROW_ICON_DP = 16
-    private const val ROW_ICON_GAP_DP = 4
+    private const val ROW_ICON_DP = 18
+    private const val ROW_ICON_GAP_DP = 6
 
     class Check(
         val id: String,
