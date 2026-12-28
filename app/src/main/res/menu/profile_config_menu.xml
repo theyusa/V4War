@@ -22,6 +22,10 @@
         android:title="@string/create_shortcut"
         android:visible="false" />
     <item
+        android:id="@+id/action_profile_history"
+        android:title="@string/profile_history"
+        android:visible="false" />
+    <item
         android:id="@+id/action_move"
         android:title="@string/move"
         android:visible="false" />

@@ -635,6 +635,14 @@
     <string name="action_openconnect">OpenConnect</string>
     <string name="throne_link">V4War bağlantısı</string>
     <string name="edit_as_json">JSON olarak düzenle</string>
+    <string name="profile_history">Geçmiş ve kalite</string>
+    <string name="profile_quality_summary">Kalite %1$d/100 · %%%2$d başarı · %3$d ms medyan (%4$d test · %5$s)</string>
+    <string name="profile_quality_empty">Henüz URL testi geçmişi yok.</string>
+    <string name="profile_versions_empty">Henüz eski sürüm kaydı yok. Her düzenleme öncesi otomatik yedek alınır.</string>
+    <string name="profile_version_restored">#%1$d sürümü düzenleyiciye yüklendi. Kaydetmek için Uygula\'ya dokunun.</string>
+    <string name="profile_trend_improving">İyileşiyor</string>
+    <string name="profile_trend_stable">Stabil</string>
+    <string name="profile_trend_degrading">Yavaşlıyor</string>
     <string name="raw_json_invalid">JSON bu tür için geçerli bir profil değil</string>
     <string name="project_website">Proje web sitesi</string>
     <string name="support_throne">V4War\'ı destekle</string>

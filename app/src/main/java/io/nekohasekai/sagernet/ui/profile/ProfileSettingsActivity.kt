@@ -257,6 +257,12 @@ abstract class ProfileSettingsActivity<T : Outbound>(
                 finish()
                 return
             }
+            io.nekohasekai.sagernet.database.ProfileVersionStore.default.recordSnapshot(
+                profileId = entity.id,
+                name = entity.displayName(),
+                type = entity.type,
+                outboundJson = entity.outboundJson,
+            )
             // dialog_edit_profile.cpp:947-951: saving a profile the running config uses asks for a restart.
             if (ProfileManager.updateOutbound(entity.putOutbound(outbound)) && ProfileManager.runningUses(entity.id)) {
                 setResult(RESULT_OK, Intent().putExtra(EXTRA_RESTART_NEEDED, true))
@@ -332,7 +338,59 @@ abstract class ProfileSettingsActivity<T : Outbound>(
             }
         }
         menu.findItem(R.id.action_edit_raw_json)?.isVisible = supportsRawJson
+        menu.findItem(R.id.action_profile_history)?.isVisible = DataStore.editingId != 0L
         return true
+    }
+
+    /** Shows stored URL-test quality summary and previous saved snapshots for the current profile. */
+    fun openProfileHistory() {
+        val ent = proxyEntity ?: return
+        val quality = io.nekohasekai.sagernet.database.ServerQualityHistory.default.summary(ent.id)
+        val versions = io.nekohasekai.sagernet.database.ProfileVersionStore.default.listVersions(ent.id)
+        val qualityLine = if (quality == null) {
+            getString(R.string.profile_quality_empty)
+        } else {
+            val trendLabel = getString(
+                when (quality.trend) {
+                    io.nekohasekai.sagernet.database.ServerQualityHistory.Trend.IMPROVING -> R.string.profile_trend_improving
+                    io.nekohasekai.sagernet.database.ServerQualityHistory.Trend.DEGRADING -> R.string.profile_trend_degrading
+                    io.nekohasekai.sagernet.database.ServerQualityHistory.Trend.STABLE -> R.string.profile_trend_stable
+                }
+            )
+            getString(
+                R.string.profile_quality_summary,
+                quality.score,
+                quality.successRatePct,
+                quality.medianMs,
+                quality.sampleCount,
+                trendLabel,
+            )
+        }
+        if (versions.isEmpty()) {
+            MaterialAlertDialogBuilder(this)
+                .setTitle(R.string.profile_history)
+                .setMessage(qualityLine + "\n\n" + getString(R.string.profile_versions_empty))
+                .setPositiveButton(android.R.string.ok, null)
+                .showExpressive()
+            return
+        }
+        val fmt = java.text.SimpleDateFormat("dd.MM HH:mm", java.util.Locale.getDefault())
+        val items = versions.map { v ->
+            val ts = fmt.format(java.util.Date(v.timestampMs))
+            "#${v.versionId} · $ts · ${v.name.ifBlank { v.type }}"
+        }.toTypedArray()
+        MaterialAlertDialogBuilder(this)
+            .setTitle(getString(R.string.profile_history) + "\n" + qualityLine)
+            .setItems(items) { _, which ->
+                val chosen = versions[which]
+                DataStore.profileCacheStore.putString(KEY_RAW_JSON, chosen.outboundJson)
+                model.rawJsonSynced = ""
+                applyRawJsonFromCache()
+                DataStore.dirty = true
+                snackbar(getString(R.string.profile_version_restored, chosen.versionId)).show()
+            }
+            .setNegativeButton(android.R.string.cancel, null)
+            .showExpressive()
     }
 
     override fun onOptionsItemSelected(item: MenuItem) = child.onOptionsItemSelected(item)
@@ -434,6 +492,11 @@ abstract class ProfileSettingsActivity<T : Outbound>(
 
             R.id.action_edit_raw_json -> {
                 activity?.openRawJsonEditor()
+                true
+            }
+
+            R.id.action_profile_history -> {
+                activity?.openProfileHistory()
                 true
             }
 

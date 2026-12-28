@@ -114,6 +114,10 @@ class ServerQualityHistory(
     }
 
     companion object {
+        val default: ServerQualityHistory by lazy {
+            ServerQualityHistory(File(io.nekohasekai.sagernet.ktx.app.filesDir, "quality_history.json"))
+        }
+
         fun summarize(samples: List<Sample>): Summary? {
             if (samples.isEmpty()) return null
             val okSamples = samples.filter { it.ok && !it.stalled && it.latencyMs > 0 }

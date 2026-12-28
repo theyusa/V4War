@@ -268,6 +268,8 @@ object ProfileManager {
             true
         })
         if (!deleted) return
+        ServerQualityHistory.default.prune(profileId)
+        ProfileVersionStore.default.pruneProfile(profileId)
         if (DataStore.selectedProxy == profileId) {
             DataStore.selectedProxy = 0L
         }

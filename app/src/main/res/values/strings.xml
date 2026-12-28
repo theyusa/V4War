@@ -753,6 +753,14 @@
     <string name="action_openconnect">OpenConnect</string>
     <string name="throne_link">V4War link</string>
     <string name="edit_as_json">Edit as JSON</string>
+    <string name="profile_history">History &amp; quality</string>
+    <string name="profile_quality_summary">Quality %1$d/100 · %2$d%% ok · %3$d ms median (%4$d tests · %5$s)</string>
+    <string name="profile_quality_empty">No URL test history yet.</string>
+    <string name="profile_versions_empty">No earlier saved versions yet. A snapshot is saved automatically before each edit.</string>
+    <string name="profile_version_restored">Restored version #%1$d into editor. Tap Apply to save.</string>
+    <string name="profile_trend_improving">Improving</string>
+    <string name="profile_trend_stable">Stable</string>
+    <string name="profile_trend_degrading">Degrading</string>
     <string name="raw_json_invalid">The JSON is not a valid profile of this type</string>
     <string name="project_website">Project website</string>
     <string name="support_throne">Support V4War</string>

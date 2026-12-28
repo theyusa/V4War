@@ -34,7 +34,19 @@ internal class UrlTestRunner(session: TestSession) : LatencySweep(session) {
     override fun retry(result: ProbeResult): Boolean =
         result.measured && !result.connectOnly && isProbeTimeout(result.error)
 
-    override fun report(results: List<ProbeResult>) = session.reportUrl(results)
+    override fun report(results: List<ProbeResult>) {
+        for (r in results) {
+            if (r.profileId <= 0L || ProxyEntity.isTestAborted(r.error)) continue
+            if (!r.measured && !r.stalled && r.error.isEmpty()) continue
+            io.nekohasekai.sagernet.database.ServerQualityHistory.default.record(
+                profileId = r.profileId,
+                latencyMs = r.latency,
+                ok = r.error.isEmpty() && !r.stalled && r.latency > 0,
+                stalled = r.stalled,
+            )
+        }
+        session.reportUrl(results)
+    }
 
     /** BuildTestConfig marks it SetLatency(-1): a failed test with the generator's reason. */
     override fun invalid(profileId: Long, reason: String) = ProbeResult(profileId, error = reason)

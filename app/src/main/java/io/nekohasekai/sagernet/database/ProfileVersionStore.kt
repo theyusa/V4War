@@ -108,4 +108,10 @@ class ProfileVersionStore(
             }
         }
     }
+
+    companion object {
+        val default: ProfileVersionStore by lazy {
+            ProfileVersionStore(File(io.nekohasekai.sagernet.ktx.app.filesDir, "profile_versions"))
+        }
+    }
 }
