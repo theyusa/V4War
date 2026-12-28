@@ -32,7 +32,12 @@ import io.nekohasekai.sagernet.database.DataStore
 import io.nekohasekai.sagernet.database.DnsServerHistory
 import io.nekohasekai.sagernet.database.RouteDnsSettings
 import io.nekohasekai.sagernet.database.RouteManager
-import io.nekohasekai.sagernet.databinding.LayoutRouteAddRuleBinding
+import android.widget.GridLayout
+import android.view.Gravity
+import android.widget.TextView
+import androidx.core.graphics.ColorUtils
+import io.nekohasekai.sagernet.ktx.dp2px
+import io.nekohasekai.sagernet.utils.Theme
 import io.nekohasekai.sagernet.databinding.LayoutRouteDnsBinding
 import io.nekohasekai.sagernet.databinding.LayoutRouteProfileHeaderBinding
 import io.nekohasekai.sagernet.databinding.LayoutRouteRawBinding
@@ -76,6 +81,8 @@ class RouteProfileActivity : ThemedActivity(R.layout.layout_route_profile) {
 
     companion object {
         const val EXTRA_PROFILE_ID = "id"
+        const val EXTRA_SECTION = "route_section"
+        const val EXTRA_RULE_INDEX = "route_rule_index"
         const val EXTRA_REMOTE = "remote"
 
         /** A new, unsaved profile to start from (RouteJson), e.g. an imported rule list that still needs a name. */
@@ -84,7 +91,7 @@ class RouteProfileActivity : ThemedActivity(R.layout.layout_route_profile) {
 
         private val RULE_NAME = Regex("rule_(\\d{1,6})")
 
-        private const val DISABLED_ALPHA = 0.5f
+        private const val DISABLED_ALPHA = 0.72f
 
         fun nextRuleName(rules: List<RouteRule>): String {
             val used = rules.mapTo(HashSet()) { it.name }
@@ -123,6 +130,7 @@ class RouteProfileActivity : ThemedActivity(R.layout.layout_route_profile) {
         var dnsObject = false
         var remoteSuggestions: List<String> = emptyList()
         var directSuggestions: List<String> = emptyList()
+        var dnsExpanded = false
         var remoteDnsError = ""
         var directDnsError = ""
     }
@@ -143,7 +151,6 @@ class RouteProfileActivity : ThemedActivity(R.layout.layout_route_profile) {
     private val dnsAdapter = DnsAdapter()
     private val titleAdapter = TitleAdapter()
     private val rulesAdapter = RulesAdapter()
-    private val footerAdapter = FooterAdapter()
     private val rawAdapter = RawAdapter()
     private lateinit var touchHelper: ItemTouchHelper
     private lateinit var undoManager: UndoSnackbarManager<RouteRule>
@@ -166,12 +173,12 @@ class RouteProfileActivity : ThemedActivity(R.layout.layout_route_profile) {
         }
         list = findViewById(R.id.rule_list)
         list.layoutManager = FixedLinearLayoutManager(list)
-        list.adapter = ConcatAdapter(headerAdapter, dnsAdapter, rawAdapter, titleAdapter, rulesAdapter, footerAdapter)
+        list.adapter = ConcatAdapter(headerAdapter, dnsAdapter, rawAdapter, titleAdapter, rulesAdapter)
         list.applyListInsets(ime = true)
         undoManager = UndoSnackbarManager(this, rulesAdapter)
         touchHelper = ItemTouchHelper(TouchCallback()).also { it.attachToRecyclerView(list) }
         onBackPressedDispatcher.addCallback(this) { close() }
-        if (model.profile == null) load()
+        if (model.profile == null) load(savedInstanceState == null)
     }
 
     override fun snackbarInternal(text: CharSequence): Snackbar =
@@ -183,7 +190,7 @@ class RouteProfileActivity : ThemedActivity(R.layout.layout_route_profile) {
         super.onDestroy()
     }
 
-    private fun load() {
+    private fun load(firstOpen: Boolean) {
         val id = intent.getLongExtra(EXTRA_PROFILE_ID, 0L)
         val json = intent.getStringExtra(EXTRA_PROFILE_JSON)
         val remote = intent.getBooleanExtra(EXTRA_REMOTE, false)
@@ -236,7 +243,20 @@ class RouteProfileActivity : ThemedActivity(R.layout.layout_route_profile) {
                 markHeader()
                 markDns()
             }
+            model.dnsExpanded = intent.getStringExtra(EXTRA_SECTION) == "dns"
             refreshAll()
+            if (!p.is_raw && firstOpen) {
+                if (intent.getStringExtra(EXTRA_SECTION) == "presets") openPresets()
+                val index = intent.getIntExtra(EXTRA_RULE_INDEX, -1)
+                val target = when (intent.getStringExtra(EXTRA_SECTION)) {
+                    "dns" -> headerAdapter.itemCount
+                    "rules" -> headerAdapter.itemCount + dnsAdapter.itemCount + rawAdapter.itemCount +
+                        if (index in p.rules.indices) titleAdapter.itemCount + index else 0
+                    else -> -1
+                }
+                if (target >= 0) (list.layoutManager as androidx.recyclerview.widget.LinearLayoutManager)
+                    .scrollToPositionWithOffset(target, 0)
+            }
         }
     }
 
@@ -273,7 +293,7 @@ class RouteProfileActivity : ThemedActivity(R.layout.layout_route_profile) {
         }
     }
 
-    /** RouteItem::otherRuleIssues: every rule's issues as `Rule "x" › field`, a list item named by its line. */
+    /** RouteItem::otherRuleIssues: every rule's issues as `Rule "x" > field`, a list item named by its line. */
     private fun ruleFormIssues(p: RouteProfile): List<FormIssue> = p.rules.flatMap { rule ->
         ruleIssues(rule).map { issue ->
             val label = getString(R.string.validation_route_rule_attr, rule.name, RouteRuleChecks.label(this, issue.attr))
@@ -319,7 +339,6 @@ class RouteProfileActivity : ThemedActivity(R.layout.layout_route_profile) {
         dnsAdapter.notifyDataSetChanged()
         titleAdapter.notifyDataSetChanged()
         rulesAdapter.notifyDataSetChanged()
-        footerAdapter.notifyDataSetChanged()
         rawAdapter.notifyDataSetChanged()
         invalidateOptionsMenu()
     }
@@ -364,18 +383,14 @@ class RouteProfileActivity : ThemedActivity(R.layout.layout_route_profile) {
     override fun onCreateOptionsMenu(menu: Menu): Boolean {
         menuInflater.inflate(R.menu.route_profile_menu, menu)
         if (model.profile?.is_raw == true) {
-            menu.removeItem(R.id.action_add_rule)
             menu.removeItem(R.id.action_apply)
-            menu.removeItem(R.id.action_route_tester)
         }
         return true
     }
 
     override fun onOptionsItemSelected(item: MenuItem): Boolean {
         when (item.itemId) {
-            R.id.action_add_rule -> addRule()
             R.id.action_apply -> save()
-            R.id.action_route_tester -> openTester()
             else -> return super.onOptionsItemSelected(item)
         }
         return true
@@ -478,6 +493,37 @@ class RouteProfileActivity : ThemedActivity(R.layout.layout_route_profile) {
                 finish()
             } finally {
                 model.saving = false
+            }
+        }
+    }
+
+    private fun openPresets() {
+        val p = model.profile ?: return
+        if (!RoutePresets.editable(p)) {
+            snackbarInternal(getString(R.string.preset_managed)).show()
+            return
+        }
+        pickPreset(p, model.catalog ?: RuleSetCatalog(emptyList())) { rule ->
+            if (model.profile !== p || model.saving) return@pickPreset
+            val conflict = RoutePresets.conflict(p, rule)
+            val error = ruleIssues(rule).firstOrNull { it.severity == Severity.Error }
+            when {
+                conflict != null -> snackbarInternal(getString(R.string.preset_same, conflict.name)).show()
+                error != null -> snackbarInternal(error.message).show()
+                else -> {
+                    undoManager.flush()
+                    if (p.id == 0L && p.name.isBlank()) {
+                        p.name = rule.name
+                        headerAdapter.notifyItemChanged(0)
+                    }
+                    p.rules.add(rule)
+                    rulesAdapter.notifyItemInserted(p.rules.lastIndex)
+                    countChanged()
+                    markDirty()
+                    resolveNames(rule)
+                    list.post { list.scrollToPositionAnimated(list.adapter!!.itemCount - 1) }
+                    snackbarInternal(getString(R.string.preset_added, rule.name)).show()
+                }
             }
         }
     }
@@ -632,18 +678,60 @@ class RouteProfileActivity : ThemedActivity(R.layout.layout_route_profile) {
     private inner class HeaderHolder(val binding: LayoutRouteProfileHeaderBinding) : RecyclerView.ViewHolder(binding.root) {
         private var updating = false
 
-        private val chips = mapOf(
-            R.id.outbound_proxy to OutboundIds.PROXY,
-            R.id.outbound_direct to OutboundIds.DIRECT,
-            R.id.outbound_block to OutboundIds.BLOCK,
-            R.id.outbound_warp to OutboundIds.WARP_BYPASS,
-        )
+        private val choices = listOf(OutboundIds.PROXY, OutboundIds.DIRECT, OutboundIds.BLOCK, OutboundIds.WARP_BYPASS)
+        private val buttons = choices.map { value ->
+            val exit = FlowExit.outbound(value)
+            val color = exit.color(this@RouteProfileActivity)
+            TextView(this@RouteProfileActivity).apply {
+                text = exit.title(context)
+                gravity = Gravity.CENTER
+                textSize = 12f
+                minimumHeight = dp2px(64)
+                setPadding(dp2px(3),dp2px(8),dp2px(3),dp2px(8))
+                compoundDrawablePadding = dp2px(5)
+                setCompoundDrawables(null, context.getDrawable(exit.icon)?.mutate()?.apply {
+                    setBounds(0,0,dp2px(20),dp2px(20))
+                    setTint(color)
+                },null,null)
+                isFocusable = true
+                setOnClickListener {
+                    val profile = model.profile ?: return@setOnClickListener
+                    if (!profile.is_raw && profile.default_outbound_id != value) {
+                        profile.default_outbound_id = value
+                        renderSelection(value)
+                        markDirty()
+                    }
+                }
+            }
+        }
+
+        private fun renderSelection(id: Long) {
+            buttons.forEachIndexed { index, button ->
+                val chosen = choices[index] == id
+                val color = FlowExit.outbound(choices[index]).color(button.context)
+                button.isSelected = chosen
+                button.setTextColor(color)
+                button.background = roundedRouteSurface(color,14,
+                    ColorUtils.blendARGB(Theme.resolveCardBackground(button.context),color,if (chosen) .20f else .045f),
+                    if (chosen) 205 else 40)
+            }
+        }
 
         init {
-            binding.outboundProxy.text = OutboundIds.toName(OutboundIds.PROXY)
-            binding.outboundDirect.text = OutboundIds.toName(OutboundIds.DIRECT)
-            binding.outboundBlock.text = OutboundIds.toName(OutboundIds.BLOCK)
-            binding.outboundWarp.text = RouteTexts.WARP_BYPASS
+            binding.presets.setOnClickListener { openPresets() }
+            binding.quickAdd.setOnClickListener { addRule() }
+            binding.quickTest.setOnClickListener { openTester() }
+            val narrow = resources.configuration.run { screenWidthDp / fontScale < 390 }
+            binding.defaultOutbound.columnCount = if (narrow) 2 else 4
+            buttons.forEach { button ->
+                binding.defaultOutbound.addView(button,GridLayout.LayoutParams().apply {
+                    width = 0
+                    columnSpec = GridLayout.spec(GridLayout.UNDEFINED,1f)
+                    setGravity(Gravity.FILL)
+                    val gap = dp2px(2)
+                    setMargins(gap,gap,gap,gap)
+                })
+            }
             // Validation::Form: typing clears a field's mark, leaving the field checks it again.
             binding.name.doAfterTextChanged {
                 if (updating) return@doAfterTextChanged
@@ -678,12 +766,6 @@ class RouteProfileActivity : ThemedActivity(R.layout.layout_route_profile) {
                 model.profile?.auto_update = checked
                 markDirty()
             }
-            binding.defaultOutbound.setOnCheckedStateChangeListener { _, ids ->
-                if (updating) return@setOnCheckedStateChangeListener
-                val outbound = ids.firstOrNull()?.let { chips[it] } ?: return@setOnCheckedStateChangeListener
-                model.profile?.default_outbound_id = outbound
-                markDirty()
-            }
             binding.fetch.setOnClickListener { fetch() }
         }
 
@@ -691,8 +773,7 @@ class RouteProfileActivity : ThemedActivity(R.layout.layout_route_profile) {
             val p = model.profile ?: return
             updating = true
             if (binding.name.text?.toString() != p.name) binding.name.setText(p.name)
-            val chip = chips.entries.firstOrNull { it.value == p.default_outbound_id }?.key ?: R.id.outbound_proxy
-            binding.defaultOutbound.check(chip)
+            renderSelection(p.default_outbound_id)
             binding.remoteGroup.isVisible = p.is_remote
             if (binding.url.text?.toString() != p.remote_url) binding.url.setText(p.remote_url)
             binding.autoUpdate.isChecked = p.auto_update
@@ -713,6 +794,8 @@ class RouteProfileActivity : ThemedActivity(R.layout.layout_route_profile) {
         /** A desktop raw profile is shown, never edited. */
         private fun bindReadOnly(p: RouteProfile) {
             binding.name.isEnabled = !p.is_raw
+            binding.quickTools.isVisible = !p.is_raw
+            binding.presets.isVisible = RoutePresets.editable(p)
             for (i in 0 until binding.defaultOutbound.childCount) binding.defaultOutbound.getChildAt(i).isEnabled = !p.is_raw
         }
 
@@ -753,6 +836,11 @@ class RouteProfileActivity : ThemedActivity(R.layout.layout_route_profile) {
         private val finalChips: Map<Int, String>
 
         init {
+            binding.dnsToggle.background = roundedRouteSurface(FlowExit.PROXY.color(this@RouteProfileActivity), 14)
+            binding.dnsToggle.setOnClickListener {
+                model.dnsExpanded = !model.dnsExpanded
+                showFields()
+            }
             val entries = resources.getStringArray(R.array.dns_final_out_entries)
             val values = resources.getStringArray(R.array.dns_final_out_values)
             binding.finalRemote.text = entries[0]
@@ -825,7 +913,16 @@ class RouteProfileActivity : ThemedActivity(R.layout.layout_route_profile) {
         }
 
         /** RouteDnsEditor::syncState. */
+        private fun showFields() {
+            binding.dnsDetails.isVisible = model.dnsExpanded
+            binding.dnsToggle.setText(if (model.dnsCustom) R.string.route_flow_custom else R.string.route_flow_global)
+            binding.dnsToggle.setCompoundDrawablesRelativeWithIntrinsicBounds(
+                R.drawable.ic_action_dns, 0,
+                if (model.dnsExpanded) R.drawable.ic_baseline_expand_less_24 else R.drawable.ic_baseline_expand_more_24, 0)
+        }
+
         fun bindMode() {
+            showFields()
             val custom = model.dnsCustom
             binding.fields.isVisible = custom
             binding.globalServers.isVisible = !custom
@@ -835,6 +932,10 @@ class RouteProfileActivity : ThemedActivity(R.layout.layout_route_profile) {
         }
 
         fun bindErrors() {
+            if (model.remoteDnsError.isNotEmpty() || model.directDnsError.isNotEmpty()) {
+                model.dnsExpanded = true
+                showFields()
+            }
             binding.remoteDnsLayout.showError(model.remoteDnsError)
             binding.directDnsLayout.showError(model.directDnsError)
         }
@@ -961,20 +1062,6 @@ class RouteProfileActivity : ThemedActivity(R.layout.layout_route_profile) {
             binding.ruleIssue.setTextColor(color)
         }
     }
-
-    private inner class FooterAdapter : RecyclerView.Adapter<FooterHolder>() {
-        override fun getItemCount() = if (model.profile == null || model.profile?.is_raw == true) 0 else 1
-
-        override fun onCreateViewHolder(parent: ViewGroup, viewType: Int) =
-            FooterHolder(LayoutRouteAddRuleBinding.inflate(layoutInflater, parent, false)).also { holder ->
-                holder.binding.root.setOnClickListener { addRule() }
-            }
-
-        override fun onBindViewHolder(holder: FooterHolder, position: Int) {
-        }
-    }
-
-    private class FooterHolder(val binding: LayoutRouteAddRuleBinding) : RecyclerView.ViewHolder(binding.root)
 
     private inner class TouchCallback : ItemTouchHelper.SimpleCallback(
         ItemTouchHelper.UP or ItemTouchHelper.DOWN, ItemTouchHelper.START or ItemTouchHelper.END

@@ -208,7 +208,10 @@
                             <com.google.android.material.button.MaterialButton
                                 android:id="@+id/test"
                                 style="@style/Widget.SagerNet.Button"
-                                android:layout_width="wrap_content"
+                                android:layout_width="0dp"
+                                android:layout_weight="1"
+                                app:icon="@drawable/ic_baseline_play_arrow_24"
+                                app:iconGravity="textStart"
                                 android:layout_height="wrap_content"
                                 android:text="@string/route_tester_test" />
 

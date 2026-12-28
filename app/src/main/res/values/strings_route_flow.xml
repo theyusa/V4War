@@ -1,0 +1,25 @@
+<resources>
+    <string name="route_flow_active">Selected profile</string>
+    <string name="route_flow_direct">Direct</string>
+    <string name="route_flow_block">Block</string>
+    <string name="route_flow_warp">Bypass WARP</string>
+    <string name="route_flow_default">Default · %1$s</string>
+    <string name="route_flow_other">Other actions · %1$d</string>
+    <string name="route_flow_custom">DNS · Custom</string>
+    <string name="route_flow_global">DNS · Global</string>
+    <string name="route_flow_search">Search profiles</string>
+    <string name="route_flow_nothing">No matching profiles</string>
+    <string name="route_flow_none">No active rules for this destination.</string>
+    <string name="route_flow_set">Rule sets</string>
+    <string name="route_flow_edit">All rules</string>
+    <string name="route_flow_rules">Rules</string>
+    <string name="route_flow_phone">Phone</string>
+    <string name="route_flow_via">Routing</string>
+    <string name="route_flow_local">Local</string>
+    <string name="route_flow_remote">Remote</string>
+    <string name="route_flow_rule">Rule %1$d</string>
+    <string name="route_flow_touch">%1$s · %2$d active rules</string>
+    <string name="route_flow_more">Profile options</string>
+    <string name="route_flow_hijack">DNS routing</string>
+    <string name="route_flow_server">Custom server</string>
+</resources>

@@ -1,0 +1,27 @@
+<resources>
+    <string name="preset_title">Quick rules</string>
+    <string name="preset_start">Add to a new or existing local profile</string>
+    <string name="preset_new">New local profile</string>
+    <string name="preset_draft">Start with the default DNS rule</string>
+    <string name="preset_countries">Countries</string>
+    <string name="preset_country_note">Match destination IP by country, not exit location</string>
+    <string name="preset_apps">Installed apps</string>
+    <string name="preset_apps_note">Match Android packages on this device</string>
+    <string name="preset_sites">Services</string>
+    <string name="preset_sites_note">Match domains across apps using GeoSite</string>
+    <string name="preset_lan">Local network</string>
+    <string name="preset_lan_note">Private destination IPs</string>
+    <string name="preset_find">Search name or identifier</string>
+    <string name="preset_none">No matches</string>
+    <string name="preset_missing">No compatible sets. Refresh the repository on the Routing screen.</string>
+    <string name="preset_same">This match already exists in “%1$s”. Check its action and order.</string>
+    <string name="preset_added">Added to draft · %1$s</string>
+    <string name="preset_direct">Direct traffic bypasses the proxy.</string>
+    <string name="preset_other">Tap a row to append it. Earlier rules take priority.</string>
+    <string name="preset_managed">For managed profiles, duplicate the profile first.</string>
+    <string name="preset_no_apps">No installed apps available</string>
+    <string name="preset_games">Games</string>
+    <string name="preset_video">Video apps</string>
+    <string name="preset_social">Social apps</string>
+    <string name="preset_music">Music apps</string>
+</resources>

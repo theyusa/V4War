@@ -5,16 +5,7 @@
         android:id="@+id/action_route_new"
         android:icon="@drawable/ic_baseline_add_road_24"
         android:title="@string/route_new"
-        app:showAsAction="always">
-        <menu>
-            <item
-                android:id="@+id/action_route_new_structured"
-                android:title="@string/route_new_structured" />
-            <item
-                android:id="@+id/action_route_new_remote"
-                android:title="@string/route_new_remote" />
-        </menu>
-    </item>
+        app:showAsAction="always" />
     <item
         android:id="@+id/action_route_import"
         android:title="@string/route_import"
@@ -55,4 +46,8 @@
         android:title="@string/route_settings"
         android:visible="false"
         app:showAsAction="never" />
+    <item android:id="@+id/route_switch" android:title="@string/route_flow_switch" />
+    <item android:id="@+id/route_duplicate" android:title="@string/route_flow_duplicate" />
+    <item android:id="@+id/route_paste" android:title="@string/route_flow_paste" />
+    <item android:id="@+id/route_motion" android:title="@string/route_flow_motion" android:checkable="true" />
 </menu>

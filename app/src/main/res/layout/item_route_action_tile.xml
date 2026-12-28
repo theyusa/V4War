@@ -22,8 +22,8 @@
 
         <ImageView
             android:id="@+id/tile_icon"
-            android:layout_width="26dp"
-            android:layout_height="26dp"
+            android:layout_width="32dp"
+            android:layout_height="32dp"
             android:contentDescription="@null" />
 
         <TextView
@@ -31,13 +31,10 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="3dp"
-            android:ellipsize="end"
             android:fontFamily="sans-serif-medium"
             android:gravity="center"
-            android:maxLines="1"
-            android:singleLine="true"
             android:textColor="?android:attr/textColorPrimary"
-            android:textSize="10.5sp" />
+            android:textSize="11.5sp" />
 
     </LinearLayout>
 

@@ -1,0 +1,25 @@
+<resources>
+    <string name="route_flow_active">Seçili profil</string>
+    <string name="route_flow_direct">Doğrudan</string>
+    <string name="route_flow_block">Engelle</string>
+    <string name="route_flow_warp">WARP’ı atla</string>
+    <string name="route_flow_default">Varsayılan · %1$s</string>
+    <string name="route_flow_other">Diğer işlemler · %1$d</string>
+    <string name="route_flow_custom">DNS · Özel</string>
+    <string name="route_flow_global">DNS · Genel</string>
+    <string name="route_flow_search">Profil ara</string>
+    <string name="route_flow_nothing">Eşleşen profil yok</string>
+    <string name="route_flow_none">Bu çıkış için etkin kural yok.</string>
+    <string name="route_flow_set">Kural setleri</string>
+    <string name="route_flow_edit">Tüm kurallar</string>
+    <string name="route_flow_rules">Kurallar</string>
+    <string name="route_flow_phone">Telefon</string>
+    <string name="route_flow_via">Rota</string>
+    <string name="route_flow_local">Yerel</string>
+    <string name="route_flow_remote">Uzak</string>
+    <string name="route_flow_rule">Kural %1$d</string>
+    <string name="route_flow_touch">%1$s · %2$d etkin kural</string>
+    <string name="route_flow_more">Profil seçenekleri</string>
+    <string name="route_flow_hijack">DNS yönlendirme</string>
+    <string name="route_flow_server">Özel sunucu</string>
+</resources>

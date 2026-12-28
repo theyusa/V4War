@@ -5,7 +5,6 @@ import android.net.Uri
 import android.text.SpannableStringBuilder
 import android.text.format.DateUtils
 import android.text.style.ForegroundColorSpan
-import androidx.core.content.ContextCompat
 import androidx.room.InvalidationTracker
 import io.nekohasekai.sagernet.R
 import io.nekohasekai.sagernet.database.ProfileManager
@@ -30,39 +29,35 @@ internal object RouteTexts {
         else -> servers[id] ?: context.getString(R.string.route_rule_missing_server, id)
     }
 
-    /** The rule's effect: "route → direct", "reject", "sniff", …, coloured like the old route list. */
-    fun ruleAction(context: Context, rule: RouteRule, servers: Map<Long, String>): CharSequence {
-        val action = rule.effectiveAction()
-        val text: String
-        val color: Int
-        when (action) {
+    fun actionLabel(context: Context, rule: RouteRule, servers: Map<Long, String>? = null): String {
+        fun detail(value: String) = if (value.isBlank()) "" else " (${value.trim()})"
+        return when (val action = rule.effectiveAction()) {
             "route", "bypass" -> {
-                text = action + " → " + outboundName(context, rule.outbound_id, servers)
-                color = when (rule.outbound_id) {
-                    OutboundIds.DIRECT -> R.color.color_route_direct
-                    else -> R.color.color_route_proxy
+                val out = FlowExit.outbound(rule.outbound_id)
+                val destination = when {
+                    out != FlowExit.OTHER -> out.title(context)
+                    servers != null -> outboundName(context, rule.outbound_id, servers)
+                    else -> context.getString(R.string.route_flow_server)
                 }
+                if (action == "bypass") context.getString(R.string.home_route_bypass) + " → " + destination else destination
             }
-
-            "reject" -> {
-                text = if (rule.reject_method.isBlank()) action else action + " (" + rule.reject_method.trim() + ")"
-                color = R.color.color_route_block
-            }
-
-            "resolve" -> {
-                text = if (rule.strategy.isBlank()) action else action + " (" + rule.strategy.trim() + ")"
-                color = R.color.color_route_config
-            }
-
-            else -> {
-                text = action
-                color = R.color.color_route_config
-            }
-        }
-        return SpannableStringBuilder(text).apply {
-            setSpan(ForegroundColorSpan(ContextCompat.getColor(context, color)), 0, length, 0)
+            "reject" -> FlowExit.BLOCK.title(context) + detail(rule.reject_method)
+            "hijack-dns" -> context.getString(R.string.route_flow_hijack)
+            "resolve" -> context.getString(R.string.route_tester_action_resolve) + detail(rule.strategy)
+            "sniff" -> context.getString(R.string.route_tester_action_sniff)
+            "route-options" -> context.getString(R.string.route_tester_action_route_options)
+            else -> action
         }
     }
+
+    fun actionColor(context: Context, rule: RouteRule): Int =
+        if (rule.effectiveAction() == "hijack-dns") context.getColor(R.color.color_route_config)
+        else rule.flowExit().color(context)
+
+    fun ruleAction(context: Context, rule: RouteRule, servers: Map<Long, String>): CharSequence =
+        SpannableStringBuilder(actionLabel(context, rule, servers)).apply {
+            setSpan(ForegroundColorSpan(actionColor(context,rule)), 0, length, 0)
+        }
 
     /** The main conditions, e.g. "suffix: google.com +2 · rule-set: geosite-ir". */
     fun ruleConditions(context: Context, rule: RouteRule, appLabels: Map<String, String> = emptyMap()): String {
@@ -77,34 +72,34 @@ internal object RouteTexts {
             if (value.isNotBlank()) parts.add(label + ": " + value.trim())
         }
 
-        list("suffix", rule.domain_suffix)
-        list("domain", rule.domain)
-        list("keyword", rule.domain_keyword)
-        list("regex", rule.domain_regex)
-        list("rule-set", rule.rule_set) { RuleSetLabels.shortName(it) }
-        list("ip", rule.ip_cidr)
+        list(context.getString(R.string.route_rule_domain_suffix), rule.domain_suffix)
+        list(context.getString(R.string.route_rule_domain), rule.domain)
+        list(context.getString(R.string.route_rule_domain_keyword), rule.domain_keyword)
+        list(context.getString(R.string.route_rule_domain_regex), rule.domain_regex)
+        list(context.getString(R.string.route_rule_rule_sets), rule.rule_set) { RuleSetLabels.shortName(it) }
+        list(context.getString(R.string.route_rule_ip_cidr), rule.ip_cidr)
         if (rule.ip_is_private) parts.add(context.getString(R.string.route_summary_private_ip))
-        list("app", rule.package_name) {
+        list(context.getString(R.string.route_rule_apps), rule.package_name) {
             if (it == RouteRule.UNKNOWN_PACKAGE) context.getString(R.string.route_rule_unknown_apps) else appLabels[it] ?: it
         }
-        list("app regex", rule.package_name_regex)
-        list("process", rule.process_name)
-        list("path", rule.process_path)
-        list("path regex", rule.process_path_regex)
-        list("port", rule.port)
-        list("port range", rule.port_range)
-        scalar("protocol", rule.protocol)
-        scalar("network", rule.network)
-        scalar("ip version", rule.ip_version)
-        list("source ip", rule.source_ip_cidr)
+        list(context.getString(R.string.route_rule_package_name_regex), rule.package_name_regex)
+        list(context.getString(R.string.route_rule_process_name), rule.process_name)
+        list(context.getString(R.string.route_rule_process_path), rule.process_path)
+        list(context.getString(R.string.route_rule_process_path_regex), rule.process_path_regex)
+        list(context.getString(R.string.route_rule_port), rule.port)
+        list(context.getString(R.string.route_rule_port_range), rule.port_range)
+        scalar(context.getString(R.string.route_rule_protocol), rule.protocol)
+        scalar(context.getString(R.string.route_rule_network), rule.network)
+        scalar(context.getString(R.string.route_rule_ip_version), rule.ip_version)
+        list(context.getString(R.string.route_rule_source_ip_cidr), rule.source_ip_cidr)
         if (rule.source_ip_is_private) parts.add(context.getString(R.string.route_summary_private_source_ip))
         list("source port", rule.source_port)
         list("source port range", rule.source_port_range)
         list("inbound", rule.inbound)
         list("network type", rule.network_type)
         if (rule.network_is_expensive) parts.add(context.getString(R.string.route_summary_metered))
-        list("ssid", rule.wifi_ssid)
-        list("bssid", rule.wifi_bssid)
+        list(context.getString(R.string.route_rule_wifi_ssid), rule.wifi_ssid)
+        list(context.getString(R.string.route_rule_wifi_bssid), rule.wifi_bssid)
         if (parts.isEmpty()) {
             parts.add(context.getString(R.string.route_summary_no_conditions))
         }

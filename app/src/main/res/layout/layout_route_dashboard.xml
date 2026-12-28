@@ -1,0 +1,116 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical">
+
+    <io.nekohasekai.sagernet.ui.route.RouteFlowView
+        android:id="@+id/route_flow"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginHorizontal="8dp"
+        android:layout_marginTop="4dp"
+        android:layout_marginBottom="8dp" />
+
+    <com.google.android.material.card.MaterialCardView
+        android:id="@+id/route_actions_card"
+        style="@style/Widget.SagerNet.CardView.Elevated"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginHorizontal="8dp"
+        android:layout_marginTop="2dp"
+        android:layout_marginBottom="4dp"
+        app:cardCornerRadius="16dp">
+
+        <LinearLayout
+            android:id="@+id/route_actions_grid"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:padding="5dp">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal">
+
+                <include
+                    android:id="@+id/tile_route_tester"
+                    layout="@layout/item_route_action_tile" />
+
+                <include
+                    android:id="@+id/tile_route_import"
+                    layout="@layout/item_route_action_tile" />
+
+                <include
+                    android:id="@+id/tile_route_scan"
+                    layout="@layout/item_route_action_tile" />
+
+                <include
+                    android:id="@+id/tile_route_download"
+                    layout="@layout/item_route_action_tile" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal">
+
+                <include
+                    android:id="@+id/tile_route_update_all"
+                    layout="@layout/item_route_action_tile" />
+
+                <include
+                    android:id="@+id/tile_route_update_rule_sets"
+                    layout="@layout/item_route_action_tile" />
+
+                <include
+                    android:id="@+id/tile_route_refresh_repo"
+                    layout="@layout/item_route_action_tile" />
+
+                <include
+                    android:id="@+id/tile_routing_settings"
+                    layout="@layout/item_route_action_tile" />
+            </LinearLayout>
+
+        </LinearLayout>
+
+    </com.google.android.material.card.MaterialCardView>
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginHorizontal="10dp"
+        android:gravity="center_vertical">
+
+        <TextView
+            android:id="@+id/route_profiles_header"
+            android:layout_width="0dp"
+            android:layout_weight="1"
+            android:layout_height="wrap_content"
+            android:textSize="16sp"
+            android:textStyle="bold"
+            android:textColor="?android:attr/textColorPrimary"
+            android:text="@string/route_profiles" />
+
+        <ImageButton
+            android:id="@+id/route_search"
+            android:layout_width="44dp"
+            android:layout_height="48dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="@string/route_flow_search"
+            app:srcCompat="@drawable/ic_baseline_manage_search_24"
+            app:tint="?colorPrimary" />
+
+        <TextView
+            android:id="@+id/route_all_rules"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:minHeight="44dp"
+            android:gravity="center"
+            android:paddingHorizontal="10dp"
+            android:textStyle="bold"
+            android:textColor="?colorPrimary"
+            android:text="@string/route_flow_rules" />
+    </LinearLayout>
+</LinearLayout>

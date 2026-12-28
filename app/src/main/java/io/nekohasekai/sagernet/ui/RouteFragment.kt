@@ -2,6 +2,11 @@ package io.nekohasekai.sagernet.ui
 
 import android.annotation.SuppressLint
 import android.app.Activity
+import androidx.recyclerview.widget.ConcatAdapter
+import androidx.core.graphics.ColorUtils
+import io.nekohasekai.sagernet.ui.route.RouteFlowView
+import io.nekohasekai.sagernet.ui.route.FlowExit
+import io.nekohasekai.sagernet.utils.Theme
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.Typeface
@@ -11,7 +16,13 @@ import android.view.Gravity
 import android.view.MenuItem
 import android.view.View
 import android.view.ViewGroup
-import android.widget.FrameLayout
+import android.widget.LinearLayout
+import io.nekohasekai.sagernet.ui.route.RouteChoice
+import io.nekohasekai.sagernet.ui.route.routeChoices
+import io.nekohasekai.sagernet.ui.route.RouteAppearance
+import io.nekohasekai.sagernet.ui.route.RoutePresets
+import io.nekohasekai.sagernet.ui.route.roundedRouteSurface
+import io.nekohasekai.sagernet.ktx.getColorAttr
 import android.widget.ImageView
 import android.widget.TextView
 import androidx.activity.result.contract.ActivityResultContracts
@@ -74,6 +85,7 @@ import java.util.concurrent.atomic.AtomicBoolean
  */
 class RouteFragment : ToolbarFragment(R.layout.layout_route), Toolbar.OnMenuItemClickListener {
 
+    private val flowPrefs get() = requireContext().getSharedPreferences("route_ui", android.content.Context.MODE_PRIVATE)
     private lateinit var list: RecyclerView
     private var updateRuleSetsTile: View? = null
     private val adapter = ProfileAdapter()
@@ -96,13 +108,12 @@ class RouteFragment : ToolbarFragment(R.layout.layout_route), Toolbar.OnMenuItem
         super.onViewCreated(view, savedInstanceState)
         toolbar?.setTitle(R.string.menu_route)
         toolbar?.inflateMenu(R.menu.route_menu)
-        val hasCamera = requireContext().packageManager.hasSystemFeature(PackageManager.FEATURE_CAMERA_ANY)
         toolbar?.setOnMenuItemClickListener(this)
-        bindTopActionBar(view, hasCamera)
+        toolbar?.menu?.findItem(R.id.route_motion)?.isChecked = flowPrefs.getBoolean("animate",true)
         list = view.findViewById(R.id.route_list)
         list.applyListInsets()
         list.layoutManager = FixedLinearLayoutManager(list)
-        list.adapter = adapter
+        list.adapter = ConcatAdapter(dashboard, adapter)
         onServiceStateChanged()
         RouteManager.addListener(onRoutesChanged)
         reload()
@@ -110,6 +121,7 @@ class RouteFragment : ToolbarFragment(R.layout.layout_route), Toolbar.OnMenuItem
 
     override fun onDestroyView() {
         RouteManager.removeListener(onRoutesChanged)
+        list.adapter = null
         updateRuleSetsTile = null
         progressDialog?.dismiss()
         progressDialog = null
@@ -126,14 +138,82 @@ class RouteFragment : ToolbarFragment(R.layout.layout_route), Toolbar.OnMenuItem
         }
     }
 
+    private val dashboard = object : RecyclerView.Adapter<RecyclerView.ViewHolder>() {
+        override fun getItemCount() = 1
+        override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): RecyclerView.ViewHolder {
+            val root = layoutInflater.inflate(R.layout.layout_route_dashboard, parent, false)
+            bindTopActionBar(root, requireContext().packageManager.hasSystemFeature(PackageManager.FEATURE_CAMERA_ANY))
+            root.findViewById<View>(R.id.route_search).setHapticClickListener { searchProfiles() }
+            return object : RecyclerView.ViewHolder(root) {}
+        }
+        override fun onBindViewHolder(holder: RecyclerView.ViewHolder, position: Int) {
+            val root = holder.itemView
+            updateRuleSetsTile = root.findViewById(R.id.tile_route_update_rule_sets)
+            onServiceStateChanged()
+            val selected = adapter.profiles.find { it.id == adapter.currentId }
+            val flow = root.findViewById<RouteFlowView>(R.id.route_flow)
+            flow.isVisible = selected != null
+            flow.setMotion(flowPrefs.getBoolean("animate",true))
+            val all = root.findViewById<TextView>(R.id.route_all_rules)
+            all.isVisible = selected != null
+            all.background = roundedRouteSurface(FlowExit.PROXY.color(root.context),20,
+                ColorUtils.setAlphaComponent(FlowExit.PROXY.color(root.context),34))
+            root.findViewById<TextView>(R.id.route_profiles_header).text =
+                getString(R.string.route_profiles) + "  " + adapter.itemCount
+            if (selected == null) return
+            all.setHapticClickListener { edit(selected.id, "rules") }
+            flow.bind(selected,
+                switch = { RouteQuickSwitch.show(this@RouteFragment) { reload() } },
+                test = { startActivity(Intent(requireContext(), RouteTesterActivity::class.java)
+                    .putExtra(RouteTesterActivity.EXTRA_ROUTE_ID, selected.id)) },
+                edit = { edit(selected.id, it) },
+                show = { exit, items ->
+                    val context = requireContext()
+                    val choices = items.map { (index, rule) ->
+                        val name = rule.name.ifBlank { RouteTexts.actionLabel(context, rule) }
+                        RouteChoice("${index + 1}. $name", RouteTexts.ruleConditions(context,rule),
+                            if (rule.effectiveAction() == "hijack-dns") R.drawable.ic_action_dns else exit.icon,
+                            RouteTexts.actionColor(context, rule)) { edit(selected.id, "rules", index) }
+                    }
+                    val heading = items.singleOrNull()?.takeIf { exit == FlowExit.OTHER }
+                        ?.let { RouteTexts.actionLabel(context, it.value) } ?: exit.title(context)
+                    context.routeChoices(heading, choices, R.string.route_flow_none,
+                        searchable = choices.size > 5, allRules = { edit(selected.id, "rules") })
+                },
+            )
+        }
+    }
+
+    private fun profileSummary(profile: RouteProfile): String {
+        val exit = FlowExit.outbound(profile.default_outbound_id)
+        return if (profile.is_raw) getString(R.string.route_raw_summary) else listOf(
+            getString(if (profile.is_remote) R.string.route_flow_remote else R.string.route_flow_local),
+            resources.getQuantityString(R.plurals.route_item_rules, profile.rules.size, profile.rules.size),
+            if (exit == FlowExit.OTHER) RouteTexts.outboundName(requireContext(), profile.default_outbound_id, emptyMap()) else exit.title(requireContext()),
+        ).joinToString(" \u00B7 ")
+    }
+
+    private fun searchProfiles() {
+        val context = requireContext()
+        val choices = adapter.profiles.map { profile ->
+            val selected = profile.id == adapter.currentId
+            val badge = RouteAppearance.badge(context, profile)
+            RouteChoice(profile.name, profileSummary(profile), badge.icon, badge.color, selected) {
+                edit(profile.id)
+            }
+        }
+        context.routeChoices(getString(R.string.route_flow_search), choices, R.string.route_flow_nothing, searchable = true)
+    }
+
     private fun bindTopActionBar(view: View, hasCamera: Boolean) {
         val ctx = requireContext()
-        val accent = io.nekohasekai.sagernet.ui.settings.ExpressiveSettingsHelper.resolveAccentColor(ctx)
-        val isNight = io.nekohasekai.sagernet.utils.Theme.usingNightMode(ctx)
-        val badgeContainer = androidx.core.graphics.ColorUtils.setAlphaComponent(accent, if (isNight) 44 else 32)
-        val badgeIconColor = accent
-        val nestedBg = io.nekohasekai.sagernet.utils.Theme.resolveNestedBoxBackground(ctx)
-
+        val isNight = Theme.usingNightMode(ctx)
+        val colors = intArrayOf(0xff5be6c6.toInt(),0xff99bdff.toInt(),0xffd0aeff.toInt(),0xffffbd83.toInt(),
+            0xff77d6ff.toInt(),0xfff4a6c3.toInt(),0xffaab6ff.toInt(),0xff99e4d8.toInt())
+        view.findViewById<MaterialCardView>(R.id.route_actions_card).apply {
+            setCardBackgroundColor(Theme.resolveCardBackground(ctx))
+            strokeColor = ColorUtils.setAlphaComponent(FlowExit.PROXY.color(ctx), 50)
+        }
         val scanTile = view.findViewById<View>(R.id.tile_route_scan)
         scanTile?.isVisible = hasCamera
         updateRuleSetsTile = view.findViewById(R.id.tile_route_update_rule_sets)
@@ -145,14 +225,16 @@ class RouteFragment : ToolbarFragment(R.layout.layout_route), Toolbar.OnMenuItem
             TileSpec(R.id.tile_route_scan, R.drawable.ic_baseline_grid_view_24, R.string.route_tile_scan, R.id.action_route_scan),
             TileSpec(R.id.tile_route_download, R.drawable.ic_baseline_download_24, R.string.route_tile_download, R.id.action_route_download),
             TileSpec(R.id.tile_route_update_all, R.drawable.ic_baseline_update_24, R.string.route_tile_update_all, R.id.action_route_update_all),
-            TileSpec(R.id.tile_route_update_rule_sets, R.drawable.ic_baseline_refresh_24, R.string.route_tile_update_rule_sets, R.id.action_route_update_rule_sets),
+            TileSpec(R.id.tile_route_update_rule_sets, R.drawable.ic_baseline_refresh_24, R.string.route_flow_set, R.id.action_route_update_rule_sets),
             TileSpec(R.id.tile_route_refresh_repo, R.drawable.ic_file_cloud_queue, R.string.route_tile_refresh_repo, R.id.action_route_refresh_repo),
             TileSpec(R.id.tile_routing_settings, R.drawable.ic_action_settings, R.string.route_tile_settings, R.id.action_routing_settings),
         )
-        for (spec in specs) {
+        for ((index, spec) in specs.withIndex()) {
+            val badgeIconColor = if (isNight) colors[index] else ColorUtils.blendARGB(colors[index], android.graphics.Color.BLACK, .54f)
+            val badgeContainer = ColorUtils.setAlphaComponent(badgeIconColor, if (isNight) 32 else 22)
             val tile = view.findViewById<View>(spec.tileId) ?: continue
             if (tile is MaterialCardView) {
-                tile.setCardBackgroundColor(nestedBg)
+                tile.setCardBackgroundColor(android.graphics.Color.TRANSPARENT)
             }
             val iconView = tile.findViewById<ImageView>(R.id.tile_icon)
             val labelView = tile.findViewById<TextView>(R.id.tile_label)
@@ -164,8 +246,8 @@ class RouteFragment : ToolbarFragment(R.layout.layout_route), Toolbar.OnMenuItem
                         raw,
                         badgeContainer,
                         badgeIconColor,
-                        sizeDp = 26,
-                        iconSizeDp = 15,
+                        sizeDp = 32,
+                        iconSizeDp = 19,
                         shape = io.nekohasekai.sagernet.ui.settings.ExpressiveShape.SQUIRCLE,
                     ),
                 )
@@ -176,8 +258,8 @@ class RouteFragment : ToolbarFragment(R.layout.layout_route), Toolbar.OnMenuItem
 
     private fun reload() {
         runOnLifecycleDispatcher {
-            val profiles = RouteManager.all()
             val currentId = RouteManager.current().id
+            val profiles = RouteManager.all()
             // dialog_manage_routes.cpp: a profile counts as the subscription's while its group still imports it.
             val owners = GroupRepo.all().filter { it.importSubRoute }.associate { it.id to it.displayName() }
             onMainDispatcher {
@@ -190,8 +272,16 @@ class RouteFragment : ToolbarFragment(R.layout.layout_route), Toolbar.OnMenuItem
 
     private fun handleAction(itemId: Int): Boolean {
         when (itemId) {
-            R.id.action_route_new_structured -> newProfile(remote = false)
-            R.id.action_route_new_remote -> newProfile(remote = true)
+            R.id.route_switch -> RouteQuickSwitch.show(this) { reload() }
+            R.id.route_duplicate -> adapter.profiles.find { it.id == adapter.currentId && !it.is_raw }?.let { clone(it.id) }
+            R.id.route_paste -> pasteDialog()
+            R.id.route_motion -> {
+                val enabled = !flowPrefs.getBoolean("animate",true)
+                flowPrefs.edit().putBoolean("animate",enabled).apply()
+                toolbar?.menu?.findItem(R.id.route_motion)?.isChecked = enabled
+                view?.findViewById<RouteFlowView>(R.id.route_flow)?.setMotion(enabled)
+            }
+            R.id.action_route_new -> createProfileDialog()
             R.id.action_route_import -> importFromClipboard()
             // The scanner hands route links to MainActivity, which prompts and comes back here.
             R.id.action_route_scan -> startActivity(Intent(requireContext(), ScannerActivity::class.java))
@@ -213,15 +303,78 @@ class RouteFragment : ToolbarFragment(R.layout.layout_route), Toolbar.OnMenuItem
 
     private fun message(title: Int, text: String) {
         val context = context ?: return
-        RouteImports.showMessage(context, title, text)
+        if (title == R.string.route_update_complete_title) {
+            MaterialAlertDialogBuilder(context)
+                .setIcon(R.drawable.ic_baseline_check_circle_24)
+                .setTitle(title).setMessage(text)
+                .setPositiveButton(android.R.string.ok, null).show()
+        } else RouteImports.showMessage(context, title, text)
+    }
+
+    private val openJson = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri == null) return@registerForActivityResult
+        val resolver = requireContext().contentResolver
+        viewLifecycleOwner.lifecycleScope.launch {
+            val text = withContext(Dispatchers.IO) {
+                try {
+                    resolver.openInputStream(uri)?.use { stream ->
+                        val data = java.io.ByteArrayOutputStream()
+                        val buffer = ByteArray(8192)
+                        while (true) {
+                            val n = stream.read(buffer)
+                            if (n < 0) break
+                            if (data.size() + n > 1024 * 1024) return@use null
+                            data.write(buffer, 0, n)
+                        }
+                        data.toByteArray().decodeToString(throwOnInvalidSequence = true).removePrefix("\uFEFF").trim()
+                    }
+                } catch (_: java.io.IOException) { null }
+                  catch (_: SecurityException) { null }
+            }
+            if (text.isNullOrBlank()) message(R.string.route_import_invalid_title, getString(R.string.route_ui_file_error))
+            else pasteDialog(text)
+        }
+    }
+
+    private fun createProfileDialog() {
+        val ctx = requireContext()
+        ctx.routeChoices(getString(R.string.route_ui_create), listOf(
+            RouteChoice(getString(R.string.preset_title), getString(R.string.preset_start),
+                R.drawable.ic_baseline_grid_view_24, FlowExit.PROXY.color(ctx)) { presetTarget() },
+            RouteChoice(getString(R.string.route_new_structured), getString(R.string.route_ui_local_help),
+                R.drawable.ic_baseline_alt_route_24, FlowExit.PROXY.color(ctx)) { newProfile(false) },
+            RouteChoice(getString(R.string.route_new_remote), getString(R.string.route_ui_remote_help),
+                R.drawable.ic_file_cloud_queue, FlowExit.DIRECT.color(ctx)) { newProfile(true) },
+            RouteChoice(getString(R.string.route_ui_json), getString(R.string.route_ui_json_help),
+                R.drawable.ic_baseline_code_24, FlowExit.OTHER.color(ctx)) {
+                openJson.launch(arrayOf("application/json", "text/*", "application/octet-stream"))
+            }
+        ), R.string.route_flow_nothing)
+    }
+
+    private fun presetTarget() {
+        val ctx = requireContext()
+        val create = RouteChoice(getString(R.string.preset_new), getString(R.string.preset_draft),
+            R.drawable.ic_baseline_add_road_24, FlowExit.PROXY.color(ctx)) { edit(0L, "presets") }
+        val local = adapter.profiles.filter(RoutePresets::editable).sortedByDescending { it.id == adapter.currentId }
+        val rows = local.map { p ->
+            val badge = RouteAppearance.badge(ctx, p)
+            RouteChoice(p.name, profileSummary(p), badge.icon, badge.color, p.id == adapter.currentId) {
+                edit(p.id, "presets")
+            }
+        }
+        ctx.routeChoices(getString(R.string.preset_title), listOf(create) + rows,
+            R.string.route_flow_nothing, searchable = rows.size > 6)
     }
 
     private fun newProfile(remote: Boolean) {
         editor.launch(Intent(requireContext(), RouteProfileActivity::class.java).putExtra(RouteProfileActivity.EXTRA_REMOTE, remote))
     }
 
-    private fun edit(id: Long) {
-        editor.launch(Intent(requireContext(), RouteProfileActivity::class.java).putExtra(RouteProfileActivity.EXTRA_PROFILE_ID, id))
+    private fun edit(id: Long, section: String = "", index: Int = -1) {
+        editor.launch(Intent(requireContext(), RouteProfileActivity::class.java).putExtra(RouteProfileActivity.EXTRA_PROFILE_ID, id)
+            .putExtra(RouteProfileActivity.EXTRA_SECTION, section)
+            .putExtra(RouteProfileActivity.EXTRA_RULE_INDEX, index))
     }
 
     private fun select(profile: RouteProfile, row: View) {
@@ -303,6 +456,7 @@ class RouteFragment : ToolbarFragment(R.layout.layout_route), Toolbar.OnMenuItem
         fun doDelete() = runOnLifecycleDispatcher {
             val wasActive = RouteManager.activeRouteId() == profile.id
             val deleted = RouteManager.delete(profile.id)
+            if (deleted) RouteAppearance.clear(SagerNet.application, profile.id)
             onMainDispatcher {
                 if (!isAdded) return@onMainDispatcher
                 if (!deleted) lastProfileError() else if (wasActive) needReload()
@@ -357,26 +511,35 @@ class RouteFragment : ToolbarFragment(R.layout.layout_route), Toolbar.OnMenuItem
         }
     }
 
-    private fun pasteDialog() {
+    private fun pasteDialog(initial: String = "") {
         val activity = activity as? AppCompatActivity ?: return
-        val layout = TextInputLayout(activity).apply { hint = getString(R.string.route_import_paste_hint) }
+        val layout = TextInputLayout(activity).apply { hint = getString(R.string.route_flow_input) }
         val input = TextInputEditText(layout.context).apply {
             inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_MULTI_LINE or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
+            isSaveEnabled = false
+            setText(initial)
             minLines = 3
             maxLines = 8
             gravity = Gravity.TOP or Gravity.START
         }
         layout.addView(input)
-        val container = FrameLayout(activity).apply {
+        val container = LinearLayout(activity).apply {
+            orientation = LinearLayout.VERTICAL
+            addView(TextView(activity).apply {
+                setText(if (initial.isEmpty()) R.string.route_import_paste_hint else R.string.route_ui_json_help)
+                textSize = 14f
+                setTextColor(activity.getColorAttr(android.R.attr.textColorSecondary))
+                setPadding(dp2px(4),0,dp2px(4),dp2px(12))
+            })
             setPadding(dp2px(20), dp2px(12), dp2px(20), 0)
-            addView(layout)
+            addView(layout, -1, -2)
         }
         val dialog = MaterialAlertDialogBuilder(activity)
             .setTitle(R.string.route_import_paste_title)
-            .setView(container)
+            .setView(android.widget.ScrollView(activity).apply { addView(container) })
             .setPositiveButton(android.R.string.ok, null)
             .setNegativeButton(android.R.string.cancel, null)
-            .showExpressive()
+            .show()
         dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
             val text = input.text?.toString()?.trim().orEmpty()
             if (RouteImports.isRemoteRouteLink(text)) {
@@ -385,19 +548,30 @@ class RouteFragment : ToolbarFragment(R.layout.layout_route), Toolbar.OnMenuItem
                 RouteImports.promptRemote(activity, entries)
                 return@setOnClickListener
             }
-            activity.lifecycleScope.launch {
-                val imported = RouteImports.parse(text)
+            val confirm = dialog.getButton(AlertDialog.BUTTON_POSITIVE)
+            confirm.isEnabled = false
+            viewLifecycleOwner.lifecycleScope.launch {
+                val imported = try {
+                    RouteImports.parse(text)
+                } finally {
+                    confirm.isEnabled = true
+                }
+                if (!dialog.isShowing) return@launch
                 val profile = imported.profile
                 if (profile == null) {
                     RouteImports.showMessage(activity, R.string.route_import_invalid_title, getString(R.string.route_import_invalid, imported.fatal))
                     return@launch
                 }
-                dialog.dismiss()
-                val notes = listOfNotNull(RouteImports.dnsNote(activity, profile), imported.warnings.joinToString("\n").ifEmpty { null })
-                if (notes.isNotEmpty()) {
-                    RouteImports.showMessage(activity, R.string.route_import_warnings_title, notes.joinToString("\n\n"))
-                }
-                applyImported(profile, imported.legacyArray)
+                val prompt = RouteImports.withDnsNote(activity,
+                    getString(R.string.route_import_prompt, RouteImports.nameOf(activity, profile)), profile)
+                MaterialAlertDialogBuilder(activity)
+                    .setTitle(R.string.route_import_title)
+                    .setMessage(RouteImports.withNotes(activity, prompt, imported.warnings))
+                    .setNegativeButton(android.R.string.cancel, null)
+                    .setPositiveButton(R.string.route_import) { _, _ ->
+                        dialog.dismiss()
+                        applyImported(profile, imported.legacyArray)
+                    }.show()
             }
         }
     }
@@ -430,35 +604,13 @@ class RouteFragment : ToolbarFragment(R.layout.layout_route), Toolbar.OnMenuItem
                 message(R.string.route_download_profiles, getString(R.string.route_download_empty))
                 return@launch
             }
-            val labels = bundles.map { "${it.country} (${it.entries.size})" }
-            val adapter = object : android.widget.ArrayAdapter<String>(
-                activity,
-                android.R.layout.select_dialog_item,
-                labels,
-            ) {
-                override fun getView(position: Int, convertView: View?, parent: ViewGroup): View {
-                    val tv = super.getView(position, convertView, parent) as android.widget.TextView
-                    tv.setCompoundDrawablesRelativeWithIntrinsicBounds(R.drawable.baseline_public_24, 0, R.drawable.ic_chevron_right_24, 0)
-                    tv.compoundDrawablePadding = dp2px(14)
-                    tv.minHeight = dp2px(52)
-                    tv.setPadding(dp2px(16), dp2px(10), dp2px(16), dp2px(10))
-                    val primary = com.google.android.material.color.MaterialColors.getColor(tv, androidx.appcompat.R.attr.colorPrimary, tv.currentTextColor)
-                    val chevron = androidx.core.graphics.ColorUtils.setAlphaComponent(
-                        com.google.android.material.color.MaterialColors.getColor(tv, com.google.android.material.R.attr.colorOnSurfaceVariant, tv.currentTextColor),
-                        128,
-                    )
-                    val drawables = tv.compoundDrawablesRelative
-                    drawables.getOrNull(0)?.mutate()?.setTint(primary)
-                    drawables.getOrNull(2)?.mutate()?.setTint(chevron)
-                    return tv
+            val choices = bundles.map { bundle ->
+                RouteChoice(bundle.country, getString(R.string.route_ui_bundle, bundle.entries.size),
+                    R.drawable.baseline_public_24, FlowExit.PROXY.color(activity)) {
+                    RouteImports.promptRemote(activity, bundle.entries)
                 }
             }
-            MaterialAlertDialogBuilder(activity)
-                .setIcon(R.drawable.ic_baseline_download_24)
-                .setTitle(R.string.route_download_profiles)
-                .setAdapter(adapter) { _, which -> RouteImports.promptRemote(activity, bundles[which].entries) }
-                .setNegativeButton(android.R.string.cancel, null)
-                .showExpressive()
+            activity.routeChoices(getString(R.string.route_download_profiles), choices, R.string.route_download_empty)
         }
     }
 
@@ -491,7 +643,7 @@ class RouteFragment : ToolbarFragment(R.layout.layout_route), Toolbar.OnMenuItem
             .setView(binding.root)
             .setNegativeButton(android.R.string.cancel, null)
             .setCancelable(false)
-            .showExpressive()
+            .show()
         progressDialog = dialog
         dialog.getButton(AlertDialog.BUTTON_NEGATIVE).setOnClickListener {
             cancelled.set(true)
@@ -544,7 +696,7 @@ class RouteFragment : ToolbarFragment(R.layout.layout_route), Toolbar.OnMenuItem
         }
     }
 
-    /** The core's UpdateRuleSets through the service (a {"updated":n,"error":"…"} JSON), off the main thread. */
+    /** The core's UpdateRuleSets through the service (a {"updated":n,"error":"..."} JSON), off the main thread. */
     private fun updateRuleSets() {
         val service = (activity as? MainActivity)?.connection?.service
         if (!DataStore.serviceState.started || service == null) {
@@ -560,7 +712,7 @@ class RouteFragment : ToolbarFragment(R.layout.layout_route), Toolbar.OnMenuItem
             .setTitle(R.string.route_rule_sets_title)
             .setView(binding.root)
             .setCancelable(false)
-            .showExpressive()
+            .show()
         progressDialog = dialog
         viewLifecycleOwner.lifecycleScope.launch {
             val (updated, error) = withContext(Dispatchers.IO) {
@@ -582,12 +734,18 @@ class RouteFragment : ToolbarFragment(R.layout.layout_route), Toolbar.OnMenuItem
 
     private fun refreshRepository() {
         val binding = LayoutProgressListBinding.inflate(layoutInflater)
+        binding.progressCircular.isGone = true
+        binding.nowTesting.isGone = true
+        binding.progressLinear.isIndeterminate = true
+        binding.progressLinear.isVisible = true
+        binding.progress.setPadding(0, dp2px(14), 0, 0)
         binding.progress.setText(R.string.route_repo_running)
         val dialog = MaterialAlertDialogBuilder(requireContext())
-            .setTitle(R.string.route_refresh_repo)
+            .setIcon(R.drawable.ic_file_cloud_queue)
+            .setTitle(R.string.route_ui_refresh)
             .setView(binding.root)
             .setCancelable(false)
-            .showExpressive()
+            .show()
         progressDialog = dialog
         viewLifecycleOwner.lifecycleScope.launch {
             val (error, ruleSets, bundles) = withContext(Dispatchers.IO) {
@@ -597,7 +755,12 @@ class RouteFragment : ToolbarFragment(R.layout.layout_route), Toolbar.OnMenuItem
             dialog.dismiss()
             progressDialog = null
             if (error == null) {
-                snackbar(getString(R.string.route_repo_done, ruleSets, bundles)).show()
+                MaterialAlertDialogBuilder(requireContext())
+                    .setIcon(R.drawable.ic_baseline_check_circle_24)
+                    .setTitle(R.string.route_update_complete_title)
+                    .setMessage(getString(R.string.route_repo_done, ruleSets, bundles))
+                    .setPositiveButton(R.string.route_download_profiles) { _, _ -> downloadProfiles() }
+                    .setNegativeButton(android.R.string.ok, null).show()
             } else {
                 message(R.string.route_refresh_repo, getString(R.string.route_repo_failed, error))
             }
@@ -622,6 +785,7 @@ class RouteFragment : ToolbarFragment(R.layout.layout_route), Toolbar.OnMenuItem
             this.profiles = profiles
             this.currentId = currentId
             this.owners = owners
+            dashboard.notifyItemChanged(0)
             notifyDataSetChanged()
         }
 
@@ -631,6 +795,7 @@ class RouteFragment : ToolbarFragment(R.layout.layout_route), Toolbar.OnMenuItem
         fun setCurrent(id: Long) {
             val old = profiles.indexOfFirst { it.id == currentId }
             currentId = id
+            dashboard.notifyItemChanged(0)
             if (old >= 0) notifyItemChanged(old)
             notifyProfileChanged(id)
         }
@@ -657,22 +822,35 @@ class RouteFragment : ToolbarFragment(R.layout.layout_route), Toolbar.OnMenuItem
 
         fun bind(profile: RouteProfile, current: Boolean) {
             val context = itemView.context
+            val badge = RouteAppearance.badge(context, profile)
+            val accent = badge.color
+            val base = Theme.resolveCardBackground(context)
+            binding.root.setCardBackgroundColor(if (current) ColorUtils.blendARGB(base, accent, .13f) else base)
+            binding.root.strokeColor = ColorUtils.setAlphaComponent(accent, if (current) 90 else 20)
+            binding.root.strokeWidth = dp2px(1)
+            val (icon, color) = badge
+            binding.activeMark.setColorFilter(color)
+            binding.profileBadge.contentDescription = getString(R.string.route_ui_appearance)
+            binding.profileBadge.setOnClickListener { customize(profile) }
+            context.getDrawable(icon)?.let { drawable ->
+                binding.profileBadge.setImageDrawable(io.nekohasekai.sagernet.ui.settings.ExpressiveSettingsHelper.createMaskedIcon(
+                    context,drawable,ColorUtils.setAlphaComponent(color,36),color,sizeDp=38,iconSizeDp=21,
+                    shape=io.nekohasekai.sagernet.ui.settings.ExpressiveShape.SQUIRCLE))
+            }
             binding.profileName.text = profile.name
             binding.profileName.setTypeface(null, if (current) Typeface.BOLD else Typeface.NORMAL)
             binding.activeMark.isVisible = current
-            binding.profileSummary.text = if (profile.is_raw) getString(R.string.route_raw_summary) else getString(
-                R.string.route_item_default_outbound, RouteTexts.outboundName(context, profile.default_outbound_id, emptyMap())
-            ) + " · " + resources.getQuantityString(R.plurals.route_item_rules, profile.rules.size, profile.rules.size)
+            binding.profileSummary.text = profileSummary(profile)
             val owner = adapter.ownerOf(profile)
             val notes = ArrayList<String>()
             if (profile.is_remote) {
                 val updated = if (profile.remote_last_update > 0) {
-                    getString(R.string.route_item_remote_updated, RouteTexts.dateTime(context, profile.remote_last_update))
+                    getString(R.string.route_ui_updated, RouteTexts.dateTime(context, profile.remote_last_update))
                 } else {
-                    getString(R.string.route_item_remote_never)
+                    getString(R.string.route_ui_never)
                 }
                 val auto = getString(if (profile.auto_update) R.string.route_item_auto_update_on else R.string.route_item_auto_update_off)
-                notes.add("$updated · $auto")
+                notes.add("$updated \u00B7 $auto")
             }
             if (owner != null) notes.add(getString(R.string.route_item_from_subscription, owner))
             binding.profileRemote.isVisible = notes.isNotEmpty()
@@ -692,6 +870,13 @@ class RouteFragment : ToolbarFragment(R.layout.layout_route), Toolbar.OnMenuItem
             binding.options.setHapticClickListener { showMenu(it, profile) }
         }
 
+        private fun customize(profile: RouteProfile) {
+            RouteAppearance.choose(requireContext(), profile) {
+                adapter.notifyProfileChanged(profile.id)
+                if (profile.id == adapter.currentId) dashboard.notifyItemChanged(0)
+            }
+        }
+
         private fun showMenu(anchor: View, profile: RouteProfile) {
             val popup = PopupMenu(requireContext(), anchor)
             popup.menuInflater.inflate(R.menu.route_item_menu, popup.menu)
@@ -705,6 +890,7 @@ class RouteFragment : ToolbarFragment(R.layout.layout_route), Toolbar.OnMenuItem
             }
             popup.setOnMenuItemClickListener { item ->
                 when (item.itemId) {
+                    R.id.route_appearance -> customize(profile)
                     R.id.action_route_edit -> edit(profile.id)
                     R.id.action_route_clone -> clone(profile.id)
                     R.id.action_route_share_clipboard -> share(profile.id, qr = false)

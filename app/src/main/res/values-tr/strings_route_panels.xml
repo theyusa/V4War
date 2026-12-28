@@ -1,0 +1,27 @@
+<resources>
+    <string name="route_flow_find">Profil adı veya türü</string>
+    <string name="route_flow_switch">Profil değiştir</string>
+    <string name="route_flow_duplicate">Seçili profili çoğalt</string>
+    <string name="route_flow_motion">Akış animasyonu</string>
+    <string name="route_flow_paste">Elle yapıştır</string>
+    <string name="route_flow_input">Bağlantı, Base64 veya JSON</string>
+    <string name="route_flow_test">Taslağı sorgula</string>
+    <string name="route_flow_out">Varsayılan çıkış</string>
+    <string name="route_flow_find_rule">Kural adı veya koşulu</string>
+    <string name="route_ui_appearance">Renk ve simge</string>
+    <string name="route_ui_colors">Renk</string>
+    <string name="route_ui_icons">Simge</string>
+    <string name="route_ui_reset">Otomatik</string>
+    <string name="route_ui_create">Rota profili ekle</string>
+    <string name="route_ui_local_help">Çıkışı seç ve kuralları ekle</string>
+    <string name="route_ui_remote_help">Kuralları bir bağlantıdan güncel tut</string>
+    <string name="route_ui_json">JSON dosyası aç</string>
+    <string name="route_ui_json_help">V4War profili veya kural dizisi</string>
+    <string name="route_ui_file_error">Dosya okunamadı. En fazla 1 MiB boyutunda UTF-8 JSON dosyası seç.</string>
+    <string name="route_ui_bundle">%1$d profil</string>
+    <string name="route_ui_refresh">Depo yenileniyor</string>
+    <string name="route_ui_updated">Güncellendi %1$s</string>
+    <string name="route_ui_never">Henüz güncellenmedi</string>
+    <string-array name="route_ui_inks"><item>Nane</item><item>Mavi</item><item>Mor</item><item>Kehribar</item><item>Pembe</item><item>Camgöbeği</item></string-array>
+    <string-array name="route_ui_symbols"><item>Dünya</item><item>Bulut</item><item>Rota</item><item>Ev</item><item>Kalkan</item><item>DNS</item></string-array>
+</resources>

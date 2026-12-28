@@ -1,0 +1,27 @@
+<resources>
+    <string name="route_flow_find">Profile name or type</string>
+    <string name="route_flow_switch">Switch profile</string>
+    <string name="route_flow_duplicate">Duplicate selected profile</string>
+    <string name="route_flow_motion">Flow animation</string>
+    <string name="route_flow_paste">Paste manually</string>
+    <string name="route_flow_input">Link, Base64 or JSON</string>
+    <string name="route_flow_test">Test draft</string>
+    <string name="route_flow_out">Default outbound</string>
+    <string name="route_flow_find_rule">Rule name or condition</string>
+    <string name="route_ui_appearance">Color and icon</string>
+    <string name="route_ui_colors">Color</string>
+    <string name="route_ui_icons">Icon</string>
+    <string name="route_ui_reset">Automatic</string>
+    <string name="route_ui_create">Add routing profile</string>
+    <string name="route_ui_local_help">Choose an outbound and add rules</string>
+    <string name="route_ui_remote_help">Keep rules up to date from a URL</string>
+    <string name="route_ui_json">Open JSON file</string>
+    <string name="route_ui_json_help">V4War profile or rule array</string>
+    <string name="route_ui_file_error">Cannot read this file. Choose a UTF-8 JSON file up to 1 MiB.</string>
+    <string name="route_ui_bundle">%1$d profiles</string>
+    <string name="route_ui_refresh">Refreshing repository</string>
+    <string name="route_ui_updated">Updated %1$s</string>
+    <string name="route_ui_never">Not updated yet</string>
+    <string-array name="route_ui_inks"><item>Mint</item><item>Blue</item><item>Violet</item><item>Amber</item><item>Rose</item><item>Cyan</item></string-array>
+    <string-array name="route_ui_symbols"><item>World</item><item>Cloud</item><item>Route</item><item>Home</item><item>Shield</item><item>DNS</item></string-array>
+</resources>

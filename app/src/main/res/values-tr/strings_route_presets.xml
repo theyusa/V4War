@@ -1,0 +1,27 @@
+<resources>
+    <string name="preset_title">Hazır kurallar</string>
+    <string name="preset_start">Yeni veya mevcut bir yerel profile ekle</string>
+    <string name="preset_new">Yeni yerel profil</string>
+    <string name="preset_draft">Varsayılan DNS kuralıyla başla</string>
+    <string name="preset_countries">Ülkeler</string>
+    <string name="preset_country_note">Hedef IP’nin ülkesini eşleştirir. Çıkış konumunu değiştirmez.</string>
+    <string name="preset_apps">Yüklü uygulamalar</string>
+    <string name="preset_apps_note">Bu cihazdaki uygulama paketlerini eşleştirir.</string>
+    <string name="preset_sites">Servisler</string>
+    <string name="preset_sites_note">Tüm uygulamalarda GeoSite alan adlarını eşleştirir.</string>
+    <string name="preset_lan">Yerel ağ</string>
+    <string name="preset_lan_note">Özel hedef IP adresleri</string>
+    <string name="preset_find">Ad veya kod ara</string>
+    <string name="preset_none">Eşleşme bulunamadı</string>
+    <string name="preset_missing">Uyumlu set bulunamadı. Rota ekranından depoyu yenile.</string>
+    <string name="preset_same">Bu eşleşme “%1$s” kuralında var. Çıkışını ve sırasını kontrol et.</string>
+    <string name="preset_added">Taslağa eklendi · %1$s</string>
+    <string name="preset_direct">Doğrudan seçilen trafik proxy dışından gider.</string>
+    <string name="preset_other">Dokunduğun kural sona eklenir. Önceki kurallar önceliklidir.</string>
+    <string name="preset_managed">Yönetilen profiller için önce yerel bir kopya oluştur.</string>
+    <string name="preset_no_apps">Yüklü uygulama bulunamadı</string>
+    <string name="preset_games">Oyunlar</string>
+    <string name="preset_video">Video uygulamaları</string>
+    <string name="preset_social">Sosyal uygulamalar</string>
+    <string name="preset_music">Müzik uygulamaları</string>
+</resources>
