@@ -20,7 +20,6 @@ import android.widget.LinearLayout
 import io.nekohasekai.sagernet.ui.route.RouteChoice
 import io.nekohasekai.sagernet.ui.route.routeChoices
 import io.nekohasekai.sagernet.ui.route.RouteAppearance
-import io.nekohasekai.sagernet.ui.route.RoutePresets
 import io.nekohasekai.sagernet.ui.route.roundedRouteSurface
 import io.nekohasekai.sagernet.ktx.getColorAttr
 import android.widget.ImageView
@@ -70,6 +69,7 @@ import io.nekohasekai.sagernet.ui.route.RouteQuickSwitch
 import io.nekohasekai.sagernet.ui.route.RouteTesterActivity
 import io.nekohasekai.sagernet.ui.route.RouteTexts
 import io.nekohasekai.sagernet.ui.settings.RoutingSettingsFragment
+import io.nekohasekai.sagernet.ui.settings.WarpSettingsFragment
 import io.nekohasekai.sagernet.widget.QRCodeDialog
 import io.nekohasekai.sagernet.widget.applyListInsets
 import kotlinx.coroutines.Dispatchers
@@ -213,7 +213,7 @@ class RouteFragment : ToolbarFragment(R.layout.layout_route), Toolbar.OnMenuItem
         val ctx = requireContext()
         val isNight = Theme.usingNightMode(ctx)
         val colors = intArrayOf(
-            0xff5be6c6.toInt(), 0xffffd166.toInt(), 0xff77d6ff.toInt(), 0xff99bdff.toInt(), 0xffd0aeff.toInt(),
+            0xff5be6c6.toInt(), 0xffffb454.toInt(), 0xff77d6ff.toInt(), 0xff99bdff.toInt(), 0xffd0aeff.toInt(),
             0xffffbd83.toInt(), 0xff8ce99a.toInt(), 0xfff4a6c3.toInt(), 0xffaab6ff.toInt(), 0xff99e4d8.toInt(),
         )
         view.findViewById<MaterialCardView>(R.id.route_actions_card).apply {
@@ -229,7 +229,7 @@ class RouteFragment : ToolbarFragment(R.layout.layout_route), Toolbar.OnMenuItem
         data class TileSpec(val tileId: Int, val iconRes: Int, val titleRes: Int, val actionId: Int)
         val specs = listOf(
             TileSpec(R.id.tile_route_new, R.drawable.ic_baseline_add_road_24, R.string.route_tile_new, R.id.action_route_new),
-            TileSpec(R.id.tile_route_preset, R.drawable.ic_baseline_rule_folder_24, R.string.route_tile_preset, R.id.action_route_preset),
+            TileSpec(R.id.tile_route_warp, R.drawable.ic_baseline_alt_route_24, R.string.cag_warp, R.id.action_route_warp),
             TileSpec(R.id.tile_route_tester, R.drawable.ic_baseline_manage_search_24, R.string.route_tile_tester, R.id.action_route_tester),
             TileSpec(R.id.tile_route_import, R.drawable.ic_action_note_add, R.string.route_tile_import, R.id.action_route_import),
             TileSpec(R.id.tile_route_scan, R.drawable.ic_baseline_grid_view_24, R.string.route_tile_scan, R.id.action_route_scan),
@@ -293,7 +293,11 @@ class RouteFragment : ToolbarFragment(R.layout.layout_route), Toolbar.OnMenuItem
                 view?.findViewById<RouteFlowView>(R.id.route_flow)?.setMotion(enabled)
             }
             R.id.action_route_new -> createProfileDialog()
-            R.id.action_route_preset -> presetTarget()
+            R.id.action_route_warp -> (activity as? MainActivity)?.openSettingsScreen(
+                WarpSettingsFragment::class.java.name,
+                getString(R.string.cag_warp),
+                returnNavId = R.id.nav_route,
+            )
             R.id.action_route_import -> importFromClipboard()
             // The scanner hands route links to MainActivity, which prompts and comes back here.
             R.id.action_route_scan -> startActivity(Intent(requireContext(), ScannerActivity::class.java))
@@ -351,8 +355,6 @@ class RouteFragment : ToolbarFragment(R.layout.layout_route), Toolbar.OnMenuItem
     private fun createProfileDialog() {
         val ctx = requireContext()
         ctx.routeChoices(getString(R.string.route_ui_create), listOf(
-            RouteChoice(getString(R.string.preset_title), getString(R.string.preset_start),
-                R.drawable.ic_baseline_grid_view_24, FlowExit.PROXY.color(ctx)) { presetTarget() },
             RouteChoice(getString(R.string.route_new_structured), getString(R.string.route_ui_local_help),
                 R.drawable.ic_baseline_alt_route_24, FlowExit.PROXY.color(ctx)) { newProfile(false) },
             RouteChoice(getString(R.string.route_new_remote), getString(R.string.route_ui_remote_help),
@@ -362,21 +364,6 @@ class RouteFragment : ToolbarFragment(R.layout.layout_route), Toolbar.OnMenuItem
                 openJson.launch(arrayOf("application/json", "text/*", "application/octet-stream"))
             }
         ), R.string.route_flow_nothing)
-    }
-
-    private fun presetTarget() {
-        val ctx = requireContext()
-        val create = RouteChoice(getString(R.string.preset_new), getString(R.string.preset_draft),
-            R.drawable.ic_baseline_add_road_24, FlowExit.PROXY.color(ctx)) { edit(0L, "presets") }
-        val local = adapter.profiles.filter(RoutePresets::editable).sortedByDescending { it.id == adapter.currentId }
-        val rows = local.map { p ->
-            val badge = RouteAppearance.badge(ctx, p)
-            RouteChoice(p.name, profileSummary(p), badge.icon, badge.color, p.id == adapter.currentId) {
-                edit(p.id, "presets")
-            }
-        }
-        ctx.routeChoices(getString(R.string.preset_title), listOf(create) + rows,
-            R.string.route_flow_nothing, searchable = rows.size > 6)
     }
 
     private fun newProfile(remote: Boolean) {

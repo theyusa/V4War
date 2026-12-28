@@ -211,6 +211,7 @@ class SettingsFragment : ToolbarFragment(R.layout.layout_config_settings),
             "GeneralSettingsFragment" -> R.string.settings_general
             "DnsSettingsFragment" -> R.string.settings_dns
             "RoutingSettingsFragment" -> R.string.settings_routing
+            "WarpSettingsFragment" -> R.string.cag_warp
             "CoreSettingsFragment" -> R.string.settings_core
             "PresetSettingsFragment" -> R.string.settings_presets
             "SubscriptionSettingsFragment" -> R.string.subscriptions
