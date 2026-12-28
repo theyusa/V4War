@@ -1,0 +1,121 @@
+package io.nekohasekai.sagernet.diagnostics
+
+import io.nekohasekai.sagernet.bg.AlwaysOnVpn
+import io.nekohasekai.sagernet.bg.BaseService
+import io.nekohasekai.sagernet.database.ProfileVersionStore
+import io.nekohasekai.sagernet.database.ServerQualityHistory
+import kotlinx.coroutines.runBlocking
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import java.io.File
+import java.nio.file.Files
+
+class BackendArchitectureTest {
+
+    private class FakeHooks : AndroidDiagnosticSessionRuntime.Hooks {
+        var state: BaseService.State = BaseService.State.Connected
+        var alwaysOn: AlwaysOnVpn.State = AlwaysOnVpn.State.OFF
+        var selected: Long = 10L
+        var started: Long = 10L
+        var reloads = 0
+        var stops = 0
+        var starts = 0
+
+        override fun serviceState(): BaseService.State = state
+        override fun alwaysOnState(): AlwaysOnVpn.State = alwaysOn
+        override fun selectedProfileId(): Long = selected
+        override fun setSelectedProfileId(id: Long) { selected = id }
+        override fun startedProfileId(): Long = started
+        override fun startService() { starts++; state = BaseService.State.Connected; started = selected }
+        override fun reloadService() { reloads++; state = BaseService.State.Connected; started = selected }
+        override fun stopService() { stops++; state = BaseService.State.Stopped; started = 0L }
+    }
+
+    private class MemoryJournal : DiagnosticSessionJournal {
+        private var stored: DiagnosticRestorePoint? = null
+        override suspend fun <T> exclusive(block: suspend () -> T): T = block()
+        override fun read(): DiagnosticRestorePoint? = stored
+        override fun write(point: DiagnosticRestorePoint) { stored = point }
+        override fun clear() { stored = null }
+    }
+
+    @Test
+    fun diagnosticRuntimeRestoresProfileAfterException() = runBlocking {
+        val hooks = FakeHooks()
+        val journal = MemoryJournal()
+        val runtime = AndroidDiagnosticSessionRuntime(hooks, pollIntervalMs = 5L, maxPollAttempts = 20)
+        val session = DiagnosticSession(journal, runtime, restoreTimeoutMillis = 2_000L)
+
+        var caught = false
+        try {
+            session.run(confirmed = true) {
+                hooks.selected = 99L
+                hooks.started = 99L
+                throw IllegalStateException("simulated probe failure")
+            }
+        } catch (_: IllegalStateException) {
+            caught = true
+        }
+        assertTrue(caught)
+        assertEquals(10L, hooks.selected)
+        assertEquals(10L, hooks.started)
+        assertEquals(1, hooks.reloads)
+        assertEquals(null, journal.read())
+    }
+
+    @Test(expected = DiagnosticSessionBusy::class)
+    fun diagnosticRuntimeRejectsConnectingState() {
+        runBlocking {
+            val hooks = FakeHooks().apply { state = BaseService.State.Connecting }
+            AndroidDiagnosticSessionRuntime(hooks, pollIntervalMs = 5L).capture()
+        }
+    }
+
+    @Test
+    fun serverQualityHistoryComputesScoreTrendAndPersists() {
+        val tmp = Files.createTempDirectory("v4war-quality").toFile()
+        try {
+            val file = File(tmp, "quality.json")
+            val history = ServerQualityHistory(file, maxSamplesPerProfile = 6)
+            history.record(1L, 300, ok = true)
+            history.record(1L, 280, ok = true)
+            history.record(1L, 120, ok = true)
+            history.record(1L, 90, ok = true)
+
+            val reloaded = ServerQualityHistory(file, maxSamplesPerProfile = 6)
+            val summary = reloaded.summary(1L)
+            assertNotNull(summary)
+            assertEquals(4, summary!!.sampleCount)
+            assertEquals(100, summary.successRatePct)
+            assertEquals(ServerQualityHistory.Trend.IMPROVING, summary.trend)
+            assertTrue(summary.score >= 75)
+        } finally {
+            tmp.deleteRecursively()
+        }
+    }
+
+    @Test
+    fun profileVersionStoreDeduplicatesCapsAndPersists() {
+        val tmp = Files.createTempDirectory("v4war-versions").toFile()
+        try {
+            val store = ProfileVersionStore(tmp, maxVersionsPerProfile = 3)
+            val v1 = store.recordSnapshot(7L, "DE-1", "vless", """{"server":"1.1.1.1"}""", "initial")
+            val dup = store.recordSnapshot(7L, "DE-1", "vless", """{"server":"1.1.1.1"}""", "same")
+            assertEquals(v1.versionId, dup.versionId)
+
+            store.recordSnapshot(7L, "DE-1", "vless", """{"server":"2.2.2.2"}""", "edit 2")
+            store.recordSnapshot(7L, "DE-1", "vless", """{"server":"3.3.3.3"}""", "edit 3")
+            store.recordSnapshot(7L, "DE-1", "vless", """{"server":"4.4.4.4"}""", "edit 4")
+
+            val reloaded = ProfileVersionStore(tmp, maxVersionsPerProfile = 3)
+            val versions = reloaded.listVersions(7L)
+            assertEquals(3, versions.size)
+            assertEquals("""{"server":"4.4.4.4"}""", versions.first().outboundJson)
+            assertEquals("""{"server":"2.2.2.2"}""", versions.last().outboundJson)
+        } finally {
+            tmp.deleteRecursively()
+        }
+    }
+}
