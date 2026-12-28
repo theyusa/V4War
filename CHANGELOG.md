@@ -5,6 +5,10 @@
 * Allow multi-line titles on Material Alert Dialogs so long headings never truncate with ellipses, and shorten live diagnostic confirmation titles.
 * Move WARP settings back under Routing settings to keep main connection settings uncluttered.
 * Verify 16 KiB ELF page alignment across `arm64-v8a`, `armeabi-v7a`, and `x86_64` libraries and keep diagnostic/app-proxy regressions passing on OSS and F-Droid builds.
+* Add Smart Connect soft-pin failover with automatic failback, track last switch reason and timestamp, and add a one-tap lowest-latency selector button.
+* Overhaul Automated Diagnostics with an empty default selection, categorized 5-group test chooser, three quick presets (`Quick`, `Full Suite`, `Multi-Profile`), automatic `core-restart` and `selector-transition` checks with selection restore, and stable Smart Connect restart verification; introduce 3-tone clickable action bottom sheets and Home menu shortcuts for Favorite and Recent profiles.
+* Refresh Network Tools and Hotspot UI: revamp Connectivity Test with bundled service web checks, add DNS Leak probe and verdict view, add Local Ping options panel, add SNI Zero-Rating domain list, redesign the LAN/Hotspot Sharing dashboard with smoother motion, polish Home card sizing, and unify user feedback banners via `UserMessage`.
+* Harden protocol plugin updates and lifecycle: prefer manifest SHA-256/size metadata on same-version releases, check real version comparison before showing update status, avoid false warnings during deliberate plugin shutdowns, and sweep stale `.part`/`.bak` files before new downloads.
 
 #### 3.0.9
 
