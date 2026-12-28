@@ -26,6 +26,7 @@ import io.nekohasekai.sagernet.database.TestShowItems
 import io.nekohasekai.sagernet.database.preference.OnPreferenceDataStoreChangeListener
 import io.nekohasekai.sagernet.ktx.alert
 import io.nekohasekai.sagernet.ktx.getColorAttr
+import io.nekohasekai.sagernet.ktx.pickedSurface
 import io.nekohasekai.sagernet.ktx.tryToShow
 import io.nekohasekai.sagernet.ui.test.LatencyColors
 import io.nekohasekai.sagernet.ui.test.RowPhase
@@ -435,11 +436,7 @@ internal class ProfileRowHolder(view: View, private val adapter: ProfileListAdap
                 }
                 background = ColorUtils.compositeColors(ColorUtils.setAlphaComponent(primary, tintAlpha), surface)
             }
-            if (checked) {
-                val accent = context.getColorAttr(androidx.appcompat.R.attr.colorAccent)
-                background = ColorUtils.compositeColors(ColorUtils.setAlphaComponent(accent, 48), background)
-            }
-            return background
+            return if (checked) context.pickedSurface(background) else background
         }
 
         fun latencyColors(context: Context): LatencyColors = LatencyColors.text(

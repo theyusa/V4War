@@ -7,6 +7,7 @@ import android.os.Bundle
 import android.view.Menu
 import android.view.MenuItem
 import android.view.MotionEvent
+import android.view.View
 import android.view.ViewGroup
 import android.widget.AutoCompleteTextView
 import android.widget.CompoundButton
@@ -15,7 +16,6 @@ import androidx.activity.addCallback
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
 import androidx.appcompat.widget.TooltipCompat
-import androidx.core.view.isInvisible
 import androidx.core.view.isVisible
 import androidx.core.widget.doAfterTextChanged
 import androidx.lifecycle.ViewModel
@@ -47,6 +47,7 @@ import io.nekohasekai.sagernet.group.RemoteRouteUpdater
 import io.nekohasekai.sagernet.ktx.FixedLinearLayoutManager
 import io.nekohasekai.sagernet.ktx.Logs
 import io.nekohasekai.sagernet.ktx.confirmAction
+import io.nekohasekai.sagernet.ktx.pickedSurface
 import io.nekohasekai.sagernet.outbound.config.DnsServers
 import io.nekohasekai.sagernet.route.OutboundIds
 import io.nekohasekai.sagernet.route.RouteDns
@@ -66,6 +67,7 @@ import io.nekohasekai.sagernet.validation.Severity
 import io.nekohasekai.sagernet.validation.Validation
 import io.nekohasekai.sagernet.widget.UndoSnackbarManager
 import io.nekohasekai.sagernet.widget.applyListInsets
+import io.nekohasekai.sagernet.widget.gatherRows
 import io.nekohasekai.sagernet.ktx.scrollToPositionAnimated
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -93,6 +95,9 @@ class RouteProfileActivity : ThemedActivity(R.layout.layout_route_profile) {
 
         private const val DISABLED_ALPHA = 0.72f
 
+        /** The payload of a change that rows show without a fade. */
+        private val IN_PLACE = Any()
+
         fun nextRuleName(rules: List<RouteRule>): String {
             val used = rules.mapTo(HashSet()) { it.name }
             var n = rules.mapNotNull { RULE_NAME.matchEntire(it.name)?.groupValues?.get(1)?.toIntOrNull() }.maxOrNull() ?: 0
@@ -111,6 +116,9 @@ class RouteProfileActivity : ThemedActivity(R.layout.layout_route_profile) {
         var dirty = false
         var fetching = false
         var saving = false
+
+        /** The rules picked by long press and taps, all of them in [profile]; the screen selects while there are any. */
+        val selected = HashSet<RouteRule>()
 
         /** The rule-set list the rules' rule_set names are judged against. */
         var catalog: RuleSetCatalog? = null
@@ -159,6 +167,15 @@ class RouteProfileActivity : ThemedActivity(R.layout.layout_route_profile) {
     private val issueCache = IdentityHashMap<RouteRule, List<RuleIssue>>()
     private var ruleEnv: RuleEnv? = null
 
+    /** [rule] was picked up at [from]; [block] is the selection it brings along, in list order. */
+    private class Drag(val holder: RecyclerView.ViewHolder, val rule: RouteRule, val from: Int, val block: List<RouteRule>) {
+        var moved = false
+
+        fun carries(other: RouteRule) = moved && other !== rule && other in block
+    }
+
+    private var drag: Drag? = null
+
     private val ruleEditor = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) {
         onRuleResult(it.resultCode, it.data)
     }
@@ -179,6 +196,7 @@ class RouteProfileActivity : ThemedActivity(R.layout.layout_route_profile) {
         touchHelper = ItemTouchHelper(TouchCallback()).also { it.attachToRecyclerView(list) }
         onBackPressedDispatcher.addCallback(this) { close() }
         if (model.profile == null) load(savedInstanceState == null)
+        if (selecting) showSelection()
     }
 
     override fun snackbarInternal(text: CharSequence): Snackbar =
@@ -380,7 +398,100 @@ class RouteProfileActivity : ThemedActivity(R.layout.layout_route_profile) {
         return values
     }
 
+    private val selecting get() = model.selected.isNotEmpty()
+
+    private fun selectedRules(): List<RouteRule> = model.profile?.rules.orEmpty().filter { it in model.selected }
+
+    /** Endpoint rules cannot be turned off (RouteItem.cpp:766-771). */
+    private val RouteRule.switchable get() = type != RuleType.ENDPOINT_PREFERRED_BY.id
+
+    private fun toggleSelected(rule: RouteRule) {
+        if (!model.selected.remove(rule)) model.selected.add(rule)
+        selectionChanged()
+    }
+
+    private fun endSelection() {
+        if (!selecting) return
+        model.selected.clear()
+        selectionChanged()
+    }
+
+    private fun selectionChanged() {
+        rulesAdapter.rebind()
+        showSelection()
+    }
+
+    /** The toolbar counts the selected rules and offers their actions, like the profile list's. */
+    private fun showSelection() {
+        val count = model.selected.size
+        supportActionBar?.apply {
+            title = if (selecting) resources.getQuantityString(R.plurals.route_rules_selected, count, count)
+            else getString(R.string.route_profile_title)
+            setHomeActionContentDescription(if (selecting) R.string.navigation_cancel_selection else 0)
+        }
+        invalidateOptionsMenu()
+    }
+
+    private fun setSelectedDisabled(disabled: Boolean) {
+        for (rule in selectedRules()) {
+            if (!rule.switchable) continue
+            rule.disabled = disabled
+            issueCache.remove(rule)
+        }
+        markDirty()
+        selectionChanged()
+    }
+
+    /** MoveRows (RouteEditorCommon.cpp) to either end of the list. */
+    private fun moveSelected(toTop: Boolean) {
+        val rules = model.profile?.rules ?: return
+        val edge = if (toTop) rules.first() else rules.last()
+        val picked = selectedRules()
+        val block = if (edge in model.selected) picked else if (toTop) picked + edge else listOf(edge) + picked
+        gatherRows(rules, block, edge, rulesAdapter::notifyItemMoved)
+        markDirty()
+        showSelection()
+        list.post { list.scrollToPositionAnimated(rulePosition(if (toTop) 0 else rules.lastIndex)) }
+    }
+
+    private fun deleteSelected() {
+        val rules = model.profile?.rules ?: return
+        val picked = rules.indices.filter { rules[it] in model.selected }
+        endSelection()
+        removeRules(picked)
+    }
+
+    private fun removeRules(indices: List<Int>) {
+        val rules = model.profile?.rules ?: return
+        // From the last one on, so each is undone at the index it has now.
+        val removed = indices.sortedDescending().map { index ->
+            (index to rules.removeAt(index)).also { rulesAdapter.notifyItemRemoved(index) }
+        }
+        countChanged()
+        markDirty()
+        undoManager.remove(removed)
+    }
+
+    /** The drop of a selected rule brings the other selected ones to it, unless it is back where it started. */
+    private fun endDrag(ended: Drag) {
+        if (drag !== ended) return
+        drag = null
+        val rules = model.profile?.rules ?: return
+        if (ended.rule in model.selected && rules.indexOf(ended.rule) != ended.from) {
+            gatherRows(rules, ended.block.filter { it in model.selected }, ended.rule, rulesAdapter::notifyItemMoved)
+        }
+        if (ended.moved && (selecting || ended.block.isNotEmpty())) selectionChanged()
+    }
+
+    private fun rulePosition(index: Int) =
+        headerAdapter.itemCount + dnsAdapter.itemCount + rawAdapter.itemCount + titleAdapter.itemCount + index
+
     override fun onCreateOptionsMenu(menu: Menu): Boolean {
+        if (selecting) {
+            menuInflater.inflate(R.menu.route_rule_selection_menu, menu)
+            bindSelectionActions(menu)
+            return true
+        }
         menuInflater.inflate(R.menu.route_profile_menu, menu)
         if (model.profile?.is_raw == true) {
             menu.removeItem(R.id.action_apply)
@@ -388,9 +499,28 @@ class RouteProfileActivity : ThemedActivity(R.layout.layout_route_profile) {
         return true
     }
 
+    private fun bindSelectionActions(menu: Menu) {
+        val rules = model.profile?.rules ?: return
+        val picked = rules.indices.filter { rules[it] in model.selected }
+        val switchable = picked.map { rules[it] }.filter { it.switchable }
+        menu.findItem(R.id.action_selection_enable).isEnabled = switchable.any { it.disabled }
+        menu.findItem(R.id.action_selection_disable).isEnabled = switchable.any { !it.disabled }
+        menu.findItem(R.id.action_selection_move_top).isEnabled = picked.last() >= picked.size
+        menu.findItem(R.id.action_selection_move_bottom).isEnabled = picked.first() < rules.size - picked.size
+    }
+
     override fun onOptionsItemSelected(item: MenuItem): Boolean {
         when (item.itemId) {
             R.id.action_apply -> save()
+            R.id.action_selection_delete -> deleteSelected()
+            R.id.action_selection_enable -> setSelectedDisabled(false)
+            R.id.action_selection_disable -> setSelectedDisabled(true)
+            R.id.action_selection_move_top -> moveSelected(toTop = true)
+            R.id.action_selection_move_bottom -> moveSelected(toTop = false)
+            R.id.action_selection_all -> {
+                model.selected.addAll(model.profile?.rules.orEmpty())
+                selectionChanged()
+            }
             else -> return super.onOptionsItemSelected(item)
         }
         return true
@@ -416,6 +546,10 @@ class RouteProfileActivity : ThemedActivity(R.layout.layout_route_profile) {
     }
 
     private fun close() {
+        if (selecting) {
+            endSelection()
+            return
+        }
         if (!model.dirty) {
             finish()
             return
@@ -531,6 +665,7 @@ class RouteProfileActivity : ThemedActivity(R.layout.layout_route_profile) {
     private fun addRule() {
         val p = model.profile ?: return
         undoManager.flush()
+        endSelection()
         val rule = RouteRule().apply { name = nextRuleName(p.rules) }
         ruleEditor.launch(Intent(this, RouteRuleActivity::class.java).apply {
             putExtra(RouteRuleActivity.EXTRA_RULE, RouteJson.ruleToJson(rule))
@@ -569,13 +704,7 @@ class RouteProfileActivity : ThemedActivity(R.layout.layout_route_profile) {
                 resolveNames(rule)
             }
 
-            RouteRuleActivity.RESULT_DELETE -> if (index in p.rules.indices) {
-                val removed = p.rules.removeAt(index)
-                rulesAdapter.notifyItemRemoved(index)
-                countChanged()
-                markDirty()
-                undoManager.remove(index to removed)
-            }
+            RouteRuleActivity.RESULT_DELETE -> if (index in p.rules.indices) removeRules(listOf(index))
         }
     }
 
@@ -632,6 +761,7 @@ class RouteProfileActivity : ThemedActivity(R.layout.layout_route_profile) {
                     return@launch
                 }
                 p.rules = copy.rules
+                endSelection()
                 p.default_outbound_id = copy.default_outbound_id
                 p.remote_last_update = copy.remote_last_update
                 if (p.name.isBlank()) p.name = copy.name
@@ -989,6 +1119,8 @@ class RouteProfileActivity : ThemedActivity(R.layout.layout_route_profile) {
             holder.bind(model.profile!!.rules[position])
         }
 
+        fun rebind() = notifyItemRangeChanged(0, itemCount, IN_PLACE)
+
         override fun undo(actions: List<Pair<Int, RouteRule>>) {
             val rules = model.profile?.rules ?: return
             for ((index, rule) in actions) {
@@ -998,6 +1130,7 @@ class RouteProfileActivity : ThemedActivity(R.layout.layout_route_profile) {
             }
             countChanged()
             markDirty()
+            if (selecting) showSelection()
         }
 
         override fun commit(actions: List<Pair<Int, RouteRule>>) {
@@ -1006,10 +1139,20 @@ class RouteProfileActivity : ThemedActivity(R.layout.layout_route_profile) {
 
     @SuppressLint("ClickableViewAccessibility")
     private inner class RuleHolder(val binding: LayoutRouteRuleItemBinding) : RecyclerView.ViewHolder(binding.root) {
+        private val surface = binding.root.cardBackgroundColor.defaultColor
+
         init {
             binding.root.setOnClickListener {
                 val index = bindingAdapterPosition
-                if (index != RecyclerView.NO_POSITION) editRule(index)
+                val rule = model.profile?.rules?.getOrNull(index) ?: return@setOnClickListener
+                if (selecting) toggleSelected(rule) else editRule(index)
+            }
+            binding.root.setOnLongClickListener {
+                val rule = model.profile?.rules?.getOrNull(bindingAdapterPosition)
+                // The drag handle held still is a long press too.
+                if (rule == null || drag != null) return@setOnLongClickListener false
+                toggleSelected(rule)
+                true
             }
             binding.dragHandle.setOnTouchListener { _, event ->
                 if (event.actionMasked == MotionEvent.ACTION_DOWN) touchHelper.startDrag(this)
@@ -1028,16 +1171,29 @@ class RouteProfileActivity : ThemedActivity(R.layout.layout_route_profile) {
             binding.ruleName.text = rule.name
             binding.ruleAction.text = RouteTexts.ruleAction(this@RouteProfileActivity, rule, model.servers)
             binding.ruleSummary.text = RouteTexts.ruleConditions(this@RouteProfileActivity, rule, model.appLabels)
-            // Endpoint rules have no checkbox (RouteItem.cpp:766-771).
-            binding.ruleEnabled.isInvisible = rule.type == RuleType.ENDPOINT_PREFERRED_BY.id
+            binding.ruleEnabled.visibility = when {
+                selecting -> View.GONE
+                rule.switchable -> View.VISIBLE
+                else -> View.INVISIBLE
+            }
             binding.ruleEnabled.isChecked = !rule.disabled
             bindDisabled(rule)
             bindIssues(ruleIssues(rule))
+            bindSelected(rule)
+        }
+
+        private fun bindSelected(rule: RouteRule) {
+            val picked = rule in model.selected
+            binding.selectCheck.isVisible = selecting
+            binding.selectCheck.isChecked = picked
+            binding.root.isSelected = picked
+            binding.root.setCardBackgroundColor(if (picked) pickedSurface(surface) else surface)
+            binding.root.alpha = if (drag?.carries(rule) == true) DISABLED_ALPHA else 1f
         }
 
         /** routeItemShowDisabled: a disabled rule is muted and says what that means. */
         private fun bindDisabled(rule: RouteRule) {
-            val disabled = rule.disabled && rule.type != RuleType.ENDPOINT_PREFERRED_BY.id
+            val disabled = rule.disabled && rule.switchable
             val alpha = if (disabled) DISABLED_ALPHA else 1f
             binding.ruleName.alpha = alpha
             binding.ruleAction.alpha = alpha
@@ -1072,7 +1228,24 @@ class RouteProfileActivity : ThemedActivity(R.layout.layout_route_profile) {
             if (viewHolder is RuleHolder) super.getDragDirs(recyclerView, viewHolder) else 0
 
         override fun getSwipeDirs(recyclerView: RecyclerView, viewHolder: RecyclerView.ViewHolder) =
-            if (viewHolder is RuleHolder) super.getSwipeDirs(recyclerView, viewHolder) else 0
+            if (viewHolder is RuleHolder && !selecting) super.getSwipeDirs(recyclerView, viewHolder) else 0
+
+        override fun onSelectedChanged(viewHolder: RecyclerView.ViewHolder?, actionState: Int) {
+            super.onSelectedChanged(viewHolder, actionState)
+            if (actionState != ItemTouchHelper.ACTION_STATE_DRAG || viewHolder == null) return
+            // The rule dropped last may still be gliding into place.
+            drag?.let(::endDrag)
+            val index = viewHolder.bindingAdapterPosition
+            val rule = model.profile?.rules?.getOrNull(index) ?: return
+            drag = Drag(viewHolder, rule, index, if (rule in model.selected) selectedRules() else emptyList())
+        }
+
+        override fun clearView(recyclerView: RecyclerView, viewHolder: RecyclerView.ViewHolder) {
+            super.clearView(recyclerView, viewHolder)
+            val ended = drag?.takeIf { it.holder === viewHolder } ?: return
+            // Called during a layout when the dragged row is detached, and rows cannot be notified then.
+            if (recyclerView.isComputingLayout) recyclerView.post { endDrag(ended) } else endDrag(ended)
+        }
 
         override fun onMove(
             recyclerView: RecyclerView,
@@ -1087,18 +1260,16 @@ class RouteProfileActivity : ThemedActivity(R.layout.layout_route_profile) {
             rules.add(to, rules.removeAt(from))
             rulesAdapter.notifyItemMoved(from, to)
             markDirty()
+            drag?.takeIf { !it.moved }?.let {
+                it.moved = true
+                if (it.block.size > 1) rulesAdapter.rebind()
+            }
             return true
         }
 
         override fun onSwiped(viewHolder: RecyclerView.ViewHolder, direction: Int) {
-            val rules = model.profile?.rules ?: return
             val index = viewHolder.bindingAdapterPosition
-            if (index == RecyclerView.NO_POSITION) return
-            val removed = rules.removeAt(index)
-            rulesAdapter.notifyItemRemoved(index)
-            countChanged()
-            markDirty()
-            undoManager.remove(index to removed)
+            if (index != RecyclerView.NO_POSITION) removeRules(listOf(index))
         }
     }
 }

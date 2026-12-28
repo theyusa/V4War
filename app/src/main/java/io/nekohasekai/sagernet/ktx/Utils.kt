@@ -13,8 +13,10 @@ import android.widget.FrameLayout
 import android.widget.Toast
 import androidx.activity.result.ActivityResultLauncher
 import androidx.annotation.AttrRes
+import androidx.annotation.ColorInt
 import androidx.annotation.ColorRes
 import androidx.core.content.ContextCompat
+import androidx.core.graphics.ColorUtils
 import androidx.core.view.isGone
 import androidx.core.view.isVisible
 import androidx.fragment.app.DialogFragment
@@ -210,6 +212,11 @@ fun triggerFullRestart(ctx: Context) {
 fun Context.getColour(@ColorRes colorRes: Int): Int {
     return ContextCompat.getColor(this, colorRes)
 }
+
+/** [surface] tinted for a row picked in a multi-selection. */
+@ColorInt
+fun Context.pickedSurface(@ColorInt surface: Int): Int =
+    ColorUtils.compositeColors(ColorUtils.setAlphaComponent(getColorAttr(androidx.appcompat.R.attr.colorAccent), 48), surface)
 
 fun Context.getColorAttr(@AttrRes resId: Int): Int {
     // Transparent when the attribute is missing or unresolvable, instead of crashing
