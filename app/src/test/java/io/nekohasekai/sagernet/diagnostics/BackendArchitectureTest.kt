@@ -1,9 +1,10 @@
 package io.nekohasekai.sagernet.diagnostics
 
-import io.nekohasekai.sagernet.bg.AlwaysOnVpn
 import io.nekohasekai.sagernet.bg.BaseService
+import io.nekohasekai.sagernet.utils.AlwaysOnVpn
 import io.nekohasekai.sagernet.database.ProfileVersionStore
 import io.nekohasekai.sagernet.database.ServerQualityHistory
+import io.nekohasekai.sagernet.route.RouteInspector
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
@@ -117,5 +118,33 @@ class BackendArchitectureTest {
         } finally {
             tmp.deleteRecursively()
         }
+    }
+
+    @Test
+    fun routeInspectorFiltersAndAggregatesByRule() {
+        val entries = listOf(
+            RouteInspector.ConnectionEntry("1", "bankmellat.ir", "5.200.200.200", 443, "tcp", "tls", "direct", "Iran (.ir)", "com.browser", 100, 500, 1000L, active = true),
+            RouteInspector.ConnectionEntry("2", "digikala.ir", "5.200.200.201", 443, "tcp", "tls", "direct", "Iran (.ir)", "com.browser", 200, 700, 2000L, active = false),
+            RouteInspector.ConnectionEntry("3", "google.com", "142.250.1.1", 443, "udp", "quic", "proxy", "", "com.youtube", 300, 4000, 3000L, active = true),
+        )
+        val filtered = RouteInspector.filterConnections(entries, RouteInspector.Filter(query = "iran", onlyActive = true))
+        assertEquals(1, filtered.size)
+        assertEquals("bankmellat.ir", filtered.single().host)
+
+        val stats = RouteInspector.aggregateByRule(entries)
+        assertEquals(2, stats.size)
+        assertEquals("Iran (.ir)", stats[0].ruleName)
+        assertEquals(2, stats[0].hitCount)
+        assertEquals(1, stats[0].activeCount)
+        assertEquals(1200L, stats[0].totalDownloadBytes)
+        assertEquals("default", stats[1].ruleName)
+    }
+
+    @Test
+    fun http3ProbeCompatSupportsApi33And34ViaCoreFallback() {
+        assertEquals(Http3ProbeCompat.Engine.PLATFORM_HTTP_ENGINE, Http3ProbeCompat.selectEngine(35, coreAvailable = false))
+        assertEquals(Http3ProbeCompat.Engine.CORE_QUIC_FALLBACK, Http3ProbeCompat.selectEngine(33, coreAvailable = true))
+        assertEquals(Http3ProbeCompat.Engine.CORE_QUIC_FALLBACK, Http3ProbeCompat.selectEngine(34, coreAvailable = true))
+        assertEquals(Http3ProbeCompat.Engine.UNAVAILABLE, Http3ProbeCompat.selectEngine(33, coreAvailable = false))
     }
 }
