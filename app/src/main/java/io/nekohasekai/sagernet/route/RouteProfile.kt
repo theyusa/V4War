@@ -169,7 +169,7 @@ class RouteProfile {
     fun dnsSites(): List<DnsSites> {
         val out = ArrayList<DnsSites>()
         for (rule in rules) {
-            if (rule.disabled || rule.action != "route" || rule.invert || rule.matchesByApp()) continue
+            if (rule.disabled || rule.action != "route" || rule.invert || rule.match_any || rule.matchesByApp()) continue
             if (rule.outbound_id != OutboundIds.DIRECT && rule.outbound_id != OutboundIds.PROXY) continue
             val sites = ruleSites(rule)
             if (sites.isEmpty()) continue

@@ -80,7 +80,7 @@ class RouteRuleActivity : ThemedActivity(R.layout.layout_config_settings), OnPre
             "package_name_regex", "process_name", "process_path", "process_path_regex", "wifi_ssid", "wifi_bssid",
         )
         private val BOOL_KEYS = listOf(
-            "sniff_override_dest", "ip_is_private", "source_ip_is_private", "invert", "no_drop", "network_is_expensive",
+            "sniff_override_dest", "ip_is_private", "source_ip_is_private", "match_any", "invert", "no_drop", "network_is_expensive",
             "tls_fragment", "tls_record_fragment",
         )
 
@@ -181,6 +181,7 @@ class RouteRuleActivity : ThemedActivity(R.layout.layout_config_settings), OnPre
             fragment?.refreshState()
             // RouteItem::scheduleRuleCheck: any field can change the whole-rule verdicts on the action row.
             fragment?.form?.revalidate("action")
+            fragment?.form?.revalidate("match_any")
         }
     }
 
@@ -394,6 +395,7 @@ class RouteRuleActivity : ThemedActivity(R.layout.layout_config_settings), OnPre
             }
             validation.bind("action") { wholeRuleMessage(Severity.Error) }
             validation.bind("action") { wholeRuleMessage(Severity.Warning) }.warning()
+            validation.bind("match_any") { RouteRuleChecks.fieldMessage(host.currentIssues(), "match_any", Severity.Warning) }.warning()
             for (shape in RouteRule.crossChecks()) {
                 val keys = listOf(shape.attr, shape.related).filter { findPreference<Preference>(it) != null }
                 if (keys.isEmpty()) continue

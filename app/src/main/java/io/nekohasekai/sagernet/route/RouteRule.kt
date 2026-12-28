@@ -93,6 +93,7 @@ class RouteRule {
     @JvmField var wifi_ssid: MutableList<String> = mutableListOf()
     @JvmField var wifi_bssid: MutableList<String> = mutableListOf()
     @JvmField var rule_set: MutableList<String> = mutableListOf()
+    @JvmField var match_any: Boolean = false
     @JvmField var invert: Boolean = false
     @JvmField var outbound_id: Long = OutboundIds.DIRECT
     @JvmField var action: String = "route"
@@ -180,6 +181,7 @@ class RouteRule {
             if (e.isNotEmpty()) ruleSets.add(if (forView) e else RuleSets.tagFor(e))
         }
         if (ruleSets.isNotEmpty()) obj["rule_set"] = ruleSets
+        if (forView && match_any) obj["match_any"] = true
         if (invert) obj["invert"] = true
 
         val act = effectiveAction()
@@ -236,6 +238,30 @@ class RouteRule {
         val regexes = (flat["package_name_regex"] as? JsonArray)?.strings().orEmpty()
         val packages = apps.filter { it != UNKNOWN_PACKAGE }
         val unknown = UNKNOWN_PACKAGE in apps
+
+        if (match_any) {
+            flat.remove("package_name")
+            flat.remove("package_name_regex")
+            val inv = flat.remove("invert") == true
+            val logical = jsonObjectOf("type" to "logical", "mode" to "or")
+            val orRules = JsonArray()
+            for ((key, value) in flat) {
+                if (key in ACTION_KEYS) logical[key] = value else orRules.add(jsonObjectOf(key to value))
+            }
+            if (packages.isNotEmpty()) orRules.add(jsonObjectOf("package_name" to JsonValues.stringArray(packages)))
+            if (regexes.isNotEmpty()) orRules.add(jsonObjectOf("package_name_regex" to JsonValues.stringArray(regexes)))
+            if (unknown) orRules.add(jsonObjectOf("package_name_regex" to JsonArray.of(".*"), "invert" to true))
+            if (orRules.isEmpty()) {
+                return toRuleJson(false, outboundTag)
+            }
+            if (orRules.size == 1 && !unknown) {
+                return toRuleJson(false, outboundTag)
+            }
+            logical["rules"] = orRules
+            if (inv) logical["invert"] = true
+            return logical
+        }
+
         if (!unknown && (packages.isEmpty() || regexes.isEmpty())) return flat
         flat.remove("package_name")
         flat.remove("package_name_regex")
@@ -340,6 +366,7 @@ class RouteRule {
         l("wifi_ssid", wifi_ssid)
         l("wifi_bssid", wifi_bssid)
         l("rule_set", rule_set)
+        b("match_any", match_any)
         b("invert", invert)
         s("override_address", override_address)
         // 0 is the core's "unset"; any other text counts, or a bad value would be hidden with it.
@@ -459,7 +486,28 @@ class RouteRule {
         if (type == RuleType.CUSTOM.id && (act == "route" || act == "bypass" || act == "reject") && !hasMatchConditions()) {
             add(Severity.Warning, "action", vtr(R.string.validation_route_matches_all))
         }
+        if (!match_any && activeTargetMatchCount() >= 2) {
+            add(Severity.Warning, "match_any", vtr(R.string.validation_route_and_warning))
+        }
         return out
+    }
+
+    /** Counts distinct destination/identity matchers that sing-box ANDs together unless [match_any] is enabled. */
+    private fun activeTargetMatchCount(): Int {
+        var count = 0
+        if (!blank(domain)) count++
+        if (!blank(domain_suffix)) count++
+        if (!blank(domain_keyword)) count++
+        if (!blank(domain_regex)) count++
+        if (!blank(rule_set)) count++
+        if (!blank(ip_cidr)) count++
+        if (ip_is_private) count++
+        // package_name and package_name_regex are already OR-ed as one app condition in toConfigJson.
+        if (!blank(package_name) || !blank(package_name_regex)) count++
+        if (!blank(process_name)) count++
+        if (!blank(process_path)) count++
+        if (!blank(process_path_regex)) count++
+        return count
     }
 
     private fun putStrings(obj: JsonObject, key: String, list: List<String>) {
@@ -498,9 +546,9 @@ class RouteRule {
         )
 
         val BOOL_FIELDS: List<KMutableProperty1<RouteRule, Boolean>> = listOf(
-            RouteRule::source_ip_is_private, RouteRule::ip_is_private, RouteRule::invert, RouteRule::no_drop,
-            RouteRule::sniff_override_dest, RouteRule::network_is_expensive, RouteRule::tls_fragment,
-            RouteRule::tls_record_fragment,
+            RouteRule::source_ip_is_private, RouteRule::ip_is_private, RouteRule::match_any, RouteRule::invert,
+            RouteRule::no_drop, RouteRule::sniff_override_dest, RouteRule::network_is_expensive,
+            RouteRule::tls_fragment, RouteRule::tls_record_fragment,
         )
 
         /** The package_name entry for connections whose app is not identified (no owner, or a uid without a package). */
@@ -528,7 +576,7 @@ class RouteRule {
             "source_ip_cidr", "source_ip_is_private", "ip_cidr", "ip_is_private", "source_port", "source_port_range",
             "port", "port_range", "process_name", "process_path", "process_path_regex", "package_name",
             "package_name_regex", "network_type", "network_is_expensive", "wifi_ssid", "wifi_bssid", "rule_set",
-            "invert", "action", "outbound_id", "override_address", "override_port", "tls_fragment",
+            "match_any", "invert", "action", "outbound_id", "override_address", "override_port", "tls_fragment",
             "tls_fragment_fallback_delay", "tls_record_fragment", "tls_spoof", "tls_spoof_method", "reject_method",
             "no_drop", "sniff_override_dest", "strategy",
         )
@@ -538,7 +586,7 @@ class RouteRule {
             "source_ip_cidr", "source_ip_is_private", "ip_cidr", "ip_is_private", "source_port", "source_port_range",
             "port", "port_range", "process_name", "process_path", "process_path_regex", "package_name",
             "package_name_regex", "network_type", "network_is_expensive", "wifi_ssid", "wifi_bssid", "rule_set",
-            "invert",
+            "match_any", "invert",
         )
 
         private val STRINGS_BY_NAME = STRING_FIELDS.associateBy { it.name }

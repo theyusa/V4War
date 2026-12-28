@@ -30,7 +30,7 @@ object RouteShare {
         "domain_keyword", "domain_regex", "source_ip_cidr", "source_ip_is_private", "ip_cidr", "ip_is_private",
         "source_port", "source_port_range", "port", "port_range", "process_name", "process_path", "process_path_regex",
         "package_name", "package_name_regex", "network_type", "network_is_expensive", "wifi_ssid", "wifi_bssid",
-        "rule_set", "invert", "method", "reject_method", "no_drop", "override_address", "override_port", "tls_fragment",
+        "rule_set", "match_any", "invert", "method", "reject_method", "no_drop", "override_address", "override_port", "tls_fragment",
         "tls_fragment_fallback_delay", "tls_record_fragment", "tls_spoof", "tls_spoof_method", "override_destination",
         "strategy", "sniffers", "disabled",
     )
@@ -391,6 +391,7 @@ object RouteShare {
             "wifi_bssid" -> rule.wifi_bssid = list
             "sniffers" -> rule.sniffers = list
             "rule_set" -> rule.rule_set = list
+            "match_any" -> rule.match_any = scalar == "true"
             "invert" -> rule.invert = scalar == "true"
             // The core reads an empty action as route, which get_rule_json would emit without its outbound.
             "action" -> rule.action = scalar.ifEmpty { "route" }

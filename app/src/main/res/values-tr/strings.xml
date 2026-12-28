@@ -937,6 +937,7 @@
     <string name="route_summary_private_ip">özel IP</string>
     <string name="route_summary_private_source_ip">özel kaynak IP</string>
     <string name="route_summary_no_conditions">tüm bağlantılar</string>
+    <string name="route_summary_match_any">herhangi biri (VEYA)</string>
     <string name="route_summary_inverted">ters çevrildi</string>
     <string name="route_rule_title">Rota kuralı</string>
     <string name="route_rule_reorder">Yeniden sıralamak için sürükleyin</string>
@@ -987,6 +988,8 @@
     <string name="route_rule_ip_version">IP sürümü</string>
     <string name="route_rule_inbound">Gelen</string>
     <string name="route_rule_inbound_hint">Satır başına bir gelen etiketi</string>
+    <string name="route_rule_match_any">Herhangi biri eşleşsin (VEYA)</string>
+    <string name="route_rule_match_any_sum">Kapalı: tüm koşullar aynı anda sağlanmalı (VE). Açık: koşullardan biri tutarsa eşleşir (VEYA)</string>
     <string name="route_rule_invert">Ters çevir</string>
     <string name="route_rule_invert_sum">Koşulların eşleşmediği bağlantılarla eşleş</string>
     <string name="route_rule_override_address">Adresi geçersiz kıl</string>
@@ -2716,6 +2719,7 @@
     <string name="validation_route_no_drop_unused">drop yöntemiyle etkisi yoktur.</string>
     <string name="validation_route_ignored_by_action">%1$s kuralı bunu yok sayar; yalnızca şu eylemlere uygulanır: %2$s.</string>
     <string name="validation_route_matches_all">Bu kuralın eşleşme koşulu yok, bu yüzden tüm trafikle eşleşir.</string>
+    <string name="validation_route_and_warning">Bu kuralda seçilen tüm koşullar aynı anda sağlanmalıdır (VE). Ayrı ayrı eşleşmeleri için “Herhangi biri eşleşsin (VEYA)” seçeneğini açın veya ayrı kurallar oluşturun.</string>
     <string name="validation_route_issue">%1$s: %2$s</string>
     <string name="validation_route_issue_value">%1$s (\"%2$s\"): %3$s</string>
     <string name="validation_route_rule_warning">Kural \"%1$s\": %2$s</string>

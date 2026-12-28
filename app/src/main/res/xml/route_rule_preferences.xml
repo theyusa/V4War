@@ -70,6 +70,11 @@
             app:icon="@drawable/ic_hardware_router"
             app:key="network_type"
             app:title="@string/route_rule_network_type" />
+        <SwitchPreference
+            app:icon="@drawable/ic_baseline_alt_route_24"
+            app:key="match_any"
+            app:summary="@string/route_rule_match_any_sum"
+            app:title="@string/route_rule_match_any" />
     </PreferenceCategory>
 
     <Preference

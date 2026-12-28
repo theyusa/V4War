@@ -1130,6 +1130,7 @@
     <string name="route_summary_private_ip">private IP</string>
     <string name="route_summary_private_source_ip">private source IP</string>
     <string name="route_summary_no_conditions">all connections</string>
+    <string name="route_summary_match_any">any (OR)</string>
     <string name="route_summary_inverted">inverted</string>
     <string name="route_summary_metered">metered network</string>
     <string name="route_rule_title">Route rule</string>
@@ -1190,6 +1191,8 @@
     <string name="route_rule_ip_version">IP version</string>
     <string name="route_rule_inbound">Inbound</string>
     <string name="route_rule_inbound_hint">One inbound tag per line</string>
+    <string name="route_rule_match_any">Match any condition (OR)</string>
+    <string name="route_rule_match_any_sum">Off: all conditions must match (AND). On: matches if any condition fits (OR)</string>
     <string name="route_rule_invert">Invert</string>
     <string name="route_rule_invert_sum">Match the connections the conditions do not match</string>
     <string name="route_rule_override_address">Override address</string>
@@ -3019,6 +3022,7 @@
     <string name="validation_route_no_drop_unused">Has no effect with the drop method.</string>
     <string name="validation_route_ignored_by_action">A %1$s rule ignores it; it applies only to these actions: %2$s.</string>
     <string name="validation_route_matches_all">This rule has no match conditions, so it matches all traffic.</string>
+    <string name="validation_route_and_warning">All selected conditions must match at the same time (AND). Turn on “Match any condition (OR)” or split into separate rules if any one of them should match.</string>
     <string name="validation_route_issue">%1$s: %2$s</string>
     <string name="validation_route_issue_value">%1$s (\"%2$s\"): %3$s</string>
     <string name="validation_route_rule_warning">Rule \"%1$s\": %2$s</string>

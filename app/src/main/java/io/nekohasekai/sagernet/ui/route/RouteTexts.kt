@@ -103,6 +103,7 @@ internal object RouteTexts {
         if (parts.isEmpty()) {
             parts.add(context.getString(R.string.route_summary_no_conditions))
         }
+        if (rule.match_any) parts.add(context.getString(R.string.route_summary_match_any))
         if (rule.invert) parts.add(context.getString(R.string.route_summary_inverted))
         return parts.joinToString(" · ")
     }

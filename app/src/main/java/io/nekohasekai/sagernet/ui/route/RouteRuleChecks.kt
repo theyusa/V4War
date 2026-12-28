@@ -111,6 +111,7 @@ internal object RouteRuleChecks {
         "protocol" to R.string.route_rule_protocol,
         "ip_version" to R.string.route_rule_ip_version,
         "inbound" to R.string.route_rule_inbound,
+        "match_any" to R.string.route_rule_match_any,
         "invert" to R.string.route_rule_invert,
         "rule_set" to R.string.route_rule_rule_sets,
         "package_name" to R.string.route_rule_apps,

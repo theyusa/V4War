@@ -73,6 +73,7 @@ data class RouteRuleEntity(
     @ColumnInfo(name = "tls_fragment_fallback_delay", defaultValue = "") var tlsFragmentFallbackDelay: String = "",
     @ColumnInfo(name = "tls_record_fragment", defaultValue = "0") var tlsRecordFragment: Boolean = false,
     @ColumnInfo(name = "disabled", defaultValue = "0") var disabled: Boolean = false,
+    @ColumnInfo(name = "match_any", defaultValue = "0") var matchAny: Boolean = false,
 ) {
 
     fun toModel(): RouteRule = RouteRule().also {
@@ -99,6 +100,7 @@ data class RouteRuleEntity(
         it.process_path_regex = listFromJson(processPathRegexJson)
         it.package_name = listFromJson(packageNameJson)
         it.rule_set = listFromJson(ruleSetJson)
+        it.match_any = matchAny
         it.invert = invert
         it.outbound_id = outboundId
         it.action = action
@@ -173,6 +175,7 @@ data class RouteRuleEntity(
             tlsFragmentFallbackDelay = r.tls_fragment_fallback_delay,
             tlsRecordFragment = r.tls_record_fragment,
             disabled = r.disabled,
+            matchAny = r.match_any,
         )
 
         /** QListStr2QJsonArray (Utils.cpp:110-118) written compact. */

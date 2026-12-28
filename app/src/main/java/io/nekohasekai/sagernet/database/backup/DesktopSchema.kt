@@ -161,6 +161,7 @@ object DesktopSchema {
             network_type_json TEXT,
             network_is_expensive INTEGER NOT NULL DEFAULT 0,
             package_name_regex_json TEXT,
+            match_any INTEGER NOT NULL DEFAULT 0,
             PRIMARY KEY (route_profile_id, rule_order),
             FOREIGN KEY(route_profile_id) REFERENCES route_profiles(id) ON DELETE CASCADE
         )

@@ -85,7 +85,7 @@ class RuleSetReliabilityTest {
     }
 
     @Test
-    fun packageNameAndDomainSuffixInSameRuleEmitFlatAndRule() {
+    fun packageNameAndDomainSuffixInSameRuleEmitFlatAndRuleAndWarn() {
         val combined = RouteRule().apply {
             package_name.add("com.example.browser")
             domain_suffix.add(".ir")
@@ -95,6 +95,46 @@ class RuleSetReliabilityTest {
         assertTrue(json["package_name"] != null)
         assertTrue(json["domain_suffix"] != null)
         assertEquals(null, json["type"])
+        val warnings = combined.validate()
+        assertTrue(warnings.any { it.attr == "match_any" && it.severity == io.nekohasekai.sagernet.validation.Severity.Warning })
+    }
+
+    @Test
+    fun matchAnyEmitsLogicalOrRuleAndClearsAndWarning() {
+        val rule = RouteRule().apply {
+            name = "Iran OR"
+            domain_suffix.add(".ir")
+            rule_set.addAll(listOf("geoip-ir", "geosite-ir"))
+            package_name.add("com.example.bank")
+            match_any = true
+            outbound_id = OutboundIds.DIRECT
+        }
+        val json = rule.toConfigJson("direct")
+        assertEquals("logical", json.string("type"))
+        assertEquals("or", json.string("mode"))
+        assertEquals("route", json.string("action"))
+        assertEquals("direct", json.string("outbound"))
+        val subRules = json.array("rules")
+        assertEquals(3, subRules.size)
+        assertTrue(rule.validate().none { it.attr == "match_any" })
+
+        val profile = RouteProfile().apply {
+            name = "OR Share"
+            rules.add(rule)
+        }
+        val link = RouteShare.toShareLink(profile) { null }
+        val imported = RouteShare.fromShareInput(link, { null }, env = RuleEnv())
+        assertTrue(imported.profile!!.rules.single().match_any)
+    }
+
+    @Test
+    fun networkAndPortDoesNotTriggerTargetAndWarning() {
+        val tcp443 = RouteRule().apply {
+            network = "tcp"
+            port.add("443")
+            outbound_id = OutboundIds.PROXY
+        }
+        assertTrue(tcp443.validate().none { it.attr == "match_any" })
     }
 
     @Test
