@@ -31,7 +31,7 @@ internal fun roundedRouteSurface(tint: Int, radius: Int, fill: Int = Color.TRANS
 
 internal data class RouteChoice(
     val title: String, val summary: String, val icon: Int, val color: Int,
-    val checked: Boolean = false, val select: () -> Unit
+    val checked: Boolean = false, val badgeText: String = "", val select: () -> Unit
 )
 
 /** Search and destination drill-down use the same list with a bounded, keyboard-aware viewport. */
@@ -107,12 +107,24 @@ internal fun Context.routeChoices(
                 minimumHeight = dp2px(60)
                 background = roundedRouteSurface(choice.color,16,
                     if (choice.checked) ColorUtils.blendARGB(bg,accent,.13f) else bg)
-                addView(icon(choice.icon,choice.color).apply {
-                    background = GradientDrawable().apply {
-                        cornerRadius = dp2px(12).toFloat()
-                        setColor(ColorUtils.setAlphaComponent(choice.color,32))
+                val badgeBg = GradientDrawable().apply {
+                    cornerRadius = dp2px(12).toFloat()
+                    setColor(ColorUtils.setAlphaComponent(choice.color, 32))
+                }
+                val badge: View = if (choice.badgeText.isNotBlank()) {
+                    TextView(context).apply {
+                        text = choice.badgeText
+                        textSize = 18f
+                        gravity = Gravity.CENTER
+                        includeFontPadding = false
+                        background = badgeBg
                     }
-                },dp2px(36),dp2px(36))
+                } else {
+                    icon(choice.icon, choice.color).apply {
+                        background = badgeBg
+                    }
+                }
+                addView(badge, dp2px(36), dp2px(36))
                 addView(LinearLayout(context).apply {
                     orientation = LinearLayout.VERTICAL
                     addView(textCell(14f,primary).apply { text = choice.title; setTypeface(null,Typeface.BOLD) })

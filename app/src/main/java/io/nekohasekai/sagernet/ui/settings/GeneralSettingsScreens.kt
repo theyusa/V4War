@@ -521,10 +521,11 @@ class AppearanceSettingsFragment : SettingsScreenFragment(R.xml.settings_appeara
             DataStore.appLanguage = tag
             val host = activity
             view?.postDelayed({
-                val changed = AppLocale.apply(tag)
-                if (changed && host != null && !host.isFinishing && !host.isDestroyed) {
-                    ActivityCompat.recreate(host)
+                if (!AppLocale.willChange(tag)) return@postDelayed
+                if (host != null && !host.isFinishing && !host.isDestroyed) {
+                    AppLocale.captureTransitionSnapshot(host)
                 }
+                AppLocale.apply(tag)
             }, 140L)
             true
         }

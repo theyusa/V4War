@@ -58,7 +58,7 @@ internal fun RouteProfileActivity.pickPreset(profile: RouteProfile, catalog: Rul
         buttons.forEachIndexed { i, b -> b.setOnClickListener { target = destinations[i]; render() } }
         render()
         val rows = options.map { item ->
-            RouteChoice(item.title, item.detail, icon, if (icon == apps) blue else mint) {
+            RouteChoice(item.title, item.detail, icon, if (icon == apps) blue else mint, badgeText = item.badgeText) {
                 add(RoutePresets.draft(item, target))
             }
         }

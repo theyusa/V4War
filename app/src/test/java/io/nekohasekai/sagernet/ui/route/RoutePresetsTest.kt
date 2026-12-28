@@ -12,6 +12,7 @@ class RoutePresetsTest {
     @Test fun countriesRequireCatalogAndIsoCode() {
         val rows = RoutePresets.sets(catalog, true, Locale.GERMANY)
         assertEquals(listOf("geoip-de", "geoip-tr"), rows.map { it.detail })
+        assertEquals(listOf("🇩🇪", "🇹🇷"), rows.map { it.badgeText })
         assertTrue(RoutePresets.sets(RuleSetCatalog(emptyList()), true, Locale.US).isEmpty())
         val rule = RoutePresets.draft(rows.first(), OutboundIds.DIRECT)
         assertEquals(listOf("geoip-de"), rule.rule_set)
@@ -22,6 +23,7 @@ class RoutePresetsTest {
     @Test fun serviceAndAppHaveSeparateMatchers() {
         val service = RoutePresets.sets(catalog, false, Locale.US).single()
         assertEquals("geosite-youtube", service.detail)
+        assertEquals("", service.badgeText)
         assertTrue(service.rule.package_name.isEmpty())
         val app = RoutePresets.app("Test", listOf("org.example.app", "org.example.app"))
         val blocked = RoutePresets.draft(app, OutboundIds.BLOCK)

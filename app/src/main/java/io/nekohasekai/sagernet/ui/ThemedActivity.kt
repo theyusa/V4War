@@ -3,6 +3,10 @@ package io.nekohasekai.sagernet.ui
 import android.content.res.Configuration
 import android.graphics.Color
 import android.os.Bundle
+import android.view.View
+import android.view.ViewGroup
+import android.view.animation.DecelerateInterpolator
+import android.widget.ImageView
 import android.widget.TextView
 import androidx.activity.SystemBarStyle
 import androidx.activity.enableEdgeToEdge
@@ -16,6 +20,7 @@ import com.google.android.material.appbar.AppBarLayout
 import com.google.android.material.snackbar.Snackbar
 import io.nekohasekai.sagernet.R
 import io.nekohasekai.sagernet.ktx.getColorAttr
+import io.nekohasekai.sagernet.utils.AppLocale
 import io.nekohasekai.sagernet.utils.Theme
 import io.nekohasekai.sagernet.widget.applyTopInset
 import kotlinx.coroutines.Dispatchers
@@ -72,6 +77,49 @@ abstract class ThemedActivity : AppCompatActivity {
     override fun onPostCreate(savedInstanceState: Bundle?) {
         super.onPostCreate(savedInstanceState)
         syncLiveBackground()
+        if (!isDialog && savedInstanceState != null) {
+            val snapshot = AppLocale.consumeTransitionSnapshot()
+            if (snapshot != null) {
+                val decor = window?.decorView as? ViewGroup
+                if (decor != null) {
+                    val overlay = ImageView(this).apply {
+                        scaleType = ImageView.ScaleType.FIT_XY
+                        setImageBitmap(snapshot)
+                        isClickable = false
+                        isFocusable = false
+                    }
+                    decor.addView(
+                        overlay,
+                        ViewGroup.LayoutParams(
+                            ViewGroup.LayoutParams.MATCH_PARENT,
+                            ViewGroup.LayoutParams.MATCH_PARENT,
+                        ),
+                    )
+                    overlay.post {
+                        overlay.animate()
+                            .alpha(0f)
+                            .setDuration(240L)
+                            .setInterpolator(DecelerateInterpolator())
+                            .withEndAction {
+                                decor.removeView(overlay)
+                                if (!snapshot.isRecycled) snapshot.recycle()
+                            }
+                            .start()
+                    }
+                } else if (!snapshot.isRecycled) {
+                    snapshot.recycle()
+                }
+            } else if (AppLocale.consumePendingFade()) {
+                findViewById<View>(android.R.id.content)?.apply {
+                    alpha = 0f
+                    animate()
+                        .alpha(1f)
+                        .setDuration(200L)
+                        .setInterpolator(DecelerateInterpolator())
+                        .start()
+                }
+            }
+        }
     }
 
     protected fun syncLiveBackground(style: Int = io.nekohasekai.sagernet.database.DataStore.liveBackground) {

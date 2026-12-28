@@ -1,11 +1,12 @@
 package io.nekohasekai.sagernet.ui.route
 
+import io.nekohasekai.sagernet.database.ProxyEntity
 import io.nekohasekai.sagernet.route.*
 import java.util.Locale
 
 /** UI drafts only. Nothing here saves profiles or changes the active route. */
 internal object RoutePresets {
-    data class Option(val title: String, val detail: String, val rule: RouteRule)
+    data class Option(val title: String, val detail: String, val rule: RouteRule, val badgeText: String = "")
     private val iso = Locale.getISOCountries().toSet()
     private val countries = Regex("geoip-([a-z]{2})", RegexOption.IGNORE_CASE)
     private val services = listOf("youtube", "telegram", "google", "netflix", "spotify",
@@ -17,16 +18,20 @@ internal object RoutePresets {
         val collator = java.text.Collator.getInstance(locale)
         return catalog.names().mapNotNull { tag ->
             if (catalog.urlOf(tag).isNullOrBlank()) return@mapNotNull null
-            val title = if (country) {
+            val title: String
+            val badgeText: String
+            if (country) {
                 val code = countries.matchEntire(tag)?.groupValues?.get(1)?.uppercase(Locale.ROOT)
                     ?: return@mapNotNull null
                 if (code !in iso) return@mapNotNull null
-                Locale.Builder().setRegion(code).build().getDisplayCountry(locale)
+                title = Locale.Builder().setRegion(code).build().getDisplayCountry(locale)
+                badgeText = ProxyEntity.countryFlag(code)
             } else {
                 if (!tag.startsWith("geosite-") || tag.length <= 8) return@mapNotNull null
-                tag.substring(8).replace('-', ' ').replaceFirstChar { it.uppercase() }
+                title = tag.substring(8).replace('-', ' ').replaceFirstChar { it.uppercase() }
+                badgeText = ""
             }
-            Option(title, tag, RouteRule().apply { rule_set.add(tag) })
+            Option(title, tag, RouteRule().apply { rule_set.add(tag) }, badgeText = badgeText)
         }.sortedWith(compareBy<Option> {
             if (country) {
                 when (it.detail.substringAfter('-').uppercase(Locale.ROOT)) {
