@@ -1,31 +1,42 @@
 <?xml version="1.0" encoding="utf-8"?>
 <menu xmlns:android="http://schemas.android.com/apk/res/android">
-    <item android:id="@+id/route_appearance" android:title="@string/route_ui_appearance" />
+    <item
+        android:id="@+id/route_appearance"
+        android:icon="@drawable/ic_baseline_color_lens_24"
+        android:title="@string/route_ui_appearance" />
     <item
         android:id="@+id/action_route_edit"
+        android:icon="@drawable/ic_image_edit"
         android:title="@string/edit" />
     <item
         android:id="@+id/action_route_clone"
+        android:icon="@drawable/ic_action_note_add"
         android:title="@string/route_clone" />
     <item
         android:id="@+id/action_route_share"
+        android:icon="@drawable/ic_social_share"
         android:title="@string/share">
         <menu>
             <item
                 android:id="@+id/action_route_share_clipboard"
+                android:icon="@drawable/ic_content_copy"
                 android:title="@string/action_export_clipboard" />
             <item
                 android:id="@+id/action_route_share_qr"
+                android:icon="@drawable/ic_baseline_grid_view_24"
                 android:title="@string/share_qr_nfc" />
         </menu>
     </item>
     <item
         android:id="@+id/action_route_update"
+        android:icon="@drawable/ic_baseline_update_24"
         android:title="@string/group_update" />
     <item
         android:id="@+id/action_route_tester"
+        android:icon="@drawable/ic_baseline_manage_search_24"
         android:title="@string/route_tester" />
     <item
         android:id="@+id/action_route_delete"
+        android:icon="@drawable/ic_baseline_delete_24"
         android:title="@string/delete" />
 </menu>

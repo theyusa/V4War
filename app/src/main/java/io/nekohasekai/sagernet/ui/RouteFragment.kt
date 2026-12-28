@@ -20,7 +20,6 @@ import android.widget.LinearLayout
 import io.nekohasekai.sagernet.ui.route.RouteChoice
 import io.nekohasekai.sagernet.ui.route.routeChoices
 import io.nekohasekai.sagernet.ui.route.RouteAppearance
-import io.nekohasekai.sagernet.ui.route.RoutePresets
 import io.nekohasekai.sagernet.ui.route.roundedRouteSurface
 import io.nekohasekai.sagernet.ktx.getColorAttr
 import android.widget.ImageView
@@ -28,6 +27,7 @@ import android.widget.TextView
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
+import androidx.appcompat.widget.PopupMenu
 import androidx.appcompat.widget.SearchView
 import androidx.appcompat.widget.Toolbar
 import androidx.core.content.res.ResourcesCompat
@@ -357,7 +357,7 @@ class RouteFragment : ToolbarFragment(R.layout.layout_route), Toolbar.OnMenuItem
         val ctx = requireContext()
         ctx.routeChoices(getString(R.string.route_ui_create), listOf(
             RouteChoice(getString(R.string.preset_title), getString(R.string.preset_start),
-                R.drawable.ic_baseline_grid_view_24, FlowExit.PROXY.color(ctx)) { presetTarget() },
+                R.drawable.ic_baseline_grid_view_24, FlowExit.PROXY.color(ctx)) { edit(0L, "presets") },
             RouteChoice(getString(R.string.route_new_structured), getString(R.string.route_ui_local_help),
                 R.drawable.ic_baseline_alt_route_24, FlowExit.PROXY.color(ctx)) { newProfile(false) },
             RouteChoice(getString(R.string.route_new_remote), getString(R.string.route_ui_remote_help),
@@ -367,21 +367,6 @@ class RouteFragment : ToolbarFragment(R.layout.layout_route), Toolbar.OnMenuItem
                 openJson.launch(arrayOf("application/json", "text/*", "application/octet-stream"))
             }
         ), R.string.route_flow_nothing)
-    }
-
-    private fun presetTarget() {
-        val ctx = requireContext()
-        val create = RouteChoice(getString(R.string.preset_new), getString(R.string.preset_draft),
-            R.drawable.ic_baseline_add_road_24, FlowExit.PROXY.color(ctx)) { edit(0L, "presets") }
-        val local = adapter.profiles.filter(RoutePresets::editable).sortedByDescending { it.id == adapter.currentId }
-        val rows = local.map { p ->
-            val badge = RouteAppearance.badge(ctx, p)
-            RouteChoice(p.name, profileSummary(p), badge.icon, badge.color, p.id == adapter.currentId) {
-                edit(p.id, "presets")
-            }
-        }
-        ctx.routeChoices(getString(R.string.preset_title), listOf(create) + rows,
-            R.string.route_flow_nothing, searchable = rows.size > 6)
     }
 
     private fun newProfile(remote: Boolean) {
@@ -909,7 +894,7 @@ class RouteFragment : ToolbarFragment(R.layout.layout_route), Toolbar.OnMenuItem
                 itemView.isLongClickable = false
             }
             binding.edit.setHapticClickListener { edit(profile.id) }
-            binding.options.setHapticClickListener { showMenu(profile) }
+            binding.options.setHapticClickListener { showMenu(it, profile) }
         }
 
         private fun customize(profile: RouteProfile) {
@@ -919,55 +904,47 @@ class RouteFragment : ToolbarFragment(R.layout.layout_route), Toolbar.OnMenuItem
             }
         }
 
-        private fun showMenu(profile: RouteProfile) {
+        private fun showMenu(anchor: View, profile: RouteProfile) {
             val ctx = requireContext()
-            val badge = RouteAppearance.badge(ctx, profile)
-            val choices = buildList {
-                add(RouteChoice(getString(R.string.route_ui_appearance), "", badge.icon, badge.color) { customize(profile) })
-                add(
-                    RouteChoice(
-                        getString(if (profile.is_raw) R.string.route_raw_view else R.string.edit),
-                        "",
-                        R.drawable.ic_image_edit,
-                        FlowExit.PROXY.color(ctx),
-                    ) { edit(profile.id) },
-                )
-                if (!profile.is_raw) {
-                    add(RouteChoice(getString(R.string.route_clone), "", R.drawable.ic_action_note_add, FlowExit.DIRECT.color(ctx)) { clone(profile.id) })
-                    add(
-                        RouteChoice(getString(R.string.share), "", R.drawable.ic_social_share, FlowExit.OTHER.color(ctx)) {
-                            ctx.routeChoices(
-                                getString(R.string.share),
-                                listOf(
-                                    RouteChoice(getString(R.string.action_export_clipboard), "", R.drawable.ic_content_copy, FlowExit.PROXY.color(ctx)) {
-                                        share(profile.id, qr = false)
-                                    },
-                                    RouteChoice(getString(R.string.share_qr_nfc), "", R.drawable.ic_baseline_grid_view_24, FlowExit.DIRECT.color(ctx)) {
-                                        share(profile.id, qr = true)
-                                    },
-                                ),
-                                R.string.route_flow_nothing,
-                            )
-                        },
-                    )
-                }
-                if (profile.is_remote) {
-                    add(
-                        RouteChoice(getString(R.string.group_update), "", R.drawable.ic_baseline_update_24, FlowExit.WARP.color(ctx)) {
-                            runRemoteUpdates(listOf(profile.id))
-                        },
-                    )
-                }
-                if (!profile.is_raw) {
-                    add(
-                        RouteChoice(getString(R.string.route_tester), "", R.drawable.ic_baseline_manage_search_24, FlowExit.DIRECT.color(ctx)) {
-                            startActivity(Intent(ctx, RouteTesterActivity::class.java).putExtra(RouteTesterActivity.EXTRA_ROUTE_ID, profile.id))
-                        },
-                    )
-                }
-                add(RouteChoice(getString(R.string.delete), "", R.drawable.ic_baseline_delete_24, FlowExit.BLOCK.color(ctx)) { delete(profile) })
+            val popup = PopupMenu(ctx, anchor, Gravity.END)
+            popup.setForceShowIcon(true)
+            popup.menuInflater.inflate(R.menu.route_item_menu, popup.menu)
+            if (!profile.is_remote) popup.menu.removeItem(R.id.action_route_update)
+            if (profile.is_raw) {
+                popup.menu.findItem(R.id.action_route_edit)?.setTitle(R.string.route_raw_view)
+                popup.menu.removeItem(R.id.action_route_clone)
+                popup.menu.removeItem(R.id.action_route_share)
+                // Android never builds a config from a raw profile.
+                popup.menu.removeItem(R.id.action_route_tester)
             }
-            ctx.routeChoices(profile.name, choices, R.string.route_flow_nothing)
+            val normalTint = ctx.getColorAttr(android.R.attr.textColorPrimary)
+            val deleteTint = FlowExit.BLOCK.color(ctx)
+            fun tintMenu(menu: android.view.Menu) {
+                for (i in 0 until menu.size()) {
+                    val item = menu.getItem(i)
+                    val color = if (item.itemId == R.id.action_route_delete) deleteTint else normalTint
+                    item.icon?.mutate()?.setTint(color)
+                    item.subMenu?.let(::tintMenu)
+                }
+            }
+            tintMenu(popup.menu)
+            popup.setOnMenuItemClickListener { item ->
+                when (item.itemId) {
+                    R.id.route_appearance -> customize(profile)
+                    R.id.action_route_edit -> edit(profile.id)
+                    R.id.action_route_clone -> clone(profile.id)
+                    R.id.action_route_share_clipboard -> share(profile.id, qr = false)
+                    R.id.action_route_share_qr -> share(profile.id, qr = true)
+                    R.id.action_route_update -> runRemoteUpdates(listOf(profile.id))
+                    R.id.action_route_tester -> startActivity(
+                        Intent(ctx, RouteTesterActivity::class.java).putExtra(RouteTesterActivity.EXTRA_ROUTE_ID, profile.id)
+                    )
+                    R.id.action_route_delete -> delete(profile)
+                    else -> return@setOnMenuItemClickListener false
+                }
+                true
+            }
+            popup.show()
         }
     }
 }
