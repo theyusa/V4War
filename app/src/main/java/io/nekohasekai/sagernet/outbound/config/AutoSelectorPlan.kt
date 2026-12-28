@@ -3,6 +3,7 @@ package io.nekohasekai.sagernet.outbound.config
 import io.nekohasekai.sagernet.outbound.BuildContext
 import io.nekohasekai.sagernet.outbound.Outbound
 import io.nekohasekai.sagernet.outbound.OutboundFactory
+import io.nekohasekai.sagernet.outbound.json.JsonInput
 import io.nekohasekai.sagernet.outbound.types.AutoSelector
 import io.nekohasekai.sagernet.outbound.types.Custom
 import io.nekohasekai.sagernet.plugin.PluginManager
@@ -25,6 +26,8 @@ enum class AutoSelectorSkip(@JvmField val reason: String) {
     MemberFilter("not selected individually"),
     NameFilter("filtered out by name"),
     CountryFilter("filtered out by country"),
+    ServiceFilter("filtered out by service"),
+    ServiceUnchecked("not checked for the chosen services"),
     Unavailable("last test failed"),
     XrayFullChained("Xray full config cannot be combined with the group's proxies"),
     Tor("Tor anonymity profile"),
@@ -36,7 +39,7 @@ enum class AutoSelectorSkip(@JvmField val reason: String) {
 }
 
 /** One profile of a tracked group as the plan reads it: the parsed outbound and the stored test columns. */
-class SelectorMember(
+class SelectorMember @JvmOverloads constructor(
     @JvmField val id: Long,
     /** Null when the row is gone. */
     @JvmField val outbound: Outbound?,
@@ -46,6 +49,8 @@ class SelectorMember(
     @JvmField val latencyAt: Long,
     /** ISO code of the last IP test, "" = unknown. */
     @JvmField val testCountry: String,
+    /** The stored service check document, "" = never checked. */
+    @JvmField val serviceChecks: String = "",
 )
 
 /** GroupsRepo::GetGroup with Group::Profiles(): the members in list order and the resolved landing / front proxy. */
@@ -351,7 +356,11 @@ class AutoSelectorPlanner @JvmOverloads constructor(
 
     // excludedCountries: "!RU" items, removed whether or not includes are given; [tiers] in tier order, priority strategy only.
     private class Filters(
-        val name: Pattern?, val countries: Set<String>, val excludedCountries: Set<String>, val tiers: List<TierFilter>,
+        val name: Pattern?,
+        val countries: Set<String>,
+        val excludedCountries: Set<String>,
+        val services: List<String>,
+        val tiers: List<TierFilter>,
     )
 
     // buildFilters (cpp:40-67): an invalid regex filters nothing (the editor refuses to save one).
@@ -383,7 +392,7 @@ class AutoSelectorPlanner @JvmOverloads constructor(
             }
             TierFilter(tier.gid, compiled, true)
         }
-        return Filters(name, countries, excludedCountries, tiers)
+        return Filters(name, countries, excludedCountries, selector.serviceFilter, tiers)
     }
 
     // memberTierOf (cpp:69-80): first match wins, tiers.size when none does; an invalid pattern matches nothing.
@@ -433,6 +442,13 @@ class AutoSelectorPlanner @JvmOverloads constructor(
             if (country.isEmpty() || country in filters.excludedCountries ||
                 (filters.countries.isNotEmpty() && country !in filters.countries)
             ) return AutoSelectorSkip.CountryFilter
+        }
+        if (filters.services.isNotEmpty()) {
+            when (ServiceReach.of(JsonInput.parseObject(member.serviceChecks), filters.services)) {
+                ServiceReach.Reached -> Unit
+                ServiceReach.Missed -> return AutoSelectorSkip.ServiceFilter
+                ServiceReach.Unchecked -> return AutoSelectorSkip.ServiceUnchecked
+            }
         }
         // Only a fresh failure excludes a member; an old one would exile it permanently.
         if (selector.excludeUnavailable && member.latency < 0 && hasFreshResult(member, selector, now)) {

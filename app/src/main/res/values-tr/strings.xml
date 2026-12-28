@@ -1409,6 +1409,8 @@
     <string name="autosel_skip_management">OpenVPN veya OpenConnect profili</string>
     <string name="autosel_skip_name">ada göre filtrelendi</string>
     <string name="autosel_skip_country">ülkeye göre filtrelendi</string>
+    <string name="autosel_skip_service">servise göre filtrelendi</string>
+    <string name="autosel_skip_service_unchecked">seçili servisler için test edilmemiş</string>
     <string name="autosel_skip_unavailable">son test başarısız oldu</string>
     <string name="autosel_skip_xray_chained">Xray tam yapılandırması grubun vekil sunucularıyla birleştirilemez</string>
     <string name="autosel_skip_unsupported">bu derlemenin kullanamayacağı tür</string>
@@ -1419,6 +1421,8 @@
     <string name="autosel_country_filter">Yalnızca ülkeler</string>
     <string name="autosel_country_filter_tip">Virgülle ayrılmış ülke kodları, boş herhangi biri demektir. IP testinin bulduğu ülkeyi kullanır, bu yüzden bu ayarlıyken hiç IP testi yapılmamış profiller atlanır.</string>
     <string name="autosel_country_filter_empty">Tüm ülkeler</string>
+    <string name="autosel_service_filter">Yalnızca şu servislere erişenler</string>
+    <string name="autosel_service_filter_empty">Tüm servisler</string>
     <string name="autosel_build_limit">En iyileri çalıştır</string>
     <string name="autosel_build_limit_tip">Çalışan yapılandırmaya kaç profilin yükleneceği. Seçici bunlar arasında yeniden bağlantı olmadan anında geçiş yapar. Yüksek değer daha fazla bellek ve başlangıç süresi demektir.</string>
     <string name="autosel_pool_cap">En fazla sırala</string>

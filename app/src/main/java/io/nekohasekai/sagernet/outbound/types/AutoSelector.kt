@@ -33,6 +33,9 @@ class AutoSelector : Outbound("autoselector") {
 
     /** Comma-separated ISO codes matched against the members' test_country, empty = all. */
     @JvmField var countryFilter: String = ""
+
+    /** Service ids every member's stored service check must find available or partial, empty = any. */
+    @JvmField var serviceFilter: MutableList<String> = ArrayList()
     @JvmField var excludeUnavailable: Boolean = true
 
     @JvmField var poolCap: Int = 1000
@@ -178,6 +181,7 @@ class AutoSelector : Outbound("autoselector") {
         } else null
         if (obj.contains("name_filter")) nameFilter = obj.string("name_filter")
         if (obj.contains("country_filter")) countryFilter = obj.string("country_filter")
+        if (obj.contains("service_filter")) serviceFilter = obj.array("service_filter").strings()
         if (obj.contains("exclude_unavailable")) excludeUnavailable = boolOr(obj["exclude_unavailable"], true)
         if (obj.contains("pool_cap")) poolCap = intOr(obj["pool_cap"], 1000)
         if (obj.contains("build_limit")) buildLimit = intOr(obj["build_limit"], 300)
@@ -236,6 +240,7 @@ class AutoSelector : Outbound("autoselector") {
         includedProfileIds?.let { obj["included_profile_ids"] = idArray(it) }
         obj["name_filter"] = nameFilter
         obj["country_filter"] = countryFilter
+        obj["service_filter"] = JsonValues.stringArray(serviceFilter)
         obj["exclude_unavailable"] = excludeUnavailable
         obj["pool_cap"] = poolCap
         obj["build_limit"] = buildLimit
@@ -287,6 +292,7 @@ class AutoSelector : Outbound("autoselector") {
         val seen = HashSet<Long>()
         gids = gids.filterTo(ArrayList()) { it >= 0 && seen.add(it) }
         includedProfileIds = includedProfileIds?.filter { it > 0 }?.distinct()?.toMutableList()
+        serviceFilter = serviceFilter.map { it.trim() }.filter { it.isNotEmpty() }.distinct().toMutableList()
         if (urltestMode !in listOf("fastest", "balancer", "failover")) urltestMode = "fastest"
         if (balancerPool < 1) balancerPool = 1
         if (balancerPoolToleranceMs < 0) balancerPoolToleranceMs = 0

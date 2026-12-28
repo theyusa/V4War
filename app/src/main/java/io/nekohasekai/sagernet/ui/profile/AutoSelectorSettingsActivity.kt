@@ -20,6 +20,7 @@ import io.nekohasekai.sagernet.ktx.showExpressive
 import io.nekohasekai.sagernet.Action
 import io.nekohasekai.sagernet.R
 import io.nekohasekai.sagernet.bg.autoselector.AutoSelectorProfiles
+import io.nekohasekai.sagernet.bg.test.ServiceCatalog
 import io.nekohasekai.sagernet.database.DataStore
 import io.nekohasekai.sagernet.database.GroupRepo
 import io.nekohasekai.sagernet.database.ProfileManager
@@ -29,6 +30,7 @@ import io.nekohasekai.sagernet.databinding.LayoutAutoSelectorTierBinding
 import io.nekohasekai.sagernet.ktx.Logs
 import io.nekohasekai.sagernet.ktx.runOnDefaultDispatcher
 import io.nekohasekai.sagernet.ktx.runOnMainDispatcher
+import io.nekohasekai.sagernet.ktx.tryToShow
 import io.nekohasekai.sagernet.outbound.config.AutoSelectorPlan
 import io.nekohasekai.sagernet.outbound.config.AutoSelectorPlanner
 import io.nekohasekai.sagernet.outbound.config.AutoSelectorSkip
@@ -40,6 +42,7 @@ import io.nekohasekai.sagernet.outbound.types.AutoSelectorChecks
 import io.nekohasekai.sagernet.ui.FormIssue
 import io.nekohasekai.sagernet.ui.ValidationForm
 import io.nekohasekai.sagernet.ui.settings.setExpressiveHelpText
+import io.nekohasekai.sagernet.ui.test.ServiceCheckSelector
 import io.nekohasekai.sagernet.validation.Severity
 import io.nekohasekai.sagernet.validation.Validation
 import java.util.Collections
@@ -72,6 +75,7 @@ class AutoSelectorSettingsActivity : BindingSettingsActivity<AutoSelector>() {
 
         /** The "Add tier" row; the cache holds the edited tiers under it as `{"tiers":[…]}` ([AutoSelector.tiers] is not a binding). */
         const val KEY_TIERS = "tiers"
+        const val KEY_SERVICES = "serviceFilter"
         const val STATE_ADVANCED = "autoselAdvancedExpanded"
         val ADVANCED_CATEGORIES =
             listOf("autoselMembership", "autoselHealth", "autoselSwitching", "autoselEndpoints")
@@ -79,7 +83,7 @@ class AutoSelectorSettingsActivity : BindingSettingsActivity<AutoSelector>() {
 
         /** The fields refreshPlanSummary reads. */
         val PLAN_KEYS = setOf(
-            KEY_GIDS, KEY_MEMBERS, "nameFilter", "countryFilter", "excludeUnavailable", "poolCap", "buildLimit", "resultValidityMins",
+            KEY_GIDS, KEY_MEMBERS, "nameFilter", "countryFilter", KEY_SERVICES, "excludeUnavailable", "poolCap", "buildLimit", "resultValidityMins",
             KEY_STRATEGY, KEY_TIERS,
         )
 
@@ -179,6 +183,7 @@ class AutoSelectorSettingsActivity : BindingSettingsActivity<AutoSelector>() {
     override fun AutoSelector.init() {
         pbm.writeToCacheAll(this)
         DataStore.profileCacheStore.putStringSet(KEY_GIDS, gids.mapTo(LinkedHashSet()) { it.toString() })
+        DataStore.profileCacheStore.putString(KEY_SERVICES, serviceFilter.joinToString("\n"))
         cacheMembers(includedProfileIds)
         DataStore.profileCacheStore.putString(KEY_BALANCER_STICKY_HASH, balancerStickyHash.joinToString(", "))
         putTiers(tiers)
@@ -188,6 +193,7 @@ class AutoSelectorSettingsActivity : BindingSettingsActivity<AutoSelector>() {
         pbm.fromCacheAll(this)
         gids = checkedGroups(gids)
         includedProfileIds = checkedMembers()
+        serviceFilter = chosenServices()
         tiers = cachedTiers()
         balancerStickyHash = parseStickyHash(DataStore.profileCacheStore.getString(KEY_BALANCER_STICKY_HASH).orEmpty())
         nameFilter = nameFilter.trim()
@@ -278,6 +284,7 @@ class AutoSelectorSettingsActivity : BindingSettingsActivity<AutoSelector>() {
         setupGroups()
         setupMembers()
         setupTexts()
+        setupServices()
         findPreference<Preference>("excludeUnavailable")?.setExpressiveHelpText(getString(R.string.autosel_exclude_unavailable_tip))
         findPreference<Preference>("interruptOnSwitch")?.setExpressiveHelpText(getString(R.string.autosel_interrupt_tip))
 
@@ -747,6 +754,49 @@ class AutoSelectorSettingsActivity : BindingSettingsActivity<AutoSelector>() {
     // ------------------------------------------------------------------------------------------------ plan
 
     /** refreshPlanSummary (cpp:242-295) on a throwaway copy: planning normalises what it gets. */
+    /** "Only reaching": the chosen services by name, a tap opens the service list. */
+    private fun PreferenceFragmentCompat.setupServices() {
+        findPreference<Preference>(KEY_SERVICES)?.setOnPreferenceClickListener {
+            ServiceCheckSelector.withCatalog(this@AutoSelectorSettingsActivity, ::pickServices)
+            true
+        }
+        val catalog = ServiceCatalog.saved()
+        showServices(catalog)
+        if (catalog == null && chosenServices().isNotEmpty()) {
+            lifecycleScope.launch { ServiceCheckSelector.described()?.let(::showServices) }
+        }
+    }
+
+    private fun chosenServices(): MutableList<String> =
+        DataStore.profileCacheStore.getString(KEY_SERVICES).orEmpty().lines().filterTo(ArrayList()) { it.isNotEmpty() }
+
+    /** The names in definition order, then the ids [catalog] does not list. */
+    private fun showServices(catalog: ServiceCatalog?) {
+        val chosen = chosenServices()
+        val listed = catalog?.checks.orEmpty().filter { it.id in chosen }.distinctBy { it.id }
+        val names = listed.map { it.name } + (chosen - listed.mapTo(HashSet()) { it.id })
+        fragment?.findPreference<Preference>(KEY_SERVICES)?.summary =
+            names.joinToString(getString(R.string.autosel_list_separator)).ifEmpty { getString(R.string.autosel_service_filter_empty) }
+    }
+
+    private fun pickServices(catalog: ServiceCatalog) {
+        val chosen = chosenServices()
+        val (view, boxes) = ServiceCheckSelector.checkList(this, catalog) { it in chosen }
+        fun choose(ids: List<String>) {
+            if (ids != chosen) DataStore.profileCacheStore.putString(KEY_SERVICES, ids.joinToString("\n"))
+            showServices(catalog)
+        }
+        val builder = MaterialAlertDialogBuilder(this)
+            .setTitle(R.string.autosel_service_filter)
+            .setView(view)
+            .setPositiveButton(android.R.string.ok) { _, _ ->
+                choose(catalog.checks.map { it.id }.distinct().filter { boxes[it]?.isChecked == true })
+            }
+            .setNegativeButton(android.R.string.cancel, null)
+        if (chosen.isNotEmpty()) builder.setNeutralButton(R.string.confirm_clear) { _, _ -> choose(emptyList()) }
+        builder.create().tryToShow()
+    }
+
     private fun refreshPlan() {
         val row = fragment?.findPreference<Preference>(KEY_PLAN) ?: return
         val store = DataStore.profileCacheStore
@@ -756,6 +806,7 @@ class AutoSelectorSettingsActivity : BindingSettingsActivity<AutoSelector>() {
         preview.includedProfileIds = checkedMembers()
         preview.nameFilter = store.getString("nameFilter").orEmpty().trim()
         preview.countryFilter = store.getString("countryFilter").orEmpty().trim()
+        preview.serviceFilter = chosenServices()
         preview.excludeUnavailable = store.getBoolean("excludeUnavailable", true)
         store.getString("poolCap")?.trim()?.toIntOrNull()?.let { preview.poolCap = it }
         store.getString("buildLimit")?.trim()?.toIntOrNull()?.let { preview.buildLimit = it }
@@ -844,6 +895,8 @@ class AutoSelectorSettingsActivity : BindingSettingsActivity<AutoSelector>() {
         AutoSelectorSkip.MemberFilter -> R.string.autosel_skip_member
         AutoSelectorSkip.NameFilter -> R.string.autosel_skip_name
         AutoSelectorSkip.CountryFilter -> R.string.autosel_skip_country
+        AutoSelectorSkip.ServiceFilter -> R.string.autosel_skip_service
+        AutoSelectorSkip.ServiceUnchecked -> R.string.autosel_skip_service_unchecked
         AutoSelectorSkip.Unavailable -> R.string.autosel_skip_unavailable
         AutoSelectorSkip.XrayFullChained -> R.string.autosel_skip_xray_chained
         AutoSelectorSkip.Tor -> R.string.autosel_skip_tor

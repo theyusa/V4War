@@ -275,7 +275,7 @@ object SettingsMapper {
         private fun load(gid: Long): SelectorGroup? {
             val group = (if (gid > 0) SagerDatabase.groupDao.getById(gid) else null) ?: return null
             val members = SagerDatabase.proxyDao.getByGroup(gid).map {
-                SelectorMember(it.id, it.outbound, it.latency, it.latencyAt, it.testCountry.orEmpty())
+                SelectorMember(it.id, it.outbound, it.latency, it.latencyAt, it.testCountry.orEmpty(), it.serviceChecks)
             }
             val landing = group.landingProxyId.takeIf { it > 0 } ?: -1L
             val front = group.frontProxyId.takeIf { it > 0 } ?: -1L
