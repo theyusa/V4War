@@ -80,10 +80,16 @@ class GeneralSettingsFragment : SettingsScreenFragment(R.xml.settings_general) {
     }
 
     private lateinit var rootSettings: Preference
+    private lateinit var showRootOptions: SwitchPreference
 
     override fun bind() {
         val serviceMode = pref<SimpleMenuPreference>(Key.SERVICE_MODE)
         rootSettings = pref(KEY_ROOT_SETTINGS)
+        showRootOptions = pref(SettingsRegistry.SHOW_ROOT_OPTIONS.key)
+        showRootOptions.setOnPreferenceChangeListener { _, newValue ->
+            showRootSettings(forceShow = newValue == true)
+            true
+        }
         serviceMode.setOnPreferenceChangeListener { _, newValue ->
             val mode = newValue.toString()
             when {
@@ -412,8 +418,15 @@ class GeneralSettingsFragment : SettingsScreenFragment(R.xml.settings_general) {
     }
 
     /** VPN mode keeps the entry for VPN + root. */
-    private fun showRootSettings(mode: String = DataStore.serviceMode) {
-        val available = RootClient.available || DataStore.rootMode
+    private fun showRootSettings(
+        mode: String = DataStore.serviceMode,
+        forceShow: Boolean = DataStore.showRootOptions,
+    ) {
+        val detected = RootClient.available || DataStore.rootMode
+        val available = detected || forceShow
+        if (::showRootOptions.isInitialized) {
+            showRootOptions.isVisible = !RootClient.available || forceShow
+        }
         rootSettings.isVisible = (available || DataStore.rootVpnRedirect) && mode != Key.MODE_PROXY
         val menu = pref<SimpleMenuPreference>(Key.SERVICE_MODE)
         val entries = resources.getStringArray(R.array.service_modes)

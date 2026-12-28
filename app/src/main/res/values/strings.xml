@@ -841,6 +841,8 @@
     <string name="cag_ntp">NTP</string>
     <string name="skip_delete_confirmation">Skip delete confirmation</string>
     <string name="skip_delete_confirmation_sum">Remove profiles without asking first</string>
+    <string name="show_root_options">Show Root options</string>
+    <string name="show_root_options_sum">Display Root service mode and Root settings even when root is not detected automatically</string>
     <string name="random_inbound_port">Random port</string>
     <string name="random_inbound_port_sum">Pick a free port each time the service starts</string>
     <string name="inbound_auth">Enable authorization</string>

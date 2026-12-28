@@ -226,5 +226,10 @@
             app:key="skip_delete_confirmation"
             app:summary="@string/skip_delete_confirmation_sum"
             app:title="@string/skip_delete_confirmation" />
+        <SwitchPreference
+            app:icon="@drawable/baseline_developer_board_24"
+            app:key="show_root_options"
+            app:summary="@string/show_root_options_sum"
+            app:title="@string/show_root_options" />
     </PreferenceCategory>
 </PreferenceScreen>

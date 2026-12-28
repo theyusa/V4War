@@ -204,6 +204,7 @@ object DataStore : OnPreferenceDataStoreChangeListener {
     // general
     var rememberEnable by SettingsRegistry.REMEMBER_ENABLE
     var skipDeleteConfirmation by SettingsRegistry.SKIP_DELETE_CONFIRMATION
+    var showRootOptions by SettingsRegistry.SHOW_ROOT_OPTIONS
     var allowBetaUpdate by SettingsRegistry.ALLOW_BETA_UPDATE
 
     // inbound

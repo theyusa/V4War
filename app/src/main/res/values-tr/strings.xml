@@ -708,6 +708,8 @@
     <string name="cag_ntp">NTP</string>
     <string name="skip_delete_confirmation">Silme onayını atla</string>
     <string name="skip_delete_confirmation_sum">Profilleri önceden sormadan kaldır</string>
+    <string name="show_root_options">Root ayarlarını göster</string>
+    <string name="show_root_options_sum">Root otomatik algılanmasa bile Root servis modunu ve Root ayarlarını göster</string>
     <string name="random_inbound_port">Rastgele port</string>
     <string name="random_inbound_port_sum">Servis her başladığında boş bir port seç</string>
     <string name="inbound_auth">Yetkilendirmeyi etkinleştir</string>

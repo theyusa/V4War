@@ -150,6 +150,7 @@ object SettingsRegistry {
     /** Android "Auto connect" (decision D6). */
     @JvmField val REMEMBER_ENABLE = bool("remember_enable", false)
     @JvmField val SKIP_DELETE_CONFIRMATION = bool("skip_delete_confirmation", false)
+    @JvmField val SHOW_ROOT_OPTIONS = bool("show_root_options", false)
     /** The selected group tab; resolved through GroupRepo (0 or a missing group = the first group). */
     @JvmField val CURRENT_GROUP = long("current_group", 0L) { it >= 0 }
     @JvmField val SHOW_CONFIG_SECURITY = bool("show_config_security", false)
