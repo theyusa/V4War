@@ -231,6 +231,8 @@ data class GeneratorSettings(
      * ([ConfigGenerator.EMPTY_RULE_SET_PATH]) and downloads through `proxy`; DNS rules leave rule-sets out.
      */
     val deferRuleSets: Boolean = false,
+    /** Pre-downloaded `.srs` files under the core working dir (tag -> relative path like `rulesets/geoip-ir.srs`). */
+    val prefetchedRuleSetPaths: Map<String, String> = emptyMap(),
 ) {
     /** The mixed inbound's `listen`: inbound_address as stored. */
     val mixedListen: String get() = inboundAddress

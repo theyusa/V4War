@@ -895,6 +895,8 @@
     <string name="route_rule_sets_not_running">Kural setlerini güncellemek için servisi başlatın</string>
     <string name="route_rule_sets_none_in_profile">Seçili profilde (“%1$s”) uzak kural seti (.srs) kullanılmıyor.</string>
     <string name="route_rule_sets_up_to_date">Seçili profildeki (“%1$s”) kural setleri zaten güncel:</string>
+    <string name="route_rule_sets_prefetched_ok">“%2$s” için %1$d kural seti ön belleğe indirildi (VPN başlayınca hemen yüklenecek):</string>
+    <string name="route_rule_sets_prefetched_failed">VPN kapalıyken indirilemedi (bağlandıktan sonra proxy üzerinden tekrar denenecek):</string>
     <plurals name="route_rule_sets_refreshed">
         <item quantity="one">%d uzak kural seti yenilendi</item>
         <item quantity="other">%d uzak kural seti yenilendi</item>

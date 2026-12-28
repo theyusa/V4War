@@ -66,7 +66,10 @@ object CoreConfigs {
         val (landing, front, groupName) = groupProxies(profile.groupId)
         val routing = SettingsMapper.routingInput(route)
         val dns = routing.profile?.activeDns()
-        var settings = SettingsMapper.generatorSettings(dns).copy(deferRuleSets = deferRuleSets)
+        var settings = SettingsMapper.generatorSettings(dns).copy(
+            deferRuleSets = deferRuleSets,
+            prefetchedRuleSetPaths = RuleSetPrefetcher.availablePaths(),
+        )
         if (settings.enableWarp && WarpHop.missing(settings)) {
             Logs.w("WARP is enabled but its config has not been generated; disabling WARP for this start")
             settings = settings.copy(enableWarp = false)

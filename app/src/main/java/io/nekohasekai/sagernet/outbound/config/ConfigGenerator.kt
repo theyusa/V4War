@@ -1987,10 +1987,15 @@ class ConfigGenerator @JvmOverloads constructor(
 
     private fun remoteRuleSet(tag: String, url: String): JsonObject {
         val ruleSet = jsonObjectOf("type" to "remote", "tag" to tag, "format" to "binary", "url" to url)
-        if (settings.deferRuleSets) {
+        val prefetched = settings.prefetchedRuleSetPaths[tag]
+        if (prefetched != null) {
+            ruleSet["initial_path"] = prefetched
+        } else if (settings.deferRuleSets) {
             // StartContext reads initial_path only without a cached copy, instead of failing the start on a fetch
             // (rule_set_remote.go:97-140); the updater then fetches such a set right away (rule_set_updater.go:45-50).
             ruleSet["initial_path"] = EMPTY_RULE_SET_PATH
+        }
+        if (settings.deferRuleSets) {
             ruleSet["http_client"] = jsonObjectOf("detour" to Tags.PROXY)
         }
         return ruleSet

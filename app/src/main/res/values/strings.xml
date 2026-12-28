@@ -1088,6 +1088,8 @@
     <string name="route_rule_sets_not_running">Start the service to update rule-sets</string>
     <string name="route_rule_sets_none_in_profile">Active profile “%1$s” does not use any remote rule-sets (.srs).</string>
     <string name="route_rule_sets_up_to_date">Rule-sets in active profile “%1$s” are already up to date:</string>
+    <string name="route_rule_sets_prefetched_ok">%1$d rule-set(s) cached for “%2$s” (ready when VPN starts):</string>
+    <string name="route_rule_sets_prefetched_failed">Could not download without VPN (will retry via proxy once connected):</string>
     <plurals name="route_rule_sets_refreshed">
         <item quantity="one">%d remote rule-set refreshed</item>
         <item quantity="other">%d remote rule-sets refreshed</item>

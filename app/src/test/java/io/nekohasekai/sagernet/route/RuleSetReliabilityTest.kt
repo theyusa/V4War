@@ -141,4 +141,38 @@ class RuleSetReliabilityTest {
     fun xrayGeoProvidersIncludeFDeghyIran() {
         assertTrue(XrayGeoAssets.PROVIDERS.any { it.name == "FDeghy (Iran)" && it.geoip.contains("FDeghy/Iran-v2ray-rules") })
     }
+
+    @Test
+    fun prefetcherValidatesSrsMagicAndResolvesEnabledTargetsOnly() {
+        val validSrs = byteArrayOf(0x53, 0x52, 0x53, 1, 0x78, 0x9C.toByte())
+        val htmlError = "<html>404</html>".toByteArray()
+        assertTrue(io.nekohasekai.sagernet.bg.proto.RuleSetPrefetcher.isValidSrsBytes(validSrs))
+        assertTrue(!io.nekohasekai.sagernet.bg.proto.RuleSetPrefetcher.isValidSrsBytes(htmlError))
+
+        val tmp = java.nio.file.Files.createTempDirectory("v4war-srs-test").toFile()
+        try {
+            java.io.File(tmp, "geoip-ir.srs").writeBytes(validSrs)
+            java.io.File(tmp, "corrupt.srs").writeBytes(htmlError)
+            val found = io.nekohasekai.sagernet.bg.proto.RuleSetPrefetcher.availablePaths(tmp)
+            assertEquals(mapOf("geoip-ir" to "rulesets/geoip-ir.srs"), found)
+        } finally {
+            tmp.deleteRecursively()
+        }
+
+        val catalog = RuleSetCatalog(
+            listOf("geoip-ir" to "https://raw.githubusercontent.com/Chocolate4U/Iran-sing-box-rules/rule-set/geoip-ir.srs")
+        )
+        val profile = RouteProfile().apply {
+            rules.add(RouteRule().apply { rule_set.add("geoip-ir") })
+            rules.add(RouteRule().apply {
+                disabled = true
+                rule_set.add("https://example.com/disabled.srs")
+            })
+            rules.add(RouteRule().apply { rule_set.add("https://example.com/custom.srs") })
+        }
+        val targets = io.nekohasekai.sagernet.bg.proto.RuleSetPrefetcher.resolveTargets(profile, catalog)
+        assertEquals(2, targets.size)
+        assertEquals("geoip-ir", targets[0].first)
+        assertTrue(targets[1].third == "https://example.com/custom.srs")
+    }
 }
