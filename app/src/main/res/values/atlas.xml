@@ -39,5 +39,6 @@
     <string name="atlas_sort_country">Country</string>
     <string name="atlas_untested">Untested</string>
     <string name="atlas_enabled_count">%1$d enabled</string>
+    <string name="atlas_sort_servers">Sort servers</string>
     <string name="atlas_days_left">%1$d d</string>
 </resources>

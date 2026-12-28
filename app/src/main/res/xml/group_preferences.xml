@@ -1,7 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <PreferenceScreen xmlns:app="http://schemas.android.com/apk/res-auto">
 
-    <PreferenceCategory app:title="@string/grp_common">
+    <PreferenceCategory
+        app:key="groupCommon"
+        app:title="@string/grp_common">
 
         <EditTextPreference
             app:icon="@drawable/ic_social_emoji_symbols"
@@ -102,12 +104,14 @@
         <moe.matsuri.nb4a.ui.SimpleMenuPreference
             app:defaultValue="0"
             app:entryValues="@array/int_array_4"
+            app:icon="@drawable/ic_baseline_vpn_key_24"
             app:key="groupSubTlsVersion"
             app:title="@string/grp_tls_version" />
 
         <moe.matsuri.nb4a.ui.SimpleMenuPreference
             app:defaultValue="0"
             app:entryValues="@array/int_array_3"
+            app:icon="@drawable/ic_baseline_http_24"
             app:key="groupSubHttpVersion"
             app:title="@string/grp_http_version" />
 
@@ -119,18 +123,22 @@
             app:title="@string/grp_send_hwid" />
 
         <EditTextPreference
+            app:icon="@drawable/ic_baseline_fingerprint_24"
             app:key="groupSubHwid"
             app:title="@string/grp_hwid" />
 
         <EditTextPreference
+            app:icon="@drawable/ic_device_developer_mode"
             app:key="groupSubHwidOs"
             app:title="@string/grp_os" />
 
         <EditTextPreference
+            app:icon="@drawable/ic_device_developer_mode"
             app:key="groupSubHwidOsVersion"
             app:title="@string/grp_os_version" />
 
         <EditTextPreference
+            app:icon="@drawable/ic_communication_phonelink_ring"
             app:key="groupSubHwidModel"
             app:title="@string/grp_device_model" />
 
@@ -142,16 +150,19 @@
         app:title="@string/grp_update">
 
         <EditTextPreference
+            app:icon="@drawable/ic_baseline_update_24"
             app:key="groupSubUpdateInterval"
             app:title="@string/grp_update_interval" />
 
         <moe.matsuri.nb4a.ui.SimpleMenuPreference
             app:defaultValue="0"
             app:entryValues="@array/int_array_3"
+            app:icon="@drawable/ic_baseline_update_24"
             app:key="groupSubServerInterval"
             app:title="@string/grp_server_interval" />
 
         <SwitchPreference
+            app:icon="@drawable/ic_adblock_shield_24"
             app:key="groupSubKeepWorking"
             app:summary="@string/grp_keep_working_tip"
             app:title="@string/grp_keep_working" />
@@ -164,31 +175,37 @@
         app:title="@string/grp_after_each_update">
 
         <SwitchPreference
+            app:icon="@drawable/baseline_delete_sweep_24"
             app:key="groupSubRemoveDuplicates"
             app:title="@string/grp_remove_duplicates" />
 
         <SwitchPreference
+            app:icon="@drawable/ic_adblock_shield_24"
             app:key="groupSubRemoveInsecure"
             app:title="@string/grp_remove_insecure" />
 
         <SwitchPreference
+            app:icon="@drawable/ic_baseline_block_24"
             app:key="groupSubRemoveInvalid"
             app:summary="@string/grp_remove_invalid_tip"
             app:title="@string/grp_remove_invalid" />
 
         <SwitchPreference
+            app:icon="@drawable/ic_baseline_speed_24"
             app:key="groupSubUrlTest"
             app:summary="@string/grp_url_test_tip"
             app:title="@string/grp_url_test" />
 
         <SwitchPreference
             app:dependency="groupSubUrlTest"
+            app:icon="@drawable/baseline_delete_sweep_24"
             app:key="groupSubRemoveUnavailable"
             app:summary="@string/grp_url_test_only"
             app:title="@string/grp_remove_unavailable" />
 
         <SwitchPreference
             app:dependency="groupSubUrlTest"
+            app:icon="@drawable/ic_baseline_filter_list_24"
             app:key="groupSubSortByLatency"
             app:summary="@string/grp_url_test_only"
             app:title="@string/grp_sort_by_latency" />

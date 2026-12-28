@@ -236,7 +236,7 @@ internal class GroupAtlas(
             background = shape(card, 14).apply { setStroke(dp(1), ColorUtils.setAlphaComponent(primary, 36)) }
             action {
                 val labels = arrayOf(str(R.string.atlas_sort_latency), str(R.string.atlas_sort_name), str(R.string.atlas_sort_country))
-                MaterialAlertDialogBuilder(context).setTitle(R.string.atlas_sort)
+                MaterialAlertDialogBuilder(context).setTitle(R.string.atlas_sort_servers)
                     .setSingleChoiceItems(labels, serverSort) { d, i ->
                         serverSort = i
                         updateFilterChips()
@@ -371,6 +371,7 @@ internal class GroupAtlas(
             val row = box(false)
             indices.forEachIndexed { position, i ->
                 val tile = box(pad = 13)
+                tile.gravity = Gravity.TOP
                 val accent = accents[i % accents.size]
                 tile.background = shape(ColorUtils.blendARGB(card, accent, .045f)).apply {
                     setStroke(dp(1), ColorUtils.setAlphaComponent(accent, 42))
@@ -379,7 +380,7 @@ internal class GroupAtlas(
                 head.put(icon(icons[i], accent, 38).apply {
                     background = shape(ColorUtils.blendARGB(card, accent, .14f), 13)
                 })
-                head.put(View(context), weight = 1f)
+                head.addView(Space(context), LinearLayout.LayoutParams(0, 1, 1f))
                 head.put(icon(R.drawable.ic_chevron_right_24, muted, 24))
                 tile.put(head)
                 tile.put(label(str(titles[i]), 15, ink, true), 8)

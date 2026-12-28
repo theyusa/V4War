@@ -84,8 +84,10 @@ class GroupSettingsActivity : ThemedActivity(R.layout.layout_config_settings), O
         const val TYPE_SUBSCRIPTION = 1
 
         private const val STATE_ADVANCED = "advancedExpanded"
+        private const val STATE_SECTION = "atlasSection"
         private const val AUTO_SELECTOR = "autoselector"
 
+        private const val KEY_COMMON = "groupCommon"
         private const val KEY_FRONT = "groupFrontProxyId"
         private const val KEY_LANDING = "groupLandingProxyId"
         private const val KEY_AUTO_CLEAR = "groupAutoClearUnavailable"
@@ -150,16 +152,28 @@ class GroupSettingsActivity : ThemedActivity(R.layout.layout_config_settings), O
     private var editingId = 0L
     private var loaded = false
     private var advancedExpanded = false
+    private var activeSection: String? = null
     private var atlas: GroupAtlas? = null
 
+    private fun sectionTitle(key: String?): Int = when (key) {
+        "groupName" -> R.string.atlas_general
+        "groupFrontProxyId" -> R.string.atlas_path
+        "groupAdvancedUpdate" -> R.string.atlas_updates
+        "groupAdvancedAfterUpdate" -> R.string.atlas_after
+        "groupFilter" -> R.string.grp_filter
+        "groupAdvancedRequest" -> R.string.atlas_request
+        else -> R.string.grp_edit_group
+    }
+
     private fun openForm(key: String) {
+        activeSection = key
         atlas?.visibility = View.GONE
         findViewById<View>(R.id.settings).visibility = View.VISIBLE
-        supportActionBar?.setTitle(R.string.grp_edit_group)
+        supportActionBar?.setTitle(sectionTitle(key))
         if (editingId > 0) {
             advancedExpanded = true
             fragment?.refreshState()
-            fragment?.scrollToPreference(key)
+            fragment?.listView?.scrollToPosition(0)
         }
     }
 
@@ -212,6 +226,7 @@ class GroupSettingsActivity : ThemedActivity(R.layout.layout_config_settings), O
         }
         editingId = intent.getLongExtra(EXTRA_GROUP_ID, 0L)
         advancedExpanded = savedInstanceState?.getBoolean(STATE_ADVANCED) ?: false
+        activeSection = savedInstanceState?.getString(STATE_SECTION)
         onBackPressedDispatcher.addCallback(this) { close() }
 
         val fresh = savedInstanceState == null
@@ -269,8 +284,12 @@ class GroupSettingsActivity : ThemedActivity(R.layout.layout_config_settings), O
                 }
                 atlas = panel
                 (formView.parent as android.widget.LinearLayout).addView(panel, -1, -1)
-                if (savedInstanceState?.getBoolean("atlasForm") == true) panel.visibility = View.GONE
-                else {
+                if (savedInstanceState?.getBoolean("atlasForm") == true) {
+                    panel.visibility = View.GONE
+                    supportActionBar?.setTitle(sectionTitle(activeSection))
+                    fragment?.refreshState()
+                } else {
+                    activeSection = null
                     formView.visibility = View.GONE
                     supportActionBar?.title = data.group.displayName()
                 }
@@ -282,6 +301,7 @@ class GroupSettingsActivity : ThemedActivity(R.layout.layout_config_settings), O
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
         outState.putBoolean("atlasForm", atlas?.visibility == View.GONE)
+        outState.putString(STATE_SECTION, activeSection)
         outState.putBoolean(STATE_ADVANCED, advancedExpanded)
     }
 
@@ -329,6 +349,7 @@ class GroupSettingsActivity : ThemedActivity(R.layout.layout_config_settings), O
 
     private fun close() {
         atlas?.takeIf { it.visibility == View.GONE }?.let {
+            activeSection = null
             findViewById<View>(R.id.settings).visibility = View.GONE
             it.visibility = View.VISIBLE
             it.refreshSummaries()
@@ -880,10 +901,25 @@ class GroupSettingsActivity : ThemedActivity(R.layout.layout_config_settings), O
             if (preferenceScreen == null) return
             val store = DataStore.profileCacheStore
             val subscription = DataStore.groupType == TYPE_SUBSCRIPTION
-            findPreference<PreferenceCategory>(KEY_SUBSCRIPTION)?.isVisible = subscription
-            findPreference<PreferenceCategory>(KEY_FILTER)?.isVisible = subscription
-            val expanded = subscription && host.advancedExpanded
-            for (key in ADVANCED_CATEGORIES) findPreference<PreferenceCategory>(key)?.isVisible = expanded
+            val section = host.activeSection
+            val showGeneral = section == null || section == "groupName"
+            val showPath = section == null || section == "groupFrontProxyId"
+            findPreference<PreferenceCategory>(KEY_COMMON)?.isVisible = showGeneral || showPath
+            findPreference<Preference>("groupName")?.isVisible = showGeneral
+            findPreference<Preference>("groupType")?.isVisible = showGeneral
+            findPreference<Preference>(KEY_FRONT)?.isVisible = showPath
+            findPreference<Preference>(KEY_LANDING)?.isVisible = showPath
+            findPreference<Preference>(KEY_ROUTE)?.isVisible = showPath
+            findPreference<Preference>(KEY_AUTO_CLEAR)?.isVisible = showPath
+            findPreference<PreferenceCategory>(KEY_SUBSCRIPTION)?.isVisible =
+                subscription && (section == null || section == "groupName")
+            findPreference<Preference>(KEY_ADVANCED_TOGGLE)?.isVisible = section == null
+            findPreference<PreferenceCategory>(KEY_FILTER)?.isVisible =
+                subscription && (section == null || section == "groupFilter")
+            for (key in ADVANCED_CATEGORIES) {
+                findPreference<PreferenceCategory>(key)?.isVisible =
+                    subscription && (if (section == null) host.advancedExpanded else section == key)
+            }
 
             val mode = host.sendHwidMode()
             val sent = mode == SendHwid.ON || (mode == SendHwid.KEEP_DEFAULT && host.globalSendHwid)

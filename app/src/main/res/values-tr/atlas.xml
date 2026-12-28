@@ -39,5 +39,6 @@
     <string name="atlas_sort_country">Ülke</string>
     <string name="atlas_untested">Ölçülmedi</string>
     <string name="atlas_enabled_count">%1$d etkin</string>
+    <string name="atlas_sort_servers">Sunucuları sırala</string>
     <string name="atlas_days_left">%1$d gün</string>
 </resources>
