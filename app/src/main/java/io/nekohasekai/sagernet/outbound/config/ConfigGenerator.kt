@@ -918,8 +918,6 @@ class ConfigGenerator @JvmOverloads constructor(
         tun["auto_route"] = true
         if (settings.vpnRedirect) tun["auto_redirect"] = true
         tun["mtu"] = if (settings.hiddenRootTun) ROOT_HIDDEN_TUN_MTU else settings.tunMtu
-        // The system stack answers TCP from the tun's own address, which the kernel only takes while it is assigned.
-        if (settings.hiddenRootTun) tun["stack"] = "gvisor"
         tun["strict_route"] = settings.tunStrictRoute
         // External plugin binaries run under V4War's UID, which VpnService excludes from TUN; the kernel-backed
         // system/mixed TCP listener drops SYN-ACKs across that UID boundary, so force pure-userspace gvisor stack.
@@ -961,6 +959,25 @@ class ConfigGenerator @JvmOverloads constructor(
     /** The per-app packages, empty while the per-app mode is off. */
     private fun perAppList(): List<String> =
         if (settings.perAppEnabled) settings.perAppPackages.map { it.trim() }.filter { it.isNotEmpty() } else emptyList()
+
+    /** An app outside the per-app choice still gets into the tun by binding a socket to it. */
+    private fun excludedAppsRule(): JsonObject? {
+        val packages = perAppList()
+        if (!settings.blockExcludedApps || packages.isEmpty() || !settings.vpnMode || settings.tproxyRoot) return null
+        val parts = JsonArray.of(jsonObjectOf("inbound" to Tags.TUN_IN, "network" to JsonArray.of("tcp", "udp")))
+        val anyApp = JsonArray.of(".*")
+        when {
+            settings.excludedAppsUnidentified -> parts.add(jsonObjectOf("package_name_regex" to anyApp, "invert" to true))
+            settings.perAppBypass -> parts.add(jsonObjectOf("package_name" to JsonValues.stringArray(packages)))
+            else -> {
+                parts.add(jsonObjectOf("package_name_regex" to anyApp))
+                val inside = if (settings.ownPackageName.isNotEmpty()) packages + settings.ownPackageName else packages
+                parts.add(jsonObjectOf("package_name" to JsonValues.stringArray(inside), "invert" to true))
+            }
+        }
+        if (settings.strictPrivateDns) parts.add(jsonObjectOf("network" to "tcp", "port" to 853, "invert" to true))
+        return jsonObjectOf("type" to "logical", "mode" to "and", "rules" to parts, "action" to "reject")
+    }
 
     /**
      * route_exclude_address (:1158-1178): loopback, broadcast and the bypassed private ranges while the bypass is on,
@@ -1811,7 +1828,10 @@ class ConfigGenerator @JvmOverloads constructor(
             )
         }
         append(dnsHijackRule, RouteRuleOriginKind.DNS_HIJACK)
-        if (!state.forTest) append(jsonObjectOf("inbound" to Tags.DNS_IN, "action" to "reject"), RouteRuleOriginKind.DNS_INBOUND_REJECT)
+        if (!state.forTest) {
+            append(jsonObjectOf("inbound" to Tags.DNS_IN, "action" to "reject"), RouteRuleOriginKind.DNS_INBOUND_REJECT)
+            excludedAppsRule()?.let { append(it, RouteRuleOriginKind.EXCLUDED_APPS) }
+        }
         if (!state.forTest && state.usesTorPlugin) {
             append(
                 jsonObjectOf("domain_suffix" to JsonArray.of(".onion"), "action" to "route", "outbound" to Tags.PROXY),

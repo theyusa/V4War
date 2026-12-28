@@ -33,6 +33,7 @@ import io.nekohasekai.sagernet.bg.root.RootClient
 import io.nekohasekai.sagernet.bg.root.RootExtras
 import io.nekohasekai.sagernet.database.DataStore
 import io.nekohasekai.sagernet.database.SettingValidators
+import io.nekohasekai.sagernet.outbound.config.GeneratorSettings
 import io.nekohasekai.sagernet.database.SettingsRegistry
 import io.nekohasekai.sagernet.database.preference.EditTextPreferenceModifiers
 import io.nekohasekai.sagernet.database.preference.OnPreferenceDataStoreChangeListener
@@ -74,6 +75,19 @@ class GeneralSettingsFragment : SettingsScreenFragment(R.xml.settings_general) {
     private lateinit var alwaysOn: Preference
     private lateinit var battery: Preference
     private lateinit var proxyApps: SwitchPreference
+    private var appsBefore: Int? = null
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        if (savedInstanceState?.containsKey(STATE_APPS_BEFORE) == true) {
+            appsBefore = savedInstanceState.getInt(STATE_APPS_BEFORE)
+        }
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        appsBefore?.let { outState.putInt(STATE_APPS_BEFORE, it) }
+    }
 
     override fun beforeInflate() {
         DataStore.initGlobal()
@@ -154,10 +168,15 @@ class GeneralSettingsFragment : SettingsScreenFragment(R.xml.settings_general) {
         }
 
         proxyApps = pref(Key.PROXY_APPS)
+        proxyApps.setOnPreferenceClickListener {
+            openAppList()
+            true
+        }
+        // Without a list the mode changes nothing, so switching it on opens the list.
         proxyApps.setOnPreferenceChangeListener { _, newValue ->
-            if (newValue as Boolean) {
-                DataStore.proxyApps = true
-                startActivity(Intent(activity, AppManagerActivity::class.java))
+            when {
+                GeneratorSettings.splitLines(DataStore.individual).isNotEmpty() -> needReload()
+                newValue as Boolean -> openAppList()
             }
             true
         }
@@ -419,9 +438,26 @@ class GeneralSettingsFragment : SettingsScreenFragment(R.xml.settings_general) {
         if (RootClient.notDenied) runOnDefaultDispatcher { runCatching { RootClient.cleanup() }.onFailure { Logs.w(it) } }
     }
 
+    private fun openAppList() {
+        appsBefore = appsState()
+        startActivity(Intent(requireContext(), AppManagerActivity::class.java))
+    }
+
+    /** What that screen changes in a running service; a per-app mode without apps does nothing. */
+    private fun appsState(): Int {
+        val packages = if (DataStore.proxyApps) GeneratorSettings.splitLines(DataStore.individual).toSet() else emptySet()
+        val mode = if (packages.isEmpty()) null else listOf(DataStore.bypass, packages, DataStore.blockExcludedApps)
+        return listOf(mode, DataStore.inboundAuth).hashCode()
+    }
+
     override fun onResume() {
         super.onResume()
         if (::proxyApps.isInitialized) proxyApps.isChecked = DataStore.proxyApps
+        val before = appsBefore
+        if (before != null) {
+            appsBefore = null
+            if (before != appsState()) needReload()
+        }
         refreshStates()
     }
 
@@ -450,6 +486,7 @@ class GeneralSettingsFragment : SettingsScreenFragment(R.xml.settings_general) {
     }
 
     private companion object {
+        const val STATE_APPS_BEFORE = "apps_before"
         const val MIN_MTU = 1000
         const val MAX_MTU = 10000
         const val MIN_IPV6_MTU = 1280

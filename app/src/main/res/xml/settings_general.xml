@@ -56,7 +56,7 @@
             app:key="enable_tun_routing"
             app:summary="@string/enable_tun_routing_sum"
             app:title="@string/enable_tun_routing" />
-        <SwitchPreference
+        <io.nekohasekai.sagernet.ui.settings.SplitSwitchPreference
             app:icon="@drawable/ic_navigation_apps"
             app:key="proxyApps"
             app:summary="@string/proxied_apps_summary"

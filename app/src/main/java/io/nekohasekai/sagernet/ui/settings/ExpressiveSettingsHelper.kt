@@ -1483,7 +1483,7 @@ fun Preference.applyMaskedIconBadges(
         }
         return
     }
-    if (this is SwitchPreference || this is SwitchPreferenceCompat) {
+    if ((this is SwitchPreference && this !is SplitSwitchPreference) || this is SwitchPreferenceCompat) {
         widgetLayoutResource = R.layout.preference_widget_expressive_switch
     }
     icon?.let { d ->

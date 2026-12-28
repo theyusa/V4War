@@ -470,6 +470,7 @@ class RouteTesterActivity : ThemedActivity() {
         RouteRuleOriginKind.RESOLVE -> getString(R.string.route_tester_resolve)
         RouteRuleOriginKind.DNS_HIJACK -> getString(R.string.route_tester_dns_hijack)
         RouteRuleOriginKind.DNS_INBOUND_REJECT -> getString(R.string.route_tester_dns_in_guard)
+        RouteRuleOriginKind.EXCLUDED_APPS -> getString(R.string.route_tester_excluded_apps)
         RouteRuleOriginKind.TOR_ONION -> getString(R.string.route_tester_tor_onion)
         RouteRuleOriginKind.QUIC_REJECT -> getString(R.string.route_tester_quic_reject)
         RouteRuleOriginKind.AD_BLOCK -> getString(R.string.route_tester_adblock)

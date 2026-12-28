@@ -811,6 +811,10 @@
     <string name="invalid_predefined_dns">Geçerli bir önceden tanımlı yanıt girdisi değil: %s</string>
     <string name="picker_selected">%d seçildi</string>
     <string name="app_not_installed">%s (yüklü değil)</string>
+    <string name="block_excluded_apps">Hariç tutulanları VPN dışında tut</string>
+    <string name="apps_port_password">Port %1$d\'yi parola ile koru</string>
+    <string name="apps_port_password_set">Port %1$d artık parola istiyor</string>
+    <string name="apps_port_password_show">Göster</string>
     <string name="route_new">Yeni</string>
     <string name="route_new_structured">Yapılandırılmış profil</string>
     <string name="route_new_remote">Uzak profil</string>
@@ -2913,6 +2917,7 @@
     <string name="route_tester_resolve">Alan adı çözümleme (V4War)</string>
     <string name="route_tester_dns_hijack">DNS ele geçirme (V4War)</string>
     <string name="route_tester_dns_in_guard">Gelen DNS koruması (V4War)</string>
+    <string name="route_tester_excluded_apps">Hariç tutulan uygulamalar (V4War)</string>
     <string name="route_tester_quic_reject">TCP-yalnız tünelde QUIC engeli (V4War)</string>
     <string name="route_tester_tor_onion">Tor .onion rotası (V4War)</string>
     <string name="route_tester_block_final">Kalanı engelle (V4War)</string>

@@ -1004,6 +1004,10 @@
     <!-- routing: route profiles, rules and pickers -->
     <string name="picker_selected">%d selected</string>
     <string name="app_not_installed">%s (not installed)</string>
+    <string name="block_excluded_apps">Keep excluded apps out</string>
+    <string name="apps_port_password">Protect port %1$d</string>
+    <string name="apps_port_password_set">Port %1$d now asks for a password</string>
+    <string name="apps_port_password_show">Show</string>
     <string name="route_new">New</string>
     <string name="route_new_structured">Structured profile</string>
     <string name="route_new_remote">Remote profile</string>
@@ -3118,6 +3122,7 @@
     <string name="route_tester_resolve">Domain resolve (V4War)</string>
     <string name="route_tester_dns_hijack">DNS hijack (V4War)</string>
     <string name="route_tester_dns_in_guard">DNS inbound guard (V4War)</string>
+    <string name="route_tester_excluded_apps">Excluded apps (V4War)</string>
     <string name="route_tester_adblock" translatable="false">AdBlock</string>
     <string name="route_tester_quic_reject">QUIC block on TCP-only tunnel (V4War)</string>
     <string name="route_tester_tor_onion">Tor .onion route (V4War)</string>

@@ -1190,7 +1190,7 @@ class MainActivity : ThemedActivity(),
                 if (!isFinishing && !isDestroyed) onBinderDied()
             }
             // The JSON editors of custom_inbound and dns_object write here from their own activity.
-            Key.PROXY_APPS, Key.BYPASS_MODE, Key.INDIVIDUAL,
+            Key.PROXY_APPS, Key.BYPASS_MODE, Key.INDIVIDUAL, Key.BLOCK_EXCLUDED_APPS,
             SettingsRegistry.CUSTOM_INBOUND.key, SettingsRegistry.DNS_OBJECT.key -> {
                 if (DataStore.serviceState.canStop) {
                     lifecycleScope.launch(Dispatchers.Main.immediate) {
