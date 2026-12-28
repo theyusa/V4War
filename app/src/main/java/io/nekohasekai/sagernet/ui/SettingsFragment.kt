@@ -149,14 +149,37 @@ class SettingsFragment : ToolbarFragment(R.layout.layout_config_settings),
         }
     }
 
+    private fun localizedTitle(fragment: Fragment?): CharSequence? {
+        val res = when (fragment?.javaClass?.simpleName) {
+            "GeneralSettingsFragment" -> R.string.settings_general
+            "DnsSettingsFragment" -> R.string.settings_dns
+            "RoutingSettingsFragment" -> R.string.settings_routing
+            "CoreSettingsFragment" -> R.string.settings_core
+            "PresetSettingsFragment" -> R.string.settings_presets
+            "SubscriptionSettingsFragment" -> R.string.subscriptions
+            "TestingSettingsFragment" -> R.string.settings_testing
+            "AppearanceSettingsFragment" -> R.string.settings_appearance
+            "AppUpdateSettingsFragment" -> R.string.settings_app_update
+            "PluginsBackupSettingsFragment" -> R.string.settings_backup_reset
+            "RootSettingsFragment" -> R.string.root_settings
+            else -> return null
+        }
+        return getString(res)
+    }
+
     private fun syncToolbar() {
         val toolbar = toolbar ?: return
         val hasReturnTarget = returnNavId() != 0
         val nested = childFragmentManager.backStackEntryCount > 0 || hasReturnTarget
         backCallback.isEnabled = nested
         val current = childFragmentManager.findFragmentById(R.id.settings)
-        val screenTitle = current?.arguments?.getCharSequence(SettingsScreenFragment.ARG_TITLE)
-            ?.takeIf { nested } ?: getString(R.string.settings)
+        val screenTitle = if (nested) {
+            localizedTitle(current)
+                ?: current?.arguments?.getCharSequence(SettingsScreenFragment.ARG_TITLE)
+                ?: getString(R.string.settings)
+        } else {
+            getString(R.string.settings)
+        }
 
         val header = floatingHeader
         if (header != null) {

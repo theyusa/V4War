@@ -17,6 +17,7 @@ import kotlinx.coroutines.withContext
 import io.nekohasekai.sagernet.BuildConfig
 import io.nekohasekai.sagernet.R
 import io.nekohasekai.sagernet.SagerNet
+import io.nekohasekai.sagernet.bg.CoreRuntime
 import io.nekohasekai.sagernet.bg.CoreServiceClient
 import io.nekohasekai.sagernet.database.DataStore
 import io.nekohasekai.sagernet.databinding.LayoutAboutBinding
@@ -144,15 +145,17 @@ class AboutFragment : ToolbarFragment(R.layout.layout_about) {
 
         val appContext = requireContext().applicationContext
         viewLifecycleOwner.lifecycleScope.launch {
-            val coreVersions = withContext(Dispatchers.IO) {
-                val cache = java.io.File(appContext.filesDir, "core_versions.txt")
-                val cached = runCatching { if (cache.isFile) cache.readText().trim() else "" }.getOrDefault("")
-                cached.ifEmpty {
-                    runCatching {
-                        CoreServiceClient.call { it.coreVersions() }.trim()
-                    }.getOrDefault("").ifEmpty { "Sing-box & Xray" }
+            val coreVersions = CoreRuntime.normalizeCoreVersionsSummary(
+                withContext(Dispatchers.IO) {
+                    val cache = java.io.File(appContext.filesDir, "core_versions.txt")
+                    val cached = runCatching { if (cache.isFile) cache.readText().trim() else "" }.getOrDefault("")
+                    cached.ifEmpty {
+                        runCatching {
+                            CoreServiceClient.call { it.coreVersions() }.trim()
+                        }.getOrDefault("").ifEmpty { "Sing-box & Xray" }
+                    }
                 }
-            }
+            )
             resolvedCoreVersions = coreVersions
             binding.textAboutCoreValue.text = "$coreVersions\nRef ${shortRef(BuildConfig.V4WAR_CORE_REF)}"
 

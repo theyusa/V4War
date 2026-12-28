@@ -17,16 +17,18 @@ object AppLocale {
 
     // Applies the in-app language. AppCompat handles persistence (API 33+ via the
     // framework, below via SharedPreferences) and recreates active activities.
-    fun apply(tag: String? = DataStore.appLanguage) {
+    // Returns true when the locale changed.
+    fun apply(tag: String? = DataStore.appLanguage): Boolean {
         val target = localeList(tag)
         val current = AppCompatDelegate.getApplicationLocales()
         if ((target.isEmpty && current.isEmpty) ||
             current == target ||
             current.toLanguageTags().equals(target.toLanguageTags(), ignoreCase = true)
         ) {
-            return
+            return false
         }
         AppCompatDelegate.setApplicationLocales(target)
+        return true
     }
 
 }

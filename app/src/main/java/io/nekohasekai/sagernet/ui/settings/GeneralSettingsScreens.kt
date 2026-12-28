@@ -517,7 +517,15 @@ class AppearanceSettingsFragment : SettingsScreenFragment(R.xml.settings_appeara
             true
         }
         pref<SimpleMenuPreference>(Key.APP_LANGUAGE).setOnPreferenceChangeListener { _, newValue ->
-            AppLocale.apply(newValue as String)
+            val tag = newValue as String
+            DataStore.appLanguage = tag
+            val host = activity
+            view?.postDelayed({
+                val changed = AppLocale.apply(tag)
+                if (changed && host != null && !host.isFinishing && !host.isDestroyed) {
+                    ActivityCompat.recreate(host)
+                }
+            }, 140L)
             true
         }
         pref<SwitchPreference>("haptic_enabled").setOnPreferenceChangeListener { _, newValue ->

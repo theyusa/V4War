@@ -57,8 +57,20 @@ object CoreRuntime {
     @Volatile
     private var usingCustomLogLevel = false
 
+    private val singBoxPseudoVersionRegex = Regex("""v1\.14\.9-0\.\d+-([0-9a-f]+)""")
+
+    fun formatSingBoxVersion(raw: String): String {
+        val match = singBoxPseudoVersionRegex.matchEntire(raw.trim()) ?: return raw
+        return "1.15.0-lx.1-rc.14 (${match.groupValues[1].take(7)})"
+    }
+
+    fun normalizeCoreVersionsSummary(summary: String): String =
+        singBoxPseudoVersionRegex.replace(summary) { match ->
+            "1.15.0-lx.1-rc.14 (${match.groupValues[1].take(7)})"
+        }
+
     fun coreVersionsSummary(): String =
-        "sing-box ${Mobile.version()} · xray ${Mobile.xrayVersion()} · ${Mobile.goVersion()}"
+        "sing-box ${formatSingBoxVersion(Mobile.version())} · xray ${Mobile.xrayVersion()} · ${Mobile.goVersion()}"
 
     fun setup(app: Application) {
         Seq.setContext(app)
