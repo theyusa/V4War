@@ -161,8 +161,14 @@ internal class HomeCardSizes {
                 val ring = view(R.id.home_traffic_ring)
                 val group = ring.parent as LinearLayout
                 group.gravity = Gravity.START or Gravity.CENTER_VERTICAL
-                val largeText = card.resources.configuration.fontScale > 1.25f
-                ring.isVisible = !small && !(tile.width == 3 && largeText)
+                val fontScale = card.resources.configuration.fontScale.coerceAtLeast(1f)
+                val largeText = fontScale > 1.25f
+                ring.isVisible = !small && !largeText
+                group.updateLayoutParams<LinearLayout.LayoutParams> {
+                    topMargin = dp2px(if (small) 2 else 4)
+                    height = 0
+                    weight = 1f
+                }
                 ring.updateLayoutParams {
                     width = dp2px(when { tile.width == 4 && !largeText -> 60; else -> 44 })
                     height = width
@@ -180,8 +186,11 @@ internal class HomeCardSizes {
                     gravity = Gravity.START or Gravity.CENTER_VERTICAL
                     isBaselineAligned = false
                 }
-                for ((id, text) in listOf(R.id.home_traffic_up_value to R.string.home_up_label,
-                    R.id.home_traffic_down_value to R.string.home_down_label)) {
+                for ((id, text) in listOf(
+                    R.id.home_traffic_up_value to R.string.home_up_label,
+                    R.id.home_traffic_down_value to R.string.home_down_label,
+                    R.id.home_traffic_total_value to R.string.live_graph_total,
+                )) {
                     val number = card.findViewById<TextView>(id)
                     val line = number.parent as LinearLayout
                     line.gravity = Gravity.START or Gravity.CENTER_VERTICAL
@@ -189,14 +198,19 @@ internal class HomeCardSizes {
                     val size = when (tile.width) { 4 -> 11.5f; else -> 12f }
                     val pad = dp2px(if (labeled) 4 else 2)
                     line.setPaddingRelative(pad, 0, pad, 0)
-                    line.minimumHeight = dp2px(20)
-                    line.background = band(if (id == R.id.home_traffic_up_value) 20 else 32)
+                    line.background = band(when (id) {
+                        R.id.home_traffic_up_value -> 20
+                        R.id.home_traffic_down_value -> 32
+                        else -> 26
+                    })
                     line.isBaselineAligned = false
                     line.updateLayoutParams<LinearLayout.LayoutParams> {
-                        topMargin = if (id == R.id.home_traffic_down_value) dp2px(3) else 0
+                        topMargin = if (id == R.id.home_traffic_up_value) 0 else dp2px(3)
+                        height = dp2px(kotlin.math.ceil(20 * fontScale).toInt())
                     }
                     val caption = label(line, text, 1, 1f)
                     caption.isVisible = labeled
+                    line.getChildAt(0).contentDescription = if (labeled) null else card.context.getString(text)
                     caption.ellipsize = android.text.TextUtils.TruncateAt.END
                     val unit = line.getChildAt(line.childCount - 1) as TextView
                     number.updateLayoutParams<LinearLayout.LayoutParams> {
@@ -210,11 +224,8 @@ internal class HomeCardSizes {
                         field.maxLines = 1
                         field.updateLayoutParams<LinearLayout.LayoutParams> { height = -1 }
                     }
-                }
-                card.findViewById<TextView>(R.id.home_traffic_total_text).apply {
-                    fit(if (tile.width == 4) 13 else 11)
-                    gravity = if (small) Gravity.CENTER else Gravity.START
-                    setTypeface(android.graphics.Typeface.create("sans-serif-medium", 0))
+                    caption.fit(12)
+                    number.fit(12)
                 }
             }
             "network" -> {

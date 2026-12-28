@@ -237,7 +237,8 @@ class HomeFragment : ToolbarFragment(R.layout.layout_home) {
     private var trafficUpUnit: TextView? = null
     private var trafficDownValue: TextView? = null
     private var trafficDownUnit: TextView? = null
-    private var trafficTotalText: TextView? = null
+    private var trafficTotalValue: TextView? = null
+    private var trafficTotalUnit: TextView? = null
 
     private var cardNetworkEgress: MaterialCardView? = null
     private var networkPrivacyBtn: View? = null
@@ -485,7 +486,8 @@ class HomeFragment : ToolbarFragment(R.layout.layout_home) {
         trafficUpUnit = null
         trafficDownValue = null
         trafficDownUnit = null
-        trafficTotalText = null
+        trafficTotalValue = null
+        trafficTotalUnit = null
         cardNetworkEgress = null
         networkPrivacyBtn = null
         networkPrivacyIcon = null
@@ -780,7 +782,8 @@ class HomeFragment : ToolbarFragment(R.layout.layout_home) {
         trafficUpUnit = view.findViewById(R.id.home_traffic_up_unit)
         trafficDownValue = view.findViewById(R.id.home_traffic_down_value)
         trafficDownUnit = view.findViewById(R.id.home_traffic_down_unit)
-        trafficTotalText = view.findViewById(R.id.home_traffic_total_text)
+        trafficTotalValue = view.findViewById(R.id.home_traffic_total_value)
+        trafficTotalUnit = view.findViewById(R.id.home_traffic_total_unit)
 
         cardNetworkEgress = view.findViewById(R.id.home_card_network_egress)
         networkPrivacyBtn = view.findViewById(R.id.home_network_privacy_btn)
@@ -1115,7 +1118,7 @@ class HomeFragment : ToolbarFragment(R.layout.layout_home) {
             try {
                 startActivity(Intent(Intent.ACTION_VIEW, uri))
             } catch (_: ActivityNotFoundException) {
-                Toast.makeText(ctx, getString(R.string.subinfo_no_app, uri.toString()), Toast.LENGTH_SHORT).show()
+                showUserMessage(ctx, getString(R.string.subinfo_no_app, uri.toString()), Toast.LENGTH_SHORT)
             }
         }
 
@@ -2273,10 +2276,9 @@ class HomeFragment : ToolbarFragment(R.layout.layout_home) {
         trafficUpUnit?.text = ulUnit
         trafficDownValue?.text = dlVal
         trafficDownUnit?.text = dlUnit
-        trafficTotalText?.text = getString(
-            R.string.home_traffic_total,
-            Formatter.formatShortFileSize(ctx, totalDl + totalUl),
-        )
+        val (totalVal, totalUnit) = splitFormattedSize(ctx, totalDl + totalUl)
+        trafficTotalValue?.text = totalVal
+        trafficTotalUnit?.text = totalUnit
     }
 
     private fun splitFormattedSize(context: Context, bytes: Long): Pair<String, String> {
@@ -3007,12 +3009,6 @@ class HomeFragment : ToolbarFragment(R.layout.layout_home) {
                     ?.takeIf { it.isNotEmpty() }
 
                 val (labelRes, role, metaText) = when {
-                    fakeIpDetected -> Triple(
-                        R.string.home_diag_dns_fakeip,
-                        ExpressiveSettingsHelper.SemanticRole.SUCCESS,
-                        "198.18.0.0/15",
-                    )
-
                     !isVpnConnected -> Triple(
                         R.string.home_diag_dns_direct,
                         ExpressiveSettingsHelper.SemanticRole.INFO,
@@ -3025,10 +3021,16 @@ class HomeFragment : ToolbarFragment(R.layout.layout_home) {
                         resolverGeo ?: resolverIp,
                     )
 
-                    isVpnConnected && (resolverIp != null || sampleIp != null) -> Triple(
-                        R.string.home_diag_dns_safe,
+                    fakeIpDetected && resolverIp != null && physicalDns.isNotEmpty() -> Triple(
+                        R.string.home_diag_dns_fakeip,
                         ExpressiveSettingsHelper.SemanticRole.SUCCESS,
-                        resolverGeo ?: resolverIp ?: activeIface,
+                        "198.18.0.0/15",
+                    )
+
+                    resolverIp != null && physicalDns.isNotEmpty() -> Triple(
+                        R.string.reach_unverified,
+                        ExpressiveSettingsHelper.SemanticRole.INFO,
+                        resolverGeo ?: resolverIp,
                     )
 
                     else -> Triple(

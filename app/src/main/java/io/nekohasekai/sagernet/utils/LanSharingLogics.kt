@@ -2,6 +2,7 @@ package io.nekohasekai.sagernet.utils
 
 import io.nekohasekai.sagernet.database.SettingValidators
 import io.nekohasekai.sagernet.hotspotshare.FailClosedAction
+import io.nekohasekai.sagernet.hotspotshare.ShareFailure
 import io.nekohasekai.sagernet.hotspotshare.ShareMethod
 import io.nekohasekai.sagernet.hotspotshare.SharePreference
 import io.nekohasekai.sagernet.hotspotshare.ShareState
@@ -61,6 +62,16 @@ data class NeighborEntry(
  * Nothing here touches Android: it runs in JVM unit tests and is fed by [LanSharingNetwork].
  */
 object LanSharingLogics {
+    // A previous failed attempt is not a live warning once the prerequisite recovers.
+    fun displayShareState(state: ShareState, enabled: Boolean, running: Boolean, granted: Boolean): ShareState {
+        if (enabled || state !is ShareState.Error || !running) return state
+        return when (state.reason) {
+            ShareFailure.SHIZUKU_NOT_RUNNING -> ShareState.Off
+            ShareFailure.SHIZUKU_PERMISSION_DENIED -> if (granted) ShareState.Off else state
+            else -> state
+        }
+    }
+
 
     /** A quiet device may still be shown for this long after its last sighting. */
     const val IDLE_MS: Long = 600_000L // 10 minutes

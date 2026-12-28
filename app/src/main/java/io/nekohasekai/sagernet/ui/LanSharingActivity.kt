@@ -63,6 +63,7 @@ import io.nekohasekai.sagernet.hotspotshare.HotspotTrafficMonitor
 import io.nekohasekai.sagernet.hotspotshare.RootBackend
 import io.nekohasekai.sagernet.hotspotshare.ShareFailure
 import io.nekohasekai.sagernet.hotspotshare.ShareMethod
+import io.nekohasekai.sagernet.hotspotshare.ShareEnvironment
 import io.nekohasekai.sagernet.hotspotshare.SharePreference
 import io.nekohasekai.sagernet.hotspotshare.ShareState
 import io.nekohasekai.sagernet.hotspotshare.ShizukuBackend
@@ -84,7 +85,9 @@ import io.nekohasekai.sagernet.ktx.runOnDefaultDispatcher
 import io.nekohasekai.sagernet.ktx.runOnIoDispatcher
 import kotlin.math.abs
 import io.nekohasekai.sagernet.ui.settings.ExpressiveSettingsHelper
-import io.nekohasekai.sagernet.widget.applyListInsets
+import io.nekohasekai.sagernet.widget.applyInsetPadding
+import io.nekohasekai.sagernet.widget.QRCodeDialog
+import io.nekohasekai.sagernet.ktx.showAllowingStateLoss
 import io.nekohasekai.sagernet.utils.ClientShareRoute
 import io.nekohasekai.sagernet.utils.HotspotCandidate
 import io.nekohasekai.sagernet.utils.HotspotGatewayManager
@@ -114,7 +117,9 @@ class LanSharingActivity : ThemedActivity(), SagerConnection.Callback {
     private var gatewayToggleChecked = false
     private var hotspotShareToggleChecked = false
     private var suppressLogsSwitchCallback = false
-    private var suppressMainTabCallback = false
+    private lateinit var dashboard: SharingDashboard
+    private var internetValidated = false
+    private var visibleClients = 0
     private var suppressSubTabCallback = false
     private var selectedTabIndex: Int = TAB_HOTSPOT_SHARE
     private var selectedLanProxySubTabIndex: Int = SUBTAB_LAN_MAIN
@@ -154,7 +159,6 @@ class LanSharingActivity : ThemedActivity(), SagerConnection.Callback {
 
     private var detectedHotspotCandidate: HotspotCandidate? = null
     @Volatile
-    private var detectedHotspotCandidates: List<HotspotCandidate> = emptyList()
     private var detectedWifiIp: String? = null
     private var hotspotActive: Boolean = false
     @Volatile
@@ -182,11 +186,10 @@ class LanSharingActivity : ThemedActivity(), SagerConnection.Callback {
     // Confined to Dispatchers.Main; persisted across config changes via onSaveInstanceState.
     private var pendingStartAfterShizukuPermission: Boolean = false
     private var lastHeroBadgeState: String? = null
-    private var lastHotspotBadgeActive: Boolean? = null
-    private var lastWifiBadgeActive: Boolean? = null
+    private var endpointChoice: Int? = null
     private var lastDevicesBadgeActive: Boolean? = null
     private var lastShareBadgeKey: String? = null
-    private var lastLanProxyBadgeKey: String? = null
+    private var hasVisibleLogs = false
     private var lastActiveShareMethod: ShareMethod? = null
     private var lastRenderedDeviceKey: String? = null
     private var lastLanProxyTrafficSample: LanSharingLogics.LanProxyTrafficSample? = null
@@ -237,7 +240,6 @@ class LanSharingActivity : ThemedActivity(), SagerConnection.Callback {
         const val TAB_LOGS = 3
         const val SUBTAB_LAN_MAIN = 0
         const val SUBTAB_AUTO_CONNECT = 1
-        const val SUBTAB_SHARE_CARDS = 2
         const val LOOPBACK_HEAL_COOLDOWN_MS = 5000L
         const val POLL_INTERVAL_MS = 4500L
         const val MASK_DEDUP_WINDOW_MS = 1500L
@@ -253,11 +255,11 @@ class LanSharingActivity : ThemedActivity(), SagerConnection.Callback {
         setContentView(binding.root)
 
         ExpressiveSettingsHelper.attachActivityFloatingHeader(
-            this,
-            binding.root,
-            getString(R.string.lan_sharing)
-        )
-        binding.scrollLanSharing.applyListInsets()
+            this, binding.root, getString(R.string.share_flow_title)
+        )?.addActionButton(this, R.drawable.ic_baseline_refresh_24, getString(R.string.share_flow_refresh)) {
+            binding.btnRefreshLan.performClick()
+        }
+        binding.scrollLanSharing.applyInsetPadding(horizontal = true)
         binding.scrollLanSharing.addOnLayoutChangeListener { _, _, top, _, bottom, _, oldTop, _, oldBottom ->
             if (selectedTabIndex == TAB_LOGS && (bottom - top) != (oldBottom - oldTop)) {
                 updateLogsBoxHeightToFillViewport()
@@ -267,6 +269,7 @@ class LanSharingActivity : ThemedActivity(), SagerConnection.Callback {
         initHorizontalSwipeDetector()
 
         setupTabs()
+        endpointChoice = savedInstanceState?.getInt("endpointChoice", -1)?.takeIf { it in 0..1 }
         setupLanProxySubTabs()
         setupViews()
         setupHotspotShareViews()
@@ -283,6 +286,7 @@ class LanSharingActivity : ThemedActivity(), SagerConnection.Callback {
 
     override fun onResume() {
         super.onResume()
+        dashboard.setResumed(true)
         TetherWatchService.setUiForeground(true)
         // Coming back to the screen re-detects: the hotspot subnet changes between openings.
         refreshNetworkAndState()
@@ -308,6 +312,7 @@ class LanSharingActivity : ThemedActivity(), SagerConnection.Callback {
     }
 
     override fun onPause() {
+        dashboard.setResumed(false)
         TetherWatchService.setUiForeground(false)
         super.onPause()
     }
@@ -370,48 +375,19 @@ class LanSharingActivity : ThemedActivity(), SagerConnection.Callback {
     }
 
     private fun setupTabs() {
-        val tabLayout = binding.tabLanSections
-        tabLayout.removeAllTabs()
-        val tabTitles = listOf(
-            R.string.lan_tab_hotspot_share,
-            R.string.lan_tab_local_proxy,
-            R.string.lan_tab_devices_auto,
-            R.string.lan_tab_logs,
-        )
-        tabTitles.forEachIndexed { idx, titleRes ->
-            tabLayout.addTab(
-                tabLayout.newTab().setText(titleRes),
-                idx == selectedTabIndex,
-            )
+        dashboard = SharingDashboard(this, binding) { index ->
+            val direction = if (index >= selectedTabIndex) 1 else -1
+            selectTabSection(index, animate = index != selectedTabIndex, swipeDirection = direction)
         }
-        ExpressiveSettingsHelper.styleExpressiveTabs(binding.lanTabContainer, tabLayout)
-        ExpressiveSettingsHelper.fitTabsToContainer(tabLayout)
         selectTabSection(selectedTabIndex)
-
-        tabLayout.addOnTabSelectedListener(object : TabLayout.OnTabSelectedListener {
-            override fun onTabSelected(tab: TabLayout.Tab) {
-                if (suppressMainTabCallback) return
-                val direction = if (tab.position >= selectedTabIndex) 1 else -1
-                selectTabSection(tab.position, animate = true, swipeDirection = direction)
-            }
-
-            override fun onTabUnselected(tab: TabLayout.Tab) {}
-
-            override fun onTabReselected(tab: TabLayout.Tab) {
-                if (tab.position == TAB_LOGS) {
-                    refreshInlineLogs(scrollToBottom = true)
-                }
-            }
-        })
     }
 
     private fun setupLanProxySubTabs() {
         val tabLayout = binding.tabLanProxySubSections
         tabLayout.removeAllTabs()
         val subTitles = listOf(
-            R.string.lan_subtab_proxy,
-            R.string.lan_subtab_auto_connect,
-            R.string.lan_subtab_share_cards,
+            R.string.share_flow_offer,
+            R.string.share_flow_use,
         )
         subTitles.forEachIndexed { idx, titleRes ->
             tabLayout.addTab(
@@ -439,13 +415,7 @@ class LanSharingActivity : ThemedActivity(), SagerConnection.Callback {
     private fun selectTabSection(index: Int, animate: Boolean = false, swipeDirection: Int = 0) {
         val clamped = index.coerceIn(TAB_HOTSPOT_SHARE, TAB_LOGS)
         selectedTabIndex = clamped
-        binding.tabLanSections.getTabAt(clamped)?.let { tab ->
-            if (!tab.isSelected) {
-                suppressMainTabCallback = true
-                tab.select()
-                suppressMainTabCallback = false
-            }
-        }
+        dashboard.select(clamped)
         binding.containerTabHotspotShare.visibility = if (clamped == TAB_HOTSPOT_SHARE) View.VISIBLE else View.GONE
         binding.containerTabLanProxy.visibility = if (clamped == TAB_LAN_PROXY) View.VISIBLE else View.GONE
         binding.containerTabDevices.visibility = if (clamped == TAB_DEVICES_AUTO) View.VISIBLE else View.GONE
@@ -470,7 +440,7 @@ class LanSharingActivity : ThemedActivity(), SagerConnection.Callback {
     }
 
     private fun selectLanProxySubTabSection(index: Int, animate: Boolean = false, swipeDirection: Int = 0) {
-        val clamped = index.coerceIn(SUBTAB_LAN_MAIN, SUBTAB_SHARE_CARDS)
+        val clamped = index.coerceIn(SUBTAB_LAN_MAIN, SUBTAB_AUTO_CONNECT)
         selectedLanProxySubTabIndex = clamped
         binding.tabLanProxySubSections.getTabAt(clamped)?.let { tab ->
             if (!tab.isSelected) {
@@ -481,13 +451,11 @@ class LanSharingActivity : ThemedActivity(), SagerConnection.Callback {
         }
         binding.containerSubTabLanProxyMain.visibility = if (clamped == SUBTAB_LAN_MAIN) View.VISIBLE else View.GONE
         binding.containerSubTabAutoConnect.visibility = if (clamped == SUBTAB_AUTO_CONNECT) View.VISIBLE else View.GONE
-        binding.containerSubTabShareCards.visibility = if (clamped == SUBTAB_SHARE_CARDS) View.VISIBLE else View.GONE
 
         if (animate) {
             val activeView = when (clamped) {
                 SUBTAB_LAN_MAIN -> binding.containerSubTabLanProxyMain
-                SUBTAB_AUTO_CONNECT -> binding.containerSubTabAutoConnect
-                else -> binding.containerSubTabShareCards
+                else -> binding.containerSubTabAutoConnect
             }
             animateSectionTransition(activeView, swipeDirection)
         }
@@ -525,12 +493,12 @@ class LanSharingActivity : ThemedActivity(), SagerConnection.Callback {
         if (ev.actionMasked == MotionEvent.ACTION_DOWN) {
             swipeTriggeredThisGesture = false
             touchDownInTabBar = isTouchInsideView(ev, binding.lanTabContainer) ||
+                (binding.endpointTabs.isShown && isTouchInsideView(ev, binding.endpointTabs)) ||
                 (binding.lanProxySubTabContainer.visibility == View.VISIBLE &&
                     isTouchInsideView(ev, binding.lanProxySubTabContainer))
             touchDownInLogBox = selectedTabIndex == TAB_LOGS && (
                 isTouchInsideView(ev, binding.boxInlineShareLogs) ||
-                    (binding.drawerLogFilters.visibility == View.VISIBLE &&
-                        isTouchInsideView(ev, binding.editLogSearch))
+                    isTouchInsideView(ev, binding.editLogSearch)
                 )
         }
         val detected = horizontalSwipeDetector.onTouchEvent(ev)
@@ -545,7 +513,7 @@ class LanSharingActivity : ThemedActivity(), SagerConnection.Callback {
 
     private fun handleHorizontalSwipe(forward: Boolean): Boolean {
         if (forward) {
-            if (selectedTabIndex == TAB_LAN_PROXY && selectedLanProxySubTabIndex < SUBTAB_SHARE_CARDS) {
+            if (selectedTabIndex == TAB_LAN_PROXY && selectedLanProxySubTabIndex < SUBTAB_AUTO_CONNECT) {
                 selectLanProxySubTabSection(selectedLanProxySubTabIndex + 1, animate = true, swipeDirection = 1)
                 swipeTriggeredThisGesture = true
                 return true
@@ -568,7 +536,7 @@ class LanSharingActivity : ThemedActivity(), SagerConnection.Callback {
             if (selectedTabIndex > TAB_HOTSPOT_SHARE) {
                 val prevMain = selectedTabIndex - 1
                 if (prevMain == TAB_LAN_PROXY) {
-                    selectLanProxySubTabSection(SUBTAB_SHARE_CARDS, animate = false)
+                    selectLanProxySubTabSection(SUBTAB_AUTO_CONNECT, animate = false)
                 }
                 selectTabSection(prevMain, animate = true, swipeDirection = -1)
                 swipeTriggeredThisGesture = true
@@ -861,48 +829,7 @@ class LanSharingActivity : ThemedActivity(), SagerConnection.Callback {
             }
         }
 
-        binding.btnCopyHotspotIp.setOnClickListener {
-            currentHotspotHostIp()?.let { ip ->
-                copyToClipboard(ip, getString(R.string.lan_sharing_copied_ip, ip))
-            }
-        }
-        binding.btnCopyHotspotPort.setOnClickListener {
-            val port = currentConfiguredPort()
-            copyToClipboard(port.toString(), getString(R.string.lan_sharing_copied_port, port))
-        }
-        binding.btnCopyHotspotLink.setOnClickListener {
-            currentHotspotHostIp()?.let { ip ->
-                val link = buildSocksLinkForHost(ip)
-                copyToClipboard(link, getString(R.string.lan_sharing_copied_link))
-            }
-        }
-        binding.btnShareHotspotLink.setOnClickListener {
-            currentHotspotHostIp()?.let { ip -> shareSocksLink(buildSocksLinkForHost(ip)) }
-        }
-
-        binding.btnCopyWifiIp.setOnClickListener {
-            val ip = detectedWifiIp
-            if (!ip.isNullOrBlank()) {
-                copyToClipboard(ip, getString(R.string.lan_sharing_copied_ip, ip))
-            }
-        }
-        binding.btnCopyWifiPort.setOnClickListener {
-            val port = currentConfiguredPort()
-            copyToClipboard(port.toString(), getString(R.string.lan_sharing_copied_port, port))
-        }
-        binding.btnCopyWifiLink.setOnClickListener {
-            val ip = detectedWifiIp
-            if (!ip.isNullOrBlank()) {
-                val link = buildSocksLinkForHost(ip)
-                copyToClipboard(link, getString(R.string.lan_sharing_copied_link))
-            }
-        }
-        binding.btnShareWifiLink.setOnClickListener {
-            val ip = detectedWifiIp
-            if (!ip.isNullOrBlank()) {
-                shareSocksLink(buildSocksLinkForHost(ip))
-            }
-        }
+        setupEndpointCard()
 
         binding.btnRefreshDevices.setOnClickListener {
             refreshNetworkAndState()
@@ -1044,7 +971,6 @@ class LanSharingActivity : ThemedActivity(), SagerConnection.Callback {
             }
             if (isFinishing || isDestroyed) return@launch
             hotspotActive = net.hotspotActive
-            detectedHotspotCandidates = net.candidates
             // Show the first candidate; all candidates are in the list for diagnostics.
             detectedHotspotCandidate = net.candidates.firstOrNull()
             detectedWifiIp = net.wifiIp
@@ -1099,31 +1025,15 @@ class LanSharingActivity : ThemedActivity(), SagerConnection.Callback {
             lastActiveShareMethod = shareState.method
         }
         val lanProxyStatus = LanSharingLogics.lanProxyStatus(shareOn, shareState)
-        binding.textSwitchSummary.text = when (lanProxyStatus) {
-            LanSharingLogics.LanProxyStatus.OFF -> getString(R.string.lan_sharing_x_off)
-            LanSharingLogics.LanProxyStatus.ALONGSIDE_HOTSPOT_SHARE ->
-                getString(R.string.lan_sharing_x_on_parallel, port)
-            LanSharingLogics.LanProxyStatus.STANDALONE,
-            LanSharingLogics.LanProxyStatus.VIA_SHARE_MODE ->
-                getString(R.string.lan_sharing_x_on_standalone, port)
-        }
-        val lanProxyBadgeActive = lanProxyStatus != LanSharingLogics.LanProxyStatus.OFF
-        binding.badgeLanProxyStatus.text = when (lanProxyStatus) {
-            LanSharingLogics.LanProxyStatus.OFF -> getString(R.string.hotspot_share_status_off)
-            LanSharingLogics.LanProxyStatus.ALONGSIDE_HOTSPOT_SHARE ->
-                getString(R.string.lan_sharing_proxy_badge_parallel, port)
-            LanSharingLogics.LanProxyStatus.STANDALONE,
-            LanSharingLogics.LanProxyStatus.VIA_SHARE_MODE ->
-                getString(R.string.lan_sharing_proxy_badge_active, port)
-        }
-        val lanBadgeKey = if (lanProxyBadgeActive) "active" else "off"
-        if (lastLanProxyBadgeKey != lanBadgeKey) {
-            lastLanProxyBadgeKey = lanBadgeKey
-            ExpressiveSettingsHelper.styleExpressiveBadge(
-                binding.badgeLanProxyStatus,
-                if (lanProxyBadgeActive) primaryColor else secondaryColor,
-            )
-        }
+        val proxyConfigured = lanProxyStatus != LanSharingLogics.LanProxyStatus.OFF
+        val proxyRunning = proxyConfigured && DataStore.serviceState.connected
+        binding.textSwitchSummary.setText(when {
+            !proxyConfigured -> R.string.share_ui_off
+            !proxyRunning -> R.string.share_ui_pending
+            else -> R.string.share_ui_on
+        })
+        binding.gatewayConfig.text = getString(R.string.lan_auth_port_summary, DataStore.hotspotGatewayPort,
+            DataStore.hotspotGatewayUser.ifBlank { getString(R.string.lan_sharing_auth_none) })
         val activeMethod = (shareState as? ShareState.Active)?.method
         val activeMethodCode = activeMethod?.code?.uppercase()
         val activeMethodLabel = when (activeMethod) {
@@ -1182,81 +1092,89 @@ class LanSharingActivity : ThemedActivity(), SagerConnection.Callback {
         }
 
         // X warns when the shared inbound carries no RFC1929 credential.
-        binding.textShareWarn.visibility = if (shareOn && !hasAuth) View.VISIBLE else View.GONE
+        binding.textShareWarn.visibility = if (proxyRunning && !hasAuth) View.VISIBLE else View.GONE
         binding.textAuthStatus.text = getString(R.string.lan_auth_port_summary, port, authShort)
         binding.btnAuthAction.visibility = View.VISIBLE
         renderLanProxyTrafficUi(lastLanProxyTrafficDisplay)
 
-        // Hotspot card. The share card advertises this phone's own hotspot address:
-        // LanSharingNetwork.findHotspotCandidates() is the only source and there is no default
-        // address: a hotspot subnet changes between openings (192.168.43.1 is one of many).
-        // HotspotGatewayState's gateway is the peer gateway discovered by Auto Connect (Y),
-        // never X's own IP.
-        val hotspotCandidate = detectedHotspotCandidate
-        val hotspotIp = hotspotCandidate?.ip
-        binding.textHotspotIp.text = hotspotIp ?: getString(R.string.lan_sharing_not_detected)
         renderHotspotShareUi()
-        binding.textHotspotPort.text = port.toString()
-        binding.textHotspotSocksLink.text = if (hotspotIp != null) {
-            // Displayed masked; copy/share buttons below send the full link.
-            LanSharingLogics.maskSocks5Link(buildSocksLinkForHost(hotspotIp))
-        } else ""
-        val isHotspotOn = hotspotActive || hotspotIp != null
-        if (isHotspotOn) {
-            binding.badgeHotspotStatus.text = getString(R.string.lan_sharing_hotspot_detected)
-            if (lastHotspotBadgeActive != true) {
-                lastHotspotBadgeActive = true
-                ExpressiveSettingsHelper.styleExpressiveBadge(binding.badgeHotspotStatus, primaryColor)
-            }
-            binding.textHotspotDesc.text = getString(R.string.lan_sharing_hotspot_desc)
-        } else {
-            binding.badgeHotspotStatus.text = getString(R.string.lan_sharing_hotspot_not_active)
-            if (lastHotspotBadgeActive != false) {
-                lastHotspotBadgeActive = false
-                ExpressiveSettingsHelper.styleExpressiveBadge(binding.badgeHotspotStatus, secondaryColor)
-            }
-            binding.textHotspotDesc.text = getString(R.string.lan_sharing_hotspot_hint_off)
+        val preferred = endpointChoice ?: if (detectedHotspotCandidate == null && !detectedWifiIp.isNullOrBlank()) 1 else 0
+        if (binding.endpointTabs.selectedTabPosition != preferred) {
+            selectingEndpoint = true
+            binding.endpointTabs.getTabAt(preferred)?.select()
+            selectingEndpoint = false
         }
-        // Same rule as the Wi-Fi card: no detectable gateway IP, no copy/share.
-        binding.btnCopyHotspotIp.isEnabled = hotspotIp != null
-        binding.btnCopyHotspotLink.isEnabled = hotspotIp != null
-        binding.btnShareHotspotLink.isEnabled = hotspotIp != null
+        renderEndpoint()
+    }
 
-        // Wi-Fi card
-        val wifiIp = detectedWifiIp
-        binding.textWifiPort.text = port.toString()
-        if (!wifiIp.isNullOrBlank()) {
-            binding.textWifiIp.text = wifiIp
-            binding.textWifiSocksLink.text = LanSharingLogics.maskSocks5Link(buildSocksLinkForHost(wifiIp))
-            binding.badgeWifiStatus.text = getString(R.string.lan_sharing_wifi_detected)
-            if (lastWifiBadgeActive != true) {
-                lastWifiBadgeActive = true
-                ExpressiveSettingsHelper.styleExpressiveBadge(binding.badgeWifiStatus, primaryColor)
+    private var selectingEndpoint = false
+
+    private fun endpointHost(): String? =
+        (if (binding.endpointTabs.selectedTabPosition == 1) detectedWifiIp else detectedHotspotCandidate?.ip)
+            ?.takeIf { it.isNotBlank() }
+
+    private fun setupEndpointCard() {
+        val tabs = binding.endpointTabs
+        tabs.addTab(tabs.newTab().setText(R.string.lan_sharing_hotspot_ip))
+        tabs.addTab(tabs.newTab().setText(R.string.lan_sharing_wifi_ip))
+        ExpressiveSettingsHelper.styleExpressiveTabs(binding.endpointTabContainer, tabs, cornerRadiusDp = 12f)
+        ExpressiveSettingsHelper.fitTabsToContainer(tabs)
+        tabs.addOnTabSelectedListener(object : TabLayout.OnTabSelectedListener {
+            override fun onTabSelected(tab: TabLayout.Tab) {
+                if (selectingEndpoint) return
+                endpointChoice = tab.position
+                renderEndpoint()
             }
-            binding.textWifiDesc.text = getString(R.string.lan_sharing_wifi_desc)
-            binding.btnCopyWifiIp.isEnabled = true
-            binding.btnCopyWifiLink.isEnabled = true
-            binding.btnShareWifiLink.isEnabled = true
-        } else {
-            binding.textWifiIp.text = getString(R.string.lan_sharing_not_detected)
-            binding.textWifiSocksLink.text = LanSharingLogics.maskSocks5Link(buildSocksLinkForHost("0.0.0.0"))
-            binding.badgeWifiStatus.text = getString(R.string.lan_sharing_wifi_not_connected)
-            if (lastWifiBadgeActive != false) {
-                lastWifiBadgeActive = false
-                ExpressiveSettingsHelper.styleExpressiveBadge(binding.badgeWifiStatus, secondaryColor)
-            }
-            binding.textWifiDesc.text = getString(R.string.lan_sharing_wifi_hint_off)
-            binding.btnCopyWifiIp.isEnabled = false
-            binding.btnCopyWifiLink.isEnabled = false
-            binding.btnShareWifiLink.isEnabled = false
+            override fun onTabUnselected(tab: TabLayout.Tab) {}
+            override fun onTabReselected(tab: TabLayout.Tab) { endpointChoice = tab.position }
+        })
+        binding.btnCopyEndpointIp.setOnClickListener {
+            endpointHost()?.let { copyToClipboard(it, getString(R.string.lan_sharing_copied_ip, it)) }
         }
+        binding.btnCopyEndpointPort.setOnClickListener {
+            val port = currentConfiguredPort()
+            copyToClipboard(port.toString(), getString(R.string.lan_sharing_copied_port, port))
+        }
+        binding.btnCopyEndpointLink.setOnClickListener {
+            endpointHost()?.let { copyToClipboard(buildSocksLinkForHost(it), getString(R.string.lan_sharing_copied_link)) }
+        }
+        binding.btnQrEndpoint.setOnClickListener { endpointHost()?.let(::showProxyQr) }
+        binding.btnShareEndpointLink.setOnClickListener { endpointHost()?.let { shareSocksLink(buildSocksLinkForHost(it)) } }
+    }
 
-        // Port & Authentication action remains enabled for Local Proxy configuration.
-        binding.btnAuthAction.visibility = View.VISIBLE
+    private fun renderEndpoint() {
+        val host = endpointHost()
+        val port = currentConfiguredPort()
+        val wifi = binding.endpointTabs.selectedTabPosition == 1
+        val available = host != null
+        val status = when {
+            wifi && available -> R.string.lan_sharing_wifi_detected
+            wifi -> R.string.lan_sharing_wifi_not_connected
+            available -> R.string.lan_sharing_hotspot_detected
+            hotspotActive -> R.string.share_ui_not_ready
+            else -> R.string.lan_sharing_hotspot_not_active
+        }
+        binding.endpointIcon.setImageResource(if (wifi) R.drawable.ic_baseline_link_24 else R.drawable.ic_hardware_router)
+        binding.endpointName.setText(if (wifi) R.string.lan_sharing_wifi_ip else R.string.lan_sharing_hotspot_ip)
+        binding.badgeEndpointStatus.setText(status)
+        ExpressiveSettingsHelper.styleExpressiveBadge(binding.badgeEndpointStatus,
+            getColorAttr(if (available) R.attr.primaryOrTextPrimary else android.R.attr.textColorSecondary))
+        binding.textEndpointDesc.setText(when {
+            wifi && available -> R.string.lan_sharing_wifi_desc
+            wifi -> R.string.lan_sharing_wifi_hint_off
+            available || hotspotActive -> R.string.lan_sharing_hotspot_desc
+            else -> R.string.lan_sharing_hotspot_hint_off
+        })
+        binding.endpointDetails.visibility = if (available) View.VISIBLE else View.GONE
+        binding.textEndpointIp.text = host.orEmpty()
+        binding.textEndpointPort.text = port.toString()
+        binding.textEndpointSocksLink.text = host?.let {
+            LanSharingLogics.maskSocks5Link(buildSocksLinkForHost(it))
+        }.orEmpty()
     }
 
     private fun statusSummaryText(enabled: Boolean, snapshot: HotspotGatewaySnapshot): String {
-        val baseSum = getString(R.string.hotspot_gateway_sum)
+        val baseSum = getString(R.string.share_ui_gw)
         val kind = LanSharingLogics.statusSummaryKind(enabled, snapshot)
         if (kind == "DISABLED") return baseSum
         val statusText = when (snapshot.status) {
@@ -1270,7 +1188,7 @@ class LanSharingActivity : ThemedActivity(), SagerConnection.Callback {
             HotspotGatewayStatus.UNSUPPORTED_AUTH -> getString(R.string.hotspot_gateway_status_unsupported_auth)
             else -> baseSum
         }
-        return if (statusText == baseSum) baseSum else "$baseSum — $statusText"
+        return statusText
     }
 
     private fun showHotspotDialog(onSave: (Boolean) -> Unit) {
@@ -1296,7 +1214,7 @@ class LanSharingActivity : ThemedActivity(), SagerConnection.Callback {
                 val portStr = editPort.text.toString().trim()
                 val port = LanSharingLogics.validateDialogPort(portStr)
                 if (port == null) {
-                    Toast.makeText(this, getString(R.string.invalid_port, portStr), Toast.LENGTH_SHORT).show()
+                    showUserMessage(this, getString(R.string.invalid_port, portStr), Toast.LENGTH_SHORT)
                     onSave(false)
                     return@setPositiveButton
                 }
@@ -1350,6 +1268,7 @@ class LanSharingActivity : ThemedActivity(), SagerConnection.Callback {
 
     private data class DevicePollResult(
         val shareSnapshot: ShareState,
+        val validated: Boolean,
         val devices: List<LanClientDevice>?,
         val clashReachable: Boolean,
         val shizukuRunning: Boolean,
@@ -1371,6 +1290,11 @@ class LanSharingActivity : ThemedActivity(), SagerConnection.Callback {
     ) {
         val now = System.currentTimeMillis()
         val pollResult = withContext(Dispatchers.IO) {
+            val validated = runCatching {
+                val cm = getSystemService(android.net.ConnectivityManager::class.java)
+                cm?.getNetworkCapabilities(cm.activeNetwork)
+                    ?.hasCapability(android.net.NetworkCapabilities.NET_CAPABILITY_VALIDATED) == true
+            }.getOrDefault(false)
             HotspotShareStateStore.reconcileIfServiceDead(TetherWatchService.isRunningOrStarting())
             val shareSnapshot = HotspotShareStateStore.snapshot()
             val shizukuRunning = ShizukuBackend.isShizukuRunning()
@@ -1417,6 +1341,9 @@ class LanSharingActivity : ThemedActivity(), SagerConnection.Callback {
             }
 
             val loggingEnabled = HotspotShareLogger.isLoggingEnabled()
+            val freshCandidates = if (refreshNetworkExtras) {
+                LanSharingNetwork.findHotspotCandidates(this@LanSharingActivity)
+            } else null
             val shouldPollDevices = force ||
                 DataStore.allowLanAccess ||
                 DataStore.hotspotShareEnabled ||
@@ -1426,7 +1353,11 @@ class LanSharingActivity : ThemedActivity(), SagerConnection.Callback {
                 clientHistory.clear()
                 lastLanProxyTrafficSample = null
                 return@withContext DevicePollResult(
+                    validated = validated,
                     shareSnapshot = shareSnapshot,
+                    refreshedWifiIp = refreshedWifiIp,
+                    refreshedHotspotActive = refreshedHotspotActive,
+                    hotspotCandidates = freshCandidates.orEmpty(),
                     devices = if (hadHistory || !hasRenderedDeviceList) emptyList() else null,
                     clashReachable = false,
                     shizukuRunning = shizukuRunning,
@@ -1444,9 +1375,8 @@ class LanSharingActivity : ThemedActivity(), SagerConnection.Callback {
                 0
             }
 
-            val candidates = LanSharingNetwork.findHotspotCandidates(this@LanSharingActivity)
-                .ifEmpty { detectedHotspotCandidates }
-            val primaryCandidate = detectedHotspotCandidate ?: candidates.firstOrNull()
+            val candidates = freshCandidates ?: LanSharingNetwork.findHotspotCandidates(this@LanSharingActivity)
+            val primaryCandidate = candidates.firstOrNull()
             val arp = LanSharingNetwork.readArp()
             val body = LanSharingNetwork.fetchConnections(
                 url = LanSharingNetwork.clashUrl(),
@@ -1550,6 +1480,7 @@ class LanSharingActivity : ThemedActivity(), SagerConnection.Callback {
             }
 
             DevicePollResult(
+                validated = validated,
                 shareSnapshot = shareSnapshot,
                 devices = result,
                 clashReachable = body != null,
@@ -1565,24 +1496,22 @@ class LanSharingActivity : ThemedActivity(), SagerConnection.Callback {
             )
         }
         if (isFinishing || isDestroyed) return
+        internetValidated = pollResult.validated
         activeTetherKinds = pollResult.tetherKinds
         activeTetherMask = pollResult.tetherMask
         if (pollResult.refreshedHotspotActive != null) {
             hotspotActive = pollResult.refreshedHotspotActive
             detectedWifiIp = pollResult.refreshedWifiIp
         }
-        if (pollResult.hotspotCandidates.isNotEmpty()) {
-            detectedHotspotCandidates = pollResult.hotspotCandidates
-            if (detectedHotspotCandidate == null || pollResult.refreshedHotspotActive != null) {
-                detectedHotspotCandidate = pollResult.hotspotCandidates.firstOrNull()
-            }
+        if (pollResult.refreshedHotspotActive != null) {
+            detectedHotspotCandidate = pollResult.hotspotCandidates.firstOrNull()
         }
         clientInterfaceMap.clear()
         clientInterfaceMap.putAll(pollResult.clientInterfaces)
         if (pollResult.refreshedHotspotActive != null) {
             renderUiState()
         } else {
-            renderTetherChannelChips()
+            renderHotspotShareUi()
         }
 
         lastLanProxyTrafficDisplay = pollResult.lanProxyDisplay
@@ -1605,6 +1534,9 @@ class LanSharingActivity : ThemedActivity(), SagerConnection.Callback {
             renderDeviceList(pollResult.devices, pollResult.clashReachable)
         }
         updateShareClientCountLabel(activeShareSnapshot)
+        val shizukuClients = if ((activeShareSnapshot as? ShareState.Active)?.method == ShareMethod.SHIZUKU)
+            cachedShizukuClientCount else 0
+        dashboard.network(internetValidated, maxOf(visibleClients, shizukuClients))
         if (selectedTabIndex == TAB_LOGS && pollResult.loggingEnabled) {
             refreshInlineLogs(scrollToBottom = false, knownLoggingEnabled = pollResult.loggingEnabled)
         }
@@ -1655,6 +1587,7 @@ class LanSharingActivity : ThemedActivity(), SagerConnection.Callback {
     private fun renderDeviceList(devices: List<LanClientDevice>, clashReachable: Boolean) {
         val activeCount = devices.count { it.activeConnections > 0 }
         val count = activeCount.coerceAtLeast(devices.size)
+        visibleClients = count
         val hasDevices = count > 0
         binding.badgeDevicesCount.text = getString(R.string.lan_sharing_devices_count, count)
         if (lastDevicesBadgeActive != hasDevices) {
@@ -1788,9 +1721,6 @@ class LanSharingActivity : ThemedActivity(), SagerConnection.Callback {
     }
 
     /** The Share (X) hotspot address to advertise: the detected one, no default is ever substituted. */
-    private fun currentHotspotHostIp(): String? {
-        return detectedHotspotCandidate?.ip
-    }
 
     private fun buildSocksLinkForHost(host: String): String {
         // Share (X) links mirror the real inbound: its port and, when the inbound auth is on, its
@@ -1805,6 +1735,15 @@ class LanSharingActivity : ThemedActivity(), SagerConnection.Callback {
         )
     }
 
+    private fun showProxyQr(host: String) {
+        val link = buildSocksLinkForHost(host)
+        if (QRCodeDialog.fits(link)) {
+            QRCodeDialog(link, host).showAllowingStateLoss(supportFragmentManager)
+        } else {
+            showUserMessage(this, R.string.qr_too_large, Toast.LENGTH_LONG)
+        }
+    }
+
     private fun shareSocksLink(link: String) {
         if (link.isBlank()) return
         val sendIntent = Intent(Intent.ACTION_SEND).apply {
@@ -1817,7 +1756,7 @@ class LanSharingActivity : ThemedActivity(), SagerConnection.Callback {
     private fun copyToClipboard(text: String, message: String) {
         val cm = getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
         cm?.setPrimaryClip(ClipData.newPlainText("LAN Sharing", text))
-        Toast.makeText(this, message, Toast.LENGTH_SHORT).show()
+        showUserMessage(this, message, Toast.LENGTH_SHORT)
     }
 
 
@@ -1875,12 +1814,14 @@ class LanSharingActivity : ThemedActivity(), SagerConnection.Callback {
         val idx = shareMethodCodes.indexOf(code).coerceAtLeast(0)
         binding.textShareMethodValue.text = shareMethodEntries().getOrNull(idx)
             ?: getString(R.string.hotspot_share_method_auto)
+        dashboard.updateOptions()
     }
 
     private fun updateFailClosedSelectorText(code: String) {
         val idx = failClosedCodes.indexOf(code).coerceAtLeast(0)
         binding.textFailClosedValue.text = failClosedEntries().getOrNull(idx)
             ?: getString(R.string.hotspot_share_fail_closed_block)
+        dashboard.updateOptions()
     }
 
     private fun setupHotspotShareViews() {
@@ -1893,12 +1834,13 @@ class LanSharingActivity : ThemedActivity(), SagerConnection.Callback {
                 io.nekohasekai.sagernet.utils.HapticHelper.HapticKind.SELECTION,
             )
             val isChecked = !hotspotShareToggleChecked
+            if (isChecked && !DataStore.serviceState.connected) {
+                showUserMessage(this, R.string.hotspot_share_vpn_not_running, Toast.LENGTH_LONG)
+                return@OnClickListener
+            }
             hotspotShareToggleChecked = isChecked
             styleInteractiveToggleButton(binding.btnHotspotShareToggle, isChecked)
             if (isChecked) {
-                if (!DataStore.serviceState.connected) {
-                    Toast.makeText(this, R.string.hotspot_share_vpn_not_running, Toast.LENGTH_LONG).show()
-                }
                 PlatformNotifications.cancelHotspotShareDropped(this)
                 HotspotShareStateStore.publish(ShareState.Starting)
                 DataStore.hotspotShareEnabled = true
@@ -1967,7 +1909,7 @@ class LanSharingActivity : ThemedActivity(), SagerConnection.Callback {
             ) { position ->
                 val selectedCode = shareMethodCodes.getOrNull(position) ?: "auto"
                 if (selectedCode == "root" && !cachedRootAvailable) {
-                    Toast.makeText(this, R.string.hotspot_share_err_root, Toast.LENGTH_SHORT).show()
+                    showUserMessage(this, R.string.hotspot_share_err_root, Toast.LENGTH_SHORT)
                     return@showExpressiveSingleChoiceSheet
                 }
                 if (selectedCode != lastAppliedShareMethod) {
@@ -2043,18 +1985,18 @@ class LanSharingActivity : ThemedActivity(), SagerConnection.Callback {
                     try {
                         Shizuku.requestPermission(SHIZUKU_PERMISSION_REQUEST_CODE)
                     } catch (t: Throwable) {
-                        Toast.makeText(
+                        showUserMessage(
                             this@LanSharingActivity,
                             t.message ?: "Failed to request Shizuku permission",
                             Toast.LENGTH_SHORT,
-                        ).show()
+                        )
                     }
                 } else {
-                    Toast.makeText(
+                    showUserMessage(
                         this@LanSharingActivity,
                         R.string.hotspot_share_shizuku_not_running,
                         Toast.LENGTH_LONG,
-                    ).show()
+                    )
                 }
             }
         }
@@ -2063,7 +2005,7 @@ class LanSharingActivity : ThemedActivity(), SagerConnection.Callback {
 
         binding.btnDashReviveAdb.setOnClickListener {
             binding.btnDashReviveAdb.isEnabled = false
-            Toast.makeText(this, R.string.hotspot_share_dash_reviving, Toast.LENGTH_SHORT).show()
+            showUserMessage(this, R.string.hotspot_share_dash_reviving, Toast.LENGTH_SHORT)
             lifecycleScope.launch {
                 val sent = withContext(Dispatchers.IO) {
                     ShizukuWatchdog.tryReviveShizukuViaLocalAdbOrShell()
@@ -2073,11 +2015,11 @@ class LanSharingActivity : ThemedActivity(), SagerConnection.Callback {
                 }
                 if (isFinishing || isDestroyed) return@launch
                 binding.btnDashReviveAdb.isEnabled = true
-                Toast.makeText(
+                showUserMessage(
                     this@LanSharingActivity,
                     if (sent) R.string.hotspot_share_dash_revive_ok else R.string.hotspot_share_dash_revive_fail,
                     Toast.LENGTH_LONG,
-                ).show()
+                )
                 refreshNetworkAndState()
             }
         }
@@ -2241,7 +2183,7 @@ class LanSharingActivity : ThemedActivity(), SagerConnection.Callback {
 
                 val channelNowActive = isTetherChannelActive(kind, maskBit)
                 if (result.isSuccess && channelNowActive == targetEnabled) {
-                    Toast.makeText(
+                    showUserMessage(
                         this@LanSharingActivity,
                         getString(
                             if (targetEnabled) {
@@ -2252,7 +2194,7 @@ class LanSharingActivity : ThemedActivity(), SagerConnection.Callback {
                             channelName,
                         ),
                         Toast.LENGTH_SHORT,
-                    ).show()
+                    )
                     refreshNetworkAndState()
                 } else {
                     val detail = result.exceptionOrNull()?.message.orEmpty()
@@ -2367,7 +2309,7 @@ class LanSharingActivity : ThemedActivity(), SagerConnection.Callback {
                 newestFirst = currentLogNewestFirst,
             )
             val toCopy = filtered.ifBlank {
-                currentRawShareLogs.ifBlank { binding.textInlineShareLogs.text?.toString().orEmpty() }
+                return@setOnClickListener
             }
             copyToClipboard(toCopy, getString(R.string.hotspot_share_logs_copied))
         }
@@ -2613,6 +2555,9 @@ class LanSharingActivity : ThemedActivity(), SagerConnection.Callback {
         lastRenderedLogEnabledState = prepared.loggingEnabled
         binding.textLogCountBadge.text = prepared.badgeText
         binding.textInlineShareLogs.text = prepared.bodyText
+        hasVisibleLogs = prepared.hasEntries
+        updateLogControls(prepared.loggingEnabled)
+        updateLogsBoxHeightToFillViewport()
         if (prepared.hasEntries && scrollToEdge) {
             binding.scrollInlineShareLogs.post {
                 if (currentLogNewestFirst) {
@@ -2651,6 +2596,12 @@ class LanSharingActivity : ThemedActivity(), SagerConnection.Callback {
     private fun updateLogsBoxHeightToFillViewport() {
         binding.scrollLanSharing.post {
             if (isFinishing || isDestroyed || selectedTabIndex != TAB_LOGS) return@post
+            if (!hasVisibleLogs) {
+                val logs = binding.scrollInlineShareLogs
+                logs.minimumHeight = 0
+                if (logs.layoutParams.height != -2) logs.layoutParams = logs.layoutParams.apply { height = -2 }
+                return@post
+            }
             val viewportBottom = binding.scrollLanSharing.height - binding.scrollLanSharing.paddingBottom
             if (viewportBottom <= 0) return@post
             val rootContent = binding.scrollLanSharing.getChildAt(0) ?: return@post
@@ -2677,7 +2628,20 @@ class LanSharingActivity : ThemedActivity(), SagerConnection.Callback {
         }
     }
 
+    private fun updateLogControls(enabled: Boolean) {
+        val visibility = if (enabled || currentRawShareLogs.isNotBlank()) View.VISIBLE else View.GONE
+        binding.editLogSearch.visibility = visibility
+        binding.layoutLogDrawerBar.visibility = visibility
+        if (visibility == View.GONE) {
+            binding.drawerLogActions.visibility = View.GONE
+            binding.drawerLogFilters.visibility = View.GONE
+        }
+        binding.btnCopyInlineLogs.isEnabled = hasVisibleLogs
+        binding.btnClearInlineLogs.isEnabled = currentRawShareLogs.isNotBlank()
+    }
+
     private fun updateInlineLogBoxAppearance(enabled: Boolean) {
+        updateLogControls(enabled)
         binding.boxInlineShareLogs.alpha = if (enabled) 1f else 0.72f
     }
 
@@ -2685,7 +2649,7 @@ class LanSharingActivity : ThemedActivity(), SagerConnection.Callback {
         return if (loggingEnabled) {
             getString(R.string.hotspot_share_logs_empty)
         } else {
-            getString(R.string.hotspot_share_logs_disabled_hint)
+            getString(R.string.share_ui_logs_off)
         }
     }
 
@@ -2918,14 +2882,14 @@ class LanSharingActivity : ThemedActivity(), SagerConnection.Callback {
                 val portStr = editPort.text?.toString()?.trim().orEmpty()
                 val validPort = LanSharingLogics.validateDialogPort(portStr)
                 if (validPort == null) {
-                    Toast.makeText(this, getString(R.string.invalid_port, portStr), Toast.LENGTH_SHORT).show()
+                    showUserMessage(this, getString(R.string.invalid_port, portStr), Toast.LENGTH_SHORT)
                     return@setOnClickListener
                 }
                 val authEnabled = switchAuth.isChecked
                 val user = editUser.text?.toString()?.trim().orEmpty()
                 val pass = editPass.text?.toString().orEmpty()
                 if (authEnabled && user.isEmpty()) {
-                    Toast.makeText(this, R.string.lan_auth_credentials_required, Toast.LENGTH_SHORT).show()
+                    showUserMessage(this, R.string.lan_auth_credentials_required, Toast.LENGTH_SHORT)
                     return@setOnClickListener
                 }
                 DataStore.inboundSocksPort = validPort
@@ -2950,7 +2914,8 @@ class LanSharingActivity : ThemedActivity(), SagerConnection.Callback {
         val enabled = DataStore.hotspotShareEnabled
         setHotspotShareSwitchCheckedSilent(enabled)
 
-        val state = HotspotShareStateStore.snapshot()
+        val snapshot = HotspotShareStateStore.snapshot()
+        val state = LanSharingLogics.displayShareState(snapshot, enabled, cachedShizukuRunning, cachedShizukuGranted)
         val primaryColor = getColorAttr(R.attr.primaryOrTextPrimary)
         val secondaryColor = getColorAttr(android.R.attr.textColorSecondary)
         val amberColor = ContextCompat.getColor(this, R.color.material_amber_500)
@@ -3063,7 +3028,7 @@ class LanSharingActivity : ThemedActivity(), SagerConnection.Callback {
             }
 
             if (cachedAdb5555Open) {
-                binding.textDashAdbStatus.text = getString(R.string.hotspot_share_dash_adb_open)
+                binding.textDashAdbStatus.text = getString(R.string.share_ui_open_port)
                 binding.textDashAdbStatus.setTextColor(primaryColor)
             } else {
                 binding.textDashAdbStatus.text = getString(R.string.hotspot_share_dash_adb_closed)
@@ -3073,10 +3038,10 @@ class LanSharingActivity : ThemedActivity(), SagerConnection.Callback {
             val watchdogLive = cachedWatchdogFlagExists ||
                 (state is ShareState.Active && state.method == ShareMethod.SHIZUKU)
             if (watchdogLive) {
-                binding.textDashWatchdogStatus.text = getString(R.string.hotspot_share_dash_watchdog_active)
+                binding.textDashWatchdogStatus.text = getString(R.string.share_ui_active_watch)
                 binding.textDashWatchdogStatus.setTextColor(primaryColor)
             } else {
-                binding.textDashWatchdogStatus.text = getString(R.string.hotspot_share_dash_watchdog_standby)
+                binding.textDashWatchdogStatus.text = getString(R.string.share_ui_standby)
                 binding.textDashWatchdogStatus.setTextColor(secondaryColor)
             }
 
@@ -3093,7 +3058,7 @@ class LanSharingActivity : ThemedActivity(), SagerConnection.Callback {
                 binding.layoutShizukuAction.visibility = if (showDash && cachedAdb5555Open) View.GONE else View.VISIBLE
                 binding.textShizukuHint.visibility = View.VISIBLE
                 binding.textShizukuHint.setTextColor(amberColor)
-                binding.textShizukuHint.text = getString(R.string.hotspot_share_shizuku_not_running)
+                binding.textShizukuHint.text = getString(R.string.share_ui_stopped)
                 binding.btnShizukuPermission.visibility = View.GONE
             }
             LanSharingLogics.ShizukuHint.NEEDS_PERMISSION -> {
@@ -3115,6 +3080,11 @@ class LanSharingActivity : ThemedActivity(), SagerConnection.Callback {
             }
         }
 
+        if (binding.bannerShareWarning.visibility == View.VISIBLE &&
+            state is ShareState.Error && state.reason in setOf(ShareFailure.SHIZUKU_NOT_RUNNING, ShareFailure.SHIZUKU_PERMISSION_DENIED)) {
+            binding.layoutShizukuAction.visibility = View.GONE
+        }
+
         // Fail-closed row visibility (relevant for both Shizuku and Root modes)
         binding.rowFailClosed.visibility = if (pref != SharePreference.LAN_PROXY) {
             View.VISIBLE
@@ -3123,11 +3093,14 @@ class LanSharingActivity : ThemedActivity(), SagerConnection.Callback {
         }
 
         renderTetherChannelChips()
+        dashboard.render(state, pref, DataStore.serviceState.connected, enabled,
+            binding.textAuthStatus.text.toString(),
+            ShareEnvironment(android.os.Build.VERSION.SDK_INT, cachedShizukuRunning, cachedShizukuGranted, cachedRootAvailable))
     }
 
     private fun formatShareError(reason: ShareFailure, detail: String?): String = when (reason) {
         ShareFailure.UNSUPPORTED_ANDROID -> getString(R.string.hotspot_share_err_unsupported)
-        ShareFailure.SHIZUKU_NOT_RUNNING -> getString(R.string.hotspot_share_shizuku_not_running)
+        ShareFailure.SHIZUKU_NOT_RUNNING -> getString(R.string.share_ui_stopped)
         ShareFailure.SHIZUKU_PERMISSION_DENIED -> getString(R.string.hotspot_share_err_shizuku_perm)
         ShareFailure.ROOT_UNAVAILABLE -> getString(R.string.hotspot_share_err_root)
         ShareFailure.VPN_NOT_RUNNING -> getString(R.string.hotspot_share_vpn_not_running)
@@ -3173,8 +3146,7 @@ class LanSharingActivity : ThemedActivity(), SagerConnection.Callback {
             binding.cardHotspotShare,
             binding.cardLanProxy,
             binding.cardGateway,
-            binding.cardHotspot,
-            binding.cardWifi,
+            binding.cardEndpoint,
             binding.cardAuth,
             binding.cardShareLogs,
         ).forEach { ExpressiveSettingsHelper.styleExpressiveCard(it, cornerRadiusDp = 20f) }
@@ -3184,8 +3156,7 @@ class LanSharingActivity : ThemedActivity(), SagerConnection.Callback {
             binding.layoutLanProxyTraffic,
             binding.layoutShizukuDash,
             binding.bannerShareWarning,
-            binding.boxHotspotSocksLink,
-            binding.boxWifiSocksLink,
+            binding.boxEndpointSocksLink,
             binding.drawerLogActions,
             binding.drawerLogFilters,
             binding.editLogSearch,
@@ -3208,14 +3179,10 @@ class LanSharingActivity : ThemedActivity(), SagerConnection.Callback {
             binding.btnClearInlineLogs,
             binding.btnResetLogFilters,
             binding.btnGatewayConfigure,
-            binding.btnCopyHotspotIp,
-            binding.btnCopyHotspotPort,
-            binding.btnCopyHotspotLink,
-            binding.btnShareHotspotLink,
-            binding.btnCopyWifiIp,
-            binding.btnCopyWifiPort,
-            binding.btnCopyWifiLink,
-            binding.btnShareWifiLink,
+            binding.btnCopyEndpointIp,
+            binding.btnCopyEndpointPort,
+            binding.btnCopyEndpointLink,
+            binding.btnShareEndpointLink,
             binding.btnAuthAction,
         ).forEach { ExpressiveSettingsHelper.styleOutlinedButton(it) }
 
@@ -3224,9 +3191,6 @@ class LanSharingActivity : ThemedActivity(), SagerConnection.Callback {
         ExpressiveSettingsHelper.styleExpressiveBadge(binding.badgeShareStatus, mutedColor)
         ExpressiveSettingsHelper.styleExpressiveBadge(binding.textLogCountBadge, mutedColor)
         updateLogFilterUi()
-        ExpressiveSettingsHelper.styleExpressiveBadge(binding.badgeLanProxyStatus, mutedColor)
-        ExpressiveSettingsHelper.styleExpressiveBadge(binding.badgeHotspotStatus, mutedColor)
-        ExpressiveSettingsHelper.styleExpressiveBadge(binding.badgeWifiStatus, mutedColor)
         ExpressiveSettingsHelper.styleExpressiveBadge(binding.badgeDevicesCount, mutedColor)
         ExpressiveSettingsHelper.applySquircleIcon(
             binding.imgHeroStatus,
@@ -3253,6 +3217,7 @@ class LanSharingActivity : ThemedActivity(), SagerConnection.Callback {
         outState.putBoolean(STATE_PENDING_SHIZUKU_START, pendingStartAfterShizukuPermission)
         outState.putInt(STATE_SELECTED_TAB, selectedTabIndex)
         outState.putInt(STATE_SELECTED_LAN_SUBTAB, selectedLanProxySubTabIndex)
+        outState.putInt("endpointChoice", endpointChoice ?: -1)
     }
 
     override fun onDestroy() {

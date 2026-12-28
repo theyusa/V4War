@@ -14,7 +14,8 @@
     <androidx.core.widget.NestedScrollView
         android:id="@+id/scrollLanSharing"
         android:layout_width="match_parent"
-        android:layout_height="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
         android:clipToPadding="false"
         android:fillViewport="true"
         android:scrollbars="none">
@@ -93,36 +94,6 @@
                         android:textSize="12.5sp" />
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
-
-            <!-- Material 3 Expressive segmented tab bar -->
-            <FrameLayout
-                android:id="@+id/lanTabContainer"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="12dp"
-                android:layout_marginBottom="4dp"
-                android:padding="4dp">
-
-                <com.google.android.material.tabs.TabLayout
-                    android:id="@+id/tabLanSections"
-                    android:layout_width="match_parent"
-                    android:layout_height="40dp"
-                    android:background="@android:color/transparent"
-                    app:tabGravity="fill"
-                    app:tabIconTint="?android:attr/textColorSecondary"
-                    app:tabIndicator="@drawable/bg_expressive_tab_indicator"
-                    app:tabIndicatorFullWidth="true"
-                    app:tabIndicatorGravity="stretch"
-                    app:tabInlineLabel="true"
-                    app:tabMode="fixed"
-                    app:tabPaddingEnd="10dp"
-                    app:tabPaddingStart="10dp"
-                    app:tabRippleColor="@android:color/transparent"
-                    app:tabSelectedTextColor="?attr/primaryOrTextPrimary"
-                    app:tabTextAppearance="@style/TextAppearance.MaterialComponents.Subtitle2"
-                    app:tabTextColor="?android:attr/textColorSecondary"
-                    app:tabUnboundedRipple="false" />
-            </FrameLayout>
 
             <!-- ================================================================ -->
             <!-- TAB 0: Hotspot Paylaşımı (Shizuku / Root + Zero-Rating)          -->
@@ -494,13 +465,7 @@
                             android:padding="12dp"
                             android:visibility="gone">
 
-                            <TextView
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:text="@string/hotspot_share_shizuku_dash_title"
-                                android:textColor="?android:attr/textColorPrimary"
-                                android:textSize="12.5sp"
-                                android:textStyle="bold" />
+
 
                             <LinearLayout
                                 android:layout_width="match_parent"
@@ -536,7 +501,7 @@
                                     android:layout_width="0dp"
                                     android:layout_height="wrap_content"
                                     android:layout_weight="1"
-                                    android:text="@string/hotspot_share_dash_adb_label"
+                                    android:text="@string/share_ui_adb"
                                     android:textColor="?android:attr/textColorSecondary"
                                     android:textSize="12sp" />
 
@@ -559,7 +524,7 @@
                                     android:layout_width="0dp"
                                     android:layout_height="wrap_content"
                                     android:layout_weight="1"
-                                    android:text="@string/hotspot_share_dash_watchdog_label"
+                                    android:text="@string/share_ui_watch"
                                     android:textColor="?android:attr/textColorSecondary"
                                     android:textSize="12sp" />
 
@@ -672,7 +637,7 @@
                 android:orientation="vertical"
                 android:visibility="gone">
 
-                <!-- Material 3 Expressive segmented 3-sub-tab bar -->
+                <!-- Material 3 Expressive proxy role selector -->
                 <FrameLayout
                     android:id="@+id/lanProxySubTabContainer"
                     android:layout_width="match_parent"
@@ -710,14 +675,7 @@
                     android:orientation="vertical"
                     android:visibility="visible">
 
-                <TextView
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="12dp"
-                    android:text="@string/lan_proxy_section_title"
-                    android:textColor="?android:attr/textColorSecondary"
-                    android:textSize="13sp"
-                    android:textStyle="bold" />
+
 
                 <!-- Dedicated LAN Proxy Inbound Card -->
                 <com.google.android.material.card.MaterialCardView
@@ -753,7 +711,7 @@
                                 <TextView
                                     android:layout_width="match_parent"
                                     android:layout_height="wrap_content"
-                                    android:text="@string/hotspot_share_lan_inbound_title"
+                                    android:text="@string/share_ui_local"
                                     android:textSize="14.5sp"
                                     android:textStyle="bold" />
 
@@ -786,32 +744,7 @@
                                 app:iconSize="16dp" />
                         </LinearLayout>
 
-                        <LinearLayout
-                            android:id="@+id/rowLanProxyStatus"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="10dp"
-                            android:gravity="center_vertical"
-                            android:orientation="horizontal">
 
-                            <TextView
-                                android:layout_width="0dp"
-                                android:layout_height="wrap_content"
-                                android:layout_weight="1"
-                                android:text="@string/lan_sharing_proxy_status_label"
-                                android:textColor="?android:attr/textColorSecondary"
-                                android:textSize="13sp" />
-
-                            <TextView
-                                android:id="@+id/badgeLanProxyStatus"
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:background="@drawable/bg_badge_soft"
-                                android:paddingHorizontal="10dp"
-                                android:paddingVertical="3dp"
-                                android:text="@string/hotspot_share_status_off"
-                                android:textSize="12sp" />
-                        </LinearLayout>
 
                         <!-- Live Local LAN Proxy Traffic & Connected Client Count Box -->
                         <LinearLayout
@@ -914,7 +847,7 @@
                             <TextView
                                 android:layout_width="match_parent"
                                 android:layout_height="wrap_content"
-                                android:text="@string/lan_auth_port_and_auth_title"
+                                android:text="@string/share_ui_auth"
                                 android:textStyle="bold" />
 
                             <TextView
@@ -938,427 +871,6 @@
                             android:textSize="12sp"
                             app:icon="@drawable/ic_image_edit"
                             app:iconSize="16dp" />
-                    </LinearLayout>
-                </com.google.android.material.card.MaterialCardView>
-                </LinearLayout>
-
-                <!-- Sub-Tab 2: Share Info Cards (Phone Hotspot & Wi-Fi LAN) -->
-                <LinearLayout
-                    android:id="@+id/containerSubTabShareCards"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:orientation="vertical"
-                    android:visibility="gone">
-
-                <!-- Hotspot IP & SOCKS5 Share Link card -->
-                <com.google.android.material.card.MaterialCardView
-                    android:id="@+id/cardHotspot"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="12dp"
-                    app:cardBackgroundColor="?attr/cardElevatedSurfaceColor"
-                    app:cardCornerRadius="20dp"
-                    app:cardElevation="0dp"
-                    app:strokeColor="?attr/colorOutline"
-                    app:strokeWidth="?attr/cardStrokeWidth">
-
-                    <LinearLayout
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:orientation="vertical"
-                        android:padding="16dp">
-
-                        <LinearLayout
-                            android:id="@+id/rowHotspotIp"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:gravity="center_vertical"
-                            android:orientation="horizontal">
-
-                            <ImageView
-                                android:layout_width="22dp"
-                                android:layout_height="22dp"
-                                android:importantForAccessibility="no"
-                                android:src="@drawable/ic_hardware_router"
-                                app:tint="?attr/primaryOrTextPrimary" />
-
-                            <TextView
-                                android:layout_width="0dp"
-                                android:layout_height="wrap_content"
-                                android:layout_marginStart="12dp"
-                                android:layout_weight="1"
-                                android:text="@string/lan_sharing_hotspot_ip"
-                                android:textStyle="bold" />
-
-                            <TextView
-                                android:id="@+id/badgeHotspotStatus"
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:background="@drawable/bg_badge_soft"
-                                android:paddingHorizontal="10dp"
-                                android:paddingVertical="3dp"
-                                android:text="@string/lan_sharing_hotspot_not_active"
-                                android:textSize="12sp" />
-                        </LinearLayout>
-
-                        <TextView
-                            android:id="@+id/textHotspotDesc"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="8dp"
-                            android:text="@string/lan_sharing_hotspot_hint_off"
-                            android:textColor="?android:attr/textColorSecondary"
-                            android:textSize="13sp" />
-
-                        <LinearLayout
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="12dp"
-                            android:gravity="center_vertical"
-                            android:orientation="horizontal">
-
-                            <LinearLayout
-                                android:layout_width="0dp"
-                                android:layout_height="wrap_content"
-                                android:layout_weight="1"
-                                android:orientation="vertical">
-
-                                <TextView
-                                    android:layout_width="wrap_content"
-                                    android:layout_height="wrap_content"
-                                    android:text="@string/lan_sharing_host_label"
-                                    android:textColor="?android:attr/textColorSecondary"
-                                    android:textSize="12sp" />
-
-                                <TextView
-                                    android:id="@+id/textHotspotIp"
-                                    android:layout_width="wrap_content"
-                                    android:layout_height="wrap_content"
-                                    android:layout_marginTop="2dp"
-                                    android:fontFamily="monospace"
-                                    android:text="192.168.43.1"
-                                    android:textSize="15sp"
-                                    android:textStyle="bold" />
-                            </LinearLayout>
-
-                            <com.google.android.material.button.MaterialButton
-                                android:id="@+id/btnCopyHotspotIp"
-                                style="@style/Widget.SagerNet.Button.OutlinedButton"
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:minHeight="36dp"
-                                android:text="@string/lan_sharing_copy_ip_btn"
-                                android:textSize="12sp"
-                                app:icon="@drawable/ic_content_copy"
-                                app:iconSize="16dp" />
-                        </LinearLayout>
-
-                        <LinearLayout
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="8dp"
-                            android:gravity="center_vertical"
-                            android:orientation="horizontal">
-
-                            <LinearLayout
-                                android:layout_width="0dp"
-                                android:layout_height="wrap_content"
-                                android:layout_weight="1"
-                                android:orientation="vertical">
-
-                                <TextView
-                                    android:layout_width="wrap_content"
-                                    android:layout_height="wrap_content"
-                                    android:text="@string/lan_sharing_port_label"
-                                    android:textColor="?android:attr/textColorSecondary"
-                                    android:textSize="12sp" />
-
-                                <TextView
-                                    android:id="@+id/textHotspotPort"
-                                    android:layout_width="wrap_content"
-                                    android:layout_height="wrap_content"
-                                    android:layout_marginTop="2dp"
-                                    android:fontFamily="monospace"
-                                    android:text="2080"
-                                    android:textSize="15sp"
-                                    android:textStyle="bold" />
-                            </LinearLayout>
-
-                            <com.google.android.material.button.MaterialButton
-                                android:id="@+id/btnCopyHotspotPort"
-                                style="@style/Widget.SagerNet.Button.OutlinedButton"
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:minHeight="36dp"
-                                android:text="@string/lan_sharing_copy_port_btn"
-                                android:textSize="12sp"
-                                app:icon="@drawable/ic_content_copy"
-                                app:iconSize="16dp" />
-                        </LinearLayout>
-
-                        <LinearLayout
-                            android:id="@+id/boxHotspotSocksLink"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="12dp"
-                            android:orientation="vertical"
-                            android:padding="12dp">
-
-                            <TextView
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:text="@string/lan_sharing_socks_link_label"
-                                android:textColor="?android:attr/textColorSecondary"
-                                android:textSize="12sp" />
-
-                            <TextView
-                                android:id="@+id/textHotspotSocksLink"
-                                android:layout_width="match_parent"
-                                android:layout_height="wrap_content"
-                                android:layout_marginTop="4dp"
-                                android:ellipsize="middle"
-                                android:fontFamily="monospace"
-                                android:singleLine="true"
-                                android:text="socks5://192.168.43.1:2080"
-                                android:textSize="13sp" />
-
-                            <com.google.android.material.button.MaterialButtonGroup
-                                style="@style/Widget.Material3Expressive.MaterialButtonGroup"
-                                android:layout_width="match_parent"
-                                android:layout_height="wrap_content"
-                                android:layout_marginTop="8dp"
-                                android:spacing="8dp">
-
-                                <com.google.android.material.button.MaterialButton
-                                    android:id="@+id/btnCopyHotspotLink"
-                                    style="@style/Widget.SagerNet.Button.OutlinedButton"
-                                    android:layout_width="0dp"
-                                    android:layout_height="wrap_content"
-                                    android:layout_weight="1"
-                                    android:minHeight="38dp"
-                                    android:text="@string/lan_sharing_copy_link_btn"
-                                    android:textSize="12sp"
-                                    app:icon="@drawable/ic_content_copy"
-                                    app:iconSize="16dp" />
-
-                                <com.google.android.material.button.MaterialButton
-                                    android:id="@+id/btnShareHotspotLink"
-                                    style="@style/Widget.SagerNet.Button.OutlinedButton"
-                                    android:layout_width="0dp"
-                                    android:layout_height="wrap_content"
-                                    android:layout_weight="1"
-                                    android:minHeight="38dp"
-                                    android:text="@string/lan_sharing_share_link_btn"
-                                    android:textSize="12sp"
-                                    app:icon="@drawable/ic_social_share"
-                                    app:iconSize="16dp" />
-                            </com.google.android.material.button.MaterialButtonGroup>
-                        </LinearLayout>
-                    </LinearLayout>
-                </com.google.android.material.card.MaterialCardView>
-
-                <!-- Same Wi-Fi IP & SOCKS5 Share Link card -->
-                <com.google.android.material.card.MaterialCardView
-                    android:id="@+id/cardWifi"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="10dp"
-                    app:cardBackgroundColor="?attr/cardElevatedSurfaceColor"
-                    app:cardCornerRadius="20dp"
-                    app:cardElevation="0dp"
-                    app:strokeColor="?attr/colorOutline"
-                    app:strokeWidth="?attr/cardStrokeWidth">
-
-                    <LinearLayout
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:orientation="vertical"
-                        android:padding="16dp">
-
-                        <LinearLayout
-                            android:id="@+id/rowWifiIp"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:gravity="center_vertical"
-                            android:orientation="horizontal">
-
-                            <ImageView
-                                android:layout_width="22dp"
-                                android:layout_height="22dp"
-                                android:importantForAccessibility="no"
-                                android:src="@drawable/ic_baseline_link_24"
-                                app:tint="?attr/primaryOrTextPrimary" />
-
-                            <TextView
-                                android:layout_width="0dp"
-                                android:layout_height="wrap_content"
-                                android:layout_marginStart="12dp"
-                                android:layout_weight="1"
-                                android:text="@string/lan_sharing_wifi_ip"
-                                android:textStyle="bold" />
-
-                            <TextView
-                                android:id="@+id/badgeWifiStatus"
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:background="@drawable/bg_badge_soft"
-                                android:paddingHorizontal="10dp"
-                                android:paddingVertical="3dp"
-                                android:text="@string/lan_sharing_wifi_not_connected"
-                                android:textSize="12sp" />
-                        </LinearLayout>
-
-                        <TextView
-                            android:id="@+id/textWifiDesc"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="8dp"
-                            android:text="@string/lan_sharing_wifi_hint_off"
-                            android:textColor="?android:attr/textColorSecondary"
-                            android:textSize="13sp" />
-
-                        <LinearLayout
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="12dp"
-                            android:gravity="center_vertical"
-                            android:orientation="horizontal">
-
-                            <LinearLayout
-                                android:layout_width="0dp"
-                                android:layout_height="wrap_content"
-                                android:layout_weight="1"
-                                android:orientation="vertical">
-
-                                <TextView
-                                    android:layout_width="wrap_content"
-                                    android:layout_height="wrap_content"
-                                    android:text="@string/lan_sharing_host_label"
-                                    android:textColor="?android:attr/textColorSecondary"
-                                    android:textSize="12sp" />
-
-                                <TextView
-                                    android:id="@+id/textWifiIp"
-                                    android:layout_width="wrap_content"
-                                    android:layout_height="wrap_content"
-                                    android:layout_marginTop="2dp"
-                                    android:fontFamily="monospace"
-                                    android:textSize="15sp"
-                                    android:textStyle="bold" />
-                            </LinearLayout>
-
-                            <com.google.android.material.button.MaterialButton
-                                android:id="@+id/btnCopyWifiIp"
-                                style="@style/Widget.SagerNet.Button.OutlinedButton"
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:minHeight="36dp"
-                                android:text="@string/lan_sharing_copy_ip_btn"
-                                android:textSize="12sp"
-                                app:icon="@drawable/ic_content_copy"
-                                app:iconSize="16dp" />
-                        </LinearLayout>
-
-                        <LinearLayout
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="8dp"
-                            android:gravity="center_vertical"
-                            android:orientation="horizontal">
-
-                            <LinearLayout
-                                android:layout_width="0dp"
-                                android:layout_height="wrap_content"
-                                android:layout_weight="1"
-                                android:orientation="vertical">
-
-                                <TextView
-                                    android:layout_width="wrap_content"
-                                    android:layout_height="wrap_content"
-                                    android:text="@string/lan_sharing_port_label"
-                                    android:textColor="?android:attr/textColorSecondary"
-                                    android:textSize="12sp" />
-
-                                <TextView
-                                    android:id="@+id/textWifiPort"
-                                    android:layout_width="wrap_content"
-                                    android:layout_height="wrap_content"
-                                    android:layout_marginTop="2dp"
-                                    android:fontFamily="monospace"
-                                    android:text="2080"
-                                    android:textSize="15sp"
-                                    android:textStyle="bold" />
-                            </LinearLayout>
-
-                            <com.google.android.material.button.MaterialButton
-                                android:id="@+id/btnCopyWifiPort"
-                                style="@style/Widget.SagerNet.Button.OutlinedButton"
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:minHeight="36dp"
-                                android:text="@string/lan_sharing_copy_port_btn"
-                                android:textSize="12sp"
-                                app:icon="@drawable/ic_content_copy"
-                                app:iconSize="16dp" />
-                        </LinearLayout>
-
-                        <LinearLayout
-                            android:id="@+id/boxWifiSocksLink"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="12dp"
-                            android:orientation="vertical"
-                            android:padding="12dp">
-
-                            <TextView
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:text="@string/lan_sharing_socks_link_label"
-                                android:textColor="?android:attr/textColorSecondary"
-                                android:textSize="12sp" />
-
-                            <TextView
-                                android:id="@+id/textWifiSocksLink"
-                                android:layout_width="match_parent"
-                                android:layout_height="wrap_content"
-                                android:layout_marginTop="4dp"
-                                android:ellipsize="middle"
-                                android:fontFamily="monospace"
-                                android:singleLine="true"
-                                android:textSize="13sp" />
-
-                            <com.google.android.material.button.MaterialButtonGroup
-                                style="@style/Widget.Material3Expressive.MaterialButtonGroup"
-                                android:layout_width="match_parent"
-                                android:layout_height="wrap_content"
-                                android:layout_marginTop="8dp"
-                                android:spacing="8dp">
-
-                                <com.google.android.material.button.MaterialButton
-                                    android:id="@+id/btnCopyWifiLink"
-                                    style="@style/Widget.SagerNet.Button.OutlinedButton"
-                                    android:layout_width="0dp"
-                                    android:layout_height="wrap_content"
-                                    android:layout_weight="1"
-                                    android:minHeight="38dp"
-                                    android:text="@string/lan_sharing_copy_link_btn"
-                                    android:textSize="12sp"
-                                    app:icon="@drawable/ic_content_copy"
-                                    app:iconSize="16dp" />
-
-                                <com.google.android.material.button.MaterialButton
-                                    android:id="@+id/btnShareWifiLink"
-                                    style="@style/Widget.SagerNet.Button.OutlinedButton"
-                                    android:layout_width="0dp"
-                                    android:layout_height="wrap_content"
-                                    android:layout_weight="1"
-                                    android:minHeight="38dp"
-                                    android:text="@string/lan_sharing_share_link_btn"
-                                    android:textSize="12sp"
-                                    app:icon="@drawable/ic_social_share"
-                                    app:iconSize="16dp" />
-                            </com.google.android.material.button.MaterialButtonGroup>
-                        </LinearLayout>
                     </LinearLayout>
                 </com.google.android.material.card.MaterialCardView>
                 </LinearLayout>
@@ -1405,7 +917,7 @@
                                     <TextView
                                         android:layout_width="match_parent"
                                         android:layout_height="wrap_content"
-                                        android:text="@string/lan_sharing_section_auto"
+                                        android:text="@string/share_ui_gateway"
                                         android:textStyle="bold" />
 
                                     <TextView
@@ -1418,16 +930,41 @@
                                         android:textSize="12sp" />
                                 </LinearLayout>
 
+                            </LinearLayout>
+
+                            <TextView
+                                android:id="@+id/gatewayConfig"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="12dp"
+                                android:textSize="14sp"
+                                android:textColor="?attr/primaryOrTextPrimary" />
+
+                            <LinearLayout
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="14dp"
+                                android:gravity="center_vertical">
+                            <com.google.android.material.button.MaterialButton
+                                android:id="@+id/btnGatewayConfigure"
+                                style="@style/Widget.SagerNet.Button.OutlinedButton"
+                                android:layout_width="0dp" android:layout_weight="1"
+                                android:layout_height="wrap_content"
+                                android:layout_gravity="end"
+                                android:layout_marginEnd="8dp"
+                                android:minHeight="48dp"
+                                android:text="@string/lan_sharing_y_configure"
+                                android:textSize="12sp" />
                                 <com.google.android.material.button.MaterialButton
                                     android:id="@+id/btnGatewayToggle"
                                     style="@style/Widget.Material3Expressive.Button.TonalButton"
-                                    android:layout_width="wrap_content"
-                                    android:layout_height="38dp"
-                                    android:layout_marginStart="12dp"
+                                    android:layout_width="0dp" android:layout_weight="1"
+                                    android:layout_height="wrap_content"
+                                    android:layout_gravity="center_vertical"
                                     android:insetTop="0dp"
                                     android:insetBottom="0dp"
                                     android:minWidth="0dp"
-                                    android:minHeight="0dp"
+                                    android:minHeight="48dp"
                                     android:paddingHorizontal="14dp"
                                     android:text="@string/hotspot_share_btn_start"
                                     android:textSize="12.5sp"
@@ -1436,20 +973,269 @@
                                     app:iconPadding="6dp"
                                     app:iconSize="16dp" />
                             </LinearLayout>
-
-                            <com.google.android.material.button.MaterialButton
-                                android:id="@+id/btnGatewayConfigure"
-                                style="@style/Widget.SagerNet.Button.OutlinedButton"
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:layout_gravity="end"
-                                android:layout_marginTop="8dp"
-                                android:minHeight="36dp"
-                                android:text="@string/lan_sharing_y_configure"
-                                android:textSize="12sp" />
                         </LinearLayout>
                     </com.google.android.material.card.MaterialCardView>
                 </LinearLayout>
+
+                <FrameLayout
+                    android:id="@+id/endpointTabContainer"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="12dp"
+                    android:padding="4dp">
+
+                    <com.google.android.material.tabs.TabLayout
+                        android:id="@+id/endpointTabs"
+                        android:layout_width="match_parent"
+                        android:layout_height="38dp"
+                        android:background="@android:color/transparent"
+                        app:tabGravity="fill"
+                        app:tabIndicator="@drawable/bg_expressive_tab_indicator"
+                        app:tabIndicatorAnimationMode="elastic"
+                        app:tabIndicatorFullWidth="true"
+                        app:tabIndicatorGravity="stretch"
+                        app:tabInlineLabel="true"
+                        app:tabMaxWidth="0dp"
+                        app:tabMode="fixed"
+                        app:tabPaddingEnd="6dp"
+                        app:tabPaddingStart="6dp"
+                        app:tabRippleColor="@android:color/transparent"
+                        app:tabSelectedTextColor="?attr/primaryOrTextPrimary"
+                        app:tabTextAppearance="@style/TextAppearance.Material3.LabelMedium"
+                        app:tabTextColor="?android:attr/textColorSecondary"
+                        app:tabUnboundedRipple="false" />
+                </FrameLayout>
+
+                <com.google.android.material.card.MaterialCardView
+                    android:id="@+id/cardEndpoint"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="12dp"
+                    app:cardBackgroundColor="?attr/cardElevatedSurfaceColor"
+                    app:cardCornerRadius="20dp"
+                    app:cardElevation="0dp"
+                    app:strokeColor="?attr/colorOutline"
+                    app:strokeWidth="?attr/cardStrokeWidth">
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical"
+                        android:padding="16dp">
+
+                        <LinearLayout
+                            android:id="@+id/rowEndpointIp"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:gravity="center_vertical"
+                            android:orientation="horizontal">
+
+                            <ImageView
+                                android:id="@+id/endpointIcon"
+                                android:layout_width="22dp"
+                                android:layout_height="22dp"
+                                android:importantForAccessibility="no"
+                                android:src="@drawable/ic_hardware_router"
+                                app:tint="?attr/primaryOrTextPrimary" />
+
+                            <TextView
+                                android:id="@+id/endpointName"
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_marginStart="12dp"
+                                android:layout_weight="1"
+                                android:text="@string/lan_sharing_hotspot_ip"
+                                android:textStyle="bold" />
+
+                            <TextView
+                                android:id="@+id/badgeEndpointStatus"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:background="@drawable/bg_badge_soft"
+                                android:paddingHorizontal="10dp"
+                                android:paddingVertical="3dp"
+                                android:text="@string/lan_sharing_hotspot_not_active"
+                                android:textSize="12sp" />
+                        </LinearLayout>
+
+                        <TextView
+                            android:id="@+id/textEndpointDesc"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="8dp"
+                            android:text="@string/lan_sharing_hotspot_hint_off"
+                            android:textColor="?android:attr/textColorSecondary"
+                            android:textSize="13sp" />
+
+                        <LinearLayout
+                            android:id="@+id/endpointDetails"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:orientation="vertical"
+                            android:visibility="gone">
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="12dp"
+                            android:gravity="center_vertical"
+                            android:orientation="horizontal">
+
+                            <LinearLayout
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_weight="1"
+                                android:orientation="vertical">
+
+                                <TextView
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:text="@string/lan_sharing_host_label"
+                                    android:textColor="?android:attr/textColorSecondary"
+                                    android:textSize="12sp" />
+
+                                <TextView
+                                    android:id="@+id/textEndpointIp"
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:layout_marginTop="2dp"
+                                    android:fontFamily="monospace"
+                                    tools:text="192.168.43.1"
+                                    android:textSize="15sp"
+                                    android:textStyle="bold" />
+                            </LinearLayout>
+
+                            <com.google.android.material.button.MaterialButton
+                                android:id="@+id/btnCopyEndpointIp"
+                                style="@style/Widget.SagerNet.Button.OutlinedButton"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:minHeight="36dp"
+                                android:text="@string/lan_sharing_copy_ip_btn"
+                                android:textSize="12sp"
+                                app:icon="@drawable/ic_content_copy"
+                                app:iconSize="16dp" />
+                        </LinearLayout>
+
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="8dp"
+                            android:gravity="center_vertical"
+                            android:orientation="horizontal">
+
+                            <LinearLayout
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_weight="1"
+                                android:orientation="vertical">
+
+                                <TextView
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:text="@string/lan_sharing_port_label"
+                                    android:textColor="?android:attr/textColorSecondary"
+                                    android:textSize="12sp" />
+
+                                <TextView
+                                    android:id="@+id/textEndpointPort"
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:layout_marginTop="2dp"
+                                    android:fontFamily="monospace"
+                                    tools:text="2080"
+                                    android:textSize="15sp"
+                                    android:textStyle="bold" />
+                            </LinearLayout>
+
+                            <com.google.android.material.button.MaterialButton
+                                android:id="@+id/btnCopyEndpointPort"
+                                style="@style/Widget.SagerNet.Button.OutlinedButton"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:minHeight="36dp"
+                                android:text="@string/lan_sharing_copy_port_btn"
+                                android:textSize="12sp"
+                                app:icon="@drawable/ic_content_copy"
+                                app:iconSize="16dp" />
+                        </LinearLayout>
+
+                        <LinearLayout
+                            android:id="@+id/boxEndpointSocksLink"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="12dp"
+                            android:orientation="vertical"
+                            android:padding="12dp">
+
+                            <LinearLayout
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:gravity="center_vertical">
+                            <TextView
+                                android:layout_width="0dp" android:layout_weight="1"
+                                android:layout_height="wrap_content"
+                                android:text="@string/lan_sharing_socks_link_label"
+                                android:textColor="?android:attr/textColorSecondary"
+                                android:textSize="12sp" />
+                                <TextView
+                                    android:id="@+id/btnQrEndpoint"
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:paddingHorizontal="10dp"
+                                    android:minHeight="40dp"
+                                    android:gravity="center"
+                                    android:background="?attr/selectableItemBackground"
+                                    android:focusable="true"
+                                    android:text="@string/share_ui_qr_code"
+                                    android:textStyle="bold"
+                                    android:textColor="?attr/primaryOrTextPrimary" />
+                            </LinearLayout>
+                            <TextView
+                                android:id="@+id/textEndpointSocksLink"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="4dp"
+                                android:ellipsize="middle"
+                                android:fontFamily="monospace"
+                                android:singleLine="true"
+                                tools:text="socks5://192.168.43.1:2080"
+                                android:textSize="13sp" />
+
+                            <com.google.android.material.button.MaterialButtonGroup
+                                style="@style/Widget.Material3Expressive.MaterialButtonGroup"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="8dp"
+                                android:spacing="8dp">
+
+                                <com.google.android.material.button.MaterialButton
+                                    android:id="@+id/btnCopyEndpointLink"
+                                    style="@style/Widget.SagerNet.Button.OutlinedButton"
+                                    android:layout_width="0dp"
+                                    android:layout_height="wrap_content"
+                                    android:layout_weight="1"
+                                    android:minHeight="38dp"
+                                    android:text="@string/lan_sharing_copy_link_btn"
+                                    android:textSize="12sp"
+                                    app:icon="@drawable/ic_content_copy"
+                                    app:iconSize="16dp" />
+
+                                <com.google.android.material.button.MaterialButton
+                                    android:id="@+id/btnShareEndpointLink"
+                                    style="@style/Widget.SagerNet.Button.OutlinedButton"
+                                    android:layout_width="0dp"
+                                    android:layout_height="wrap_content"
+                                    android:layout_weight="1"
+                                    android:minHeight="38dp"
+                                    android:text="@string/lan_sharing_share_link_btn"
+                                    android:textSize="12sp"
+                                    app:icon="@drawable/ic_social_share"
+                                    app:iconSize="16dp" />
+                            </com.google.android.material.button.MaterialButtonGroup>
+                        </LinearLayout>
+                        </LinearLayout>
+                    </LinearLayout>
+                </com.google.android.material.card.MaterialCardView>
             </LinearLayout>
 
             <!-- ================================================================ -->
@@ -1613,13 +1399,7 @@
                                     android:textSize="14.5sp"
                                     android:textStyle="bold" />
 
-                                <TextView
-                                    android:layout_width="match_parent"
-                                    android:layout_height="wrap_content"
-                                    android:layout_marginTop="2dp"
-                                    android:text="@string/hotspot_share_logs_summary"
-                                    android:textColor="?android:attr/textColorSecondary"
-                                    android:textSize="12sp" />
+
                             </LinearLayout>
 
                             <com.google.android.material.switchmaterial.SwitchMaterial
@@ -1630,6 +1410,22 @@
                         </LinearLayout>
 
                         <!-- Compact drawer toggle bar (Actions + Filter/Search + Live Entry Count) -->
+                        <EditText
+                            android:id="@+id/editLogSearch"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="12dp"
+                            android:background="@drawable/bg_badge_soft"
+                            android:hint="@string/hotspot_share_log_search_hint"
+                            android:imeOptions="actionSearch"
+                            android:inputType="text"
+                            android:maxLines="1"
+                            android:paddingHorizontal="12dp"
+                            android:paddingVertical="9dp"
+                            android:textColor="?android:attr/textColorPrimary"
+                            android:textColorHint="?android:attr/textColorSecondary"
+                            android:textSize="13sp" />
+
                         <LinearLayout
                             android:id="@+id/layoutLogDrawerBar"
                             android:layout_width="match_parent"
@@ -1764,20 +1560,6 @@
                             android:padding="12dp"
                             android:visibility="gone">
 
-                            <EditText
-                                android:id="@+id/editLogSearch"
-                                android:layout_width="match_parent"
-                                android:layout_height="wrap_content"
-                                android:background="@drawable/bg_badge_soft"
-                                android:hint="@string/hotspot_share_log_search_hint"
-                                android:imeOptions="actionSearch"
-                                android:inputType="text"
-                                android:maxLines="1"
-                                android:paddingHorizontal="12dp"
-                                android:paddingVertical="9dp"
-                                android:textColor="?android:attr/textColorPrimary"
-                                android:textColorHint="?android:attr/textColorSecondary"
-                                android:textSize="13sp" />
 
                             <TextView
                                 android:layout_width="match_parent"
@@ -1921,7 +1703,7 @@
                             <androidx.core.widget.NestedScrollView
                                 android:id="@+id/scrollInlineShareLogs"
                                 android:layout_width="match_parent"
-                                android:layout_height="400dp"
+                                android:layout_height="wrap_content"
                                 android:fillViewport="true"
                                 android:scrollbars="vertical">
 
@@ -1935,10 +1717,19 @@
                                     android:textIsSelectable="true"
                                     android:textSize="12sp" />
                             </androidx.core.widget.NestedScrollView>
+
                         </LinearLayout>
                     </LinearLayout>
                 </com.google.android.material.card.MaterialCardView>
             </LinearLayout>
         </LinearLayout>
     </androidx.core.widget.NestedScrollView>
+
+    <LinearLayout
+        android:id="@+id/lanTabContainer"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:gravity="center_vertical"
+        android:paddingVertical="6dp" />
 </LinearLayout>

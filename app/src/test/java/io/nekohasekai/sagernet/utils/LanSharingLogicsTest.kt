@@ -16,6 +16,21 @@ import org.junit.Test
  * merge/dedupe/sort/expire pipeline that turns raw network state into the device rows.
  */
 class LanSharingLogicsTest {
+    @Test fun recoveredShizukuDoesNotShowAnOldFailure() {
+        val stopped = ShareState.Error(ShareFailure.SHIZUKU_NOT_RUNNING)
+        val denied = ShareState.Error(ShareFailure.SHIZUKU_PERMISSION_DENIED)
+        assertEquals(ShareState.Off, LanSharingLogics.displayShareState(stopped, false, true, false))
+        assertEquals(ShareState.Off, LanSharingLogics.displayShareState(denied, false, true, true))
+        assertEquals(denied, LanSharingLogics.displayShareState(denied, false, true, false))
+        assertEquals(stopped, LanSharingLogics.displayShareState(stopped, false, false, false))
+    }
+
+    @Test fun activeAndUnrelatedErrorsArePreserved() {
+        val error = ShareState.Error(ShareFailure.VPN_NOT_RUNNING)
+        assertEquals(error, LanSharingLogics.displayShareState(error, false, true, true))
+        assertEquals(ShareState.Starting, LanSharingLogics.displayShareState(ShareState.Starting, true, true, true))
+    }
+
 
     @Test
     fun arpSkipsLoopbackLinkLocalAndUnresolvedRows() {
