@@ -907,6 +907,10 @@
     <string name="cag_exit_country">Exit country</string>
     <string name="exit_country_lookup">Look up exit country</string>
     <string name="exit_country_lookup_sum">After connecting, ask an IP lookup service (through the proxy) which IP address and country the connection exits from. When off, no such service is contacted automatically.</string>
+    <string name="exit_ip_display_mode">Exit IP display</string>
+    <string name="exit_ip_display_mode_ip_and_country">Show IP and country</string>
+    <string name="exit_ip_display_mode_country_only">Flag and country only</string>
+    <string name="exit_ip_display_mode_off">Off (no automatic lookup)</string>
     <string name="exit_lookup_provider">Lookup service</string>
     <string name="exit_lookup_provider_auto">Automatic</string>
     <string name="speed_test_mode_country">Only country</string>

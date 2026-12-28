@@ -386,6 +386,7 @@ object DataStore : OnPreferenceDataStoreChangeListener {
     var testConcurrent by SettingsRegistry.TEST_CONCURRENT
     var directTestUrl by SettingsRegistry.DIRECT_TEST_URL
     var exitCountryLookup by SettingsRegistry.EXIT_COUNTRY_LOOKUP
+    var exitIpDisplayMode by SettingsRegistry.EXIT_IP_DISPLAY_MODE
     var exitLookupProvider by SettingsRegistry.EXIT_LOOKUP_PROVIDER
     var speedTestMode by SettingsRegistry.SPEED_TEST_MODE
     var speedTestTimeoutMs by SettingsRegistry.SPEED_TEST_TIMEOUT_MS

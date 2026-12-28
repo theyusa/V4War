@@ -3790,6 +3790,10 @@
     <string name="cag_exit_country">Çıkış ülkesi</string>
     <string name="exit_country_lookup">Çıkış ülkesini sorgula</string>
     <string name="exit_country_lookup_sum">Bağlandıktan sonra bir IP sorgulama servisine (vekil sunucu üzerinden) bağlantının hangi IP adresi ve ülkeden çıkış yaptığını sorar. Kapalıyken hiçbir servise otomatik olarak bağlanılmaz.</string>
+    <string name="exit_ip_display_mode">Çıkış IP gösterimi</string>
+    <string name="exit_ip_display_mode_ip_and_country">IP ve ülke göster</string>
+    <string name="exit_ip_display_mode_country_only">Sadece bayrak ve ülke</string>
+    <string name="exit_ip_display_mode_off">Kapalı (otomatik sorgu yok)</string>
     <string name="exit_lookup_provider">Sorgulama servisi</string>
     <string name="exit_lookup_provider_auto">Otomatik</string>
     <string name="autosel_groups_none">Grup seçilmedi</string>

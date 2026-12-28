@@ -333,6 +333,8 @@ object SettingsRegistry {
     @JvmField val SERVICE_CHECK_DISABLED = stringList("service_check_disabled", emptyList())
     /** The exit country of the running connection (widget/ExitIp.kt); off never asks a lookup service on its own. */
     @JvmField val EXIT_COUNTRY_LOOKUP = bool("exit_country_lookup", true)
+    /** Display mode for exit IP: "ip_and_country", "country_only", or "off". */
+    @JvmField val EXIT_IP_DISPLAY_MODE = string("exit_ip_display_mode", "ip_and_country")
     /** "auto" or one service id of ExitIp; an id this build does not know (a newer desktop's) runs as "auto". */
     @JvmField val EXIT_LOOKUP_PROVIDER = string("exit_lookup_provider", "auto")
     /** 0 download + upload, 1 download, 2 upload, 3 simple download, 4 country (Const.hpp:39-49). */

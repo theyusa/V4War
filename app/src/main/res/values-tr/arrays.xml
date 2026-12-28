@@ -420,6 +420,11 @@
         <item>@string/lx_sniff_guard_fragment</item>
         <item>@string/lx_sniff_guard_delay</item>
     </string-array>
+    <string-array name="exit_ip_display_mode_entries">
+        <item>@string/exit_ip_display_mode_ip_and_country</item>
+        <item>@string/exit_ip_display_mode_country_only</item>
+        <item>@string/exit_ip_display_mode_off</item>
+    </string-array>
     <string-array name="exit_lookup_provider_entries">
         <item>@string/exit_lookup_provider_auto</item>
         <item>ip-api.com</item>

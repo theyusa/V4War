@@ -30,6 +30,26 @@ import java.util.concurrent.TimeUnit
  */
 object ExitIp {
 
+    const val MODE_IP_AND_COUNTRY = "ip_and_country"
+    const val MODE_COUNTRY_ONLY = "country_only"
+    const val MODE_OFF = "off"
+
+    @JvmStatic
+    fun effectiveMode(
+        lookupEnabled: Boolean = DataStore.exitCountryLookup,
+        rawMode: String = DataStore.exitIpDisplayMode,
+    ): String = when {
+        !lookupEnabled || rawMode == MODE_OFF -> MODE_OFF
+        rawMode == MODE_COUNTRY_ONLY -> MODE_COUNTRY_ONLY
+        else -> MODE_IP_AND_COUNTRY
+    }
+
+    @JvmStatic
+    fun isLookupEnabled(): Boolean = effectiveMode() != MODE_OFF
+
+    @JvmStatic
+    fun showsIp(): Boolean = effectiveMode() == MODE_IP_AND_COUNTRY
+
     class Info(val ip: String, val countryCode: String, val country: String, val city: String)
 
     /** One lookup service; [parse] reads a 2xx body, null on the service's failure signal or without a country. */
@@ -113,7 +133,7 @@ object ExitIp {
 
     /** Once per connection: clears if the active profile changed, else nothing while held or running. */
     fun ensure() {
-        if (!DataStore.exitCountryLookup) return clear()
+        if (!isLookupEnabled()) return clear()
         val activeId = activeProfileId()
         if (info != null && ownerProfileId != activeId) {
             clear()
@@ -122,7 +142,7 @@ object ExitIp {
     }
 
     fun refresh() {
-        if (!DataStore.exitCountryLookup || DataStore.serviceState != BaseService.State.Connected) return clear()
+        if (!isLookupEnabled() || DataStore.serviceState != BaseService.State.Connected) return clear()
         job?.cancel()
         val token = ++generation
         val targetProfileId = activeProfileId()

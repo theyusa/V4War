@@ -14,13 +14,15 @@
     </PreferenceCategory>
 
     <PreferenceCategory app:title="@string/cag_exit_country">
-        <SwitchPreference
-            app:icon="@drawable/baseline_public_24"
-            app:key="exit_country_lookup"
-            app:summary="@string/exit_country_lookup_sum"
-            app:title="@string/exit_country_lookup" />
         <moe.matsuri.nb4a.ui.SimpleMenuPreference
-            app:dependency="exit_country_lookup"
+            app:defaultValue="ip_and_country"
+            app:entries="@array/exit_ip_display_mode_entries"
+            app:entryValues="@array/exit_ip_display_mode_values"
+            app:icon="@drawable/baseline_public_24"
+            app:key="exit_ip_display_mode"
+            app:title="@string/exit_ip_display_mode"
+            app:useSimpleSummaryProvider="true" />
+        <moe.matsuri.nb4a.ui.SimpleMenuPreference
             app:entries="@array/exit_lookup_provider_entries"
             app:entryValues="@array/exit_lookup_provider_values"
             app:icon="@drawable/ic_baseline_manage_search_24"

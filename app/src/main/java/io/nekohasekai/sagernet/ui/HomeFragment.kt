@@ -1702,8 +1702,8 @@ class HomeFragment : ToolbarFragment(R.layout.layout_home) {
                 networkLatencyText?.isVisible = false
             }
 
-            val exitInfo = ExitIp.info?.takeIf { currentState == BaseService.State.Connected }
-            if (currentState == BaseService.State.Connected && exitInfo == null && !ExitIp.refreshing) {
+            val exitInfo = ExitIp.info?.takeIf { currentState == BaseService.State.Connected && ExitIp.isLookupEnabled() }
+            if (currentState == BaseService.State.Connected && ExitIp.isLookupEnabled() && exitInfo == null && !ExitIp.refreshing) {
                 val now = SystemClock.elapsedRealtime()
                 if (now - lastExitIpRetryElapsedMs >= 10_000L) {
                     lastExitIpRetryElapsedMs = now
@@ -1731,26 +1731,37 @@ class HomeFragment : ToolbarFragment(R.layout.layout_home) {
 
             if (exitInfo != null) {
                 val flag = TestFormat.flag(exitInfo.countryCode)
-                val exitIpRaw = exitInfo.ip.ifBlank { exitInfo.country }
-                val exitIpStr = if (isNetworkIpMasked && exitInfo.ip.isNotBlank()) MASKED_IP else exitIpRaw
-                networkIpText?.text = exitIpStr
                 val countryName = if (TestFormat.isCountryCode(exitInfo.countryCode)) {
                     TestFormat.countryName(exitInfo.countryCode)
                 } else {
                     exitInfo.country
                 }
-                networkMetaText?.showNetworkMeta((if (flag.isBlank()) "" else "$flag\u00a0") + when {
-                    picked != null && displayLocalIp != null && countryName.isNotEmpty() ->
-                        "$countryName · ${picked.first.name} ($displayLocalIp)"
-                    countryName.isNotEmpty() -> countryName
-                    picked != null && displayLocalIp != null -> "${picked.first.name} ($displayLocalIp)"
-                    else -> getString(R.string.home_network)
-                })
+                val showIp = ExitIp.showsIp()
+                if (showIp) {
+                    val exitIpRaw = exitInfo.ip.ifBlank { exitInfo.country }
+                    val exitIpStr = if (isNetworkIpMasked && exitInfo.ip.isNotBlank()) MASKED_IP else exitIpRaw
+                    networkIpText?.text = exitIpStr
+                    networkMetaText?.showNetworkMeta((if (flag.isBlank()) "" else "$flag\u00a0") + when {
+                        picked != null && displayLocalIp != null && countryName.isNotEmpty() ->
+                            "$countryName · ${picked.first.name} ($displayLocalIp)"
+                        countryName.isNotEmpty() -> countryName
+                        picked != null && displayLocalIp != null -> "${picked.first.name} ($displayLocalIp)"
+                        else -> getString(R.string.home_network)
+                    })
+                } else {
+                    val label = countryName.ifBlank { getString(R.string.home_network) }
+                    networkIpText?.text = if (flag.isBlank()) label else "$flag\u00a0$label"
+                    networkMetaText?.showNetworkMeta(when {
+                        picked != null && displayLocalIp != null -> "${picked.first.name} ($displayLocalIp)"
+                        else -> getString(R.string.home_network)
+                    })
+                }
                 return@launch
             }
 
             val storedIpOut = entity?.ipOut?.trim()?.takeIf {
                 currentState == BaseService.State.Connected &&
+                    ExitIp.isLookupEnabled() &&
                     targetId == activeTargetProfileId() &&
                     !ExitIp.refreshing &&
                     it.isNotEmpty()
@@ -1762,13 +1773,25 @@ class HomeFragment : ToolbarFragment(R.layout.layout_home) {
                 } else {
                     ""
                 }
-                val shownStoredIp = if (isNetworkIpMasked) MASKED_IP else storedIpOut
-                networkIpText?.text = shownStoredIp
-                networkMetaText?.showNetworkMeta(flagPrefix + if (picked != null && displayLocalIp != null) {
-                    "${picked.first.name} · $displayLocalIp"
+                if (ExitIp.showsIp()) {
+                    val shownStoredIp = if (isNetworkIpMasked) MASKED_IP else storedIpOut
+                    networkIpText?.text = shownStoredIp
+                    networkMetaText?.showNetworkMeta(flagPrefix + if (picked != null && displayLocalIp != null) {
+                        "${picked.first.name} · $displayLocalIp"
+                    } else {
+                        country.ifEmpty { getString(R.string.home_network) }
+                    })
                 } else {
-                    country.ifEmpty { getString(R.string.home_network) }
-                })
+                    val countryLabel = country.takeIf { it.isNotEmpty() }?.let {
+                        if (TestFormat.isCountryCode(it)) TestFormat.countryName(it) else it
+                    } ?: getString(R.string.home_network)
+                    networkIpText?.text = flagPrefix + countryLabel
+                    networkMetaText?.showNetworkMeta(if (picked != null && displayLocalIp != null) {
+                        "${picked.first.name} · $displayLocalIp"
+                    } else {
+                        getString(R.string.home_network)
+                    })
+                }
                 return@launch
             }
 

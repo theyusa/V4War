@@ -58,6 +58,17 @@
         <item>@string/speed_test_mode_country</item>
     </string-array>
 
+    <string-array name="exit_ip_display_mode_entries">
+        <item>@string/exit_ip_display_mode_ip_and_country</item>
+        <item>@string/exit_ip_display_mode_country_only</item>
+        <item>@string/exit_ip_display_mode_off</item>
+    </string-array>
+    <string-array name="exit_ip_display_mode_values" translatable="false">
+        <item>ip_and_country</item>
+        <item>country_only</item>
+        <item>off</item>
+    </string-array>
+
     <string-array name="exit_lookup_provider_entries">
         <item>@string/exit_lookup_provider_auto</item>
         <item>ip-api.com</item>

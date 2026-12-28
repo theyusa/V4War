@@ -206,11 +206,25 @@ class TestingSettingsFragment : SettingsScreenFragment(R.xml.settings_testing) {
         pref<EditTextPreference>(SettingsRegistry.DIRECT_TEST_URL.key).summaryProvider =
             DefaultSummaryProvider(getString(R.string.direct_test_url_empty))
 
-        pref<SwitchPreference>(SettingsRegistry.EXIT_COUNTRY_LOOKUP.key).setOnPreferenceChangeListener { _, newValue ->
-            if (newValue == false) ExitIp.clear()
+        val provider = pref<SimpleMenuPreference>(SettingsRegistry.EXIT_LOOKUP_PROVIDER.key)
+        provider.keepUnlistedValue()
+        val displayMode = pref<SimpleMenuPreference>(SettingsRegistry.EXIT_IP_DISPLAY_MODE.key)
+        val initialMode = ExitIp.effectiveMode()
+        displayMode.value = initialMode
+        provider.isEnabled = initialMode != ExitIp.MODE_OFF
+        displayMode.setOnPreferenceChangeListener { _, newValue ->
+            val mode = newValue.toString()
+            val enabled = mode != ExitIp.MODE_OFF
+            DataStore.exitCountryLookup = enabled
+            provider.isEnabled = enabled
+            if (!enabled) {
+                ExitIp.clear()
+            } else {
+                ExitIp.ensure()
+                ExitIp.listener?.invoke()
+            }
             true
         }
-        pref<SimpleMenuPreference>(SettingsRegistry.EXIT_LOOKUP_PROVIDER.key).keepUnlistedValue()
 
         gateInt(
             SettingsRegistry.SPEED_TEST_TIMEOUT_MS.key,
