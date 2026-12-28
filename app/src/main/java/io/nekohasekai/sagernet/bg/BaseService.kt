@@ -1051,10 +1051,16 @@ class BaseService {
                         dnsSettings = true,
                     )
                 } catch (exc: RuleSetDownloadFailedException) {
-                    failRunner(
-                        getString(R.string.rule_set_deferred_failed, DeferredRuleSets.describe(exc.readableMessage)),
-                        ruleSets = true,
-                    )
+                    if (!proxy.deferRuleSets) {
+                        Logs.w("rule-set download failed before VPN start (${exc.readableMessage}); retrying with deferred proxy download")
+                        DataStore.startWithoutRuleSets = System.currentTimeMillis()
+                        stopRunner(restart = true)
+                    } else {
+                        failRunner(
+                            getString(R.string.rule_set_deferred_failed, DeferredRuleSets.describe(exc.readableMessage)),
+                            ruleSets = true,
+                        )
+                    }
                 } catch (exc: XrayGeoAssets.DownloadException) {
                     failRunner(
                         if (exc.fetchable) getString(R.string.xray_geo_start_download_failed, exc.readableMessage)

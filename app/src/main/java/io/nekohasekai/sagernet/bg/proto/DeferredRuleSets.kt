@@ -34,7 +34,7 @@ object DeferredRuleSets {
      * 24 h update_interval (route/rule/rule_set_updater.go:45-66). Every set is fetched again after each of these
      * pauses until one round succeeds; a set the updater got meanwhile only costs a conditional request.
      */
-    private val RETRY_PAUSES_MS = longArrayOf(15_000L, 60_000L, 300_000L)
+    private val RETRY_PAUSES_MS = longArrayOf(3_000L, 15_000L, 60_000L, 300_000L)
 
     /**
      * A deferred start of this service run has not got all its sets yet: its restarts (a reload, a profile switch,

@@ -76,7 +76,7 @@ object RouteRepo {
             io.nekohasekai.sagernet.ktx.appRequestsViaProxy()
         }
         try {
-            val text = fetchText(RuleSets.mirrorLink(SRS_LIST_URL, mirror), viaProxy = viaProxy).body
+            val text = fetchWithMirrorFallback(SRS_LIST_URL, mirror, viaProxy)
             if (RuleSetCatalog.parseSrsList(text).size == 0) {
                 errors.add("$SRS_LIST: no rule-sets in the download")
             } else {
@@ -96,7 +96,7 @@ object RouteRepo {
             try {
                 writeAtomically(
                     File(profileDir, name),
-                    fetchText(RuleSets.mirrorLink(PROFILE_URL_PREFIX + name, mirror), viaProxy = viaProxy).body,
+                    fetchWithMirrorFallback(PROFILE_URL_PREFIX + name, mirror, viaProxy),
                 )
             } catch (e: Exception) {
                 errors.add("$name: ${e.readableMessage}")
@@ -104,6 +104,19 @@ object RouteRepo {
         }
         RouteManager.invalidateCatalog()
         return errors.takeIf { it.isNotEmpty() }?.joinToString("\n")
+    }
+
+    private fun fetchWithMirrorFallback(url: String, mirror: Int, viaProxy: Boolean): String {
+        var lastError: Exception? = null
+        for (candidate in RuleSets.mirrorCandidates(url, mirror)) {
+            try {
+                return fetchText(candidate, viaProxy = viaProxy).body
+            } catch (e: Exception) {
+                lastError = e
+                Logs.w("routeprofiles mirror failed ($candidate): ${e.readableMessage}")
+            }
+        }
+        throw lastError ?: IOException("no mirror succeeded for $url")
     }
 
     private fun listProfileBranch(viaProxy: Boolean): List<String>? {

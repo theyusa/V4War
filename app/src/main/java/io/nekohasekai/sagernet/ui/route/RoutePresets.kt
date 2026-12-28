@@ -11,6 +11,13 @@ internal object RoutePresets {
     private val countries = Regex("geoip-([a-z]{2})", RegexOption.IGNORE_CASE)
     private val services = listOf("youtube", "telegram", "google", "netflix", "spotify",
         "instagram", "discord", "whatsapp", "openai", "github", "tiktok", "steam", "microsoft", "apple")
+    /** Offline TLD suffixes bundled into regional country presets so local domains bypass even before remote .srs sets download. */
+    private val REGIONAL_TLDS = mapOf(
+        "IR" to listOf(".ir"),
+        "CN" to listOf(".cn"),
+        "RU" to listOf(".ru", ".xn--p1ai"),
+        "TR" to listOf(".tr"),
+    )
 
     fun editable(p: RouteProfile) = !p.is_raw && !p.is_remote && p.source_gid < 0 && !p.prevent_modifications
 
@@ -48,23 +55,36 @@ internal object RoutePresets {
             if (catalog.urlOf(tag).isNullOrBlank()) return@mapNotNull null
             val title: String
             val badgeText: String
+            val detailParts = ArrayList<String>()
+            val rule = RouteRule().apply { rule_set.add(tag) }
             if (country) {
                 val code = countries.matchEntire(tag)?.groupValues?.get(1)?.uppercase(Locale.ROOT)
                     ?: return@mapNotNull null
                 if (code !in iso) return@mapNotNull null
                 title = Locale.Builder().setRegion(code).build().getDisplayCountry(locale)
                 badgeText = ProxyEntity.countryFlag(code)
+                detailParts.add(tag)
+                val geositeTag = "geosite-${code.lowercase(Locale.ROOT)}"
+                if (!catalog.urlOf(geositeTag).isNullOrBlank()) {
+                    rule.rule_set.add(geositeTag)
+                    detailParts.add(geositeTag)
+                }
+                REGIONAL_TLDS[code]?.let { tlds ->
+                    rule.domain_suffix.addAll(tlds)
+                    detailParts.addAll(tlds)
+                }
             } else {
                 if (!tag.startsWith("geosite-") || tag.length <= 8) return@mapNotNull null
                 title = tag.substring(8).replace('-', ' ').replaceFirstChar { it.uppercase() }
                 badgeText = ""
+                detailParts.add(tag)
             }
-            Option(title, tag, RouteRule().apply { rule_set.add(tag) }, badgeText = badgeText)
+            Option(title, detailParts.joinToString(" · "), rule, badgeText = badgeText)
         }.sortedWith(compareBy<Option> {
             if (country) {
-                val code = it.detail.substringAfter('-').uppercase(Locale.ROOT)
+                val code = it.rule.rule_set.first().substringAfter('-').uppercase(Locale.ROOT)
                 if (pinnedCountry.isNotEmpty() && code == pinnedCountry) 0 else 1
-            } else services.indexOf(it.detail.substringAfter('-')).let { i -> if (i < 0) services.size else i }
+            } else services.indexOf(it.rule.rule_set.first().substringAfter('-')).let { i -> if (i < 0) services.size else i }
         }.thenComparator { a, b -> collator.compare(a.title, b.title) })
     }
 

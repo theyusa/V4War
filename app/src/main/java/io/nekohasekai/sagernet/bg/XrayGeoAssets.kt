@@ -66,6 +66,11 @@ object XrayGeoAssets {
             "https://github.com/Chocolate4U/Iran-v2ray-rules/raw/release/geosite.dat",
         ),
         Provider(
+            "FDeghy (Iran)",
+            "https://github.com/FDeghy/Iran-v2ray-rules/raw/release/geoip.dat",
+            "https://github.com/FDeghy/Iran-v2ray-rules/raw/release/geosite.dat",
+        ),
+        Provider(
             "runetfreedom (Russia)",
             "https://github.com/runetfreedom/russia-v2ray-rules-dat/raw/release/geoip.dat",
             "https://github.com/runetfreedom/russia-v2ray-rules-dat/raw/release/geosite.dat",

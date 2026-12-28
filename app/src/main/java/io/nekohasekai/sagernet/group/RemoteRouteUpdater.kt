@@ -60,10 +60,19 @@ object RemoteRouteUpdater {
         } else {
             io.nekohasekai.sagernet.ktx.appRequestsViaProxy()
         }
-        val body = try {
-            fetchText(RuleSets.mirrorLink(url, DataStore.rulesetMirror), viaProxy = viaProxy).body
-        } catch (e: Exception) {
-            return e.readableMessage
+        val body = run {
+            var lastError: Exception? = null
+            var downloaded: String? = null
+            for (candidate in RuleSets.mirrorCandidates(url, DataStore.rulesetMirror)) {
+                try {
+                    downloaded = fetchText(candidate, viaProxy = viaProxy).body
+                    break
+                } catch (e: Exception) {
+                    lastError = e
+                    Logs.w("remote route mirror failed ($candidate): ${e.readableMessage}")
+                }
+            }
+            downloaded ?: return lastError?.readableMessage ?: "remote route fetch failed"
         }
         refreshRuleSetList()
         return applyContent(p, body, warnings, fetched = true)
