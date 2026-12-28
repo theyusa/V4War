@@ -1886,6 +1886,27 @@
     <string name="kill_switch_disable">Kill switch\'i devre dışı bırak</string>
     <string name="kill_switch_blocks_request">Hiçbir profil çalışmıyorken kill switch bu isteği engelliyor.</string>
 
+    <!-- Actions by network -->
+    <string name="network_actions">Ağa göre eylemler</string>
+    <string name="network_actions_sum">Seçili ağlarda VPN\'i duraklat veya profili otomatik değiştir</string>
+    <string name="network_actions_other_wifi">Diğer Wi-Fi ağları</string>
+    <string name="network_actions_wifi">Wi-Fi ağları</string>
+    <string name="network_actions_add">Wi-Fi ağı ekle</string>
+    <string name="network_actions_none">Eylem yok</string>
+    <string name="network_actions_pause">VPN\'i duraklat</string>
+    <string name="network_actions_switch">Profile geç</string>
+    <string name="network_actions_profile_gone">Silinmiş profil</string>
+    <string name="network_actions_name">Wi-Fi adı (SSID)</string>
+    <string name="network_actions_name_exists">Bu ağ zaten listede var.</string>
+    <string name="network_actions_paused">%s ağında duraklatıldı</string>
+    <string name="network_actions_mobile_data">mobil veri</string>
+    <string name="network_actions_resume">Devam et</string>
+    <string name="network_actions_blocked_kill_switch">Acil durdurma (kill switch) açıkken VPN duraklatılmaz.</string>
+    <string name="network_actions_blocked_lockdown">Android VPN\'siz bağlantıları engellerken VPN duraklatılmaz.</string>
+    <string name="network_actions_blocked_proxy">Yalnızca vekil sunucu modu duraklatılmaz.</string>
+    <string name="network_start_failed_title">V4War bağlı değil</string>
+    <string name="network_start_failed_text">Ağ değişikliğinden sonra bağlanma başarısız oldu. Nedeni görmek için dokunun.</string>
+
     <string name="vpn_settings_missing">Bu cihazda VPN ayarları ekranı yok</string>
     <string name="vpn_dialog_missing_title">VPN onayı kullanılamıyor</string>
     <string name="vpn_dialog_missing_message">Bu cihazda VPN erişimini onaylayacak bir ekran yok, bu yüzden V4War bunu isteyemiyor. Bir kez adb üzerinden verin:\n\nadb shell appops set %1$s ACTIVATE_VPN allow\n\nveya servis modunu \"Yalnızca vekil sunucu\"ya geçirin.</string>

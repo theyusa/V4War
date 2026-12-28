@@ -286,6 +286,7 @@ class SettingsFragment : ToolbarFragment(R.layout.layout_config_settings),
             "AppUpdateSettingsFragment" -> R.string.settings_app_update
             "PluginsBackupSettingsFragment" -> R.string.settings_backup_reset
             "RootSettingsFragment" -> R.string.root_settings
+            "NetworkActionsFragment" -> R.string.network_actions
             else -> return null
         }
         return getString(res)

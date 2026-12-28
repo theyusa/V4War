@@ -6,6 +6,7 @@ import io.nekohasekai.sagernet.aidl.LiveStatsBatch;
 interface ISagerNetService {
   int getState();
   String getProfileName();
+  String getPausedOn();
 
   oneway void registerCallback(in ISagerNetServiceCallback cb, int id);
   oneway void unregisterCallback(in ISagerNetServiceCallback cb);

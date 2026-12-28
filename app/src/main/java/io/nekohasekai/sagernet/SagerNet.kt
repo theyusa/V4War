@@ -314,9 +314,10 @@ class SagerNet : Application(),
             }
         }
 
-        fun startService() {
+        fun startService(origin: io.nekohasekai.sagernet.bg.NetworkActions.Start = io.nekohasekai.sagernet.bg.NetworkActions.Start.HAND) {
             RootExtras.syncVpnServiceComponent(application)
-            ContextCompat.startForegroundService(application, Intent(application, SagerConnection.serviceClass))
+            val intent = Intent(application, SagerConnection.serviceClass).putExtra(Action.EXTRA_START, origin.name)
+            ContextCompat.startForegroundService(application, intent)
         }
 
         fun reloadService() =
@@ -330,6 +331,9 @@ class SagerNet : Application(),
 
         fun killSwitchOff() =
             application.sendBroadcast(Intent(Action.KILL_SWITCH_OFF).setPackage(application.packageName))
+
+        fun networkActionsChanged() =
+            application.sendBroadcast(Intent(Action.NETWORK_ACTIONS_CHANGED).setPackage(application.packageName))
 
         var underlyingNetwork: Network? = null
 

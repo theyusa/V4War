@@ -23,6 +23,7 @@ object PlatformNotifications {
     private const val ID_ALWAYS_ON = 2
     private const val ID_HOTSPOT_NO_PREVIOUS = 3
     private const val ID_HOTSPOT_SHARE_DROPPED = 4
+    private const val ID_NETWORK_START_FAILED = 5
 
     fun wifiRulesInactive(context: Context) = post(
         context, ID_WIFI_RULES, R.string.wifi_rules_inactive_title, R.string.wifi_rules_inactive_text,
@@ -44,6 +45,13 @@ object PlatformNotifications {
     )
 
     fun cancelHotspotShareDropped(context: Context) = cancel(context, ID_HOTSPOT_SHARE_DROPPED)
+
+    fun networkStartFailed(context: Context) = post(
+        context, ID_NETWORK_START_FAILED, R.string.network_start_failed_title,
+        R.string.network_start_failed_text, mainIntent(context),
+    )
+
+    fun cancelNetworkStartFailed(context: Context) = cancel(context, ID_NETWORK_START_FAILED)
 
     /**
      * The hotspot was lost and there is no previous profile to return to: Throne keeps running with the current

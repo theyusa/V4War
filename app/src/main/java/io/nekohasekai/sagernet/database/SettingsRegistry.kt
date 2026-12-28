@@ -470,6 +470,7 @@ object SettingsRegistry {
     val ANDROID_KEYS: Set<String> = setOf(
         Key.SERVICE_MODE, Key.PROXY_APPS, Key.BYPASS_MODE, Key.INDIVIDUAL, Key.BLOCK_EXCLUDED_APPS, Key.APPEND_HTTP_PROXY, Key.HTTP_PROXY_BYPASS,
         Key.METERED_NETWORK, Key.ALLOW_BYPASS, Key.WAKE_RESET_CONNECTIONS, Key.NETWORK_CHANGE_RESET_CONNECTIONS,
+        Key.NETWORK_ACTIONS, Key.NETWORK_ACTIONS_OWN, Key.NETWORK_ACTIONS_SEEN, Key.NETWORK_ACTIONS_HOLD,
         Key.SHOW_DIRECT_SPEED, Key.SHOW_GROUP_IN_NOTIFICATION, Key.NOTIFICATION_ACTIONS,
         Key.USE_SYSTEM_THEME, Key.APP_THEME, Key.NIGHT_THEME, Key.AMOLED_THEME, Key.TINT_PREFERENCE_ICONS, "custom_theme_color", Key.APP_LANGUAGE, "last_auto_update_check",
         Key.ALWAYS_SHOW_ADDRESS, Key.GROUP_LAYOUT_MODE, Key.COMPACT_PROFILE_ROWS, Key.COMPACT_GROUP_CARDS,
@@ -493,6 +494,7 @@ object SettingsRegistry {
         Key.BATTERY_PROMPT_SHOWN, Key.HWID_FALLBACK, Key.RESUME_AFTER_UPDATE, Key.UPDATE_SKIPPED_VERSION_CODE,
         Key.WIFI_PERMISSION_ASKED, Key.SERVICE_ERROR, Key.SERVICE_ERROR_DNS, Key.SERVICE_ERROR_GEO,
         Key.SERVICE_ERROR_RULE_SETS, Key.START_WITHOUT_RULE_SETS, Key.RUNNING_PROFILES, Key.RUNNING_ROUTE,
+        Key.NETWORK_ACTIONS_OWN, Key.NETWORK_ACTIONS_SEEN, Key.NETWORK_ACTIONS_HOLD,
         CORE_BOX_API_PORT.key,
         // The Hotspot Gateway identity and its runtime/session state are device-local: the pairing (port, user, pass,
         // UoT) is a secret, and the last gateway / profile / group / selection / fingerprint / status name this

@@ -94,6 +94,10 @@ object Key {
     const val SERVICE_ERROR_GEO = "serviceErrorGeo"
     const val SERVICE_ERROR_RULE_SETS = "serviceErrorRuleSets"
     const val START_WITHOUT_RULE_SETS = "startWithoutRuleSets"
+    const val NETWORK_ACTIONS = "networkActions"
+    const val NETWORK_ACTIONS_OWN = "networkActionsOwn"
+    const val NETWORK_ACTIONS_SEEN = "networkActionsSeen"
+    const val NETWORK_ACTIONS_HOLD = "networkActionsHold"
 
     const val WEBDAV_SERVER = "webdavServer"
     const val WEBDAV_USERNAME = "webdavUsername"
@@ -134,5 +138,8 @@ object Action {
 
     /** The kill switch goes off, from its notification or the settings: a VPN stopped behind it lets go. */
     const val KILL_SWITCH_OFF = "io.nekohasekai.sagernet.KILL_SWITCH_OFF"
+    const val RESUME = "io.nekohasekai.sagernet.RESUME"
+    const val NETWORK_ACTIONS_CHANGED = "io.nekohasekai.sagernet.NETWORK_ACTIONS_CHANGED"
     const val EXTRA_PROFILE_ID = "profileId"
+    const val EXTRA_START = "start"
 }

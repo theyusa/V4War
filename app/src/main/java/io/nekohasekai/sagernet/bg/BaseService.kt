@@ -137,18 +137,26 @@ class BaseService {
 
         val receiver = broadcastReceiver { ctx, intent ->
             // Stopped behind the kill switch, only the switch going off matters.
-            if (state == State.Stopped && intent.action != Action.KILL_SWITCH_OFF) return@broadcastReceiver
+            if (state == State.Stopped && !paused && intent.action != Action.KILL_SWITCH_OFF) return@broadcastReceiver
             when (intent.action) {
                 Intent.ACTION_SHUTDOWN -> service.persistStats()
-                Action.RELOAD -> service.reload()
-                Action.CLOSE -> service.stopRunner()
+                Action.RELOAD -> if (!paused) service.reload()
+                Action.CLOSE -> if (paused) service.endPause() else service.stopRunner()
+                Action.RESUME -> if (paused) service.startProxy(NetworkActions.Start.HAND)
+                Action.NETWORK_ACTIONS_CHANGED -> networkWatch.recheck()
                 Action.SWITCH_NEXT -> service.switchRelative(1)
                 Action.SWITCH_PREVIOUS -> service.switchRelative(-1)
                 Action.SWITCH_PROFILE -> service.switchProfile(intent.getLongExtra(Action.EXTRA_PROFILE_ID, 0L))
-                Action.REFRESH_WIFI_STATE -> afterStart { refreshWifiState(ctx) }
+                Action.REFRESH_WIFI_STATE -> {
+                    networkWatch.recheck()
+                    afterStart { refreshWifiState(ctx) }
+                }
                 Action.REFRESH_NOTIFICATION -> refreshNotification()
                 Action.AUTO_SELECTOR_AUTOMATIC -> AutoSelectorRuntime.releasePin(intent.getLongExtra(Action.EXTRA_PROFILE_ID, 0L))
-                Action.KILL_SWITCH_OFF -> service.killSwitchOff()
+                Action.KILL_SWITCH_OFF -> {
+                    service.killSwitchOff()
+                    networkWatch.recheck()
+                }
                 PowerManager.ACTION_DEVICE_IDLE_MODE_CHANGED -> afterStart { applyIdleMode() }
                 Intent.ACTION_SCREEN_OFF -> {
                     screenOffAtMs = SystemClock.elapsedRealtime()
@@ -208,6 +216,22 @@ class BaseService {
 
         /** Synchronized start/stop transition flags while [State.Stopping] is in progress. */
         internal val stopTransition = StopTransitionState()
+
+        var startOrigin = NetworkActions.Start.HAND
+        var startedByNetwork = false
+        var networkRetries = 0
+
+        fun startsFor(network: Boolean) {
+            startedByNetwork = network
+            networkRetries = 0
+        }
+
+        /** The network that paused the service, as shown; [state] is Stopped then. */
+        @Volatile
+        var pausedOn = ""
+        val paused: Boolean get() = pausedOn.isNotEmpty()
+
+        val networkWatch = NetworkWatch(service)
 
         fun changeState(s: State, msg: String? = null) {
             if (state == s && msg == null) return
@@ -278,6 +302,7 @@ class BaseService {
 
         override fun getState(): Int = (data?.state ?: State.Idle).ordinal
         override fun getProfileName(): String = data?.proxy?.displayProfileName ?: "Idle"
+        override fun getPausedOn(): String = data?.pausedOn.orEmpty()
 
         override fun registerCallback(cb: ISagerNetServiceCallback, id: Int) {
             if (id == SagerConnection.CONNECTION_ID_RESTART_BG) {
@@ -452,6 +477,8 @@ class BaseService {
             }
         }
 
+        fun selectionChanged(id: Long) = launch { broadcast { it.cbSelectorUpdate(id) } }
+
         fun stateChanged(s: State, msg: String?) = launch {
             val profileName = profileName
             broadcast { it.stateChanged(s.ordinal, profileName, msg) }
@@ -482,6 +509,9 @@ class BaseService {
         fun keepsBlock(): Boolean = false
 
         /** VpnService puts the kill switch's tunnel up for the start; any other service ends a hold of it. */
+        /** A network may pause this service: nothing holds the traffic while it is stopped. */
+        val canPause: Boolean get() = !KillSwitch.enabled
+
         fun killSwitchBeforeStart() {
             KillSwitch.holder?.endBlock()
         }
@@ -499,7 +529,10 @@ class BaseService {
             val s = data.state
             when {
                 s == State.Stopped -> startRunner()
-                s.canStop -> AutoSelectorRuntime.restart(this) { stopRunner(true) }
+                s.canStop -> {
+                    data.startsFor(network = false)
+                    AutoSelectorRuntime.restart(this) { stopRunner(true) }
+                }
                 else -> Logs.w("Illegal state $s when invoking use")
             }
         }
@@ -510,9 +543,8 @@ class BaseService {
             DataStore.selectedProxy = id
             val s = data.state
             if (s.canStop && data.proxy?.profile?.id == id) return
-            runOnDefaultDispatcher {
-                data.binder.broadcast { it.cbSelectorUpdate(id) }
-            }
+            data.binder.selectionChanged(id)
+            data.startsFor(network = false)
             // While stopping, a restart in flight starts whatever is selected once the old core is gone.
             if (s.canStop) AutoSelectorRuntime.restart(this) { stopRunner(true) } else Widgets.push(this as Context)
         }
@@ -530,8 +562,8 @@ class BaseService {
 
         fun startRunner() {
             this as Context
-            if (Build.VERSION.SDK_INT >= 26) startForegroundService(Intent(this, javaClass))
-            else startService(Intent(this, javaClass))
+            val intent = Intent(this, javaClass).putExtra(Action.EXTRA_START, NetworkActions.Start.RESTART.name)
+            if (Build.VERSION.SDK_INT >= 26) startForegroundService(intent) else startService(intent)
         }
 
         suspend fun killProcesses(): Throwable? {
@@ -596,7 +628,7 @@ class BaseService {
          * A restart keeps the service, its notification and the receiver: the new core starts in place, so a switch
          * from the notification or a widget never needs another foreground-service start from the background.
          */
-        fun stopRunner(restart: Boolean = false, msg: String? = null) {
+        fun stopRunner(restart: Boolean = false, msg: String? = null, pausing: Boolean = false) {
             val serviceId = Integer.toHexString(System.identityHashCode(data))
             val proxy = data.proxy
             val proxyId = proxy?.let { Integer.toHexString(System.identityHashCode(it)) } ?: "none"
@@ -623,6 +655,7 @@ class BaseService {
             this as Service
 
             data.stopTransition.clear()
+            leavePause()
             data.changeState(State.Stopping)
             val originalMessage = msg
 
@@ -656,7 +689,7 @@ class BaseService {
                 val switching = restart || data.stopTransition.isStartRequested()
                 val keepNotification = (switching || keepsBlock()) && data.notification != null
                 if (keepNotification) {
-                    if (switching) try {
+                    if (switching && !pausing) try {
                         data.notification?.postNotificationTitle(getString(R.string.notification_switching))
                     } catch (error: Throwable) {
                         recordCleanupFailure("notification-title", error)
@@ -706,6 +739,7 @@ class BaseService {
                     }
                 }
                 if (!startInPlace) PlatformNotifications.cancelWifiRulesInactive(this@Interface)
+                if (!startInPlace && !finishRestart) data.networkWatch.stop()
                 data.proxy = null
 
                 cleanupError?.let { error ->
@@ -736,7 +770,7 @@ class BaseService {
 
                 try {
                     when {
-                        startInPlace -> startProxy()
+                        startInPlace -> startProxy(if (startInstead) data.startOrigin else NetworkActions.Start.RESTART)
                         finishRestart -> startRunner()
                         trafficBlocked -> holdBlocked()
                         else -> stopSelf() // stop the service if nothing has bound to it
@@ -756,6 +790,76 @@ class BaseService {
             notification.postBlocking()
         }
 
+        /** The network or the list changed: pauses, resumes, switches, or leaves things as they are. Main thread. */
+        fun followNetwork() {
+            val data = data
+            val paused = data.paused
+            if (!paused && !data.state.canStop) return
+            val origin = if (paused) NetworkActions.Start.NETWORK else NetworkActions.Start.RESTART
+            val decision = NetworkActions.decide(this, origin)
+            if (decision != null && (decision.network.isNotEmpty() || !NetworkActions.inUse || paused && !canPause)) {
+                if (paused) return startProxy(NetworkActions.Start.NETWORK)
+                if (decision.pause) return stopRunner(true, pausing = true)
+                if (NetworkActions.commit(decision)) {
+                    data.binder.selectionChanged(decision.selected)
+                    if (data.proxy?.profile?.id != decision.selected) AutoSelectorRuntime.restart(this) {
+                        data.startsFor(network = true)
+                        stopRunner(true)
+                    }
+                }
+            }
+            data.networkWatch.sync()
+        }
+
+        /** Stopped on [network] but still in the foreground: Android lets no VPN start from the background. */
+        private fun pauseOn(network: String) {
+            this as Context
+            val data = data
+            DataStore.baseService = null
+            BootReceiver.enabled = DataStore.rememberEnable
+            listenForActions()
+            clearServiceError()
+            PlatformNotifications.cancelWifiRulesInactive(this)
+            DeferredRuleSets.serviceStopped()
+            AutoSelectorRuntime.serviceStopped()
+            NetworkActions.holder = this
+            val name = NetworkActions.nameOf(this, network)
+            val title = getString(R.string.network_actions_paused, name)
+            val notification = data.notification ?: createNotification(title).also { data.notification = it }
+            runOnMainDispatcher { notification.postPaused(title) }
+            data.networkWatch.sync()
+            if (data.pausedOn == name) return
+            data.pausedOn = name
+            data.binder.stateChanged(State.Stopped, null)
+            Widgets.push(this)
+        }
+
+        private fun leavePause() {
+            data.pausedOn = ""
+            if (NetworkActions.holder === this) NetworkActions.holder = null
+        }
+
+        /** The user stops a paused service, or another one starts. Main thread. */
+        fun endPause() {
+            if (!data.paused) return
+            leavePause()
+            standDown()
+            data.binder.stateChanged(State.Stopped, null)
+        }
+
+        /** What a stopped service still kept goes, and so does the service. Main thread. */
+        fun standDown() {
+            this as Service
+            data.networkWatch.stop()
+            data.notification?.destroy()
+            data.notification = null
+            if (data.closeReceiverRegistered) {
+                runCatching { unregisterReceiver(data.receiver) }
+                data.closeReceiverRegistered = false
+            }
+            stopSelf()
+        }
+
         /**
          * A start that failed: MainActivity keeps showing [message] until the next start, also on a later visit, and
          * offers the DNS settings with it when [dnsSettings], the Xray geo asset settings when [geoSettings], a start
@@ -763,10 +867,15 @@ class BaseService {
          */
         fun failRunner(message: String, dnsSettings: Boolean = false, geoSettings: Boolean = false, ruleSets: Boolean = false) {
             if (data.state != State.Stopping) {
+                if (data.startedByNetwork && data.networkRetries < 3) {
+                    data.networkRetries++
+                    return stopRunner(true)
+                }
                 DataStore.serviceError = message
                 DataStore.serviceErrorDns = dnsSettings
                 DataStore.serviceErrorGeo = geoSettings
                 DataStore.serviceErrorRuleSets = ruleSets
+                if (data.startedByNetwork) PlatformNotifications.networkStartFailed(this as Context)
             }
             stopRunner(false, message)
         }
@@ -849,7 +958,7 @@ class BaseService {
             DataStore.baseService = this
 
             when (data.state) {
-                State.Stopped -> startProxy()
+                State.Stopped -> startProxy(NetworkActions.originOf(intent))
                 // startForeground now, as this start requires; the stop then ends in a start instead of stopSelf.
                 State.Stopping -> {
                     if (data.notification == null) {
@@ -857,21 +966,35 @@ class BaseService {
                         data.notification = createNotification(title)
                     }
                     data.stopTransition.requestStart()
+                    data.startOrigin = NetworkActions.originOf(intent)
                 }
                 else -> {}
             }
             return Service.START_NOT_STICKY
         }
 
-        /** Starts the selected profile; the notification and the receiver of a restart are reused. */
-        fun startProxy() {
+        /**
+         * Starts the selected profile, or what Actions by network makes of that; the notification and the receiver of a
+         * restart or a pause are reused.
+         */
+        fun startProxy(origin: NetworkActions.Start = NetworkActions.Start.HAND) {
             DataStore.baseService = this
             val data = data
-            val profile = SagerDatabase.proxyDao.getById(DataStore.selectedProxy)
             this as Context
+            if (origin != NetworkActions.Start.RESTART) data.startsFor(network = origin == NetworkActions.Start.NETWORK)
+            PlatformNotifications.cancelNetworkStartFailed(this)
+            NetworkActions.holder?.takeIf { it !== this }?.endPause()
+            val decision = NetworkActions.decide(this, origin)
+            if (decision != null && NetworkActions.commit(decision)) data.binder.selectionChanged(decision.selected)
+            if (decision?.pause == true) return pauseOn(decision.network)
+            leavePause()
+            data.networkWatch.sync()
+
+            val profile = SagerDatabase.proxyDao.getById(DataStore.selectedProxy)
             if (profile == null) { // gracefully shutdown: https://stackoverflow.com/q/47337857/2245107
                 if (data.notification == null) data.notification = createNotification("")
                 onNoProfile()
+                if (data.startedByNetwork) PlatformNotifications.networkStartFailed(this)
                 stopRunner(false, getString(R.string.profile_empty))
                 return
             }
@@ -881,48 +1004,8 @@ class BaseService {
             proxy.deferRuleSets = DeferredRuleSets.consume() || DataStore.rulesetDownloadAfterVpn
             data.proxy = proxy
             BootReceiver.enabled = DataStore.rememberEnable
-            if (!data.closeReceiverRegistered) {
-                val filter = IntentFilter().apply {
-                    addAction(Action.RELOAD)
-                    addAction(Intent.ACTION_SHUTDOWN)
-                    addAction(Action.CLOSE)
-                    addAction(PowerManager.ACTION_DEVICE_IDLE_MODE_CHANGED)
-                    addAction(Intent.ACTION_SCREEN_OFF)
-                    addAction(Intent.ACTION_SCREEN_ON)
-                    addAction(Action.RESET_UPSTREAM_CONNECTIONS)
-                    addAction(Action.SWITCH_NEXT)
-                    addAction(Action.SWITCH_PREVIOUS)
-                    addAction(Action.SWITCH_PROFILE)
-                    addAction(Action.REFRESH_WIFI_STATE)
-                    addAction(Action.REFRESH_NOTIFICATION)
-                    addAction(Action.AUTO_SELECTOR_AUTOMATIC)
-                    addAction(Action.KILL_SWITCH_OFF)
-                }
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                    registerReceiver(
-                        data.receiver,
-                        filter,
-                        "$packageName.SERVICE",
-                        null,
-                        Context.RECEIVER_EXPORTED
-                    )
-                } else {
-                    registerReceiver(
-                        data.receiver,
-                        filter,
-                        "$packageName.SERVICE",
-                        null
-                    )
-                }
-                data.closeReceiverRegistered = true
-            }
-
-            if (DataStore.serviceError.isNotEmpty()) {
-                DataStore.serviceError = ""
-                DataStore.serviceErrorDns = false
-                DataStore.serviceErrorGeo = false
-                DataStore.serviceErrorRuleSets = false
-            }
+            listenForActions()
+            clearServiceError()
             // Before this start's notification: a VpnService held by the kill switch shares its id and removes it.
             killSwitchBeforeStart()
             data.changeState(State.Connecting)
@@ -936,6 +1019,7 @@ class BaseService {
             }
             data.connectingJob = CoroutineScope(Dispatchers.Main).launch {
                 try {
+                    kotlinx.coroutines.delay(data.networkRetries * 5000L)
                     preInit()
                     withContext(coreDispatcher) { proxy.init() }
                     DataStore.currentProfile = profile.id
@@ -944,6 +1028,7 @@ class BaseService {
 
                     withContext(coreDispatcher) { startProcesses() }
                     data.changeState(State.Connected)
+                    data.startsFor(network = false)
                     withContext(Dispatchers.IO) {
                         try {
                             val used = profile.id.toString()
@@ -997,6 +1082,54 @@ class BaseService {
                     data.connectingJob = null
                 }
             }
+        }
+
+        private fun listenForActions() {
+            if (data.closeReceiverRegistered) return
+            this as Context
+            val filter = IntentFilter().apply {
+                addAction(Action.RELOAD)
+                addAction(Intent.ACTION_SHUTDOWN)
+                addAction(Action.CLOSE)
+                addAction(PowerManager.ACTION_DEVICE_IDLE_MODE_CHANGED)
+                addAction(Intent.ACTION_SCREEN_OFF)
+                addAction(Intent.ACTION_SCREEN_ON)
+                addAction(Action.RESET_UPSTREAM_CONNECTIONS)
+                addAction(Action.SWITCH_NEXT)
+                addAction(Action.SWITCH_PREVIOUS)
+                addAction(Action.SWITCH_PROFILE)
+                addAction(Action.REFRESH_WIFI_STATE)
+                addAction(Action.REFRESH_NOTIFICATION)
+                addAction(Action.AUTO_SELECTOR_AUTOMATIC)
+                addAction(Action.KILL_SWITCH_OFF)
+                addAction(Action.RESUME)
+                addAction(Action.NETWORK_ACTIONS_CHANGED)
+            }
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                registerReceiver(
+                    data.receiver,
+                    filter,
+                    "$packageName.SERVICE",
+                    null,
+                    Context.RECEIVER_EXPORTED
+                )
+            } else {
+                registerReceiver(
+                    data.receiver,
+                    filter,
+                    "$packageName.SERVICE",
+                    null
+                )
+            }
+            data.closeReceiverRegistered = true
+        }
+
+        private fun clearServiceError() {
+            if (DataStore.serviceError.isEmpty()) return
+            DataStore.serviceError = ""
+            DataStore.serviceErrorDns = false
+            DataStore.serviceErrorGeo = false
+            DataStore.serviceErrorRuleSets = false
         }
     }
 

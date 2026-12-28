@@ -152,6 +152,13 @@
     </PreferenceCategory>
 
     <PreferenceCategory app:title="@string/cag_behaviour">
+        <Preference
+            app:fragment="io.nekohasekai.sagernet.ui.settings.NetworkActionsFragment"
+            app:icon="@drawable/ic_baseline_wifi_24"
+            app:key="networkActionsScreen"
+            app:persistent="false"
+            app:summary="@string/network_actions_sum"
+            app:title="@string/network_actions" />
         <SwitchPreference
             app:defaultValue="true"
             app:icon="@drawable/ic_baseline_compare_arrows_24"

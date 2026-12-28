@@ -52,6 +52,7 @@ internal object SettingsSearchIndex {
 
     private val SCREENS = listOf(
         ScreenSpec(GeneralSettingsFragment::class.java.name, R.xml.settings_general, R.string.settings_general),
+        ScreenSpec(NetworkActionsFragment::class.java.name, R.xml.settings_network_actions, R.string.network_actions),
         ScreenSpec(DnsSettingsFragment::class.java.name, R.xml.settings_dns, R.string.settings_dns),
         ScreenSpec(DnsAdvancedSettingsFragment::class.java.name, R.xml.settings_dns_advanced, R.string.dns_advanced),
         ScreenSpec(RoutingSettingsFragment::class.java.name, R.xml.settings_routing, R.string.settings_routing),
