@@ -143,12 +143,13 @@ class RouteFragment : ToolbarFragment(R.layout.layout_route), Toolbar.OnMenuItem
         override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): RecyclerView.ViewHolder {
             val root = layoutInflater.inflate(R.layout.layout_route_dashboard, parent, false)
             bindTopActionBar(root, requireContext().packageManager.hasSystemFeature(PackageManager.FEATURE_CAMERA_ANY))
-            root.findViewById<View>(R.id.route_search).setHapticClickListener { searchProfiles() }
             return object : RecyclerView.ViewHolder(root) {}
         }
         override fun onBindViewHolder(holder: RecyclerView.ViewHolder, position: Int) {
             val root = holder.itemView
-            updateRuleSetsTile = root.findViewById(R.id.tile_route_update_rule_sets)
+            updateRuleSetsTile = root.findViewById<View>(R.id.tile_route_update_rule_sets)?.let {
+                it.findViewById(R.id.tile_hit) ?: it
+            }
             onServiceStateChanged()
             val selected = adapter.profiles.find { it.id == adapter.currentId }
             val flow = root.findViewById<RouteFlowView>(R.id.route_flow)
@@ -218,12 +219,14 @@ class RouteFragment : ToolbarFragment(R.layout.layout_route), Toolbar.OnMenuItem
         }
         val scanTile = view.findViewById<View>(R.id.tile_route_scan)
         scanTile?.isVisible = hasCamera
-        updateRuleSetsTile = view.findViewById(R.id.tile_route_update_rule_sets)
+        updateRuleSetsTile = view.findViewById<View>(R.id.tile_route_update_rule_sets)?.let {
+            it.findViewById(R.id.tile_hit) ?: it
+        }
 
         data class TileSpec(val tileId: Int, val iconRes: Int, val titleRes: Int, val actionId: Int)
         val specs = listOf(
             TileSpec(R.id.tile_route_new, R.drawable.ic_baseline_add_road_24, R.string.route_tile_new, R.id.action_route_new),
-            TileSpec(R.id.tile_route_preset, R.drawable.ic_baseline_speed_24, R.string.route_tile_preset, R.id.action_route_preset),
+            TileSpec(R.id.tile_route_preset, R.drawable.ic_baseline_rule_folder_24, R.string.route_tile_preset, R.id.action_route_preset),
             TileSpec(R.id.tile_route_tester, R.drawable.ic_baseline_manage_search_24, R.string.route_tile_tester, R.id.action_route_tester),
             TileSpec(R.id.tile_route_import, R.drawable.ic_action_note_add, R.string.route_tile_import, R.id.action_route_import),
             TileSpec(R.id.tile_route_scan, R.drawable.ic_baseline_grid_view_24, R.string.route_tile_scan, R.id.action_route_scan),
@@ -237,9 +240,10 @@ class RouteFragment : ToolbarFragment(R.layout.layout_route), Toolbar.OnMenuItem
             val badgeIconColor = if (isNight) colors[index] else ColorUtils.blendARGB(colors[index], android.graphics.Color.BLACK, .54f)
             val badgeContainer = ColorUtils.setAlphaComponent(badgeIconColor, if (isNight) 32 else 22)
             val tile = view.findViewById<View>(spec.tileId) ?: continue
-            if (tile is MaterialCardView) {
-                tile.setCardBackgroundColor(android.graphics.Color.TRANSPARENT)
-                tile.strokeWidth = 0
+            val hitTarget = tile.findViewById<View>(R.id.tile_hit) ?: tile
+            if (hitTarget is MaterialCardView) {
+                hitTarget.setCardBackgroundColor(android.graphics.Color.TRANSPARENT)
+                hitTarget.strokeWidth = 0
             }
             val iconView = tile.findViewById<ImageView>(R.id.tile_icon)
             val labelView = tile.findViewById<TextView>(R.id.tile_label)
@@ -251,13 +255,13 @@ class RouteFragment : ToolbarFragment(R.layout.layout_route), Toolbar.OnMenuItem
                         raw,
                         badgeContainer,
                         badgeIconColor,
-                        sizeDp = 44,
-                        iconSizeDp = 22,
+                        sizeDp = 42,
+                        iconSizeDp = 21,
                         shape = io.nekohasekai.sagernet.ui.settings.ExpressiveShape.SQUIRCLE,
                     ),
                 )
             }
-            tile.setHapticClickListener { handleAction(spec.actionId) }
+            hitTarget.setHapticClickListener { handleAction(spec.actionId) }
         }
     }
 
@@ -286,6 +290,7 @@ class RouteFragment : ToolbarFragment(R.layout.layout_route), Toolbar.OnMenuItem
                 toolbar?.menu?.findItem(R.id.route_motion)?.isChecked = enabled
                 view?.findViewById<RouteFlowView>(R.id.route_flow)?.setMotion(enabled)
             }
+            R.id.action_route_search -> searchProfiles()
             R.id.action_route_new -> createProfileDialog()
             R.id.action_route_preset -> presetTarget()
             R.id.action_route_import -> importFromClipboard()

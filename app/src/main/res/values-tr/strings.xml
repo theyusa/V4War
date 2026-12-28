@@ -1172,7 +1172,7 @@
     <string name="profiles_sort_name">Ad</string>
     <string name="profiles_sort_country">Ülke</string>
     <string name="route_tile_new">Yeni</string>
-    <string name="route_tile_preset">Hızlı</string>
+    <string name="route_tile_preset">Şablon</string>
     <string name="route_tile_tester">Sorgula</string>
     <string name="route_tile_import">Panodan</string>
     <string name="route_tile_scan">QR Tara</string>

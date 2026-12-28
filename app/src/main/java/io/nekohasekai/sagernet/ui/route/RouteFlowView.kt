@@ -57,7 +57,7 @@ class RouteFlowView(context: Context, attrs: AttributeSet?) : LinearLayout(conte
     private val secondary = context.getColorAttr(android.R.attr.textColorSecondary)
     private val mint = FlowExit.PROXY.color(context)
     private val heading = row()
-    private val title = label(18, textColor)
+    private val title = label(16, textColor)
     private val dns = label(11, mint)
     private val current = LinearLayout(context).apply {
         orientation = VERTICAL
@@ -101,33 +101,33 @@ class RouteFlowView(context: Context, attrs: AttributeSet?) : LinearLayout(conte
     init {
         orientation = VERTICAL
         background = basePanel()
-        setPadding(d(14), d(12), d(14), d(3))
+        setPadding(d(12), d(8), d(12), d(2))
         addView(heading)
         current.background = roundedRouteSurface(mint, 12)
-        current.minimumHeight = d(48)
-        title.setCompoundDrawablesRelative(null,null,icon(R.drawable.ic_baseline_expand_more_24,19,mint),null)
+        current.minimumHeight = d(40)
+        title.setCompoundDrawablesRelative(null,null,icon(R.drawable.ic_baseline_expand_more_24,18,mint),null)
         title.compoundDrawablePadding = d(6)
         heading.addView(current, flex(2.1f))
         heading.addView(dns.apply {
             background = panel(mint, 14, .11f)
-            minimumHeight = d(42)
+            minimumHeight = d(34)
             setCompoundDrawablesRelative(icon(R.drawable.ic_action_dns, 15, mint),null,null,null)
             compoundDrawablePadding = d(4)
-            setPadding(d(6),d(4),d(6),d(4))
+            setPadding(d(6),d(3),d(6),d(3))
         }, flex())
-        addView(graph, LayoutParams(-1,-2).apply { topMargin = d(6); bottomMargin = d(5) })
+        addView(graph, LayoutParams(-1,-2).apply { topMargin = d(3); bottomMargin = d(3) })
         fun node(view: TextView, res: Int, title: Int, color: Int) {
-            val size = d(44)
+            val size = d(38)
             val image = android.widget.ImageView(context).apply {
-                setImageDrawable(icon(res, 24, color))
+                setImageDrawable(icon(res, 20, color))
                 scaleType = android.widget.ImageView.ScaleType.CENTER
-                background = panel(color, 17, .16f)
+                background = panel(color, 15, .16f)
             }
             graph.addView(LinearLayout(context).apply {
                 orientation = VERTICAL
                 gravity = Gravity.CENTER
                 addView(image,size,size)
-                addView(view.apply { setText(title); setPadding(0,d(5),0,0) })
+                addView(view.apply { setText(title); setPadding(0,d(3),0,0) })
             }, flex(.72f))
         }
         node(phone, R.drawable.ic_communication_phonelink_ring, R.string.route_flow_phone, secondary)
@@ -136,28 +136,28 @@ class RouteFlowView(context: Context, attrs: AttributeSet?) : LinearLayout(conte
         graph.addView(exits, flex(2.07f))
         for (exit in FlowExit.entries.dropLast(1)) {
             val color = exit.color(context)
-            val count = label(15, color)
+            val count = label(14, color)
             counts[exit] = count
             val item = row().apply {
-                minimumHeight = d(41)
-                background = panel(color, 13, .095f)
-                setPadding(d(8),d(4),d(9),d(4))
+                minimumHeight = d(33)
+                background = panel(color, 12, .095f)
+                setPadding(d(8),d(2),d(9),d(2))
                 addView(label(12,color).apply {
                     text = exit.title(context)
                     gravity = Gravity.START or Gravity.CENTER_VERTICAL
                     compoundDrawablePadding = d(5)
-                    setCompoundDrawablesRelative(icon(exit.icon,16,color),null,null,null)
+                    setCompoundDrawablesRelative(icon(exit.icon,15,color),null,null,null)
                 }, flex())
                 addView(count)
             }
-            exits.addView(item, LayoutParams(-1,-2).apply { topMargin = d(4) })
+            exits.addView(item, LayoutParams(-1,-2).apply { topMargin = d(3) })
         }
         addView(View(context).apply { setBackgroundColor(ColorUtils.setAlphaComponent(secondary,40)) }, -1,d(1))
         listOf(total, default, other).forEach { it.background = roundedRouteSurface(mint,14) }
         addView(footer)
-        footer.addView(total.apply { minimumHeight = d(44); gravity = Gravity.START or Gravity.CENTER_VERTICAL }, flex())
-        footer.addView(default.apply { minimumHeight = d(44); gravity = Gravity.END or Gravity.CENTER_VERTICAL }, flex(1.4f))
-        addView(other.apply { minimumHeight = d(42) })
+        footer.addView(total.apply { minimumHeight = d(34); gravity = Gravity.START or Gravity.CENTER_VERTICAL }, flex())
+        footer.addView(default.apply { minimumHeight = d(34); gravity = Gravity.END or Gravity.CENTER_VERTICAL }, flex(1.4f))
+        addView(other.apply { minimumHeight = d(34) })
     }
 
     internal fun bind(profile: RouteProfile, switch: () -> Unit, test: () -> Unit, edit: (String) -> Unit, show: (FlowExit, List<IndexedValue<RouteRule>>) -> Unit) {
@@ -206,7 +206,7 @@ class RouteFlowView(context: Context, attrs: AttributeSet?) : LinearLayout(conte
             R.drawable.ic_action_dns else R.drawable.ic_action_settings
         other.setCompoundDrawablesRelative(icon(otherIcon,16,color),null,icon(R.drawable.ic_chevron_right_24,18,color),null)
         other.setPadding(d(12),0,d(12),0)
-        setPadding(d(14),d(12),d(14),d(if (rest.isEmpty()) 3 else 10))
+        setPadding(d(12),d(8),d(12),d(if (rest.isEmpty()) 2 else 8))
         other.setHapticClickListener { show(FlowExit.OTHER,rest) }
         graph.invalidate()
     }

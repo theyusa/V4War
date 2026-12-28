@@ -2,6 +2,11 @@
 <menu xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto">
     <item
+        android:id="@+id/action_route_search"
+        android:icon="@drawable/ic_baseline_manage_search_24"
+        android:title="@string/route_flow_search"
+        app:showAsAction="always" />
+    <item
         android:id="@+id/action_route_new"
         android:icon="@drawable/ic_baseline_add_road_24"
         android:title="@string/route_new"

@@ -1404,7 +1404,7 @@
     <string name="profiles_sort_name">Name</string>
     <string name="profiles_sort_country">Country</string>
     <string name="route_tile_new">New</string>
-    <string name="route_tile_preset">Quick</string>
+    <string name="route_tile_preset">Preset</string>
     <string name="route_tile_tester">Lookup</string>
     <string name="route_tile_import">Import</string>
     <string name="route_tile_scan">Scan QR</string>
