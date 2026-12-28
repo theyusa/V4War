@@ -27,13 +27,21 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="vertical"
-            android:paddingHorizontal="6dp"
-            android:paddingVertical="8dp">
+            android:paddingHorizontal="4dp"
+            android:paddingVertical="6dp">
 
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:orientation="horizontal">
+
+                <include
+                    android:id="@+id/tile_route_new"
+                    layout="@layout/item_route_action_tile" />
+
+                <include
+                    android:id="@+id/tile_route_preset"
+                    layout="@layout/item_route_action_tile" />
 
                 <include
                     android:id="@+id/tile_route_tester"
@@ -46,16 +54,16 @@
                 <include
                     android:id="@+id/tile_route_scan"
                     layout="@layout/item_route_action_tile" />
-
-                <include
-                    android:id="@+id/tile_route_download"
-                    layout="@layout/item_route_action_tile" />
             </LinearLayout>
 
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:orientation="horizontal">
+
+                <include
+                    android:id="@+id/tile_route_download"
+                    layout="@layout/item_route_action_tile" />
 
                 <include
                     android:id="@+id/tile_route_update_all"

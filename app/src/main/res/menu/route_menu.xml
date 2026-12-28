@@ -5,7 +5,13 @@
         android:id="@+id/action_route_new"
         android:icon="@drawable/ic_baseline_add_road_24"
         android:title="@string/route_new"
-        app:showAsAction="always" />
+        android:visible="false"
+        app:showAsAction="never" />
+    <item
+        android:id="@+id/action_route_preset"
+        android:title="@string/preset_title"
+        android:visible="false"
+        app:showAsAction="never" />
     <item
         android:id="@+id/action_route_import"
         android:title="@string/route_import"

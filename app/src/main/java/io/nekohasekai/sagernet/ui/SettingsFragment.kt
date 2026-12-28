@@ -146,23 +146,27 @@ class SettingsFragment : ToolbarFragment(R.layout.layout_config_settings),
                 .replace(R.id.settings, fragment)
                 .commitNowAllowingStateLoss()
             active = fragment
+        } else if (isSubScreen && subClassName != null) {
+            val root = SettingsPreferenceFragment()
+            val fragment = childFragmentManager.fragmentFactory.instantiate(requireContext().classLoader, subClassName)
+            fragment.arguments = subArgs
+            childFragmentManager.beginTransaction()
+                .setReorderingAllowed(true)
+                .replace(R.id.settings, root)
+                .commitAllowingStateLoss()
+            childFragmentManager.beginTransaction()
+                .setReorderingAllowed(true)
+                .replace(R.id.settings, fragment)
+                .addToBackStack(null)
+                .commitAllowingStateLoss()
+            childFragmentManager.executePendingTransactions()
+            active = fragment
         } else {
             val root = SettingsPreferenceFragment()
             childFragmentManager.beginTransaction()
                 .replace(R.id.settings, root)
                 .commitNowAllowingStateLoss()
-            if (isSubScreen && subClassName != null) {
-                val fragment = childFragmentManager.fragmentFactory.instantiate(requireContext().classLoader, subClassName)
-                fragment.arguments = subArgs
-                childFragmentManager.beginTransaction()
-                    .replace(R.id.settings, fragment)
-                    .addToBackStack(null)
-                    .commitAllowingStateLoss()
-                childFragmentManager.executePendingTransactions()
-                active = fragment
-            } else {
-                active = root
-            }
+            active = root
         }
         syncToolbar()
         if (firstPos != RecyclerView.NO_POSITION) {

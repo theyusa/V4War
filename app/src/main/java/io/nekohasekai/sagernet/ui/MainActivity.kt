@@ -26,7 +26,6 @@ import androidx.appcompat.widget.TooltipCompat
 import androidx.core.content.ContextCompat
 import androidx.core.view.GravityCompat
 import androidx.core.view.ViewCompat
-import androidx.core.view.drawToBitmap
 import androidx.core.view.isVisible
 import androidx.core.view.updatePaddingRelative
 import androidx.core.view.WindowCompat
@@ -430,9 +429,7 @@ class MainActivity : ThemedActivity(),
     private fun applyLocaleChangeInPlace(newConfig: Configuration) {
         val decor = window?.decorView as? ViewGroup
         val snapshot = AppLocale.consumeTransitionSnapshot()
-            ?: runCatching {
-                if (decor != null && decor.width > 0 && decor.height > 0) decor.drawToBitmap() else null
-            }.getOrNull()
+            ?: decor?.let { AppLocale.captureScaledSnapshot(it) }
         val overlay = if (decor != null && snapshot != null) {
             ImageView(this).apply {
                 scaleType = ImageView.ScaleType.FIT_XY
@@ -455,12 +452,15 @@ class MainActivity : ThemedActivity(),
         window?.decorView?.layoutDirection = newConfig.layoutDirection
 
         if (::navigation.isInitialized) {
-            val dashboardVisible = navigation.menu.findItem(R.id.nav_traffic)?.isVisible ?: false
-            navigation.menu.clear()
-            navigation.inflateMenu(R.menu.main_drawer_menu)
-            ExpressiveSettingsHelper.applyDrawerMaskedIcons(navigation, this)
-            refreshNavMenu(dashboardVisible)
-            syncDrawerCheckedItem(currentMainFragment)
+            navigation.post {
+                if (isFinishing || isDestroyed) return@post
+                val dashboardVisible = navigation.menu.findItem(R.id.nav_traffic)?.isVisible ?: false
+                navigation.menu.clear()
+                navigation.inflateMenu(R.menu.main_drawer_menu)
+                ExpressiveSettingsHelper.applyDrawerMaskedIcons(navigation, this)
+                refreshNavMenu(dashboardVisible)
+                syncDrawerCheckedItem(currentMainFragment)
+            }
         }
 
         if (::binding.isInitialized) {
@@ -485,10 +485,11 @@ class MainActivity : ThemedActivity(),
         }
 
         if (overlay != null && decor != null && snapshot != null) {
-            overlay.post {
+            overlay.postOnAnimation {
                 overlay.animate()
+                    .withLayer()
                     .alpha(0f)
-                    .setDuration(240L)
+                    .setDuration(200L)
                     .setInterpolator(DecelerateInterpolator())
                     .withEndAction {
                         decor.removeView(overlay)

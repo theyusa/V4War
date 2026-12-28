@@ -208,8 +208,10 @@ class RouteFragment : ToolbarFragment(R.layout.layout_route), Toolbar.OnMenuItem
     private fun bindTopActionBar(view: View, hasCamera: Boolean) {
         val ctx = requireContext()
         val isNight = Theme.usingNightMode(ctx)
-        val colors = intArrayOf(0xff5be6c6.toInt(),0xff99bdff.toInt(),0xffd0aeff.toInt(),0xffffbd83.toInt(),
-            0xff77d6ff.toInt(),0xfff4a6c3.toInt(),0xffaab6ff.toInt(),0xff99e4d8.toInt())
+        val colors = intArrayOf(
+            0xff5be6c6.toInt(), 0xffffd166.toInt(), 0xff77d6ff.toInt(), 0xff99bdff.toInt(), 0xffd0aeff.toInt(),
+            0xffffbd83.toInt(), 0xff8ce99a.toInt(), 0xfff4a6c3.toInt(), 0xffaab6ff.toInt(), 0xff99e4d8.toInt(),
+        )
         view.findViewById<MaterialCardView>(R.id.route_actions_card).apply {
             setCardBackgroundColor(Theme.resolveCardBackground(ctx))
             strokeColor = ColorUtils.setAlphaComponent(FlowExit.PROXY.color(ctx), 50)
@@ -220,6 +222,8 @@ class RouteFragment : ToolbarFragment(R.layout.layout_route), Toolbar.OnMenuItem
 
         data class TileSpec(val tileId: Int, val iconRes: Int, val titleRes: Int, val actionId: Int)
         val specs = listOf(
+            TileSpec(R.id.tile_route_new, R.drawable.ic_baseline_add_road_24, R.string.route_tile_new, R.id.action_route_new),
+            TileSpec(R.id.tile_route_preset, R.drawable.ic_baseline_speed_24, R.string.route_tile_preset, R.id.action_route_preset),
             TileSpec(R.id.tile_route_tester, R.drawable.ic_baseline_manage_search_24, R.string.route_tile_tester, R.id.action_route_tester),
             TileSpec(R.id.tile_route_import, R.drawable.ic_action_note_add, R.string.route_tile_import, R.id.action_route_import),
             TileSpec(R.id.tile_route_scan, R.drawable.ic_baseline_grid_view_24, R.string.route_tile_scan, R.id.action_route_scan),
@@ -247,8 +251,8 @@ class RouteFragment : ToolbarFragment(R.layout.layout_route), Toolbar.OnMenuItem
                         raw,
                         badgeContainer,
                         badgeIconColor,
-                        sizeDp = 46,
-                        iconSizeDp = 24,
+                        sizeDp = 44,
+                        iconSizeDp = 22,
                         shape = io.nekohasekai.sagernet.ui.settings.ExpressiveShape.SQUIRCLE,
                     ),
                 )
@@ -283,6 +287,7 @@ class RouteFragment : ToolbarFragment(R.layout.layout_route), Toolbar.OnMenuItem
                 view?.findViewById<RouteFlowView>(R.id.route_flow)?.setMotion(enabled)
             }
             R.id.action_route_new -> createProfileDialog()
+            R.id.action_route_preset -> presetTarget()
             R.id.action_route_import -> importFromClipboard()
             // The scanner hands route links to MainActivity, which prompts and comes back here.
             R.id.action_route_scan -> startActivity(Intent(requireContext(), ScannerActivity::class.java))

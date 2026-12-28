@@ -2,11 +2,13 @@ package io.nekohasekai.sagernet.utils
 
 import android.app.Activity
 import android.graphics.Bitmap
+import android.graphics.Canvas
 import android.os.SystemClock
+import android.view.View
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.core.os.LocaleListCompat
-import androidx.core.view.drawToBitmap
 import io.nekohasekai.sagernet.database.DataStore
+import kotlin.math.roundToInt
 
 object AppLocale {
 
@@ -38,6 +40,19 @@ object AppLocale {
             current.toLanguageTags().equals(target.toLanguageTags(), ignoreCase = true))
     }
 
+    fun captureScaledSnapshot(view: View, scale: Float = 0.5f): Bitmap? {
+        if (view.width <= 0 || view.height <= 0) return null
+        val targetW = (view.width * scale).roundToInt().coerceAtLeast(1)
+        val targetH = (view.height * scale).roundToInt().coerceAtLeast(1)
+        return runCatching {
+            val bitmap = Bitmap.createBitmap(targetW, targetH, Bitmap.Config.RGB_565)
+            val canvas = Canvas(bitmap)
+            canvas.scale(scale, scale)
+            view.draw(canvas)
+            bitmap
+        }.getOrNull()
+    }
+
     fun captureTransitionSnapshot(activity: Activity) {
         val old = transitionSnapshot
         transitionSnapshot = null
@@ -45,8 +60,7 @@ object AppLocale {
         pendingFade = true
         transitionTimestampMs = SystemClock.elapsedRealtime()
         val decor = activity.window?.decorView ?: return
-        if (decor.width <= 0 || decor.height <= 0) return
-        transitionSnapshot = runCatching { decor.drawToBitmap() }.getOrNull()
+        transitionSnapshot = captureScaledSnapshot(decor)
     }
 
     fun consumeTransitionSnapshot(): Bitmap? {
