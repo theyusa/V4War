@@ -150,6 +150,19 @@ class GroupSettingsActivity : ThemedActivity(R.layout.layout_config_settings), O
     private var editingId = 0L
     private var loaded = false
     private var advancedExpanded = false
+    private var atlas: GroupAtlas? = null
+
+    private fun openForm(key: String) {
+        atlas?.visibility = View.GONE
+        findViewById<View>(R.id.settings).visibility = View.VISIBLE
+        supportActionBar?.setTitle(R.string.grp_edit_group)
+        if (editingId > 0) {
+            advancedExpanded = true
+            fragment?.refreshState()
+            fragment?.scrollToPreference(key)
+        }
+    }
+
     private var groupCount = 0
 
     /** The group's profiles, the most the country filter's IP test after an update can take. */
@@ -202,6 +215,7 @@ class GroupSettingsActivity : ThemedActivity(R.layout.layout_config_settings), O
         onBackPressedDispatcher.addCallback(this) { close() }
 
         val fresh = savedInstanceState == null
+        var details: AtlasDetails? = null
         val link = intent.getStringExtra(EXTRA_GROUP_SUBSCRIPTION_LINK)
         lifecycleScope.launch {
             val found = withContext(Dispatchers.IO) {
@@ -219,7 +233,11 @@ class GroupSettingsActivity : ThemedActivity(R.layout.layout_config_settings), O
                     DataStore.dirty = prefilled
                 }
                 groupCount = GroupRepo.ids().size
-                if (editingId > 0) profileCount = ProfileManager.memberIds(editingId).size
+                if (editingId > 0) {
+                    val servers = io.nekohasekai.sagernet.database.SagerDatabase.proxyDao.atlasServers(editingId)
+                    profileCount = servers.size
+                    details = AtlasDetails(group, servers, AtlasWorld(this@GroupSettingsActivity))
+                }
                 val identity = RequestIdentity.resolve(null)
                 defaultUserAgent = identity.userAgent
                 defaultDevice = identity.device
@@ -244,12 +262,26 @@ class GroupSettingsActivity : ThemedActivity(R.layout.layout_config_settings), O
             supportFragmentManager.beginTransaction()
                 .replace(R.id.settings, GroupPreferenceFragment())
                 .commitNowAllowingStateLoss()
+            details?.let { data ->
+                val formView = findViewById<View>(R.id.settings)
+                val panel = GroupAtlas(this@GroupSettingsActivity, data, ::openForm) { key ->
+                    fragment?.findPreference<Preference>(key)?.summary?.toString().orEmpty()
+                }
+                atlas = panel
+                (formView.parent as android.widget.LinearLayout).addView(panel, -1, -1)
+                if (savedInstanceState?.getBoolean("atlasForm") == true) panel.visibility = View.GONE
+                else {
+                    formView.visibility = View.GONE
+                    supportActionBar?.title = data.group.displayName()
+                }
+            }
             DataStore.profileCacheStore.registerChangeListener(this@GroupSettingsActivity)
         }
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
+        outState.putBoolean("atlasForm", atlas?.visibility == View.GONE)
         outState.putBoolean(STATE_ADVANCED, advancedExpanded)
     }
 
@@ -296,6 +328,13 @@ class GroupSettingsActivity : ThemedActivity(R.layout.layout_config_settings), O
     }
 
     private fun close() {
+        atlas?.takeIf { it.visibility == View.GONE }?.let {
+            findViewById<View>(R.id.settings).visibility = View.GONE
+            it.visibility = View.VISIBLE
+            it.refreshSummaries()
+            supportActionBar?.title = DataStore.groupName.ifBlank { it.data.group.displayName() }
+            return
+        }
         if (!loaded || !DataStore.dirty) {
             finish()
             return
@@ -648,6 +687,7 @@ class GroupSettingsActivity : ThemedActivity(R.layout.layout_config_settings), O
             }
             validation.addIssueSource(::advancedIssues)
             validation.revealer = { key ->
+                if (host.atlas?.visibility == View.VISIBLE) host.openForm(key)
                 val category = findPreference<Preference>(key)?.parent?.key
                 if (!host.advancedExpanded && category != null && category in ADVANCED_CATEGORIES) {
                     host.advancedExpanded = true

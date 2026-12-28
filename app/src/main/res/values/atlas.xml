@@ -1,0 +1,34 @@
+<resources>
+    <string name="atlas_map">Exit map</string>
+    <string name="atlas_pause">Pause map animation</string>
+    <string name="atlas_play">Resume map animation</string>
+    <string name="atlas_all">All</string>
+    <string name="atlas_local">Local</string>
+    <string name="atlas_search">Search groups</string>
+    <string name="atlas_sort">Sort groups</string>
+    <string name="atlas_default">Manual order</string>
+    <string name="atlas_count">Number of servers</string>
+    <string name="atlas_expiry">Expiry date</string>
+    <string name="atlas_servers">Servers · %1$d</string>
+    <string name="atlas_countries">%1$d countries · %2$d servers</string>
+    <string name="atlas_every">All countries</string>
+    <string name="atlas_unknown">Unknown country</string>
+    <string name="atlas_missing">Run an IP test in Profiles to locate exits.</string>
+    <string name="atlas_general">General</string>
+    <string name="atlas_path">Connection path</string>
+    <string name="atlas_after">Post-update</string>
+    <string name="atlas_request">Request and device</string>
+    <string name="atlas_updates">Updates</string>
+    <string name="atlas_desc0">Name, type and subscription</string>
+    <string name="atlas_desc1">Route and proxy chain</string>
+    <string name="atlas_desc2">Schedule and source</string>
+    <string name="atlas_desc3">Tests, sorting and cleanup</string>
+    <string name="atlas_desc4">Profile name and protocol</string>
+    <string name="atlas_desc5">TLS, HTTP and HWID</string>
+    <string name="atlas_empty">No results</string>
+    <string name="atlas_more">Show more</string>
+    <string name="atlas_filter">Search servers</string>
+    <string name="atlas_detail">Subscription settings</string>
+    <string name="atlas_region">Lines start at the device region and show approximate exit countries.</string>
+    <string name="atlas_quota">%1$s left</string>
+</resources>

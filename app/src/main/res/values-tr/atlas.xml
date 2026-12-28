@@ -1,0 +1,34 @@
+<resources>
+    <string name="atlas_map">Çıkış haritası</string>
+    <string name="atlas_pause">Harita animasyonunu durdur</string>
+    <string name="atlas_play">Harita animasyonunu aç</string>
+    <string name="atlas_all">Tümü</string>
+    <string name="atlas_local">Yerel</string>
+    <string name="atlas_search">Grup ara</string>
+    <string name="atlas_sort">Grupları sırala</string>
+    <string name="atlas_default">Elle sıralama</string>
+    <string name="atlas_count">Sunucu sayısı</string>
+    <string name="atlas_expiry">Bitiş tarihi</string>
+    <string name="atlas_servers">Sunucular · %1$d</string>
+    <string name="atlas_countries">%1$d ülke · %2$d sunucu</string>
+    <string name="atlas_every">Tüm ülkeler</string>
+    <string name="atlas_unknown">Ülke bilinmiyor</string>
+    <string name="atlas_missing">Çıkış ülkelerini görmek için Profiller ekranında IP testi yapın.</string>
+    <string name="atlas_general">Genel</string>
+    <string name="atlas_path">Bağlantı yolu</string>
+    <string name="atlas_after">Son işlemler</string>
+    <string name="atlas_request">İstek ve cihaz</string>
+    <string name="atlas_updates">Güncelleme</string>
+    <string name="atlas_desc0">Ad, tür ve abonelik</string>
+    <string name="atlas_desc1">Rota ve proxy zinciri</string>
+    <string name="atlas_desc2">Zamanlama ve kaynak</string>
+    <string name="atlas_desc3">Test, sıralama ve temizlik</string>
+    <string name="atlas_desc4">Profil adı ve protokol</string>
+    <string name="atlas_desc5">TLS, HTTP ve HWID</string>
+    <string name="atlas_empty">Sonuç bulunamadı</string>
+    <string name="atlas_more">Daha fazla göster</string>
+    <string name="atlas_filter">Sunucu ara</string>
+    <string name="atlas_detail">Abonelik ayarları</string>
+    <string name="atlas_region">Çizgiler cihazın bölge ayarından başlayıp yaklaşık çıkış ülkelerini gösterir.</string>
+    <string name="atlas_quota">%1$s kalan</string>
+</resources>

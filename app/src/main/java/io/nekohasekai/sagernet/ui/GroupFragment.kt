@@ -11,7 +11,8 @@ import android.view.ViewGroup
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.widget.PopupMenu
 import androidx.appcompat.widget.Toolbar
-import androidx.core.content.ContextCompat
+import androidx.core.widget.doAfterTextChanged
+import com.google.android.material.tabs.TabLayout
 import androidx.core.view.isVisible
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
@@ -110,6 +111,34 @@ class GroupFragment : ToolbarFragment(R.layout.layout_group), Toolbar.OnMenuItem
         groupListView.layoutManager = FixedLinearLayoutManager(groupListView)
         groupAdapter = GroupAdapter()
         groupListView.adapter = groupAdapter
+        val tabs = view.findViewById<TabLayout>(R.id.atlas_tabs)
+        listOf(R.string.atlas_all, R.string.subscription, R.string.atlas_local).forEach {
+            tabs.addTab(tabs.newTab().setText(it))
+        }
+        tabs.addOnTabSelectedListener(object : TabLayout.OnTabSelectedListener {
+            override fun onTabSelected(tab: TabLayout.Tab) {
+                groupAdapter.kind = tab.position
+                groupAdapter.filterRows()
+            }
+            override fun onTabUnselected(tab: TabLayout.Tab) = Unit
+            override fun onTabReselected(tab: TabLayout.Tab) = Unit
+        })
+        view.findViewById<android.widget.EditText>(R.id.atlas_search).doAfterTextChanged {
+            groupAdapter.query = it.toString().trim()
+            groupAdapter.filterRows()
+        }
+        val sort = view.findViewById<android.widget.TextView>(R.id.atlas_sort)
+        sort.setHapticClickListener {
+            val options = listOf(R.string.atlas_default, R.string.grp_name, R.string.atlas_expiry, R.string.atlas_count)
+            com.google.android.material.dialog.MaterialAlertDialogBuilder(requireContext())
+                .setTitle(R.string.atlas_sort)
+                .setSingleChoiceItems(options.map { getString(it) }.toTypedArray(), groupAdapter.order) { dialog, i ->
+                    groupAdapter.order = i
+                    sort.setText(options[i])
+                    groupAdapter.filterRows()
+                    dialog.dismiss()
+                }.show()
+        }
         ItemTouchHelper(DragCallback()).attachToRecyclerView(groupListView)
 
         val owner = viewLifecycleOwner
@@ -206,9 +235,11 @@ class GroupFragment : ToolbarFragment(R.layout.layout_group), Toolbar.OnMenuItem
         }
     }
 
-    private data class Row(val group: ProxyGroup, val count: Long)
+    private data class Row(val group: ProxyGroup, val count: Long, val countries: List<String>)
 
     private inner class DragCallback : ItemTouchHelper.SimpleCallback(ItemTouchHelper.UP or ItemTouchHelper.DOWN, 0) {
+
+        override fun isLongPressDragEnabled() = groupAdapter.manual
 
         override fun onMove(
             recyclerView: RecyclerView, viewHolder: RecyclerView.ViewHolder, target: RecyclerView.ViewHolder,
@@ -243,14 +274,41 @@ class GroupFragment : ToolbarFragment(R.layout.layout_group), Toolbar.OnMenuItem
             setHasStableIds(true)
         }
 
+        var kind = 0
+        var query = ""
+        var order = 0
+        val manual get() = kind == 0 && query.isEmpty() && order == 0
+        private var source: List<Row> = emptyList()
+        val total get() = source.size
+
         suspend fun reload() {
             val fresh = withContext(Dispatchers.IO) {
-                GroupRepo.all().map { Row(it, SagerDatabase.proxyDao.countByGroup(it.id)) }
+                GroupRepo.all().map { Row(it, SagerDatabase.proxyDao.countByGroup(it.id), SagerDatabase.proxyDao.atlasCountries(it.id)) }
             }
             if (dragging) {
                 reloadAfterDrag = true
                 return
             }
+            source = fresh
+            filterRows()
+        }
+
+        fun filterRows() {
+            if (dragging) {
+                reloadAfterDrag = true
+                return
+            }
+            val filtered = source.filter {
+                (kind == 0 || (kind == 1) == it.group.isSubscription) &&
+                    it.group.displayName().contains(query, ignoreCase = true)
+            }
+            val fresh = when (order) {
+                1 -> filtered.sortedBy { it.group.displayName().lowercase(java.util.Locale.getDefault()) }
+                2 -> filtered.sortedBy { it.group.subInfo.expire.takeIf { value -> value > 0 } ?: Long.MAX_VALUE }
+                3 -> filtered.sortedByDescending { it.count }
+                else -> filtered
+            }
+            view?.findViewById<View>(R.id.atlas_empty)?.isVisible = fresh.isEmpty() && source.isNotEmpty()
             val old = ArrayList(rows)
             val diff = DiffUtil.calculateDiff(object : DiffUtil.Callback() {
                 override fun getOldListSize() = old.size
@@ -279,7 +337,7 @@ class GroupFragment : ToolbarFragment(R.layout.layout_group), Toolbar.OnMenuItem
         }
 
         fun move(from: Int, to: Int) {
-            if (from !in rows.indices || to !in rows.indices) return
+            if (!manual || from !in rows.indices || to !in rows.indices) return
             rows.add(to, rows.removeAt(from))
             moved = true
             notifyItemMoved(from, to)
@@ -288,6 +346,7 @@ class GroupFragment : ToolbarFragment(R.layout.layout_group), Toolbar.OnMenuItem
         fun commitMove() {
             if (moved) {
                 moved = false
+                source = rows.toList()
                 val ids = rows.map { it.group.id }
                 runOnDefaultDispatcher { GroupRepo.setDisplayOrder(ids) }
             }
@@ -334,8 +393,17 @@ class GroupFragment : ToolbarFragment(R.layout.layout_group), Toolbar.OnMenuItem
             val group = row.group
             binding.groupName.text = group.displayName()
             binding.groupType.text = typeText(group)
-            binding.groupUrl.isVisible = group.isSubscription && !compactCards
-            binding.groupUrl.text = group.url
+            val flags = row.countries.filter { code -> code.all { it in 'A'..'Z' || it in 'a'..'z' } }
+                .joinToString("  ") { ProxyEntity.countryFlag(it) }
+            binding.groupUrl.isVisible = flags.isNotEmpty()
+            binding.groupUrl.text = flags
+            binding.groupName.setCompoundDrawablesRelativeWithIntrinsicBounds(
+                if (group.isSubscription) R.drawable.ic_file_cloud_queue else R.drawable.ic_baseline_layers_24, 0, 0, 0
+            )
+            binding.groupName.compoundDrawablePadding = (8 * resources.displayMetrics.density).toInt()
+            binding.groupName.compoundDrawableTintList = android.content.res.ColorStateList.valueOf(
+                requireContext().getColorAttr(androidx.appcompat.R.attr.colorPrimary)
+            )
             val info = if (group.isSubscription && !compactCards) infoText(group) else ""
             binding.groupInfo.isVisible = info.isNotEmpty()
             binding.groupInfo.text = info
@@ -364,9 +432,9 @@ class GroupFragment : ToolbarFragment(R.layout.layout_group), Toolbar.OnMenuItem
                 menu.findItem(R.id.action_export_file).isVisible = !empty
                 menu.findItem(R.id.action_clear).isVisible = !empty
                 // TV only, where a D-pad cannot drag
-                menu.findItem(R.id.action_move_up).isVisible = SagerNet.isTv && index > 0
-                menu.findItem(R.id.action_move_down).isVisible = SagerNet.isTv && index in 0 until groupAdapter.rows.size - 1
-                menu.findItem(R.id.action_remove).isVisible = groupAdapter.rows.size > 1
+                menu.findItem(R.id.action_move_up).isVisible = SagerNet.isTv && groupAdapter.manual && index > 0
+                menu.findItem(R.id.action_move_down).isVisible = SagerNet.isTv && groupAdapter.manual && index in 0 until groupAdapter.rows.size - 1
+                menu.findItem(R.id.action_remove).isVisible = groupAdapter.total > 1
                 popup.setOnMenuItemClickListener(this)
                 popup.show()
             }
@@ -408,7 +476,7 @@ class GroupFragment : ToolbarFragment(R.layout.layout_group), Toolbar.OnMenuItem
         /** A compact card's quota as a thin bar, red from 90 % or once expired as on SubscriptionInfoCard. */
         private fun bindQuota(group: ProxyGroup) {
             val info = group.subInfo
-            val show = compactCards && group.isSubscription && info.valid && info.hasQuota && info.total > 0
+            val show = group.isSubscription && info.valid && info.hasQuota && info.total > 0
             binding.groupQuota.isVisible = show
             if (!show) return
             val context = requireContext()
@@ -416,7 +484,7 @@ class GroupFragment : ToolbarFragment(R.layout.layout_group), Toolbar.OnMenuItem
             binding.groupQuota.setProgressCompat(percent, false)
             binding.groupQuota.setIndicatorColor(
                 if (info.isExpired() || percent >= 90) context.getColorAttr(androidx.appcompat.R.attr.colorError)
-                else ContextCompat.getColor(context, R.color.material_green_500)
+                else context.getColorAttr(androidx.appcompat.R.attr.colorPrimary)
             )
             binding.groupQuota.contentDescription = getString(
                 R.string.subinfo_quota,
