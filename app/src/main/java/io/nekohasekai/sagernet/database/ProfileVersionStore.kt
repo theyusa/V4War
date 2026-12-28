@@ -102,7 +102,10 @@ class ProfileVersionStore(
         val dest = fileFor(profileId)
         val tmp = File(rootDir, dest.name + ".tmp")
         tmp.writeText(arr.toString())
-        if (dest.exists()) dest.delete()
-        tmp.renameTo(dest)
+        if (!tmp.renameTo(dest)) {
+            if (!dest.delete() || !tmp.renameTo(dest)) {
+                tmp.delete()
+            }
+        }
     }
 }

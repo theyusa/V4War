@@ -112,6 +112,7 @@ object RuleSetPrefetcher {
     private fun downloadWithMirrors(url: String, mirror: Int): ByteArray {
         var lastError: Exception? = null
         for (candidate in RuleSets.mirrorCandidates(url, mirror)) {
+            if (Thread.currentThread().isInterrupted) throw IOException("cancelled")
             try {
                 val bytes = fetchBytes(candidate)
                 if (!isValidSrsBytes(bytes)) {
@@ -139,9 +140,17 @@ object RuleSetPrefetcher {
             val contentLength = conn.contentLengthLong
             if (contentLength > MAX_SRS_BYTES) throw IOException("file too large")
             return conn.inputStream.use { input ->
-                val data = input.readBytes()
-                if (data.size > MAX_SRS_BYTES) throw IOException("file too large")
-                data
+                val out = java.io.ByteArrayOutputStream()
+                val buf = ByteArray(8192)
+                var total = 0
+                while (true) {
+                    val n = input.read(buf)
+                    if (n < 0) break
+                    total += n
+                    if (total > MAX_SRS_BYTES) throw IOException("file too large")
+                    out.write(buf, 0, n)
+                }
+                out.toByteArray()
             }
         } finally {
             conn.disconnect()
@@ -152,10 +161,11 @@ object RuleSetPrefetcher {
         dest.parentFile?.mkdirs()
         val tmp = File(dest.parentFile, dest.name + ".tmp")
         tmp.writeBytes(bytes)
-        if (dest.exists()) dest.delete()
         if (!tmp.renameTo(dest)) {
-            tmp.delete()
-            throw IOException("cannot write ${dest.name}")
+            if (!dest.delete() || !tmp.renameTo(dest)) {
+                tmp.delete()
+                throw IOException("cannot write ${dest.name}")
+            }
         }
     }
 

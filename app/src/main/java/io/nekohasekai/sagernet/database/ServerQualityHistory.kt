@@ -106,8 +106,11 @@ class ServerQualityHistory(
         file.parentFile?.mkdirs()
         val tmp = File(file.parentFile, file.name + ".tmp")
         tmp.writeText(root.toString())
-        if (file.exists()) file.delete()
-        tmp.renameTo(file)
+        if (!tmp.renameTo(file)) {
+            if (!file.delete() || !tmp.renameTo(file)) {
+                tmp.delete()
+            }
+        }
     }
 
     companion object {
