@@ -14,8 +14,36 @@ internal object RoutePresets {
 
     fun editable(p: RouteProfile) = !p.is_raw && !p.is_remote && p.source_gid < 0 && !p.prevent_modifications
 
+    private fun primaryCountry(locale: Locale): String {
+        val region = locale.country.uppercase(Locale.ROOT)
+        if (region.isNotBlank()) return region
+        return when (locale.language.lowercase(Locale.ROOT)) {
+            "tr" -> "TR"
+            "en" -> "US"
+            "fa" -> "IR"
+            "ru" -> "RU"
+            "ja" -> "JP"
+            "zh" -> "CN"
+            "de" -> "DE"
+            "fr" -> "FR"
+            "es" -> "ES"
+            "ko" -> "KR"
+            "uk" -> "UA"
+            "it" -> "IT"
+            "pt" -> "BR"
+            "pl" -> "PL"
+            "nl" -> "NL"
+            "id" -> "ID"
+            "vi" -> "VN"
+            "th" -> "TH"
+            "ar" -> "SA"
+            else -> ""
+        }
+    }
+
     fun sets(catalog: RuleSetCatalog, country: Boolean, locale: Locale): List<Option> {
         val collator = java.text.Collator.getInstance(locale)
+        val pinnedCountry = if (country) primaryCountry(locale) else ""
         return catalog.names().mapNotNull { tag ->
             if (catalog.urlOf(tag).isNullOrBlank()) return@mapNotNull null
             val title: String
@@ -34,11 +62,8 @@ internal object RoutePresets {
             Option(title, tag, RouteRule().apply { rule_set.add(tag) }, badgeText = badgeText)
         }.sortedWith(compareBy<Option> {
             if (country) {
-                when (it.detail.substringAfter('-').uppercase(Locale.ROOT)) {
-                    locale.country -> 0
-                    "TR" -> 1
-                    else -> 2
-                }
+                val code = it.detail.substringAfter('-').uppercase(Locale.ROOT)
+                if (pinnedCountry.isNotEmpty() && code == pinnedCountry) 0 else 1
             } else services.indexOf(it.detail.substringAfter('-')).let { i -> if (i < 0) services.size else i }
         }.thenComparator { a, b -> collator.compare(a.title, b.title) })
     }

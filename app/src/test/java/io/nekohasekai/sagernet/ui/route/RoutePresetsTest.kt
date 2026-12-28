@@ -20,6 +20,14 @@ class RoutePresetsTest {
         assertEquals(OutboundIds.DIRECT, rule.outbound_id)
     }
 
+    @Test fun countriesPinActiveLanguageInsteadOfHardcodingTurkey() {
+        val multi = RuleSetCatalog(listOf("geoip-tr", "geoip-us", "geoip-de").map { it to "https://example.org/$it.srs" })
+        val enRows = RoutePresets.sets(multi, true, Locale.forLanguageTag("en"))
+        assertEquals("geoip-us", enRows.first().detail)
+        val trRows = RoutePresets.sets(multi, true, Locale.forLanguageTag("tr"))
+        assertEquals("geoip-tr", trRows.first().detail)
+    }
+
     @Test fun serviceAndAppHaveSeparateMatchers() {
         val service = RoutePresets.sets(catalog, false, Locale.US).single()
         assertEquals("geosite-youtube", service.detail)

@@ -9,6 +9,8 @@ import androidx.fragment.app.Fragment
 import androidx.fragment.app.FragmentManager
 import androidx.preference.Preference
 import androidx.preference.PreferenceFragmentCompat
+import androidx.recyclerview.widget.LinearLayoutManager
+import androidx.recyclerview.widget.RecyclerView
 import com.google.android.material.appbar.AppBarLayout
 import io.nekohasekai.sagernet.R
 import io.nekohasekai.sagernet.ktx.getColorAttr
@@ -120,6 +122,57 @@ class SettingsFragment : ToolbarFragment(R.layout.layout_config_settings),
         val name = pref.fragment ?: return false
         openScreen(name, pref.title, pref.extras)
         return true
+    }
+
+    fun reloadForLocale() {
+        val currentSub = childFragmentManager.findFragmentById(R.id.settings)
+        val lm = (currentSub as? PreferenceFragmentCompat)?.listView?.layoutManager as? LinearLayoutManager
+        val firstPos = lm?.findFirstVisibleItemPosition() ?: RecyclerView.NO_POSITION
+        val firstTop = if (firstPos != RecyclerView.NO_POSITION) {
+            (currentSub as? PreferenceFragmentCompat)?.listView?.getChildAt(0)?.top ?: 0
+        } else {
+            0
+        }
+        val subClassName = currentSub?.javaClass?.name
+        val isSubScreen = currentSub != null && currentSub !is SettingsPreferenceFragment
+        val subArgs = currentSub?.arguments?.let(::Bundle) ?: Bundle()
+
+        childFragmentManager.popBackStackImmediate(null, FragmentManager.POP_BACK_STACK_INCLUSIVE)
+        val active: Fragment?
+        if (isSubScreen && returnNavId() != 0 && subClassName != null) {
+            val fragment = childFragmentManager.fragmentFactory.instantiate(requireContext().classLoader, subClassName)
+            fragment.arguments = subArgs
+            childFragmentManager.beginTransaction()
+                .replace(R.id.settings, fragment)
+                .commitNowAllowingStateLoss()
+            active = fragment
+        } else {
+            val root = SettingsPreferenceFragment()
+            childFragmentManager.beginTransaction()
+                .replace(R.id.settings, root)
+                .commitNowAllowingStateLoss()
+            if (isSubScreen && subClassName != null) {
+                val fragment = childFragmentManager.fragmentFactory.instantiate(requireContext().classLoader, subClassName)
+                fragment.arguments = subArgs
+                childFragmentManager.beginTransaction()
+                    .replace(R.id.settings, fragment)
+                    .addToBackStack(null)
+                    .commitAllowingStateLoss()
+                childFragmentManager.executePendingTransactions()
+                active = fragment
+            } else {
+                active = root
+            }
+        }
+        syncToolbar()
+        if (firstPos != RecyclerView.NO_POSITION) {
+            (active as? PreferenceFragmentCompat)?.let { prefFragment ->
+                prefFragment.view?.post {
+                    (prefFragment.listView?.layoutManager as? LinearLayoutManager)
+                        ?.scrollToPositionWithOffset(firstPos, firstTop)
+                }
+            }
+        }
     }
 
     private fun openScreen(name: String, title: CharSequence?, extras: Bundle) {

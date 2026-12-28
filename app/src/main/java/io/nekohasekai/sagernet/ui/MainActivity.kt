@@ -5,6 +5,7 @@ import android.app.ActivityManager
 import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
+import android.content.res.Configuration
 import android.graphics.Rect
 import android.net.Uri
 import android.os.Bundle
@@ -14,6 +15,8 @@ import android.view.KeyEvent
 import android.view.MenuItem
 import android.view.View
 import android.view.ViewGroup
+import android.view.animation.DecelerateInterpolator
+import android.widget.ImageView
 import androidx.activity.addCallback
 import android.content.res.ColorStateList
 import android.graphics.Color
@@ -23,6 +26,7 @@ import androidx.appcompat.widget.TooltipCompat
 import androidx.core.content.ContextCompat
 import androidx.core.view.GravityCompat
 import androidx.core.view.ViewCompat
+import androidx.core.view.drawToBitmap
 import androidx.core.view.isVisible
 import androidx.core.view.updatePaddingRelative
 import androidx.core.view.WindowCompat
@@ -70,6 +74,7 @@ import io.nekohasekai.sagernet.ktx.runOnIoDispatcher
 import io.nekohasekai.sagernet.ui.MessageStore
 import io.nekohasekai.sagernet.ktx.Logs
 import io.nekohasekai.sagernet.database.RouteManager
+import io.nekohasekai.sagernet.utils.AppLocale
 import io.nekohasekai.sagernet.utils.AppShortcuts
 import io.nekohasekai.sagernet.utils.HapticHelper
 import io.nekohasekai.sagernet.utils.PlatformNotifications
@@ -110,9 +115,11 @@ class MainActivity : ThemedActivity(),
     lateinit var navigation: NavigationView
     private var currentMainFragment: ToolbarFragment? = null
     private var resumeCheckJob: Job? = null
+    private var appliedLocaleTags: String = ""
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        appliedLocaleTags = resources.configuration.locales.toLanguageTags()
         MessageStore.setCurrentActivity(this)
         val animateInitialControls = savedInstanceState == null
 
@@ -408,6 +415,89 @@ class MainActivity : ThemedActivity(),
     fun refreshNavMenu(dashboard: Boolean) {
         if (::navigation.isInitialized) {
             navigation.menu.findItem(R.id.nav_traffic)?.isVisible = dashboard
+        }
+    }
+
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        super.onConfigurationChanged(newConfig)
+        val newLocaleTags = newConfig.locales.toLanguageTags()
+        if (newLocaleTags != appliedLocaleTags) {
+            appliedLocaleTags = newLocaleTags
+            applyLocaleChangeInPlace(newConfig)
+        }
+    }
+
+    private fun applyLocaleChangeInPlace(newConfig: Configuration) {
+        val decor = window?.decorView as? ViewGroup
+        val snapshot = AppLocale.consumeTransitionSnapshot()
+            ?: runCatching {
+                if (decor != null && decor.width > 0 && decor.height > 0) decor.drawToBitmap() else null
+            }.getOrNull()
+        val overlay = if (decor != null && snapshot != null) {
+            ImageView(this).apply {
+                scaleType = ImageView.ScaleType.FIT_XY
+                setImageBitmap(snapshot)
+                isClickable = false
+                isFocusable = false
+            }.also {
+                decor.addView(
+                    it,
+                    ViewGroup.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT,
+                        ViewGroup.LayoutParams.MATCH_PARENT,
+                    ),
+                )
+            }
+        } else {
+            null
+        }
+
+        window?.decorView?.layoutDirection = newConfig.layoutDirection
+
+        if (::navigation.isInitialized) {
+            val dashboardVisible = navigation.menu.findItem(R.id.nav_traffic)?.isVisible ?: false
+            navigation.menu.clear()
+            navigation.inflateMenu(R.menu.main_drawer_menu)
+            ExpressiveSettingsHelper.applyDrawerMaskedIcons(navigation, this)
+            refreshNavMenu(dashboardVisible)
+            syncDrawerCheckedItem(currentMainFragment)
+        }
+
+        if (::binding.isInitialized) {
+            TooltipCompat.setTooltipText(controls.toolbarNavHome, getString(R.string.menu_home))
+            TooltipCompat.setTooltipText(controls.toolbarNavProfiles, getString(R.string.menu_configuration))
+            TooltipCompat.setTooltipText(controls.toolbarNavRoute, getString(R.string.menu_route))
+            TooltipCompat.setTooltipText(controls.toolbarNavTools, getString(R.string.menu_tools))
+        }
+
+        when (val current = supportFragmentManager.findFragmentById(R.id.fragment_holder)) {
+            is SettingsFragment -> current.reloadForLocale()
+            is HomeFragment -> displayFragmentWithId(R.id.nav_home)
+            is ConfigurationFragment -> displayFragmentWithId(R.id.nav_configuration)
+            is GroupFragment -> displayFragmentWithId(R.id.nav_group)
+            is RouteFragment -> displayFragmentWithId(R.id.nav_route)
+            is ToolsFragment -> displayFragmentWithId(R.id.nav_tools)
+            is LogcatFragment -> displayFragmentWithId(R.id.nav_logcat)
+            is DashboardFragment -> displayFragmentWithId(R.id.nav_traffic)
+            is LiveGraphsFragment -> displayFragmentWithId(R.id.nav_live_graphs)
+            is StatisticsFragment -> displayFragmentWithId(R.id.nav_statistics)
+            is AboutFragment -> displayFragmentWithId(R.id.nav_about)
+        }
+
+        if (overlay != null && decor != null && snapshot != null) {
+            overlay.post {
+                overlay.animate()
+                    .alpha(0f)
+                    .setDuration(240L)
+                    .setInterpolator(DecelerateInterpolator())
+                    .withEndAction {
+                        decor.removeView(overlay)
+                        if (!snapshot.isRecycled) snapshot.recycle()
+                    }
+                    .start()
+            }
+        } else if (snapshot != null && !snapshot.isRecycled) {
+            snapshot.recycle()
         }
     }
 

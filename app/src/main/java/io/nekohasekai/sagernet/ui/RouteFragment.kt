@@ -234,9 +234,8 @@ class RouteFragment : ToolbarFragment(R.layout.layout_route), Toolbar.OnMenuItem
             val badgeContainer = ColorUtils.setAlphaComponent(badgeIconColor, if (isNight) 32 else 22)
             val tile = view.findViewById<View>(spec.tileId) ?: continue
             if (tile is MaterialCardView) {
-                tile.setCardBackgroundColor(Theme.resolveNestedBoxBackground(ctx))
-                tile.strokeWidth = dp2px(1)
-                tile.strokeColor = ColorUtils.setAlphaComponent(badgeIconColor, if (isNight) 38 else 26)
+                tile.setCardBackgroundColor(android.graphics.Color.TRANSPARENT)
+                tile.strokeWidth = 0
             }
             val iconView = tile.findViewById<ImageView>(R.id.tile_icon)
             val labelView = tile.findViewById<TextView>(R.id.tile_label)
@@ -248,8 +247,8 @@ class RouteFragment : ToolbarFragment(R.layout.layout_route), Toolbar.OnMenuItem
                         raw,
                         badgeContainer,
                         badgeIconColor,
-                        sizeDp = 34,
-                        iconSizeDp = 19,
+                        sizeDp = 46,
+                        iconSizeDp = 24,
                         shape = io.nekohasekai.sagernet.ui.settings.ExpressiveShape.SQUIRCLE,
                     ),
                 )
