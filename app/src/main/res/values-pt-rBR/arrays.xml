@@ -67,11 +67,6 @@
         <item>bbr</item>
     </string-array>
 
-    <string-array name="dns_final_out_entries">
-        <item>@string/remote_dns</item>
-        <item>@string/direct_dns</item>
-    </string-array>
-
     <string-array name="domain_strategy_entries">
         <item>@string/setting_default</item>
         <item>ipv4_only</item>

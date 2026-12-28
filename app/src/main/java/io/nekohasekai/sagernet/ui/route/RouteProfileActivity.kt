@@ -973,9 +973,14 @@ class RouteProfileActivity : ThemedActivity(R.layout.layout_route_profile) {
             }
             val entries = resources.getStringArray(R.array.dns_final_out_entries)
             val values = resources.getStringArray(R.array.dns_final_out_values)
-            binding.finalRemote.text = entries[0]
-            binding.finalDirect.text = entries[1]
-            finalChips = mapOf(R.id.final_remote to values[0], R.id.final_direct to values[1])
+            binding.finalAuto.text = entries[0]
+            binding.finalRemote.text = entries[1]
+            binding.finalDirect.text = entries[2]
+            finalChips = mapOf(
+                R.id.final_auto to values[0],
+                R.id.final_remote to values[1],
+                R.id.final_direct to values[2],
+            )
 
             binding.mode.setOnCheckedChangeListener { _, id ->
                 if (!updating) setCustomDns(id == R.id.mode_custom)
