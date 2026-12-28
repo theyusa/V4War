@@ -36,8 +36,19 @@ internal class AtlasMap(context: Context, private val world: AtlasWorld, codes: 
     private val primary = context.getColorAttr(androidx.appcompat.R.attr.colorPrimary)
     private val secondary = context.getColorAttr(M.attr.colorTertiary)
     private val surface = context.getColorAttr(M.attr.colorSurface)
-    // The route origin illustrates the device region, never a GPS or IP location claim.
-    private val start = resolveOrigin(context, world)
+    private val fallback = resolveOrigin(context, world)
+    private var start = fallback
+    fun updateOrigin(country: String?) {
+        val center = country?.let { world.centers[it] }
+        contentDescription = if (center == null) context.getString(R.string.atlas_region)
+            else context.getString(R.string.atlas_origin, AtlasCountry.name(context, country))
+        val next = center ?: fallback
+        if (next == start) return
+        start = next
+        arcs = arcs.map { Arc(it.code, it.end) }
+        invalidate()
+    }
+
     private fun resolveOrigin(context: Context, world: AtlasWorld): PointF {
         val locale = context.resources.configuration.locales[0] ?: Locale.getDefault()
         val region = locale.country.uppercase(Locale.ROOT).ifBlank {
@@ -59,7 +70,12 @@ internal class AtlasMap(context: Context, private val world: AtlasWorld, codes: 
         val cy = end.y - 25 - kotlin.math.abs(start.x - end.x) * .14f
         val line = Path().apply { moveTo(start.x, start.y); quadTo(cx, cy, end.x, end.y) }
     }
-    private val arcs = codes.mapNotNull { code -> world.centers[code]?.let { Arc(code, it) } }
+    private var arcs = codes.mapNotNull { code -> world.centers[code]?.let { Arc(code, it) } }
+    fun updateCountries(codes: List<String>) {
+        arcs = codes.mapNotNull { code -> world.centers[code]?.let { Arc(code, it) } }
+        invalidate()
+    }
+
     var chosen = ""
         set(value) { field = value; invalidate() }
     var moving = true

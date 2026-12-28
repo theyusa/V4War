@@ -54,8 +54,7 @@
                     android:id="@+id/group_name"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:ellipsize="end"
-                    android:singleLine="true"
+                    android:breakStrategy="simple"
                     android:textAppearance="?android:attr/textAppearanceMedium"
                     android:textColor="?android:attr/textColorPrimary"
                     android:textStyle="bold"
@@ -84,8 +83,7 @@
                         android:layout_height="wrap_content"
                         android:layout_marginStart="8dp"
                         android:layout_weight="1"
-                        android:ellipsize="end"
-                        android:singleLine="true"
+                        android:breakStrategy="simple"
                         android:textAppearance="?android:attr/textAppearanceSmall"
                         android:textColor="?android:attr/textColorSecondary"
                         tools:text="12 profiles · Queued" />
@@ -93,7 +91,31 @@
                 </LinearLayout>
 
                 <TextView
+                    android:id="@+id/group_expiry"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="3dp"
+                    android:textSize="13sp"
+                    android:textColor="?android:attr/textColorSecondary"
+                    android:visibility="gone"
+                    tools:text="25.02.2054"
+                    tools:visibility="visible" />
+
+                <TextView
                     android:id="@+id/group_url"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
+                    android:ellipsize="middle"
+                    android:singleLine="true"
+                    android:textAppearance="?android:attr/textAppearanceSmall"
+                    android:textColor="?android:attr/textColorSecondary"
+                    android:visibility="gone"
+                    tools:text="sub.example.org"
+                    tools:visibility="visible" />
+
+                <TextView
+                    android:id="@+id/group_flags"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="4dp"

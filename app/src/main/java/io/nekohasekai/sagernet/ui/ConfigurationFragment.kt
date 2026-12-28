@@ -171,7 +171,11 @@ class ConfigurationFragment : ToolbarFragment(R.layout.layout_group_list),
     private lateinit var pagerAdapter: ProfilesPagerAdapter
     private var mediator: TabLayoutMediator? = null
     private lateinit var groupProgress: View
+    internal var showCountries = true
+        private set
     private val showSmartConnect = MutableStateFlow(false)
+    private lateinit var controls: android.widget.LinearLayout
+    private lateinit var countryChoice: View
     private lateinit var runtimeStatus: android.widget.LinearLayout
     private lateinit var runtimeStatusTitle: TextView
     private lateinit var runtimeStatusSubtitle: TextView
@@ -247,6 +251,8 @@ class ConfigurationFragment : ToolbarFragment(R.layout.layout_group_list),
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
+        // Keep the previous tab visible while the selected page reads its first rows.
+        if (activity is MainActivity) postponeEnterTransition(600, java.util.concurrent.TimeUnit.MILLISECONDS)
         val config = resources.configuration
         landscape = config.screenWidthDp > config.screenHeightDp
         doubleColumn = false
@@ -278,6 +284,9 @@ class ConfigurationFragment : ToolbarFragment(R.layout.layout_group_list),
         }
         pager = view.findViewById(R.id.group_pager)
         groupProgress = view.findViewById(R.id.group_progress)
+        controls = view.findViewById(R.id.profile_controls)
+        countryChoice = view.findViewById(R.id.profile_country_choice)
+        ExpressiveSettingsHelper.styleExpressiveNestedBox(countryChoice, cornerRadiusDp = 14f, strokeAlpha = 110)
         runtimeStatus = view.findViewById(R.id.runtime_status)
         runtimeStatusTitle = view.findViewById(R.id.runtime_status_title)
         runtimeStatusSubtitle = view.findViewById(R.id.runtime_status_subtitle)
@@ -285,14 +294,14 @@ class ConfigurationFragment : ToolbarFragment(R.layout.layout_group_list),
         ExpressiveSettingsHelper.styleExpressiveNestedBox(runtimeStatus, cornerRadiusDp = 14f, strokeAlpha = 110)
         panelContainer = view.findViewById(R.id.test_panel_container)
         tabContainer.applyInsetMargin(horizontal = true)
-        runtimeStatus.applyInsetMargin(horizontal = true)
+        controls.applyInsetMargin(horizontal = true)
         // the panel keeps its content above the navigation bar, the stats bar and the FAB itself
         panelContainer.applyInsetMargin(horizontal = true)
         val card = SubscriptionInfoCard(view.findViewById(R.id.subscription_card))
         card.view.applyInsetMargin(horizontal = true)
         infoCard = card
         header = ProfilesHeader(
-            view as ViewGroup, view.findViewById(R.id.toolbar), tabContainer, runtimeStatus, card.view,
+            view as ViewGroup, view.findViewById(R.id.toolbar), tabContainer, controls, card.view,
             autoHide = config.screenHeightDp < COMPACT_HEIGHT_DP && !SagerNet.isTv,
             pinned = ::headerPinned,
             frozen = { lists.any { it.adapter.dragging } },
@@ -354,6 +363,7 @@ class ConfigurationFragment : ToolbarFragment(R.layout.layout_group_list),
                 refreshProfileState()
             }
             applyGroups(snapshot.groups, snapshot.currentGroupId)
+            if (snapshot.groups.isEmpty()) startPostponedEnterTransition()
         }
         scope.launch {
             for (request in stateRequests) {
@@ -364,7 +374,7 @@ class ConfigurationFragment : ToolbarFragment(R.layout.layout_group_list),
         }
         var restarted = false
         scope.launch {
-            viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.RESUMED) {
                 // a new observer each time: the stopped run removes its own one late, off the main thread
                 ProfilesDbWatcher(
                     onProfiles = { onProfilesChanged() },
@@ -473,24 +483,10 @@ class ConfigurationFragment : ToolbarFragment(R.layout.layout_group_list),
     private fun setUpToolbar() {
         val toolbar = toolbar ?: return
         toolbar.inflateMenu(R.menu.add_profile_menu)
+        showCountries = !select && DataStore.showProfileCountries
+        toolbar.menu.findItem(R.id.action_show_countries)?.isChecked = showCountries
         showSmartConnect.value = !select && DataStore.showSmartConnect
         toolbar.menu.findItem(R.id.action_show_smart_connect)?.isChecked = showSmartConnect.value
-        runCatching {
-            val menu = toolbar.menu
-            val method = menu.javaClass.getDeclaredMethod("setOptionalIconsVisible", Boolean::class.javaPrimitiveType)
-            method.isAccessible = true
-            method.invoke(menu, true)
-            for (i in 0 until menu.size()) {
-                menu.getItem(i).subMenu?.let { sub ->
-                    runCatching { method.invoke(sub, true) }
-                    for (j in 0 until sub.size()) {
-                        sub.getItem(j).subMenu?.let { nested ->
-                            runCatching { method.invoke(nested, true) }
-                        }
-                    }
-                }
-            }
-        }
         if (select) {
             toolbar.menu.findItem(R.id.action_add)?.isVisible = false
             toolbar.menu.findItem(R.id.action_misc)?.isVisible = false
@@ -510,7 +506,17 @@ class ConfigurationFragment : ToolbarFragment(R.layout.layout_group_list),
                     }
                 }
             }
-            groupMenu.setUp(toolbar.menu)
+            toolbar.menu.findItem(R.id.action_misc)?.let { more ->
+                more.actionView?.setOnClickListener { anchor ->
+                    toolbar.menu.findItem(R.id.action_go_to_running)?.isEnabled = serviceStarted && currentProfile > 0L
+                    groupMenu.prepare(toolbar.menu)
+                    more.subMenu?.let { menu ->
+                        anchor.profileOverflow(menu) { chosen ->
+                            if (!groupMenu.toggle(toolbar.menu, chosen)) onMenuItemClick(chosen)
+                        }
+                    }
+                }
+            }
             imports.prepare(toolbar.menu)
             updateLayoutAction()
             toolbar.setNavigationOnClickListener {
@@ -631,14 +637,19 @@ class ConfigurationFragment : ToolbarFragment(R.layout.layout_group_list),
             val manualSub = popup.menu.addSubMenu(android.view.Menu.NONE, android.view.Menu.NONE, 4, R.string.add_profile_methods_manual_settings)
                 .setIcon(R.drawable.ic_baseline_tune_24)
             val dynamicPlugins = io.nekohasekai.sagernet.ui.profiles.ManualProfileMenu.populate(requireContext(), manualSub)
-            popup.setForceShowIcon(true)
-            popup.setOnMenuItemClickListener { chosen ->
+            anchor.profileOverflow(popup.menu) { chosen ->
                 dynamicPlugins[chosen.itemId]?.let { plugin ->
                     io.nekohasekai.sagernet.ui.profiles.ManualProfileMenu.launchForPlugin(requireContext(), plugin)
                     true
                 } ?: imports.onMenuItemClick(chosen)
             }
-            popup.show()
+            return true
+        }
+        if (item.itemId == R.id.action_show_countries) {
+            showCountries = !showCountries
+            item.isChecked = showCountries
+            DataStore.showProfileCountries = showCountries
+            lists.forEach { it.adapter.updateCountry() }
             return true
         }
         if (item.itemId == R.id.action_show_smart_connect) {
@@ -654,11 +665,6 @@ class ConfigurationFragment : ToolbarFragment(R.layout.layout_group_list),
                 showActiveProfile(currentProfile)
             }
             return true
-        }
-        if (item.itemId == R.id.action_misc) {
-            toolbar?.menu?.findItem(R.id.action_go_to_running)?.isEnabled = serviceStarted && currentProfile > 0L
-            toolbar?.menu?.let(groupMenu::prepare)
-            return false
         }
         return TvControls.onMenuItemClick(requireContext(), item) || selection.onMenuItemClick(item) ||
             imports.onMenuItemClick(item) || groupMenu.onMenuItemClick(item)
@@ -687,8 +693,14 @@ class ConfigurationFragment : ToolbarFragment(R.layout.layout_group_list),
         lists.forEach { it.adapter.setQuery(if (it.groupId == current) query else "") }
     }
 
+    override fun onHiddenChanged(hidden: Boolean) {
+        super.onHiddenChanged(hidden)
+        updateBackCallback()
+        if (hidden) searchView?.clearFocus()
+    }
+
     private fun updateBackCallback() {
-        backCallback.isEnabled = selection.active || query.isNotEmpty()
+        backCallback.isEnabled = !isHidden && (selection.active || query.isNotEmpty())
     }
 
     // ------------------------------------------------------------------------------------------------ tabs
@@ -784,6 +796,8 @@ class ConfigurationFragment : ToolbarFragment(R.layout.layout_group_list),
         val group = currentGroup() ?: return
         if (group.id == shownGroupId) return
         shownGroupId = group.id
+        countryChoice.isVisible = false
+        updateControls()
         smartConnectGroup.value = group.id
         if (!select && group.id != persistedCurrentGroupId) {
             persistedCurrentGroupId = group.id
@@ -1050,6 +1064,34 @@ class ConfigurationFragment : ToolbarFragment(R.layout.layout_group_list),
         groupProgress.isVisible = subscriptionStates[id] != null || id in busyGroups
     }
 
+    private fun updateControls() {
+        val params = countryChoice.layoutParams as android.widget.LinearLayout.LayoutParams
+        params.marginStart = if (runtimeStatus.isVisible) (6 * resources.displayMetrics.density).toInt() else 0
+        countryChoice.layoutParams = params
+        header?.statusWanted = runtimeStatus.isVisible || countryChoice.isVisible
+    }
+
+    internal fun bindCountries(groupId: Long, selected: String?, codes: Collection<String>) {
+        if (select || view == null || currentGroupId != groupId) return
+        countryChoice.isVisible = showCountries && (selected != null || codes.any { it.isNotEmpty() })
+        updateControls()
+        if (!countryChoice.isVisible) return
+        val ctx = countryChoice.context
+        val counts = codes.groupingBy { it }.eachCount()
+        val count = if (selected == null) codes.size else counts[selected] ?: 0
+        countryChoice.findViewById<TextView>(R.id.profile_country_title).text = AtlasCountry.name(ctx, selected)
+        countryChoice.findViewById<TextView>(R.id.profile_country_count).text = getString(R.string.atlas_visible_count, count)
+        countryChoice.setHapticClickListener {
+            ctx.countrySheet(counts, selected) { code ->
+                if (currentGroupId == groupId) {
+                    AtlasCountry.save(ctx, groupId, code)
+                    currentList()?.adapter?.updateCountry()
+                    currentList()?.list?.scrollToPosition(0)
+                }
+            }
+        }
+    }
+
     /** The left side selects a profile. Manage is a separate, non-selecting action. */
     fun setRuntimeStatus(
         text: CharSequence?,
@@ -1059,7 +1101,8 @@ class ConfigurationFragment : ToolbarFragment(R.layout.layout_group_list),
         onManage: (() -> Unit)? = null,
     ) {
         if (!::runtimeStatus.isInitialized) return
-        header?.statusWanted = !text.isNullOrEmpty()
+        runtimeStatus.isVisible = !text.isNullOrEmpty()
+        updateControls()
         val pick = runtimeStatus.findViewById<View>(R.id.runtime_status_select)
         pick.isSelected = active
         if (onSelect == null) pick.setOnClickListener(null)

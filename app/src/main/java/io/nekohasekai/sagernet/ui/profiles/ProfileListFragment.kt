@@ -10,6 +10,7 @@ import android.widget.ImageView
 import android.widget.TextView
 import androidx.core.os.bundleOf
 import androidx.core.view.isVisible
+import androidx.core.view.doOnPreDraw
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.GridLayoutManager
@@ -133,6 +134,15 @@ class ProfileListFragment : Fragment(R.layout.layout_profile_list) {
         adapter.reload()
     }
 
+    override fun onResume() {
+        super.onResume()
+        adapter.updateCountry()
+    }
+
+    internal fun showCountries(selected: String?, codes: Collection<String>) {
+        host?.bindCountries(groupId, selected, codes)
+    }
+
     override fun onPause() {
         super.onPause()
         saveScrollPosition()
@@ -229,6 +239,15 @@ class ProfileListFragment : Fragment(R.layout.layout_profile_list) {
      */
     internal fun onFirstLoad() {
         val host = host ?: return
+        if (groupId == host.currentGroupId) {
+            // Avoid fading the first batch in over an empty page. Restore animations for later edits.
+            val animator = list.itemAnimator
+            list.itemAnimator = null
+            list.doOnPreDraw {
+                list.itemAnimator = animator
+                if (isAdded && groupId == host.currentGroupId) host.startPostponedEnterTransition()
+            }
+        }
         val layoutManager = list.layoutManager as? LinearLayoutManager ?: return
         val stored = adapter.group?.scrollLastProfile ?: -1
         savedScroll = stored

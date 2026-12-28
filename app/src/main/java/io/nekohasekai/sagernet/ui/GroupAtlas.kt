@@ -1,6 +1,19 @@
 package io.nekohasekai.sagernet.ui
 
 import android.content.Context
+import android.net.ConnectivityManager
+import android.net.Network
+import android.net.NetworkCapabilities
+import android.net.NetworkRequest
+import io.nekohasekai.sagernet.utils.toolbox.IpLookupEngine
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.channels.awaitClose
+import kotlinx.coroutines.flow.callbackFlow
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.conflate
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.withContext
 import android.content.res.ColorStateList
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
@@ -13,17 +26,34 @@ import androidx.core.view.isVisible
 import androidx.core.widget.NestedScrollView
 import androidx.core.widget.doAfterTextChanged
 import com.google.android.material.R as M
-import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.progressindicator.LinearProgressIndicator
 import io.nekohasekai.sagernet.R
 import io.nekohasekai.sagernet.database.*
 import io.nekohasekai.sagernet.ktx.getColorAttr
-import io.nekohasekai.sagernet.ktx.showExpressive
 import io.nekohasekai.sagernet.ui.profiles.SubscriptionInfoCard
+import io.nekohasekai.sagernet.bg.test.TestSpec
 import io.nekohasekai.sagernet.ui.test.TestFormat
+import io.nekohasekai.sagernet.ui.test.TestFailure
+import io.nekohasekai.sagernet.ui.test.TestUiState
+import io.nekohasekai.sagernet.ui.test.TestSessionClient
 import java.util.Locale
 
-internal class AtlasDetails(val group: ProxyGroup, val servers: List<AtlasServer>, val world: AtlasWorld)
+internal class AtlasDetails(val group: ProxyGroup, var servers: List<AtlasServer>, val world: AtlasWorld)
+
+internal enum class AtlasSection(val key: String, val title: Int, val description: Int, val icon: Int) {
+    GENERAL("groupName", R.string.atlas_general, R.string.atlas_identity, R.drawable.ic_baseline_tune_24),
+    SUBSCRIPTION("groupSubscription", R.string.subscription, R.string.atlas_source, R.drawable.ic_baseline_link_24),
+    PATH("groupFrontProxyId", R.string.atlas_path, R.string.atlas_desc1, R.drawable.ic_baseline_alt_route_24),
+    REQUEST("groupAdvancedRequest", R.string.atlas_request, R.string.atlas_desc5, R.drawable.ic_device_developer_mode),
+    UPDATE("groupAdvancedUpdate", R.string.atlas_updates, R.string.atlas_schedule, R.drawable.ic_baseline_refresh_24),
+    AFTER("groupAdvancedAfterUpdate", R.string.atlas_after, R.string.atlas_desc3, R.drawable.ic_adblock_shield_24),
+    FILTER("groupFilter", R.string.grp_filter, R.string.atlas_filters, R.drawable.ic_baseline_filter_list_24),
+    ALL("atlasAll", R.string.atlas_all_settings, R.string.atlas_all_details, R.drawable.ic_baseline_layers_24);
+
+    companion object {
+        fun forGroup(subscription: Boolean) = if (subscription) entries.toList() else listOf(GENERAL, PATH)
+    }
+}
 
 internal class GroupAtlas(
     ctx: Context, val data: AtlasDetails, private val open: (String) -> Unit,
@@ -35,7 +65,7 @@ internal class GroupAtlas(
     private val card = ctx.getColorAttr(M.attr.colorSurfaceContainer)
     private val accents = listOf(primary, ctx.getColorAttr(M.attr.colorTertiary), ctx.getColorAttr(M.attr.colorSecondary))
     private val prefs = ctx.getSharedPreferences("group_atlas", Context.MODE_PRIVATE)
-    private val summaries = mutableListOf<Pair<TextView, String>>()
+    private val summaries = mutableListOf<Pair<TextView, AtlasSection>>()
     private fun dp(n: Int) = (n * resources.displayMetrics.density + .5f).toInt()
     private fun str(id: Int) = context.getString(id)
     private fun shape(color: Int, radius: Int = 18) = GradientDrawable().apply {
@@ -72,30 +102,45 @@ internal class GroupAtlas(
         minimumWidth = dp(size)
         scaleType = ImageView.ScaleType.CENTER_INSIDE
     }
-    private fun code(s: AtlasServer) = s.country.orEmpty().uppercase(Locale.ROOT).takeIf {
-        it.length == 2 && it.all { c -> c in 'A'..'Z' } && it != "ZZ"
-    }.orEmpty()
-    private val countries = data.servers.map(::code).distinct().sortedBy { TestFormat.countryName(it) }
-    private var chosen: String? = countries.firstOrNull { it in data.world.centers }
-    private fun countryName(c: String?) = when (c) {
-        null -> str(R.string.atlas_every)
-        "" -> str(R.string.atlas_unknown)
-        else -> ProxyEntity.countryFlag(c) + "  " + TestFormat.countryName(c)
-    }
+    private fun code(s: AtlasServer) = AtlasCountry.code(s.country)
+    private var countries = AtlasCountry.ordered(data.servers.map(::code))
+    private var chosen = AtlasCountry.read(ctx, data.group.id)
+    private fun countryName(c: String?) = AtlasCountry.name(context, c)
+    private var grouped = prefs.getBoolean("grouped", true)
+    private val expanded = mutableSetOf<String>()
+    private val countryLimits = mutableMapOf<String, Int>()
+    private val groupMode = box(false, 4)
+    private val filterNotice = label("", 13, primary, true)
     private val body = box(pad = 14)
+    private var quotaCard: View? = null
     private val settings = box()
     private val servers = box()
     private val results = box()
     private val search = EditText(ctx)
     private val map: AtlasMap = AtlasMap(ctx, data.world, countries) { selectCountry(it) }
     private val picker = label("", 14, primary, true)
+    private val originLabel = label(str(R.string.atlas_device_origin), 12, muted)
+    private val pause = icon(R.drawable.ic_baseline_pause_24, primary, 48)
+    private val missing = label(str(R.string.atlas_missing), 13, muted)
+    private val countryStats = label("", 12, muted)
+    private val testButton = label(str(R.string.atlas_ip_test), 14, primary, true)
+    private val testStatus = label("", 13, muted)
     private val tabs = box(false, 4)
-    private val chipRow = box(false)
     private val sortChip = label("", 12, ink, true)
     private val onlineChip = label("", 12, muted, true)
-    private val chipViews = mutableListOf<Pair<String?, TextView>>()
     private var serverSort = 0
-    private var onlineOnly = false
+    private var statusFilter = 0
+    private val sortOptions = listOf(
+        AtlasChoice(str(R.string.atlas_sort_latency), R.drawable.ic_baseline_speed_24),
+        AtlasChoice(str(R.string.atlas_sort_name), R.drawable.baseline_wrap_text_24),
+        AtlasChoice(str(R.string.atlas_sort_country), R.drawable.baseline_public_24),
+    )
+    private val statusOptions = listOf(
+        AtlasChoice(str(R.string.atlas_all_states), R.drawable.ic_baseline_filter_list_24),
+        AtlasChoice(str(R.string.atlas_online_only), R.drawable.ic_baseline_check_circle_24),
+        AtlasChoice(str(R.string.atlas_failed), R.drawable.ic_navigation_close),
+        AtlasChoice(str(R.string.atlas_untested), R.drawable.ic_baseline_help_outline_24),
+    )
     private var limit = 40
 
     init {
@@ -105,8 +150,10 @@ internal class GroupAtlas(
         hero.background = shape(ColorUtils.blendARGB(card, primary, .055f), 24)
         val top = box(false)
         top.put(icon(R.drawable.ic_action_dns, primary, 26))
-        top.put(label(str(R.string.atlas_map), 15, ink, true), 8, 1f)
-        val pause = icon(R.drawable.ic_baseline_pause_24, primary, 48)
+        top.put(box().apply {
+            put(label(str(R.string.atlas_map), 15, ink, true))
+            put(originLabel, 2)
+        }, 8, 1f)
         pause.background = shape(ColorUtils.blendARGB(card, primary, .12f))
         fun motion(on: Boolean) {
             map.moving = on
@@ -118,25 +165,35 @@ internal class GroupAtlas(
             motion(!map.moving)
             prefs.edit().putBoolean("motion", map.moving).apply()
         }
-        pause.isVisible = chosen != null
         top.put(pause)
         hero.put(top)
         map.chosen = chosen.orEmpty()
         map.contentDescription = str(R.string.atlas_region)
         hero.put(map)
-        if (chosen == null && data.servers.isNotEmpty()) hero.put(label(str(R.string.atlas_missing), 13, muted))
+        hero.put(missing)
         val bottom = box(false)
         picker.minHeight = dp(48)
         picker.gravity = Gravity.CENTER_VERTICAL
+        picker.setPaddingRelative(dp(12), dp(6), dp(10), dp(6))
+        picker.compoundDrawablePadding = dp(7)
+        picker.background = shape(ColorUtils.blendARGB(card, primary, .14f), 16).apply {
+            setStroke(dp(1), ColorUtils.setAlphaComponent(primary, 125))
+        }
         picker.action {
-            val options = listOf(null) + countries
-            MaterialAlertDialogBuilder(context).setTitle(R.string.cag_exit_country)
-                .setItems(options.map(::countryName).toTypedArray()) { _, i -> selectCountry(options[i]) }
-                .showExpressive()
+            context.countrySheet(data.servers.groupingBy(::code).eachCount(), chosen, ::selectCountry)
         }
         bottom.put(picker, weight = 1f)
-        bottom.put(label(context.getString(R.string.atlas_countries, countries.count { it.isNotEmpty() }, data.servers.size), 12, muted), 4)
-        hero.put(bottom)
+        bottom.put(countryStats, 10)
+        hero.put(bottom, 6)
+        hero.put(testButton.apply {
+            gravity = Gravity.CENTER
+            minHeight = dp(48)
+            background = shape(ColorUtils.blendARGB(card, primary, .14f))
+            action { chooseTest() }
+        })
+        testButton.layoutParams = (testButton.layoutParams as LinearLayout.LayoutParams).apply { topMargin = dp(8) }
+        hero.put(testStatus.apply { gravity = Gravity.CENTER; isVisible = false }, 6)
+        updateMapLabels()
         body.put(hero)
         val info = data.group.subInfo
         val quota = SubscriptionInfoCard.summary(ctx, info)
@@ -148,8 +205,9 @@ internal class GroupAtlas(
                 meterTop.put(label(ctx.getString(R.string.atlas_quota, SubscriptionInfoCard.readableSize(info.remaining)), 16, ink, true), weight = 1f)
                 if (info.expire > 0) {
                     val days = ((info.expire - System.currentTimeMillis() / 1000) / 86400).toInt().coerceAtLeast(0)
-                    val dayColor = if (days <= 3) 0xffffb454.toInt() else muted
-                    meterTop.put(label(ctx.getString(R.string.atlas_days_left, days), 12, dayColor, true), 8)
+                    val dayColor = if (days <= 3) ctx.getColorAttr(androidx.appcompat.R.attr.colorError) else muted
+                    val expiry = SubscriptionInfoCard.expiryText(ctx, info.expire)
+                    meterTop.put(label(expiry, 12, dayColor, true), 8)
                 }
                 meter.put(meterTop)
                 meter.put(LinearProgressIndicator(ctx).apply {
@@ -163,7 +221,10 @@ internal class GroupAtlas(
                     )
                 }, 8)
             }
-            meter.put(label(quota, 13, muted), 6)
+            val usage = if (info.total > 0) ctx.getString(R.string.atlas_used,
+                SubscriptionInfoCard.readableSize(info.used), SubscriptionInfoCard.readableSize(info.total)) else quota
+            meter.put(label(usage, 13, muted), 6)
+            quotaCard = meter
             body.put(meter, 10)
         }
         tabs.background = shape(card)
@@ -186,7 +247,7 @@ internal class GroupAtlas(
         }
         searchBox.put(icon(R.drawable.ic_baseline_manage_search_24, primary, 24))
         search.background = null
-        search.hint = str(R.string.atlas_filter)
+        search.hint = str(R.string.atlas_lookup)
         search.textSize = 14f
         search.setTextColor(ink)
         search.setHintTextColor(muted)
@@ -205,104 +266,195 @@ internal class GroupAtlas(
         }
         servers.put(searchBox)
 
-        if (countries.isNotEmpty()) {
-            val strip = HorizontalScrollView(ctx).apply { isHorizontalScrollBarEnabled = false }
-            strip.addView(chipRow)
-            (listOf(null) + countries).forEach { c ->
-                val chip = label(countryName(c), 12, muted, true).apply {
-                    gravity = Gravity.CENTER
-                    setPadding(dp(12), dp(7), dp(12), dp(7))
-                    minHeight = dp(34)
-                    action {
-                        chosen = if (c == chosen) null else c
-                        map.chosen = chosen.orEmpty()
-                        picker.text = countryName(chosen) + "  ▾"
-                        limit = 40
-                        updateChips()
-                        renderServers()
-                    }
+        filterNotice.gravity = Gravity.CENTER
+        filterNotice.minHeight = dp(48)
+        filterNotice.background = shape(ColorUtils.blendARGB(card, primary, .10f))
+        filterNotice.action { selectCountry(null) }
+        servers.put(filterNotice, 8)
+        groupMode.background = shape(card)
+        listOf(R.string.atlas_grouped, R.string.atlas_flat).forEachIndexed { i, title ->
+            groupMode.put(label(str(title), 14, ink, true).apply {
+                gravity = Gravity.CENTER
+                minHeight = dp(42)
+                action {
+                    grouped = i == 0
+                    prefs.edit().putBoolean("grouped", grouped).apply()
+                    limit = 40
+                    renderServers()
                 }
-                chipViews.add(c to chip)
-                chipRow.put(chip, if (chipViews.size == 1) 0 else 6)
-            }
-            servers.put(strip, 8)
+            }, weight = 1f)
         }
+        servers.put(groupMode, 8)
 
         val controlsRow = box(false)
-        sortChip.apply {
-            gravity = Gravity.CENTER
-            minHeight = dp(36)
-            setPadding(dp(12), dp(6), dp(12), dp(6))
-            background = shape(card, 14).apply { setStroke(dp(1), ColorUtils.setAlphaComponent(primary, 36)) }
-            action {
-                val labels = arrayOf(str(R.string.atlas_sort_latency), str(R.string.atlas_sort_name), str(R.string.atlas_sort_country))
-                MaterialAlertDialogBuilder(context).setTitle(R.string.atlas_sort_servers)
-                    .setSingleChoiceItems(labels, serverSort) { d, i ->
-                        serverSort = i
-                        updateFilterChips()
-                        limit = 40
-                        renderServers()
-                        d.dismiss()
-                    }.showExpressive()
+        fun addControl(chip: TextView, choices: List<AtlasChoice>, sort: Boolean) {
+            chip.gravity = Gravity.CENTER
+            chip.minHeight = dp(48)
+            chip.textSize = 13f
+            chip.setPadding(dp(10), dp(6), dp(10), dp(6))
+            chip.action {
+                chip.atlasOverflow(choices, if (sort) serverSort else statusFilter, matchAnchor = true) { index ->
+                    if (sort) serverSort = index else statusFilter = index
+                    updateFilterChips()
+                    limit = 40
+                    renderServers()
+                }
             }
+            controlsRow.put(chip, if (sort) 0 else 8, 1f)
+            chip.layoutParams.height = -1
         }
-        onlineChip.apply {
-            gravity = Gravity.CENTER
-            minHeight = dp(36)
-            setPadding(dp(12), dp(6), dp(12), dp(6))
-            action {
-                onlineOnly = !onlineOnly
-                updateFilterChips()
-                limit = 40
-                renderServers()
-            }
-        }
-        controlsRow.put(sortChip)
-        controlsRow.put(onlineChip, 8)
+        addControl(sortChip, sortOptions, true)
+        addControl(onlineChip, statusOptions, false)
         servers.put(controlsRow, 8)
-        updateChips()
         updateFilterChips()
 
         servers.put(results, 6)
         showTab(0)
     }
 
-    private fun updateChips() {
-        val onPrimary = context.getColorAttr(M.attr.colorOnPrimary)
-        chipViews.forEach { (c, view) ->
-            val selected = c == chosen
-            view.background = shape(if (selected) primary else card, 14).apply {
-                if (!selected) setStroke(dp(1), ColorUtils.setAlphaComponent(primary, 28))
+    private fun updatePicker() {
+        fun glyph(id: Int) = context.getDrawable(id)?.mutate()?.apply {
+            setTint(primary)
+            setBounds(0, 0, dp(21), dp(21))
+        }
+        picker.text = countryName(chosen)
+        picker.setCompoundDrawablesRelative(
+            if (chosen.isNullOrEmpty()) glyph(R.drawable.baseline_public_24) else null,
+            null, glyph(R.drawable.ic_baseline_expand_more_24), null
+        )
+    }
+
+    private fun updateMapOrigin(code: String?) {
+        val country = code?.takeIf { it in data.world.centers }
+        map.updateOrigin(country)
+        originLabel.text = if (country == null) str(R.string.atlas_device_origin) else map.contentDescription
+    }
+
+    suspend fun followOrigin() {
+        updateMapOrigin(null)
+        if (DataStore.killSwitch || !io.nekohasekai.sagernet.widget.ExitIp.isLookupEnabled()) return
+        val cm = context.getSystemService(ConnectivityManager::class.java) ?: return
+        callbackFlow {
+            val listener = object : ConnectivityManager.NetworkCallback() {
+                override fun onAvailable(network: Network) { trySend(Unit) }
+                override fun onLost(network: Network) { trySend(Unit) }
+                override fun onCapabilitiesChanged(network: Network, caps: NetworkCapabilities) { trySend(Unit) }
             }
-            view.setTextColor(if (selected) onPrimary else muted)
+            val request = NetworkRequest.Builder()
+                .addCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
+                .addCapability(NetworkCapabilities.NET_CAPABILITY_NOT_VPN).build()
+            val registered = runCatching { cm.registerNetworkCallback(request, listener) }.isSuccess
+            trySend(Unit)
+            awaitClose { if (registered) runCatching { cm.unregisterNetworkCallback(listener) } }
+        }.conflate().map {
+            withContext(Dispatchers.IO) { runCatching { IpLookupEngine.findPhysicalNetwork(cm) }.getOrNull() }
+        }.distinctUntilChanged().collectLatest { network ->
+            updateMapOrigin(null)
+            if (network != null) {
+                val country = try {
+                    IpLookupEngine.directCountry(network)
+                } catch (cancel: kotlinx.coroutines.CancellationException) {
+                    throw cancel
+                } catch (_: Exception) {
+                    null
+                }
+                updateMapOrigin(AtlasCountry.code(country))
+            }
         }
     }
 
+    private fun updateMapLabels() {
+        pause.isVisible = countries.any { it in data.world.centers }
+        missing.isVisible = !pause.isVisible && data.servers.isNotEmpty()
+        testButton.isVisible = data.servers.isNotEmpty()
+        countryStats.text = context.getString(R.string.atlas_countries, countries.count { it.isNotEmpty() }, data.servers.size)
+    }
+
+    fun refreshServers(rows: List<AtlasServer>) {
+        data.servers = rows
+        countries = AtlasCountry.ordered(rows.map(::code))
+        map.updateCountries(countries)
+        map.chosen = chosen.orEmpty()
+        updatePicker()
+        (tabs.getChildAt(1) as TextView).text = context.getString(R.string.atlas_servers,
+            if (chosen == null) rows.size else rows.count { code(it) == chosen })
+        updateMapLabels()
+        if (servers.isVisible) renderServers()
+    }
+
+    private fun TestUiState.forGroup() = groupId == data.group.id && kind == TestSpec.KIND_IP
+
+    private fun chooseTest() {
+        val current = TestSessionClient.state.value
+        if (current.running) {
+            if (current.forGroup() && !current.stopping) TestSessionClient.stop()
+            return
+        }
+        val unknown = data.servers.filter { code(it).isEmpty() }.map { it.id }
+        val choices = mutableListOf(AtlasChoice(str(R.string.atlas_test_all),
+            R.drawable.baseline_public_24, count = data.servers.size))
+        if (unknown.isNotEmpty() && unknown.size < data.servers.size) {
+            choices.add(AtlasChoice(str(R.string.atlas_test_missing),
+                R.drawable.ic_baseline_help_outline_24, count = unknown.size))
+        }
+        context.atlasSheet(str(R.string.atlas_ip_test), choices, note = str(R.string.atlas_test_note)) { index ->
+            val started = if (index == 0) TestSessionClient.startProfiles(TestSpec.KIND_IP, data.servers.map { it.id }, data.group.id)
+                else TestSessionClient.startProfiles(TestSpec.KIND_IP, unknown, data.group.id)
+            if (!started) Toast.makeText(context, R.string.profiles_test_busy, Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    fun bindTest(state: TestUiState) {
+        val ours = state.forGroup()
+        testButton.isEnabled = !state.running || (ours && !state.stopping)
+        testButton.alpha = if (testButton.isEnabled) 1f else .55f
+        testButton.text = if (ours && state.running) {
+            if (state.stopping) str(R.string.test_panel_stopping)
+            else str(R.string.test_panel_stop) + " · ${state.done}/${state.total}"
+        } else str(R.string.atlas_ip_test)
+        testStatus.text = when {
+            !ours -> if (state.running) str(R.string.test_panel_failure_busy) else ""
+            state.preparing -> str(R.string.test_panel_preparing)
+            state.running -> str(R.string.atlas_ip_test)
+            state.cancelled -> str(R.string.test_panel_stage_cancelled)
+            state.failure == TestFailure.EMPTY -> str(R.string.test_panel_failure_empty)
+            state.failure == TestFailure.BUSY -> str(R.string.test_panel_failure_busy)
+            state.failure == TestFailure.UNREACHABLE -> str(R.string.test_panel_failure_unreachable)
+            state.failure == TestFailure.CORE_DIED -> str(R.string.test_panel_failure_core_died)
+            else -> context.getString(R.string.atlas_test_result, state.ok, state.failed)
+        }
+        testStatus.isVisible = testStatus.text.isNotEmpty()
+    }
+
     private fun updateFilterChips() {
-        val sortLabel = when (serverSort) {
-            1 -> str(R.string.atlas_sort_name)
-            2 -> str(R.string.atlas_sort_country)
-            else -> str(R.string.atlas_sort_latency)
+        fun bind(chip: TextView, choice: AtlasChoice, active: Boolean) {
+            chip.text = choice.name
+            chip.setTextColor(if (active) primary else ink)
+            chip.background = shape(if (active) ColorUtils.blendARGB(card, primary, .14f) else card, 16).apply {
+                setStroke(dp(1), ColorUtils.setAlphaComponent(primary, if (active) 120 else 48))
+            }
+            fun glyph(id: Int) = context.getDrawable(id)?.mutate()?.apply {
+                setTint(if (active) primary else muted)
+                setBounds(0, 0, dp(18), dp(18))
+            }
+            chip.compoundDrawablePadding = dp(4)
+            chip.setCompoundDrawablesRelative(glyph(choice.icon), null, glyph(R.drawable.ic_baseline_expand_more_24), null)
         }
-        sortChip.text = sortLabel + "  ▾"
-        onlineChip.text = str(if (onlineOnly) R.string.atlas_online_only else R.string.atlas_all_states)
-        onlineChip.background = shape(if (onlineOnly) ColorUtils.blendARGB(card, primary, .18f) else card, 14).apply {
-            setStroke(dp(1), ColorUtils.setAlphaComponent(primary, if (onlineOnly) 120 else 28))
-        }
-        onlineChip.setTextColor(if (onlineOnly) primary else muted)
+        bind(sortChip, sortOptions[serverSort], serverSort != 0)
+        bind(onlineChip, statusOptions[statusFilter], statusFilter != 0)
     }
 
     private fun selectCountry(value: String?) {
         chosen = value
+        AtlasCountry.save(context, data.group.id, value)
         map.chosen = value.orEmpty()
-        search.text.clear()
+        if (search.text.isNotEmpty()) search.text.clear()
         limit = 40
-        updateChips()
         showTab(1)
     }
 
     private fun showTab(index: Int) {
-        picker.text = countryName(chosen) + "  ▾"
+        updatePicker()
         settings.isVisible = index == 0
         servers.isVisible = index == 1
         repeat(2) { i ->
@@ -312,85 +464,174 @@ internal class GroupAtlas(
             tab.setTextColor(if (tab.isSelected) context.getColorAttr(M.attr.colorOnPrimary) else muted)
         }
         if (index == 1) renderServers()
+        else (tabs.getChildAt(1) as TextView).text = context.getString(R.string.atlas_servers,
+            if (chosen == null) data.servers.size else data.servers.count { code(it) == chosen })
     }
     private fun renderServers() {
         results.removeAllViews()
+        filterNotice.isVisible = chosen != null
+        filterNotice.text = countryName(chosen) + " · " + str(R.string.atlas_country_reset) + "  ×"
+        filterNotice.contentDescription = filterNotice.text.toString() + if (DataStore.showProfileCountries) ". " + str(R.string.atlas_linked) else ""
+        groupMode.isVisible = chosen == null && countries.size > 1
+        repeat(2) { i ->
+            val tab = groupMode.getChildAt(i) as TextView
+            tab.isSelected = grouped == (i == 0)
+            tab.background = if (tab.isSelected) shape(ColorUtils.blendARGB(card, primary, .18f), 14) else null
+            tab.setTextColor(if (tab.isSelected) primary else muted)
+        }
         val q = search.text.toString().trim()
         val filtered = data.servers.filter {
             (chosen == null || code(it) == chosen) &&
-                (!onlineOnly || it.latency > 0) &&
-                (it.name.orEmpty().contains(q, true) || it.type.contains(q, true) || countryName(code(it)).contains(q, true))
+                (when (statusFilter) {
+                    1 -> it.latency > 0
+                    2 -> it.latency < 0
+                    3 -> it.latency == 0
+                    else -> true
+                }) &&
+                (it.name.orEmpty().contains(q, true) || it.exitIp.orEmpty().contains(q, true) || it.type.contains(q, true) || countryName(code(it)).contains(q, true))
         }
+        (tabs.getChildAt(1) as TextView).text = context.getString(R.string.atlas_servers, filtered.size)
         val list = when (serverSort) {
             1 -> filtered.sortedBy { (it.name ?: it.type).lowercase(Locale.getDefault()) }
-            2 -> filtered.sortedBy { TestFormat.countryName(code(it)).lowercase(Locale.getDefault()) }
+            2 -> {
+                val order = countries.withIndex().associate { it.value to it.index }
+                filtered.sortedBy { order[code(it)] }
+            }
             else -> filtered.sortedBy { if (it.latency > 0) it.latency else Int.MAX_VALUE }
         }
-        if (list.isEmpty()) results.put(label(str(R.string.atlas_empty), 14, muted), 12)
-        list.take(limit).forEach { item ->
-            val row = box(false, 12)
-            row.background = shape(card, 16).apply { setStroke(dp(1), ColorUtils.setAlphaComponent(primary, 24)) }
-            val names = box()
-            names.put(label(item.name?.takeIf { it.isNotBlank() } ?: item.type, 15, ink, true))
-            names.put(label(countryName(code(item)) + " · " + item.type, 12, muted), 3)
-            row.put(names, weight = 1f)
-            val latencyColor = when {
-                item.latency <= 0 -> muted
-                item.latency < 100 -> primary
-                item.latency <= 250 -> 0xffffb454.toInt()
-                else -> 0xffff7b8a.toInt()
-            }
-            val speed = listOfNotNull(
-                item.latency.takeIf { it > 0 }?.let { "$it ms" } ?: str(R.string.atlas_untested),
-                item.speed,
-            ).joinToString("\n")
-            row.put(label(speed, 13, latencyColor, item.latency > 0).apply { gravity = Gravity.END }, 6)
-            results.put(row, 7)
+        if (list.isEmpty()) {
+            val empty = if (chosen != null && q.isEmpty() && statusFilter == 0) R.string.atlas_no_country else R.string.atlas_empty
+            results.put(label(str(empty), 14, muted), 12)
         }
-        if (list.size > limit) results.put(label(str(R.string.atlas_more), 14, primary, true).apply {
+        if (grouped && chosen == null && countries.size > 1) {
+            val groups = list.groupBy(::code)
+            for (c in countries) {
+                val members = groups[c] ?: continue
+                val open = c in expanded || groups.size == 1
+                val head = box(false, 12)
+                head.minimumHeight = dp(56)
+                head.background = shape(if (open) ColorUtils.blendARGB(card, primary, .12f) else card, 16)
+                head.put(label(countryName(c), 15, if (open) primary else ink, true), weight = 1f)
+                head.put(label(members.size.toString(), 13, primary, true).apply {
+                    setPadding(dp(10), dp(4), dp(10), dp(4))
+                    background = shape(ColorUtils.blendARGB(card, primary, .15f), 14)
+                })
+                if (groups.size > 1) {
+                    head.put(icon(R.drawable.ic_baseline_expand_more_24, muted, 24).apply {
+                        rotation = if (open) 180f else 0f
+                    }, 8)
+                    head.action {
+                        if (!expanded.add(c)) expanded.remove(c)
+                        renderServers()
+                    }
+                }
+                results.put(head, 8)
+                if (open) {
+                    results.put(label(str(R.string.atlas_only), 14, primary, true).apply {
+                        minHeight = dp(48)
+                        gravity = Gravity.CENTER
+                        action {
+                            selectCountry(c)
+                            this@GroupAtlas.post { this@GroupAtlas.smoothScrollTo(0, tabs.top) }
+                        }
+                    })
+                    val shown = countryLimits[c] ?: 15
+                    members.take(shown).forEach { serverRow(it, true) }
+                    if (members.size > shown) more { countryLimits[c] = shown + 30 }
+                }
+            }
+        } else {
+            list.take(limit).forEach { serverRow(it, false) }
+            if (list.size > limit) more { limit += 40 }
+        }
+    }
+
+    private fun more(increase: () -> Unit) {
+        results.put(label(str(R.string.atlas_more), 14, primary, true).apply {
             gravity = Gravity.CENTER
             minHeight = dp(48)
-            action { limit += 40; renderServers() }
+            action { increase(); renderServers() }
         }, 6)
+    }
+
+    private fun serverRow(item: AtlasServer, inGroup: Boolean) {
+        val row = box(false, 12)
+        row.background = shape(card, 16).apply { setStroke(dp(1), ColorUtils.setAlphaComponent(primary, 24)) }
+        val names = box()
+        names.put(label(item.name?.takeIf { it.isNotBlank() } ?: item.type, 15, ink, true))
+        names.put(label(if (inGroup) item.type else countryName(code(item)) + " · " + item.type, 12, muted), 3)
+        item.exitIp?.takeIf { it.isNotBlank() }?.let { names.put(label(it, 12, muted), 3) }
+        row.put(names, weight = 1f)
+        val metrics = box()
+        val latency = item.latency
+        if (latency > 0) {
+            metrics.put(signal("$latency ms", when {
+                latency <= 60 -> 4
+                latency <= 130 -> 3
+                latency <= 250 -> 2
+                else -> 1
+            }))
+        } else metrics.put(label(str(if (latency == 0) R.string.atlas_untested else R.string.atlas_failed),
+            12, muted).apply { maxWidth = dp(100) })
+        item.speed?.takeIf { it.isNotBlank() && it != ProxyEntity.SPEED_NA }?.let { speed ->
+            val rate = speed.removeSuffix("Mbps").trim().replace(',', '.').toDoubleOrNull()
+            if (rate == null) metrics.put(label(speed, 12, muted), 4)
+            else metrics.put(signal(speed, when {
+                rate >= 100 -> 4
+                rate >= 40 -> 3
+                rate >= 10 -> 2
+                else -> 1
+            }), 4)
+        }
+        row.put(metrics, 6)
+        results.put(row, 6)
+    }
+
+    private fun signal(value: String, strength: Int): View {
+        val color = when (strength) {
+            1 -> context.getColorAttr(androidx.appcompat.R.attr.colorError)
+            2 -> context.getColorAttr(M.attr.colorTertiary)
+            else -> primary
+        }
+        val line = box(false)
+        val bars = box(false).apply { gravity = Gravity.BOTTOM }
+        repeat(4) { i ->
+            val fill = if (i < strength) color else ColorUtils.setAlphaComponent(muted, 60)
+            bars.addView(View(context).apply { background = shape(fill, 2) },
+                LinearLayout.LayoutParams(dp(3), dp(5 + 3 * i)).apply { marginStart = dp(2) })
+        }
+        line.put(bars)
+        line.put(label(value, 12, ink, true).apply { maxWidth = dp(88) }, 6)
+        return line
     }
 
     private fun buildSettings() {
         settings.put(label(str(if (data.group.isSubscription) R.string.atlas_detail else R.string.grp_edit_group), 18, ink, true))
-        val keys = listOf("groupName", "groupFrontProxyId", "groupAdvancedUpdate", "groupAdvancedAfterUpdate", "groupFilter", "groupAdvancedRequest")
-        val titles = listOf(R.string.atlas_general, R.string.atlas_path, R.string.atlas_updates,
-            R.string.atlas_after, R.string.grp_filter, R.string.atlas_request)
-        val descriptions = listOf(R.string.atlas_desc0, R.string.atlas_desc1, R.string.atlas_desc2,
-            R.string.atlas_desc3, R.string.atlas_desc4, R.string.atlas_desc5)
-        val icons = listOf(R.drawable.ic_baseline_tune_24, R.drawable.ic_baseline_alt_route_24,
-            R.drawable.ic_baseline_refresh_24, R.drawable.ic_adblock_shield_24,
-            R.drawable.ic_baseline_filter_list_24, R.drawable.ic_device_developer_mode)
-        val summaryKeys = listOf("groupName", "groupRouteId", "groupSubUpdateInterval",
-            "groupSubUrlTest", "groupSubCountryFilter", "groupSubTlsVersion")
-        val columns = if (resources.configuration.fontScale > 1.3f) 1 else 2
-        keys.indices.take(if (data.group.isSubscription) 6 else 2).chunked(columns).forEach { indices ->
+        val columns = if (resources.configuration.fontScale > 1.3f || resources.configuration.screenWidthDp < 340) 1 else 2
+        AtlasSection.forGroup(data.group.isSubscription).chunked(columns).forEach { sections ->
             val row = box(false)
-            indices.forEachIndexed { position, i ->
+            sections.forEachIndexed { position, section ->
                 val tile = box(pad = 13)
                 tile.gravity = Gravity.TOP
-                val accent = accents[i % accents.size]
+                val accent = accents[section.ordinal % accents.size]
                 tile.background = shape(ColorUtils.blendARGB(card, accent, .045f)).apply {
                     setStroke(dp(1), ColorUtils.setAlphaComponent(accent, 42))
                 }
                 val head = box(false)
-                head.put(icon(icons[i], accent, 38).apply {
+                head.put(icon(section.icon, accent, 38).apply {
                     background = shape(ColorUtils.blendARGB(card, accent, .14f), 13)
                 })
                 head.addView(Space(context), LinearLayout.LayoutParams(0, 1, 1f))
                 head.put(icon(R.drawable.ic_chevron_right_24, muted, 24))
                 tile.put(head)
-                tile.put(label(str(titles[i]), 15, ink, true), 8)
-                tile.put(label(str(descriptions[i]), 12, muted), 3)
+                tile.put(label(str(section.title), 15, ink, true), 8)
+                tile.put(label(str(section.description), 12, muted), 3)
                 val value = label("", 12, accent, true)
                 value.maxLines = 2
                 value.ellipsize = android.text.TextUtils.TruncateAt.END
-                summaries.add(value to summaryKeys[i])
+                summaries.add(value to section)
                 tile.put(value, 7)
-                tile.action { open(keys[i]) }
+                tile.action { open(section.key) }
                 row.put(tile, position * 10, 1f)
                 tile.layoutParams.height = -1
             }
@@ -400,23 +641,29 @@ internal class GroupAtlas(
     }
 
     fun refreshSummaries() {
-        summaries.forEach { (view, key) ->
-            view.text = when (key) {
-                "groupName" -> DataStore.groupName.ifBlank { data.group.displayName() }
-                "groupSubUrlTest" -> {
-                    val boolKeys = listOf(
-                        "groupSubKeepWorking",
-                        "groupSubRemoveDuplicates",
-                        "groupSubRemoveInsecure",
-                        "groupSubRemoveInvalid",
-                        "groupSubUrlTest",
-                        "groupSubRemoveUnavailable",
-                        "groupSubSortByLatency",
-                    )
-                    val enabledCount = boolKeys.count { DataStore.profileCacheStore.getBoolean(it, false) }
-                    context.getString(R.string.atlas_enabled_count, enabledCount)
+        val store = DataStore.profileCacheStore
+        fun enabled(key: String) = store.getBoolean(key, false)
+        fun count(n: Int) = context.getString(R.string.atlas_enabled_count, n)
+        quotaCard?.isVisible = store.getBoolean("groupSubShowInfoCard", true)
+        summaries.forEach { (view, section) ->
+            view.text = when (section) {
+                AtlasSection.GENERAL -> DataStore.groupName.ifBlank { data.group.displayName() }
+                AtlasSection.SUBSCRIPTION -> android.net.Uri.parse(DataStore.subscriptionLink).host ?: str(R.string.grp_url)
+                AtlasSection.PATH -> summary("groupRouteId")
+                AtlasSection.UPDATE -> if (enabled("groupSkipAutoUpdate")) str(R.string.atlas_manual)
+                    else summary("groupSubUpdateInterval")
+                AtlasSection.AFTER -> {
+                    val clean = listOf("groupSubRemoveDuplicates", "groupSubRemoveInsecure", "groupSubRemoveInvalid", "groupSubResolveDomains")
+                    val tests = listOf("groupSubUrlTest", "groupSubRemoveUnavailable", "groupSubSortByLatency")
+                    count(clean.count(::enabled) + if (enabled("groupSubUrlTest")) tests.count(::enabled) else 0)
                 }
-                else -> summary(key).substringBefore('\n')
+                AtlasSection.FILTER -> {
+                    val text = listOf("groupSubNameInclude", "groupSubNameExclude", "groupSubCountryFilter")
+                    val types = if (store.getStringSet("groupSubTypeExclude").isNullOrEmpty()) 0 else 1
+                    count(text.count { !store.getString(it).isNullOrBlank() } + types)
+                }
+                AtlasSection.REQUEST -> "TLS · " + summary("groupSubTlsVersion")
+                AtlasSection.ALL -> str(R.string.grp_advanced)
             }
             view.isVisible = view.text.isNotBlank()
         }

@@ -257,7 +257,7 @@ internal object SubscriptionFilters {
     }
 
     /** Domain -> first address, through the running instance's dns-direct or a probe box of the test config. */
-    private fun lookup(domains: List<String>): Map<String, String> {
+    internal fun lookup(domains: List<String>): Map<String, String> {
         val probe = CoreConfigs.buildTest(emptyList())
         if (!probe.ok) error(probe.error.orEmpty())
         val request = ResolveRequest().apply {

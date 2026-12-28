@@ -291,10 +291,10 @@ data class ProxyEntity(
 
     @androidx.room.Dao
     interface Dao {
-        @Query("SELECT name, type, latency, dl_speed AS speed, test_country AS country FROM profiles WHERE gid = :groupId ORDER BY user_order, id")
+        @Query("SELECT id, name, type, latency, dl_speed AS speed, test_country AS country, ip_out AS exitIp FROM profiles WHERE gid = :groupId AND type != 'autoselector' ORDER BY user_order, id")
         fun atlasServers(groupId: Long): List<AtlasServer>
 
-        @Query("SELECT DISTINCT test_country FROM profiles WHERE gid = :groupId AND length(test_country) = 2 ORDER BY test_country LIMIT 4")
+        @Query("SELECT DISTINCT upper(test_country) FROM profiles WHERE gid = :groupId AND type != 'autoselector' AND length(test_country) = 2 AND upper(test_country) != 'ZZ' ORDER BY 1")
         fun atlasCountries(groupId: Long): List<String>
 
 
@@ -305,7 +305,7 @@ data class ProxyEntity(
         fun getIdsByGroup(groupId: Long): List<Long>
 
         /** The group's members in list order without their data. */
-        @Query("SELECT `id`, `gid`, `type`, `name` FROM `profiles` WHERE `gid` = :groupId ORDER BY `user_order`, `id`")
+        @Query("SELECT `id`, `gid`, `type`, `name`, `test_country` FROM `profiles` WHERE `gid` = :groupId ORDER BY `user_order`, `id`")
         fun getNamesByGroup(groupId: Long): List<ProfileName>
 
         /** The lowest id whose stored name is [name]. */
@@ -490,6 +490,7 @@ data class ProfileName(
     @ColumnInfo(name = "gid") val groupId: Long,
     @ColumnInfo(name = "type") val type: String,
     @ColumnInfo(name = "name") val name: String?,
+    @ColumnInfo(name = "test_country") val testCountry: String? = null,
 )
 
 /** A profile's stored position in its group. */
@@ -498,4 +499,4 @@ data class ProfilePosition(
     @ColumnInfo(name = "user_order") val userOrder: Long,
 )
 
-data class AtlasServer(val name: String?, val type: String, val latency: Int, val speed: String?, val country: String?)
+data class AtlasServer(val id: Long, val exitIp: String?, val name: String?, val type: String, val latency: Int, val speed: String?, val country: String?)

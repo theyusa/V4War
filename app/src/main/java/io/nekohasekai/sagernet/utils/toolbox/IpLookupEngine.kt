@@ -453,6 +453,14 @@ object IpLookupEngine {
         )
     }
 
+    /** The map must not fall back to another network or to the VPN if the chosen link goes away. */
+    internal suspend fun directCountry(network: Network): String? = withContext(Dispatchers.IO) {
+        if (DataStore.killSwitch || !io.nekohasekai.sagernet.widget.ExitIp.isLookupEnabled()) return@withContext null
+        val client = buildClient(viaProxy = false, physicalNetwork = network, timeoutSeconds = 3)
+        val result = queryOwnExitFast(client, System.currentTimeMillis() + DIRECT_EXIT_BUDGET_MS)
+        result?.countryCode?.takeIf { result.error.isBlank() && it.isNotBlank() }
+    }
+
     suspend fun queryDirectExit(connectivity: ConnectivityManager?): IpGeoInfo = withContext(Dispatchers.IO) {
         queryDirectOwnExit(connectivity, isVpnActive(connectivity))
     }

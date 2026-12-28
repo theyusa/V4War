@@ -37,7 +37,6 @@ import androidx.core.content.res.ResourcesCompat
 import androidx.core.graphics.ColorUtils
 import androidx.core.graphics.drawable.DrawableCompat
 import androidx.core.view.GravityCompat
-import androidx.core.view.MenuCompat
 import androidx.core.view.doOnPreDraw
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
@@ -344,6 +343,9 @@ class HomeFragment : ToolbarFragment(R.layout.layout_home) {
     private var isNetworkIpMasked: Boolean = false
     private var lastExitIpRetryElapsedMs: Long = 0L
 
+    internal var editingCards = false
+        private set
+
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
 
@@ -380,6 +382,7 @@ class HomeFragment : ToolbarFragment(R.layout.layout_home) {
         }
         resetPanels()
         val editor = HomeCardEditor(view.findViewById(R.id.home_content_container)) { editing ->
+            editingCards = editing
             if (editing) {
                 (activity as? MainActivity)?.driveBottomBar(1)
             } else {
@@ -394,7 +397,7 @@ class HomeFragment : ToolbarFragment(R.layout.layout_home) {
         ExitIp.listener = exitIpListener
 
         lastObservedProfileId = activeTargetProfileId()
-        refreshAllCards()
+        // onResume refreshes the cards, including on first display.
         startLivePollLoop()
 
         val scroll = view.findViewById<NestedScrollView>(R.id.home_scroll)
@@ -421,6 +424,11 @@ class HomeFragment : ToolbarFragment(R.layout.layout_home) {
     }
 
     private var lastObservedProfileId: Long = -1L
+
+    override fun onPause() {
+        if (ExitIp.listener === exitIpListener) ExitIp.listener = null
+        super.onPause()
+    }
 
     override fun onResume() {
         super.onResume()
@@ -2322,7 +2330,7 @@ class HomeFragment : ToolbarFragment(R.layout.layout_home) {
 
     private fun startLivePollLoop() {
         viewLifecycleOwner.lifecycleScope.launch {
-            viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.RESUMED) {
                 launch {
                     AutoSelectorClient.status.collect {
                         refreshSmartConnectCard()
@@ -2460,20 +2468,6 @@ class HomeFragment : ToolbarFragment(R.layout.layout_home) {
         }
     }
 
-    private fun enableMenuIcons(menu: Menu) {
-        try {
-            val method = menu.javaClass.getMethod("setOptionalIconsVisible", Boolean::class.javaPrimitiveType)
-            method.isAccessible = true
-            method.invoke(menu, true)
-        } catch (_: Exception) {}
-        for (i in 0 until menu.size()) {
-            val item = menu.getItem(i)
-            if (item.hasSubMenu()) {
-                item.subMenu?.let { enableMenuIcons(it) }
-            }
-        }
-    }
-
     private fun resolveHomeTargetGroupId(): Long =
         currentSubGroupId.takeIf { it > 0L } ?: DataStore.currentGroupId()
 
@@ -2532,9 +2526,7 @@ class HomeFragment : ToolbarFragment(R.layout.layout_home) {
         ).setIcon(R.drawable.ic_baseline_tune_24)
         val dynamicPlugins = io.nekohasekai.sagernet.ui.profiles.ManualProfileMenu.populate(ctx, manualSub)
 
-        popup.setForceShowIcon(true)
-        enableMenuIcons(popup.menu)
-        popup.setOnMenuItemClickListener { item ->
+        anchor.profileOverflow(popup.menu) { item ->
             when (item.itemId) {
                 R.id.action_scan_qr_code -> {
                     startActivity(Intent(ctx, ScannerActivity::class.java))
@@ -2554,15 +2546,14 @@ class HomeFragment : ToolbarFragment(R.layout.layout_home) {
                 else -> {
                     dynamicPlugins[item.itemId]?.let { plugin ->
                         io.nekohasekai.sagernet.ui.profiles.ManualProfileMenu.launchForPlugin(ctx, plugin)
-                        return@setOnMenuItemClickListener true
+                        return@profileOverflow
                     }
-                    val option = MANUAL_PROFILE_OPTIONS.firstOrNull { it.itemId == item.itemId } ?: return@setOnMenuItemClickListener false
+                    val option = MANUAL_PROFILE_OPTIONS.firstOrNull { it.itemId == item.itemId } ?: return@profileOverflow
                     startActivity(Intent(ctx, option.activityClass))
                     true
                 }
             }
         }
-        popup.show()
     }
 
     private fun showHomeMoreMenu(anchor: View) {
@@ -2621,9 +2612,7 @@ class HomeFragment : ToolbarFragment(R.layout.layout_home) {
             R.string.menu_group,
         ).setIcon(R.drawable.ic_baseline_view_list_24)
 
-        MenuCompat.setGroupDividerEnabled(popup.menu, true)
-        enableMenuIcons(popup.menu)
-        popup.setOnMenuItemClickListener { item ->
+        anchor.profileOverflow(popup.menu) { item ->
             when (item.itemId) {
                 R.id.action_update_subscription -> {
                     updateActiveSubscription()
@@ -2662,7 +2651,6 @@ class HomeFragment : ToolbarFragment(R.layout.layout_home) {
                 else -> false
             }
         }
-        popup.show()
     }
 
     private fun showSavedProfiles(favorites: Boolean) {

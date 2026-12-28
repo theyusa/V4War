@@ -117,6 +117,7 @@ data class SubscriptionOptions(
     var customSni: String = "",
     /** Android-only: the subscription info card above the profiles; stored only when off. */
     var showInfoCard: Boolean = true,
+    var resolveDomains: Boolean = false,
 ) : Parcelable {
 
     fun toJson(): JsonObject {
@@ -134,6 +135,7 @@ data class SubscriptionOptions(
         if (keepWorking) json["keep_working"] = true
         if (removeDuplicates) json["remove_duplicates"] = true
         if (removeInsecure) json["remove_insecure"] = true
+        if (resolveDomains) json["resolve_domains"] = true
         if (removeInvalid) json["remove_invalid"] = true
         if (urlTest) json["url_test"] = true
         if (removeUnavailable) json["remove_unavailable"] = true
@@ -175,6 +177,7 @@ data class SubscriptionOptions(
                 keepWorking = json.bool("keep_working"),
                 removeDuplicates = json.bool("remove_duplicates"),
                 removeInsecure = json.bool("remove_insecure"),
+                resolveDomains = json.bool("resolve_domains"),
                 removeInvalid = json.bool("remove_invalid"),
                 urlTest = json.bool("url_test"),
                 removeUnavailable = json.bool("remove_unavailable"),

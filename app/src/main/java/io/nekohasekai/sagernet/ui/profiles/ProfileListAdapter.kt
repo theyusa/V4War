@@ -1,5 +1,6 @@
 package io.nekohasekai.sagernet.ui.profiles
 
+import io.nekohasekai.sagernet.ui.AtlasCountry
 import android.annotation.SuppressLint
 import android.content.Context
 import android.os.SystemClock
@@ -168,7 +169,19 @@ internal class ProfileListAdapter(private val fragment: ProfileListFragment) :
     private var positions: HashMap<Long, Int>? = null
 
     private var query = ""
-    val isFiltered: Boolean get() = query.isNotBlank()
+    private var country: String? = null
+    private var countryById = emptyMap<Long, String>()
+    val isFiltered: Boolean get() = query.isNotBlank() || country != null
+
+    fun updateCountry() {
+        if (!loaded || host?.select != false) return
+        val next = if (host?.showCountries == true) AtlasCountry.read(fragment.requireContext(), groupId) else null
+        if (next != country) {
+            country = next
+            publish(emptySet(), false)
+        }
+        fragment.showCountries(country, countryById.values)
+    }
 
     /** The rows matching the last filter computed, null while no filter is applied. */
     private var matches: Set<Long>? = null
@@ -371,6 +384,7 @@ internal class ProfileListAdapter(private val fragment: ProfileListFragment) :
 
     /** The page came into view: a list that missed changes reloads. */
     fun onShown() {
+        if (loaded) updateCountry()
         if (stale) reload()
     }
 
@@ -382,6 +396,10 @@ internal class ProfileListAdapter(private val fragment: ProfileListFragment) :
         pinned = newGroup.pinned.toHashSet()
         memberIds = names.map { it.id }
         autoSelectors = names.filter { it.type == AUTO_SELECTOR }.mapTo(HashSet()) { it.id }
+        country = if (host?.select == false && host?.showCountries == true) AtlasCountry.read(fragment.requireContext(), groupId) else null
+        countryById = if (host?.select == false) names.asSequence().filter { it.id !in autoSelectors }
+            .associate { it.id to AtlasCountry.code(it.testCountry) } else emptyMap()
+        fragment.showCountries(country, countryById.values)
         val members = memberIds.toHashSet()
         val previous = HashMap<Long, ProxyEntity>(cache)
         if (onlyRead) cache.clear() else cache.keys.retainAll(members)
@@ -411,7 +429,7 @@ internal class ProfileListAdapter(private val fragment: ProfileListFragment) :
         }
         val first = !loaded
         loaded = true
-        if (first && isFiltered) {
+        if (first && query.isNotBlank()) {
             // a page opened while searching shows no row until its matches are known, and scrolls within them
             matches = emptySet()
             firstLoadPending = true
@@ -420,7 +438,7 @@ internal class ProfileListAdapter(private val fragment: ProfileListFragment) :
         fragment.showEmpty(memberIds.isEmpty())
         if (first && !firstLoadPending) fragment.onFirstLoad()
         // rows that are not loaded may have changed too: the filter checks every row again
-        if (isFiltered) {
+        if (query.isNotBlank()) {
             if (filterJob?.isActive == true) refilterAgain = true else refilter(0L)
         }
     }
@@ -479,7 +497,8 @@ internal class ProfileListAdapter(private val fragment: ProfileListFragment) :
         // Smart Connect manages selectors in the header. Keep them available in compatible pickers.
         val hideAutoSelectors = host?.let { !it.select || it.hideAutoSelectors } ?: true
         return memberIds.filter { id ->
-            id !in hidden && (!hideAutoSelectors || id !in autoSelectors) && (matches == null || id in matches)
+            (country == null || countryById[id] == country) &&
+                id !in hidden && (!hideAutoSelectors || id !in autoSelectors) && (matches == null || id in matches)
         }
     }
 
@@ -608,7 +627,7 @@ internal class ProfileListAdapter(private val fragment: ProfileListFragment) :
 
     fun setQuery(text: String) {
         if (text == query) return
-        val typing = isFiltered
+        val typing = query.isNotBlank()
         query = text
         if (loaded) refilter(if (typing) QUERY_DEBOUNCE_MS else 0L)
     }
@@ -643,7 +662,8 @@ internal class ProfileListAdapter(private val fragment: ProfileListFragment) :
     fun onTestState(state: TestUiState) {
         val ended = testState?.running == true && !state.running
         testState = state
-        if (ended && host?.currentGroupId == groupId) onShown()
+        if (ended && state.groupId == groupId) reload()
+        else if (ended && host?.currentGroupId == groupId) onShown()
         val old = phases
         phases = computePhases()
         if (phases == old) return
@@ -671,7 +691,7 @@ internal class ProfileListAdapter(private val fragment: ProfileListFragment) :
                 if (old.type != entity.type || old.outboundJson != entity.outboundJson) outboundChanged = true
                 notifyId(entity.id, PAYLOAD_CONTENT)
             }
-            if (outboundChanged && isFiltered) {
+            if (outboundChanged && query.isNotBlank()) {
                 indexedGeneration = -1
                 refilter(0L)
             }

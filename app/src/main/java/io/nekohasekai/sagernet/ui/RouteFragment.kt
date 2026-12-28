@@ -108,8 +108,14 @@ class RouteFragment : ToolbarFragment(R.layout.layout_route), Toolbar.OnMenuItem
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
+        postponeEnterTransition(450, java.util.concurrent.TimeUnit.MILLISECONDS)
         toolbar?.setTitle(R.string.menu_route)
         toolbar?.inflateMenu(R.menu.route_menu)
+        toolbar?.menu?.findItem(R.id.route_more)?.let { more ->
+            more.actionView?.setOnClickListener { anchor ->
+                more.subMenu?.let { actions -> anchor.profileOverflow(actions) { handleAction(it.itemId) } }
+            }
+        }
         toolbar?.setOnMenuItemClickListener(this)
         toolbar?.menu?.findItem(R.id.route_motion)?.isChecked = flowPrefs.getBoolean("animate",true)
         searchView = (toolbar?.menu?.findItem(R.id.action_route_search)?.actionView as? SearchView)?.apply {
@@ -134,6 +140,7 @@ class RouteFragment : ToolbarFragment(R.layout.layout_route), Toolbar.OnMenuItem
         list = view.findViewById(R.id.route_list)
         list.applyListInsets()
         list.layoutManager = FixedLinearLayoutManager(list)
+        list.itemAnimator = null
         list.adapter = ConcatAdapter(dashboard, adapter)
         onServiceStateChanged()
         RouteManager.addListener(onRoutesChanged)
@@ -276,7 +283,10 @@ class RouteFragment : ToolbarFragment(R.layout.layout_route), Toolbar.OnMenuItem
             // dialog_manage_routes.cpp: a profile counts as the subscription's while its group still imports it.
             val owners = GroupRepo.all().filter { it.importSubRoute }.associate { it.id to it.displayName() }
             onMainDispatcher {
-                if (view != null) adapter.submit(profiles, currentId, owners)
+                if (view != null) {
+                    adapter.submit(profiles, currentId, owners)
+                    startPostponedEnterTransition()
+                }
             }
         }
     }
@@ -907,7 +917,6 @@ class RouteFragment : ToolbarFragment(R.layout.layout_route), Toolbar.OnMenuItem
         private fun showMenu(anchor: View, profile: RouteProfile) {
             val ctx = requireContext()
             val popup = PopupMenu(ctx, anchor, Gravity.END)
-            popup.setForceShowIcon(true)
             popup.menuInflater.inflate(R.menu.route_item_menu, popup.menu)
             if (!profile.is_remote) popup.menu.removeItem(R.id.action_route_update)
             if (profile.is_raw) {
@@ -917,18 +926,7 @@ class RouteFragment : ToolbarFragment(R.layout.layout_route), Toolbar.OnMenuItem
                 // Android never builds a config from a raw profile.
                 popup.menu.removeItem(R.id.action_route_tester)
             }
-            val normalTint = ctx.getColorAttr(android.R.attr.textColorPrimary)
-            val deleteTint = FlowExit.BLOCK.color(ctx)
-            fun tintMenu(menu: android.view.Menu) {
-                for (i in 0 until menu.size()) {
-                    val item = menu.getItem(i)
-                    val color = if (item.itemId == R.id.action_route_delete) deleteTint else normalTint
-                    item.icon?.mutate()?.setTint(color)
-                    item.subMenu?.let(::tintMenu)
-                }
-            }
-            tintMenu(popup.menu)
-            popup.setOnMenuItemClickListener { item ->
+            anchor.profileOverflow(popup.menu) { item ->
                 when (item.itemId) {
                     R.id.route_appearance -> customize(profile)
                     R.id.action_route_edit -> edit(profile.id)
@@ -940,11 +938,8 @@ class RouteFragment : ToolbarFragment(R.layout.layout_route), Toolbar.OnMenuItem
                         Intent(ctx, RouteTesterActivity::class.java).putExtra(RouteTesterActivity.EXTRA_ROUTE_ID, profile.id)
                     )
                     R.id.action_route_delete -> delete(profile)
-                    else -> return@setOnMenuItemClickListener false
                 }
-                true
             }
-            popup.show()
         }
     }
 }

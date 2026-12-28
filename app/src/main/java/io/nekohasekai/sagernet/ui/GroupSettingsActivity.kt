@@ -7,12 +7,19 @@ import android.text.InputType
 import android.view.Menu
 import android.view.MenuItem
 import android.view.View
+import com.google.android.material.button.MaterialButton
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.repeatOnLifecycle
+import io.nekohasekai.sagernet.ktx.getColorAttr
+import io.nekohasekai.sagernet.ui.test.TestSessionClient
+import io.nekohasekai.sagernet.ui.profiles.ProfilesDbWatcher
 import android.widget.Toast
 import androidx.activity.addCallback
 import androidx.activity.result.ActivityResult
 import androidx.activity.result.ActivityResultLauncher
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.view.ViewCompat
+import androidx.core.view.doOnPreDraw
 import androidx.lifecycle.lifecycleScope
 import androidx.preference.EditTextPreference
 import androidx.preference.MultiSelectListPreference
@@ -20,8 +27,6 @@ import androidx.preference.Preference
 import androidx.preference.PreferenceCategory
 import androidx.preference.PreferenceDataStore
 import androidx.preference.PreferenceFragmentCompat
-import com.google.android.material.dialog.MaterialAlertDialogBuilder
-import io.nekohasekai.sagernet.ktx.showExpressive
 import io.nekohasekai.sagernet.Key
 import io.nekohasekai.sagernet.R
 import io.nekohasekai.sagernet.database.DataStore
@@ -44,7 +49,6 @@ import io.nekohasekai.sagernet.group.SubscriptionNameFilter
 import io.nekohasekai.sagernet.group.SubscriptionRefresh
 import io.nekohasekai.sagernet.group.SubscriptionScheduler
 import io.nekohasekai.sagernet.ktx.FixedLinearLayoutManager
-import io.nekohasekai.sagernet.ktx.confirmAction
 import io.nekohasekai.sagernet.ui.settings.DefaultSummaryProvider
 import io.nekohasekai.sagernet.ui.settings.applyExpressiveSettingsStyle
 import io.nekohasekai.sagernet.ui.settings.setExpressiveHelpText
@@ -69,6 +73,7 @@ class GroupSettingsActivity : ThemedActivity(R.layout.layout_config_settings), O
 
     companion object {
         const val EXTRA_GROUP_ID = "id"
+        const val EXTRA_ALL_SETTINGS = "atlas_all_settings"
 
         /** Ignored: a group created here is never updated right away (DialogEditGroup). */
         const val EXTRA_FROM_CLIPBOARD = "fromClipboard"
@@ -112,6 +117,7 @@ class GroupSettingsActivity : ThemedActivity(R.layout.layout_config_settings), O
         private const val KEY_KEEP_WORKING = "groupSubKeepWorking"
         private const val KEY_REMOVE_DUPLICATES = "groupSubRemoveDuplicates"
         private const val KEY_REMOVE_INSECURE = "groupSubRemoveInsecure"
+        private const val KEY_RESOLVE_DOMAINS = "groupSubResolveDomains"
         private const val KEY_REMOVE_INVALID = "groupSubRemoveInvalid"
         private const val KEY_URL_TEST = "groupSubUrlTest"
         private const val KEY_REMOVE_UNAVAILABLE = "groupSubRemoveUnavailable"
@@ -126,7 +132,7 @@ class GroupSettingsActivity : ThemedActivity(R.layout.layout_config_settings), O
         private val HWID_KEYS = listOf(KEY_HWID, KEY_HWID_OS, KEY_HWID_OS_VERSION, KEY_HWID_MODEL)
         private val OPTION_TEXT_KEYS = listOf(KEY_USER_AGENT) + HWID_KEYS
         private val OPTION_BOOL_KEYS = listOf(
-            KEY_KEEP_WORKING, KEY_REMOVE_DUPLICATES, KEY_REMOVE_INSECURE, KEY_REMOVE_INVALID, KEY_URL_TEST,
+            KEY_KEEP_WORKING, KEY_REMOVE_DUPLICATES, KEY_REMOVE_INSECURE, KEY_REMOVE_INVALID, KEY_RESOLVE_DOMAINS, KEY_URL_TEST,
             KEY_REMOVE_UNAVAILABLE, KEY_SORT_BY_LATENCY,
         )
 
@@ -155,25 +161,63 @@ class GroupSettingsActivity : ThemedActivity(R.layout.layout_config_settings), O
     private var activeSection: String? = null
     private var atlas: GroupAtlas? = null
 
-    private fun sectionTitle(key: String?): Int = when (key) {
-        "groupName" -> R.string.atlas_general
-        "groupFrontProxyId" -> R.string.atlas_path
-        "groupAdvancedUpdate" -> R.string.atlas_updates
-        "groupAdvancedAfterUpdate" -> R.string.atlas_after
-        "groupFilter" -> R.string.grp_filter
-        "groupAdvancedRequest" -> R.string.atlas_request
-        else -> R.string.grp_edit_group
+    private var sectionBar: MaterialButton? = null
+
+    private fun sectionTitle(key: String?) =
+        AtlasSection.entries.firstOrNull { it.key == key }?.title ?: R.string.grp_edit_group
+
+    private fun installSectionBar(form: View, subscription: Boolean) {
+        val sections = AtlasSection.forGroup(subscription)
+        val parent = form.parent as android.widget.LinearLayout
+        val bar = MaterialButton(this).apply {
+            isAllCaps = false
+            setIconResource(R.drawable.ic_baseline_expand_more_24)
+            iconGravity = MaterialButton.ICON_GRAVITY_TEXT_END
+            val tint = context.getColorAttr(com.google.android.material.R.attr.colorOnSecondaryContainer)
+            setTextColor(tint)
+            iconTint = android.content.res.ColorStateList.valueOf(tint)
+            setBackgroundColor(context.getColorAttr(com.google.android.material.R.attr.colorSecondaryContainer))
+            visibility = View.GONE
+            setOnClickListener {
+                context.atlasSheet(getString(R.string.atlas_choose_section),
+                    sections.map { AtlasChoice(getString(it.title), it.icon, getString(it.description)) },
+                    sections.indexOfFirst { it.key == activeSection }) { openForm(sections[it].key) }
+            }
+        }
+        val margin = (14 * resources.displayMetrics.density).toInt()
+        parent.addView(bar, parent.indexOfChild(form), android.widget.LinearLayout.LayoutParams(-1, -2).apply {
+            setMargins(margin, 0, margin, 0)
+        })
+        sectionBar = bar
     }
 
     private fun openForm(key: String) {
         activeSection = key
         atlas?.visibility = View.GONE
-        findViewById<View>(R.id.settings).visibility = View.VISIBLE
-        supportActionBar?.setTitle(sectionTitle(key))
-        if (editingId > 0) {
-            advancedExpanded = true
-            fragment?.refreshState()
-            fragment?.listView?.scrollToPosition(0)
+        val form = findViewById<View>(R.id.settings)
+        form.visibility = View.VISIBLE
+        supportActionBar?.title = DataStore.groupName.ifBlank { getString(R.string.grp_edit_group) }
+        if (!intent.getBooleanExtra(EXTRA_ALL_SETTINGS, false)) {
+            supportActionBar?.setHomeAsUpIndicator(R.drawable.baseline_arrow_back_24)
+        }
+        sectionBar?.apply {
+            visibility = View.VISIBLE
+            setText(sectionTitle(key))
+        }
+        advancedExpanded = true
+        fragment?.refreshState()
+        fragment?.listView?.scrollToPosition(0)
+        form.animate().cancel()
+        form.alpha = 0f
+        form.translationY = 8 * resources.displayMetrics.density
+        // PreferenceGroupAdapter posts its visibility update. Keep the old section hidden
+        // until the new rows have been laid out, then animate the form as a single unit.
+        form.post {
+            if (activeSection == key && form.visibility == View.VISIBLE) {
+                form.doOnPreDraw {
+                    form.animate().alpha(1f).translationY(0f).setDuration(180).start()
+                }
+            }
         }
     }
 
@@ -224,6 +268,20 @@ class GroupSettingsActivity : ThemedActivity(R.layout.layout_config_settings), O
             setDisplayHomeAsUpEnabled(true)
             setHomeAsUpIndicator(R.drawable.ic_navigation_close)
         }
+        supportFragmentManager.registerFragmentLifecycleCallbacks(
+            object : androidx.fragment.app.FragmentManager.FragmentLifecycleCallbacks() {
+                override fun onFragmentStarted(fm: androidx.fragment.app.FragmentManager, f: androidx.fragment.app.Fragment) {
+                    if (f !is androidx.preference.PreferenceDialogFragmentCompat) return
+                    val dialog = f.dialog as? androidx.appcompat.app.AlertDialog ?: return
+                    io.nekohasekai.sagernet.ui.settings.ExpressiveSettingsHelper
+                        .styleExpressiveAlertDialog(dialog, animateBackground = false)
+                    dialog.findViewById<android.widget.TextView>(androidx.appcompat.R.id.alertTitle)?.apply {
+                        isSingleLine = false
+                        maxLines = Int.MAX_VALUE
+                    }
+                }
+            }, true
+        )
         editingId = intent.getLongExtra(EXTRA_GROUP_ID, 0L)
         advancedExpanded = savedInstanceState?.getBoolean(STATE_ADVANCED) ?: false
         activeSection = savedInstanceState?.getString(STATE_SECTION)
@@ -279,15 +337,41 @@ class GroupSettingsActivity : ThemedActivity(R.layout.layout_config_settings), O
                 .commitNowAllowingStateLoss()
             details?.let { data ->
                 val formView = findViewById<View>(R.id.settings)
+                installSectionBar(formView, data.group.isSubscription)
                 val panel = GroupAtlas(this@GroupSettingsActivity, data, ::openForm) { key ->
                     fragment?.findPreference<Preference>(key)?.summary?.toString().orEmpty()
                 }
                 atlas = panel
+                lifecycleScope.launch {
+                    repeatOnLifecycle(Lifecycle.State.STARTED) {
+                        if (!intent.getBooleanExtra(EXTRA_ALL_SETTINGS, false) && data.servers.isNotEmpty()) {
+                            launch { panel.followOrigin() }
+                        }
+                        ProfilesDbWatcher(
+                            onProfiles = {
+                                val rows = withContext(Dispatchers.IO) {
+                                    io.nekohasekai.sagernet.database.SagerDatabase.proxyDao.atlasServers(editingId)
+                                }
+                                if (rows != data.servers) {
+                                    profileCount = rows.size
+                                    panel.refreshServers(rows)
+                                }
+                            },
+                            onGroups = {},
+                        ).start(this, catchUp = true)
+                        TestSessionClient.state.collect { panel.bindTest(it) }
+                    }
+                }
                 (formView.parent as android.widget.LinearLayout).addView(panel, -1, -1)
-                if (savedInstanceState?.getBoolean("atlasForm") == true) {
-                    panel.visibility = View.GONE
-                    supportActionBar?.setTitle(sectionTitle(activeSection))
-                    fragment?.refreshState()
+                val directEdit = fresh && intent.getBooleanExtra(EXTRA_ALL_SETTINGS, false)
+                if (directEdit || savedInstanceState?.getBoolean("atlasForm") == true) {
+                    val initial = if (data.group.isSubscription) AtlasSection.ALL else AtlasSection.GENERAL
+                    val expanded = advancedExpanded
+                    openForm(activeSection ?: initial.key)
+                    if (!fresh && activeSection == AtlasSection.ALL.key) {
+                        advancedExpanded = expanded
+                        fragment?.refreshState()
+                    }
                 } else {
                     activeSection = null
                     formView.visibility = View.GONE
@@ -348,11 +432,15 @@ class GroupSettingsActivity : ThemedActivity(R.layout.layout_config_settings), O
     }
 
     private fun close() {
-        atlas?.takeIf { it.visibility == View.GONE }?.let {
+        atlas?.takeIf { it.visibility == View.GONE && !intent.getBooleanExtra(EXTRA_ALL_SETTINGS, false) }?.let {
+            supportActionBar?.setHomeAsUpIndicator(R.drawable.ic_navigation_close)
             activeSection = null
             findViewById<View>(R.id.settings).visibility = View.GONE
             it.visibility = View.VISIBLE
+            sectionBar?.visibility = View.GONE
             it.refreshSummaries()
+            it.alpha = .4f
+            it.animate().alpha(1f).setDuration(180).start()
             supportActionBar?.title = DataStore.groupName.ifBlank { it.data.group.displayName() }
             return
         }
@@ -360,17 +448,16 @@ class GroupSettingsActivity : ThemedActivity(R.layout.layout_config_settings), O
             finish()
             return
         }
-        MaterialAlertDialogBuilder(this)
-            .setTitle(R.string.unsaved_changes_prompt)
-            .setPositiveButton(R.string.save) { _, _ -> lifecycleScope.launch { save() } }
-            .setNegativeButton(R.string.discard) { _, _ -> finish() }
-            .setNeutralButton(android.R.string.cancel, null)
-            .showExpressive()
+        atlasSheet(getString(R.string.unsaved_changes_prompt), listOf(
+            AtlasChoice(getString(R.string.save), R.drawable.ic_baseline_check_circle_24),
+            AtlasChoice(getString(R.string.discard), R.drawable.ic_baseline_delete_24, destructive = true),
+            AtlasChoice(getString(android.R.string.cancel), R.drawable.ic_navigation_close),
+        )) { if (it == 0) lifecycleScope.launch { save() } else if (it == 1) finish() }
     }
 
     private fun confirmRemove() {
         val name = ProxyGroup(name = DataStore.groupName.trim()).displayName()
-        confirmAction(getString(R.string.confirm_remove_group), name, R.string.delete) {
+        atlasConfirm(getString(R.string.confirm_remove_group), name, R.string.delete) {
             lifecycleScope.launch {
                 withContext(Dispatchers.IO) { GroupRepo.delete(editingId) }
                 SubscriptionScheduler.schedule()
@@ -429,6 +516,7 @@ class GroupSettingsActivity : ThemedActivity(R.layout.layout_config_settings), O
         store.putBoolean(KEY_KEEP_WORKING, options.keepWorking)
         store.putBoolean(KEY_REMOVE_DUPLICATES, options.removeDuplicates)
         store.putBoolean(KEY_REMOVE_INSECURE, options.removeInsecure)
+        store.putBoolean(KEY_RESOLVE_DOMAINS, options.resolveDomains)
         store.putBoolean(KEY_REMOVE_INVALID, options.removeInvalid)
         store.putBoolean(KEY_URL_TEST, options.urlTest)
         store.putBoolean(KEY_REMOVE_UNAVAILABLE, options.removeUnavailable)
@@ -465,6 +553,7 @@ class GroupSettingsActivity : ThemedActivity(R.layout.layout_config_settings), O
             keepWorking = flag(KEY_KEEP_WORKING),
             removeDuplicates = flag(KEY_REMOVE_DUPLICATES),
             removeInsecure = flag(KEY_REMOVE_INSECURE),
+            resolveDomains = flag(KEY_RESOLVE_DOMAINS),
             removeInvalid = flag(KEY_REMOVE_INVALID),
             urlTest = flag(KEY_URL_TEST),
             removeUnavailable = flag(KEY_REMOVE_UNAVAILABLE),
@@ -619,6 +708,7 @@ class GroupSettingsActivity : ThemedActivity(R.layout.layout_config_settings), O
                 }
                 setExpressiveHelpText(getString(R.string.grp_route_profile_tip))
             }
+            findPreference<Preference>(KEY_URL_TEST)?.setExpressiveHelpText(getString(R.string.grp_url_test_tip))
             findPreference<Preference>(KEY_AUTO_CLEAR)?.apply {
                 setExpressiveHelpText(getString(R.string.grp_auto_clear_unavailable_tip))
             }
@@ -707,10 +797,19 @@ class GroupSettingsActivity : ThemedActivity(R.layout.layout_config_settings), O
                 if (bad.isEmpty()) "" else vtr(R.string.validation_country_rules, bad.joinToString(", "))
             }
             validation.addIssueSource(::advancedIssues)
+            // An Atlas tab only changes presentation. Validate edits on the other tabs too.
+            validation.collapsed = { host.editingId > 0 && DataStore.groupType == TYPE_SUBSCRIPTION }
             validation.revealer = { key ->
-                if (host.atlas?.visibility == View.VISIBLE) host.openForm(key)
                 val category = findPreference<Preference>(key)?.parent?.key
-                if (!host.advancedExpanded && category != null && category in ADVANCED_CATEGORIES) {
+                if (host.atlas != null) {
+                    val target = when (category) {
+                        KEY_COMMON -> if (key == "groupName" || key == "groupType") AtlasSection.GENERAL.key else KEY_FRONT
+                        KEY_SUBSCRIPTION, KEY_FILTER -> category
+                        in ADVANCED_CATEGORIES -> category
+                        else -> null
+                    }
+                    host.openForm(target ?: AtlasSection.ALL.key)
+                } else if (!host.advancedExpanded && category != null && category in ADVANCED_CATEGORIES) {
                     host.advancedExpanded = true
                     refreshState()
                 }
@@ -746,9 +845,14 @@ class GroupSettingsActivity : ThemedActivity(R.layout.layout_config_settings), O
 
         override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
             super.onViewCreated(view, savedInstanceState)
+            listView.itemAnimator = null
             listView.layoutManager = FixedLinearLayoutManager(listView)
             ViewCompat.setOnApplyWindowInsetsListener(listView, ListListener)
-            applyExpressiveSettingsStyle()
+            applyExpressiveSettingsStyle { title, message ->
+                requireContext().atlasSheet(title, listOf(
+                    AtlasChoice(getString(android.R.string.ok), R.drawable.ic_baseline_check_circle_24)
+                ), note = message) { }
+            }
         }
 
         /** Empty means the resolved global value, shown as the summary and as the input hint. */
@@ -876,17 +980,14 @@ class GroupSettingsActivity : ThemedActivity(R.layout.layout_config_settings), O
                 val items = arrayListOf<CharSequence>(getString(R.string.grp_none))
                 if (current > 0) items.add(proxyText(current))
                 items.add(getString(R.string.route_profile))
-                MaterialAlertDialogBuilder(requireContext())
-                    .setTitle(preference.title)
-                    .setSingleChoiceItems(items.toTypedArray(), if (current > 0) 1 else 0) { dialog, which ->
-                        dialog.dismiss()
-                        when (which) {
-                            0 -> setProxy(key, -1L)
-                            items.lastIndex -> host.pickProfile(key)
-                        }
+                requireContext().atlasSheet(preference.title.toString(), items.mapIndexed { i, title ->
+                    AtlasChoice(title, if (i == 0) R.drawable.ic_navigation_close else R.drawable.ic_hardware_router)
+                }, if (current > 0) 1 else 0) { which ->
+                    when (which) {
+                        0 -> setProxy(key, -1L)
+                        items.lastIndex -> host.pickProfile(key)
                     }
-                    .setNegativeButton(android.R.string.cancel, null)
-                    .showExpressive()
+                }
                 true
             }
         }
@@ -901,10 +1002,13 @@ class GroupSettingsActivity : ThemedActivity(R.layout.layout_config_settings), O
             if (preferenceScreen == null) return
             val store = DataStore.profileCacheStore
             val subscription = DataStore.groupType == TYPE_SUBSCRIPTION
-            val section = host.activeSection
+            val section = host.activeSection?.takeUnless { it == AtlasSection.ALL.key }
             val showGeneral = section == null || section == "groupName"
             val showPath = section == null || section == "groupFrontProxyId"
-            findPreference<PreferenceCategory>(KEY_COMMON)?.isVisible = showGeneral || showPath
+            findPreference<PreferenceCategory>(KEY_COMMON)?.apply {
+                isVisible = showGeneral || showPath
+                title = getString(if (section == null) R.string.grp_common else host.sectionTitle(section))
+            }
             findPreference<Preference>("groupName")?.isVisible = showGeneral
             findPreference<Preference>("groupType")?.isVisible = showGeneral
             findPreference<Preference>(KEY_FRONT)?.isVisible = showPath
@@ -912,7 +1016,7 @@ class GroupSettingsActivity : ThemedActivity(R.layout.layout_config_settings), O
             findPreference<Preference>(KEY_ROUTE)?.isVisible = showPath
             findPreference<Preference>(KEY_AUTO_CLEAR)?.isVisible = showPath
             findPreference<PreferenceCategory>(KEY_SUBSCRIPTION)?.isVisible =
-                subscription && (section == null || section == "groupName")
+                subscription && (section == null || section == KEY_SUBSCRIPTION)
             findPreference<Preference>(KEY_ADVANCED_TOGGLE)?.isVisible = section == null
             findPreference<PreferenceCategory>(KEY_FILTER)?.isVisible =
                 subscription && (section == null || section == "groupFilter")

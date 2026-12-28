@@ -1131,7 +1131,7 @@ object ExpressiveSettingsHelper {
         dialog.show()
     }
 
-    fun styleExpressiveAlertDialog(dialog: AlertDialog) {
+    fun styleExpressiveAlertDialog(dialog: AlertDialog, animateBackground: Boolean = true) {
         val ctx = dialog.context
         val isBorderTheme = Theme.isAnyAmoled(ctx) || Theme.isMonochromeBlack(ctx)
         val cardBg = Theme.resolveCardBackground(ctx)
@@ -1156,7 +1156,7 @@ object ExpressiveSettingsHelper {
             )
         }
         dialog.window?.setBackgroundDrawable(InsetDrawable(surfaceBg, inset))
-        io.nekohasekai.sagernet.widget.LiveBackgroundView.attachToDialogWindow(
+        if (animateBackground) io.nekohasekai.sagernet.widget.LiveBackgroundView.attachToDialogWindow(
             dialog.window,
             dp2px(28).toFloat(),
         )
@@ -1498,7 +1498,7 @@ fun Preference.applyMaskedIconBadges(
     }
 }
 
-fun PreferenceFragmentCompat.applyExpressiveSettingsStyle() {
+fun PreferenceFragmentCompat.applyExpressiveSettingsStyle(onHelp: ((String, String) -> Unit)? = null) {
     val ctx = context ?: return
     val list = listView ?: return
 
@@ -1549,7 +1549,12 @@ fun PreferenceFragmentCompat.applyExpressiveSettingsStyle() {
 
     preferenceScreen?.prepareExpressivePreferenceSummaries()
 
-    attachPreferenceInfoHelper(list, expandText = findPreference<Preference>("autoselPlan") != null)
+    attachPreferenceInfoHelper(
+        list,
+        expandText = findPreference<Preference>("autoselPlan") != null,
+        groupForm = findPreference<Preference>("groupCommon") != null,
+        onHelp = onHelp,
+    )
 }
 
 private fun PreferenceFragmentCompat.resolveSettingsIconAccent(
@@ -1648,6 +1653,8 @@ private fun PreferenceGroup.prepareExpressivePreferenceSummaries() {
 }
 
 private fun Preference.isSensitivePreference(): Boolean {
+    // This menu reports an on/off policy, never the device identifier.
+    if (key == "groupSubSendHwid") return false
     val identity = (key.orEmpty() + " " + title?.toString().orEmpty()).lowercase().filter { it.isLetterOrDigit() }
     return listOf(
         "password", "passwd", "token", "secret", "uuid", "privatekey", "hwid", "credential",
@@ -1705,7 +1712,10 @@ private class ExpressiveMultiSelectSummaryProvider(
 private const val TAG_INFO_LISTENER_ATTACHED = 0x56415701
 private const val TAG_INFO_BUTTON = "v4war_pref_info_btn"
 
-private fun attachPreferenceInfoHelper(list: androidx.recyclerview.widget.RecyclerView, expandText: Boolean) {
+private fun attachPreferenceInfoHelper(
+    list: androidx.recyclerview.widget.RecyclerView, expandText: Boolean, groupForm: Boolean,
+    onHelp: ((String, String) -> Unit)?,
+) {
     if (list.getTag(TAG_INFO_LISTENER_ATTACHED) == true) return
     list.setTag(TAG_INFO_LISTENER_ATTACHED, true)
 
@@ -1725,7 +1735,7 @@ private fun attachPreferenceInfoHelper(list: androidx.recyclerview.widget.Recycl
         // Ensure long titles wrap cleanly without crowding the switch
         titleView?.apply {
             textSize = 15f
-            maxLines = if (expandText) Int.MAX_VALUE else 2
+            maxLines = if (expandText || groupForm) Int.MAX_VALUE else 2
             ellipsize = android.text.TextUtils.TruncateAt.END
         }
 
@@ -1767,9 +1777,16 @@ private fun attachPreferenceInfoHelper(list: androidx.recyclerview.widget.Recycl
 
         val isUrl = pref.key.orEmpty().contains("url", ignoreCase = true) ||
             pref.title?.toString()?.equals("URL", ignoreCase = true) == true
-        summaryView.visibility = if (summary.isEmpty()) View.GONE else View.VISIBLE
-        summaryView.maxLines = if (expandText) Int.MAX_VALUE else if (isUrl) 1 else 2
-        summaryView.ellipsize = if (expandText) {
+        // Switch rows can reuse a URL or a previous switch holder. Always bind the actual description.
+        if (groupForm && pref is androidx.preference.TwoStatePreference) {
+            val state = if (pref.isChecked) pref.summaryOn else pref.summaryOff
+            summaryView.text = state ?: pref.summary ?: ""
+        }
+        val multiline = expandText || (groupForm && !dynamicValue)
+        val empty = if (groupForm && pref is androidx.preference.TwoStatePreference) summaryView.text.isNullOrEmpty() else summary.isEmpty()
+        summaryView.visibility = if (empty) View.GONE else View.VISIBLE
+        summaryView.maxLines = if (multiline) Int.MAX_VALUE else if (isUrl) 1 else 2
+        summaryView.ellipsize = if (multiline) {
             null
         } else if (isUrl) {
             TextUtils.TruncateAt.MIDDLE
@@ -1829,6 +1846,10 @@ private fun attachPreferenceInfoHelper(list: androidx.recyclerview.widget.Recycl
                     if (!isValue && (currentSummary.length > 90 || currentSummary.contains('\n'))) currentSummary else ""
                 }
             if (currentHelp.isEmpty()) return@setOnClickListener
+            if (onHelp != null) {
+                onHelp(titleText.toString(), currentHelp)
+                return@setOnClickListener
+            }
             ExpressiveSettingsHelper.showExpressiveInfoDialog(
                 context = ctx,
                 title = titleText,

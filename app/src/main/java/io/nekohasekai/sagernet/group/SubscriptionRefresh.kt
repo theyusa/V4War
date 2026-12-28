@@ -101,6 +101,16 @@ internal object SubscriptionRefresh {
         // A filtered-out profile never reaches the database; an old one that no longer passes goes stale below.
         val filter = SubscriptionNameFilter.Filter(options, group.name)
         if (options.customSni.isNotBlank()) applyCustomSni(parsed, options.customSni)
+        // Match and test the same endpoint that will be stored, including on repeat updates.
+        if (options.resolveDomains) {
+            try {
+                resolveSubscriptionDomains(parsed, SubscriptionFilters::lookup)
+            } catch (cancel: kotlinx.coroutines.CancellationException) {
+                throw cancel
+            } catch (e: Exception) {
+                Logs.w(str(R.string.resolve_domains_failed, e.message.orEmpty()))
+            }
+        }
         val countryRules = filter.countries.active
         val verdicts = if (countryRules) SubscriptionCountryVerdicts.load(gid) else HashMap<String, String>()
         val servers = if (!filter.active) parsed.map { Arrival(it) } else {

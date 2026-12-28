@@ -46,15 +46,17 @@ class QRCodeDialog() : DialogFragment() {
         }
     }
 
-    constructor(url: String, displayName: String) : this() {
+    constructor(url: String, displayName: String, atlas: Boolean = false) : this() {
         arguments = bundleOf(
-            Pair(KEY_URL, url), Pair(KEY_NAME, displayName)
+            Pair(KEY_URL, url), Pair(KEY_NAME, displayName), "atlas" to atlas
         )
     }
 
     /** The rounded surface of the alert dialogs; the platform dialog theme would draw its own. */
     override fun onCreateDialog(savedInstanceState: Bundle?): Dialog =
-        super.onCreateDialog(savedInstanceState).apply { window?.setBackgroundDrawableResource(R.drawable.bg_dialog) }
+        if (arguments?.getBoolean("atlas") == true)
+            com.google.android.material.bottomsheet.BottomSheetDialog(requireContext())
+        else super.onCreateDialog(savedInstanceState).apply { window?.setBackgroundDrawableResource(R.drawable.bg_dialog) }
 
     /**
      * Based on:
@@ -92,6 +94,14 @@ class QRCodeDialog() : DialogFragment() {
             val padding = dp2px(24)
             setPadding(padding, padding, padding, padding)
 
+            val atlas = arguments?.getBoolean("atlas") == true
+            if (atlas) addView(TextView(context).apply {
+                text = displayName
+                textSize = 20f
+                setTypeface(typeface, android.graphics.Typeface.BOLD)
+                gravity = Gravity.CENTER
+                setPadding(0, 0, 0, dp2px(16))
+            })
             // QR Code Image View
             addView(ImageView(context).apply {
                 layoutParams = ViewGroup.LayoutParams(
@@ -109,8 +119,11 @@ class QRCodeDialog() : DialogFragment() {
                 })
             })
 
-            // Text View
-            addView(TextView(context).apply {
+            if (atlas) addView(com.google.android.material.button.MaterialButton(context).apply {
+                setText(android.R.string.ok)
+                setOnClickListener { dismiss() }
+            }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp2px(12) })
+            else addView(TextView(context).apply {
                 gravity = Gravity.CENTER
                 layoutParams = ViewGroup.LayoutParams(
                     ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT

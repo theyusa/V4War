@@ -1016,8 +1016,8 @@
     <string name="grp_state_queued">Sırada</string>
     <string name="grp_state_running">Güncelleniyor…</string>
     <string name="grp_share_subscription">Abonelik bağlantısını paylaş</string>
-    <string name="grp_copy_links">Profil paylaşma bağlantılarını kopyala</string>
-    <string name="grp_copy_deep_links">Profil paylaşma bağlantılarını kopyala (derin bağlantılar)</string>
+    <string name="grp_copy_links">Profil bağlantılarını kopyala</string>
+    <string name="grp_copy_deep_links">Derin bağlantıları kopyala</string>
     <string name="grp_copied">Kopyalandı</string>
     <string name="grp_clear_profiles">Profilleri temizle</string>
     <string name="grp_running_kept">Çalışan profil korundu.</string>

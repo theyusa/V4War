@@ -69,6 +69,8 @@ internal class SubscriptionInfoCard(val view: View) {
             val left = expire - now
             return when {
                 left < 0 -> context.getString(R.string.subinfo_expired)
+                left > 365L * 86400 -> context.getString(R.string.atlas_expires,
+                    android.text.format.DateFormat.getDateFormat(context).format(java.util.Date(expire * 1000L)))
                 left >= 86400 -> context.getString(R.string.subinfo_days_hours_left, left / 86400, left % 86400 / 3600)
                 left >= 3600 -> context.getString(R.string.subinfo_hours_minutes_left, left / 3600, left % 3600 / 60)
                 else -> context.getString(R.string.subinfo_minutes_left, maxOf(1L, left / 60))

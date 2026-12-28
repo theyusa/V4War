@@ -11,7 +11,7 @@
             app:title="@string/grp_name"
             app:useSimpleSummaryProvider="true" />
 
-        <moe.matsuri.nb4a.ui.SimpleMenuPreference
+        <io.nekohasekai.sagernet.ui.AtlasMenuPreference
             app:defaultValue="0"
             app:entries="@array/group_types"
             app:entryValues="@array/int_array_2"
@@ -32,7 +32,7 @@
             app:persistent="false"
             app:title="@string/grp_landing_proxy" />
 
-        <moe.matsuri.nb4a.ui.SimpleMenuPreference
+        <io.nekohasekai.sagernet.ui.AtlasMenuPreference
             app:defaultValue="-1"
             app:icon="@drawable/ic_maps_directions"
             app:key="groupRouteId"
@@ -101,21 +101,21 @@
             app:key="groupSubUserAgent"
             app:title="@string/grp_user_agent" />
 
-        <moe.matsuri.nb4a.ui.SimpleMenuPreference
+        <io.nekohasekai.sagernet.ui.AtlasMenuPreference
             app:defaultValue="0"
             app:entryValues="@array/int_array_4"
             app:icon="@drawable/ic_baseline_vpn_key_24"
             app:key="groupSubTlsVersion"
             app:title="@string/grp_tls_version" />
 
-        <moe.matsuri.nb4a.ui.SimpleMenuPreference
+        <io.nekohasekai.sagernet.ui.AtlasMenuPreference
             app:defaultValue="0"
             app:entryValues="@array/int_array_3"
             app:icon="@drawable/ic_baseline_http_24"
             app:key="groupSubHttpVersion"
             app:title="@string/grp_http_version" />
 
-        <moe.matsuri.nb4a.ui.SimpleMenuPreference
+        <io.nekohasekai.sagernet.ui.AtlasMenuPreference
             app:defaultValue="0"
             app:entryValues="@array/int_array_3"
             app:icon="@drawable/ic_baseline_fingerprint_24"
@@ -154,7 +154,7 @@
             app:key="groupSubUpdateInterval"
             app:title="@string/grp_update_interval" />
 
-        <moe.matsuri.nb4a.ui.SimpleMenuPreference
+        <io.nekohasekai.sagernet.ui.AtlasMenuPreference
             app:defaultValue="0"
             app:entryValues="@array/int_array_3"
             app:icon="@drawable/ic_baseline_update_24"
@@ -177,11 +177,13 @@
         <SwitchPreference
             app:icon="@drawable/baseline_delete_sweep_24"
             app:key="groupSubRemoveDuplicates"
+            app:summary="@string/atlas_duplicates"
             app:title="@string/grp_remove_duplicates" />
 
         <SwitchPreference
             app:icon="@drawable/ic_adblock_shield_24"
             app:key="groupSubRemoveInsecure"
+            app:summary="@string/atlas_insecure"
             app:title="@string/grp_remove_insecure" />
 
         <SwitchPreference
@@ -191,9 +193,15 @@
             app:title="@string/grp_remove_invalid" />
 
         <SwitchPreference
+            app:icon="@drawable/baseline_public_24"
+            app:key="groupSubResolveDomains"
+            app:summary="@string/atlas_resolve_summary"
+            app:title="@string/atlas_resolve" />
+
+        <SwitchPreference
             app:icon="@drawable/ic_baseline_speed_24"
             app:key="groupSubUrlTest"
-            app:summary="@string/grp_url_test_tip"
+            app:summary="@string/atlas_test_summary"
             app:title="@string/grp_url_test" />
 
         <SwitchPreference

@@ -2,8 +2,6 @@ package io.nekohasekai.sagernet.ui.profiles
 
 import android.view.Menu
 import android.view.MenuItem
-import android.view.View
-import androidx.core.view.MenuCompat
 import io.nekohasekai.sagernet.R
 import io.nekohasekai.sagernet.bg.test.TestSpec
 import io.nekohasekai.sagernet.database.GroupSortMethod
@@ -18,45 +16,14 @@ import io.nekohasekai.sagernet.ui.test.TestSessionClient
 /** The ⋮ menu of the profiles screen: actions on the current tab's group (the desktop's Groups menu). */
 class GroupMenu(private val host: ConfigurationFragment) {
 
-    private fun enableIcons(menu: Menu) {
-        try {
-            val method = menu.javaClass.getMethod("setOptionalIconsVisible", Boolean::class.javaPrimitiveType)
-            method.isAccessible = true
-            method.invoke(menu, true)
-        } catch (_: Exception) {}
-        for (i in 0 until menu.size()) {
-            val item = menu.getItem(i)
-            if (item.hasSubMenu()) {
-                item.subMenu?.let { enableIcons(it) }
-            }
+    fun toggle(menu: Menu, item: MenuItem): Boolean {
+        when (item.itemId) {
+            R.id.action_sort_ascending -> setDirection(item, false)
+            R.id.action_sort_descending -> setDirection(item, true)
+            R.id.action_show_out_ip, R.id.action_show_speed -> toggleShown(menu, item)
+            else -> return false
         }
-    }
-
-    fun setUp(menu: Menu) {
-        enableIcons(menu)
-        menu.findItem(R.id.action_misc)?.subMenu?.let { MenuCompat.setGroupDividerEnabled(it, true) }
-        keepOpen(menu, R.id.action_sort_ascending) { setDirection(it, false) }
-        keepOpen(menu, R.id.action_sort_descending) { setDirection(it, true) }
-        keepOpen(menu, R.id.action_show_out_ip) { toggleShown(menu, it) }
-        keepOpen(menu, R.id.action_show_speed) { toggleShown(menu, it) }
-    }
-
-    /**
-     * A toggle that leaves its popup open: MenuBuilder.performItemAction closes the menu after a click unless the
-     * item has a collapsible action view whose expansion is refused.
-     */
-    private fun keepOpen(menu: Menu, id: Int, onClick: (MenuItem) -> Unit) {
-        val item = menu.findItem(id) ?: return
-        item.actionView = View(host.requireContext())
-        item.setShowAsAction(MenuItem.SHOW_AS_ACTION_COLLAPSE_ACTION_VIEW)
-        item.setOnActionExpandListener(object : MenuItem.OnActionExpandListener {
-            override fun onMenuItemActionExpand(item: MenuItem) = false
-            override fun onMenuItemActionCollapse(item: MenuItem) = true
-        })
-        item.setOnMenuItemClickListener {
-            onClick(it)
-            false
-        }
+        return true
     }
 
     /** Like a click on the sorted column's header: a kept sort turns around at once. */

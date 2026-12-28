@@ -8,6 +8,7 @@ import android.text.SpannableStringBuilder
 import android.text.Spanned
 import android.text.style.ForegroundColorSpan
 import android.view.Gravity
+import android.view.Menu
 import android.view.MenuItem
 import android.view.View
 import android.view.ViewGroup
@@ -42,13 +43,11 @@ import io.nekohasekai.sagernet.group.SubscriptionClient
 import io.nekohasekai.sagernet.group.SubscriptionScheduler
 import io.nekohasekai.sagernet.ktx.FixedLinearLayoutManager
 import io.nekohasekai.sagernet.ktx.Logs
-import io.nekohasekai.sagernet.ktx.confirmAction
 import io.nekohasekai.sagernet.ktx.getColorAttr
 import io.nekohasekai.sagernet.ktx.needReload
 import io.nekohasekai.sagernet.ktx.readableMessage
 import io.nekohasekai.sagernet.ktx.runOnDefaultDispatcher
 import io.nekohasekai.sagernet.ktx.showAllowingStateLoss
-import io.nekohasekai.sagernet.ktx.showExpressive
 import io.nekohasekai.sagernet.ktx.snackbar
 import io.nekohasekai.sagernet.ktx.startFilesForResult
 import io.nekohasekai.sagernet.ui.profiles.SubscriptionInfoCard
@@ -175,14 +174,14 @@ class GroupFragment : ToolbarFragment(R.layout.layout_group), Toolbar.OnMenuItem
         val sort = view.findViewById<TextView>(R.id.atlas_sort)
         sort.setHapticClickListener {
             val options = listOf(R.string.atlas_default, R.string.grp_name, R.string.atlas_expiry, R.string.atlas_count)
-            com.google.android.material.dialog.MaterialAlertDialogBuilder(requireContext())
-                .setTitle(R.string.atlas_sort)
-                .setSingleChoiceItems(options.map { getString(it) }.toTypedArray(), groupAdapter.order) { dialog, i ->
-                    groupAdapter.order = i
-                    sort.setText(options[i])
-                    groupAdapter.filterRows()
-                    dialog.dismiss()
-                }.showExpressive()
+            val icons = listOf(R.drawable.ic_baseline_drag_handle_24, R.drawable.baseline_wrap_text_24,
+                R.drawable.ic_baseline_timelapse_24, R.drawable.ic_baseline_layers_24)
+            sort.atlasOverflow(
+                options.mapIndexed { i, id -> AtlasChoice(getString(id), icons[i]) }, groupAdapter.order) { i ->
+                groupAdapter.order = i
+                sort.setText(options[i])
+                groupAdapter.filterRows()
+            }
         }
         ItemTouchHelper(DragCallback()).attachToRecyclerView(groupListView)
 
@@ -210,16 +209,17 @@ class GroupFragment : ToolbarFragment(R.layout.layout_group), Toolbar.OnMenuItem
             R.id.action_new_group -> startActivity(Intent(requireContext(), GroupSettingsActivity::class.java))
 
             // dialog_manage_groups: every subscription, skip_auto_update included
-            R.id.action_update_all -> requireContext().confirmAction(
+            R.id.action_update_all -> requireContext().atlasConfirm(
                 getString(R.string.grp_update_all_confirm), null, R.string.group_update,
             ) { runOnDefaultDispatcher { SubscriptionClient.refreshAll(false) } }
         }
         return true
     }
 
-    private fun edit(group: ProxyGroup) {
+    private fun edit(group: ProxyGroup, allSettings: Boolean = false) {
         groupEditor.launch(Intent(requireContext(), GroupSettingsActivity::class.java).apply {
             putExtra(GroupSettingsActivity.EXTRA_GROUP_ID, group.id)
+            putExtra(GroupSettingsActivity.EXTRA_ALL_SETTINGS, allSettings)
         })
     }
 
@@ -256,7 +256,7 @@ class GroupFragment : ToolbarFragment(R.layout.layout_group), Toolbar.OnMenuItem
     }
 
     private fun confirmClear(group: ProxyGroup) {
-        requireContext().confirmAction(
+        requireContext().atlasConfirm(
             getString(R.string.confirm_clear_group), group.displayName(), R.string.confirm_clear,
         ) {
             runOnDefaultDispatcher {
@@ -275,7 +275,7 @@ class GroupFragment : ToolbarFragment(R.layout.layout_group), Toolbar.OnMenuItem
             remove()
             return
         }
-        requireContext().confirmAction(getString(R.string.confirm_remove_group), group.displayName(), R.string.delete) {
+        requireContext().atlasConfirm(getString(R.string.confirm_remove_group), group.displayName(), R.string.delete) {
             remove()
         }
     }
@@ -456,8 +456,14 @@ class GroupFragment : ToolbarFragment(R.layout.layout_group), Toolbar.OnMenuItem
                 append(validCodes.take(4).joinToString("  ") { ProxyEntity.countryFlag(it) })
                 if (extra > 0) append("  +$extra")
             }
-            binding.groupUrl.isVisible = flags.isNotEmpty()
-            binding.groupUrl.text = flags
+            binding.groupFlags.isVisible = flags.isNotEmpty()
+            binding.groupFlags.text = flags
+            // Show the source without exposing query tokens or credentials on the group list.
+            binding.groupUrl.isVisible = group.isSubscription && !compactCards
+            binding.groupUrl.text = if (binding.groupUrl.isVisible) {
+                val uri = android.net.Uri.parse(group.url)
+                uri.host?.takeIf { it.isNotBlank() } ?: getString(R.string.grp_url)
+            } else null
             val iconRes = if (group.isSubscription) R.drawable.ic_file_cloud_queue else R.drawable.ic_baseline_layers_24
             ctx.getDrawable(iconRes)?.let { raw ->
                 binding.groupBadge.setImageDrawable(
@@ -476,7 +482,7 @@ class GroupFragment : ToolbarFragment(R.layout.layout_group), Toolbar.OnMenuItem
             bindState()
 
             binding.root.setHapticClickListener { edit(group) }
-            binding.edit.setHapticClickListener { edit(group) }
+            binding.edit.setHapticClickListener { edit(group, allSettings = true) }
             val update = View.OnClickListener {
                 HapticHelper.perform(it.context, it)
                 runOnDefaultDispatcher { SubscriptionClient.refreshGroup(group.id, true) }
@@ -499,8 +505,34 @@ class GroupFragment : ToolbarFragment(R.layout.layout_group), Toolbar.OnMenuItem
                 menu.findItem(R.id.action_move_up).isVisible = SagerNet.isTv && groupAdapter.manual && index > 0
                 menu.findItem(R.id.action_move_down).isVisible = SagerNet.isTv && groupAdapter.manual && index in 0 until groupAdapter.rows.size - 1
                 menu.findItem(R.id.action_remove).isVisible = groupAdapter.total > 1
-                popup.setOnMenuItemClickListener(this)
-                popup.show()
+                if (SagerNet.isTv) {
+                    popup.setOnMenuItemClickListener(this)
+                    popup.show()
+                } else {
+                    fun actions(source: Menu) {
+                        val items = (0 until source.size()).map { source.getItem(it) }.filter { it.isVisible }
+                        val choices = items.map { item ->
+                            val icon = when (item.itemId) {
+                                R.id.action_share_subscription -> R.drawable.ic_social_share
+                                R.id.action_copy_deep_links -> R.drawable.ic_baseline_link_24
+                                R.id.action_export_file -> R.drawable.ic_baseline_download_24
+                                R.id.action_universal_qr -> R.drawable.ic_social_share
+                                R.id.action_clear -> R.drawable.baseline_delete_sweep_24
+                                R.id.action_remove -> R.drawable.ic_baseline_delete_24
+                                else -> R.drawable.ic_content_copy
+                            }
+                            AtlasChoice(item.title ?: "", icon, destructive =
+                                item.itemId == R.id.action_clear || item.itemId == R.id.action_remove)
+                        }
+                        anchor.atlasOverflow(choices) { i ->
+                            val item = items[i]
+                            val sub = item.subMenu
+                            if (sub != null) actions(sub)
+                            else handleGroupAction(group, item)
+                        }
+                    }
+                    actions(menu)
+                }
             }
         }
 
@@ -523,16 +555,14 @@ class GroupFragment : ToolbarFragment(R.layout.layout_group), Toolbar.OnMenuItem
                 }
             )
             val expire = if (compactCards && row.group.isSubscription) row.group.subInfo.expire else 0L
+            binding.groupExpiry.isVisible = expire > 0
             if (expire > 0) {
                 val now = System.currentTimeMillis() / 1000
-                status.append(" · ")
                 val left = SubscriptionInfoCard.expiryText(requireContext(), expire, now)
-                if ((expire - now) / 86400 <= 3) {
+                binding.groupExpiry.text = if (expire - now <= 3 * 86400) {
                     val danger = requireContext().getColorAttr(androidx.appcompat.R.attr.colorError)
-                    status.append(left, ForegroundColorSpan(danger), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
-                } else {
-                    status.append(left)
-                }
+                    SpannableStringBuilder().append(left, ForegroundColorSpan(danger), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                } else left
             }
             binding.groupStatus.text = status
         }
@@ -556,15 +586,16 @@ class GroupFragment : ToolbarFragment(R.layout.layout_group), Toolbar.OnMenuItem
             )
         }
 
-        override fun onMenuItemClick(item: MenuItem): Boolean {
-            val group = row.group
+        override fun onMenuItemClick(item: MenuItem) = handleGroupAction(row.group, item)
+
+        private fun handleGroupAction(group: ProxyGroup, item: MenuItem): Boolean {
             when (item.itemId) {
                 R.id.action_universal_clipboard -> {
                     val copied = SagerNet.trySetPrimaryClip(group.url)
                     snackbar(if (copied) R.string.grp_copied else R.string.action_export_err).show()
                 }
 
-                R.id.action_universal_qr -> QRCodeDialog(group.url, group.displayName())
+                R.id.action_universal_qr -> QRCodeDialog(group.url, group.displayName(), atlas = !SagerNet.isTv)
                     .showAllowingStateLoss(parentFragmentManager)
 
                 R.id.action_copy_links -> copyLinks(group, deepLinks = false)
