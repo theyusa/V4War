@@ -893,6 +893,8 @@
     <string name="route_rule_sets_title">Kural setlerini güncelle</string>
     <string name="route_rule_sets_running">Uzak kural setleri yenileniyor…</string>
     <string name="route_rule_sets_not_running">Kural setlerini güncellemek için servisi başlatın</string>
+    <string name="route_rule_sets_none_in_profile">Seçili profilde (“%1$s”) uzak kural seti (.srs) kullanılmıyor.</string>
+    <string name="route_rule_sets_up_to_date">Seçili profildeki (“%1$s”) kural setleri zaten güncel:</string>
     <plurals name="route_rule_sets_refreshed">
         <item quantity="one">%d uzak kural seti yenilendi</item>
         <item quantity="other">%d uzak kural seti yenilendi</item>

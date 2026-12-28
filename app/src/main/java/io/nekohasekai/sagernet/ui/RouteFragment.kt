@@ -69,6 +69,7 @@ import io.nekohasekai.sagernet.ui.route.RouteProfileActivity
 import io.nekohasekai.sagernet.ui.route.RouteQuickSwitch
 import io.nekohasekai.sagernet.ui.route.RouteTesterActivity
 import io.nekohasekai.sagernet.ui.route.RouteTexts
+import io.nekohasekai.sagernet.ui.route.RuleSetLabels
 import io.nekohasekai.sagernet.ui.settings.RoutingSettingsFragment
 import io.nekohasekai.sagernet.ui.settings.WarpSettingsFragment
 import io.nekohasekai.sagernet.widget.QRCodeDialog
@@ -665,6 +666,7 @@ class RouteFragment : ToolbarFragment(R.layout.layout_route), Toolbar.OnMenuItem
         val total = ids.size
         remoteUpdateJob = viewLifecycleOwner.lifecycleScope.launch {
             var updated = 0
+            val updatedNames = ArrayList<String>()
             val failures = ArrayList<String>()
             var currentChanged = false
             for ((i, id) in ids.withIndex()) {
@@ -683,6 +685,7 @@ class RouteFragment : ToolbarFragment(R.layout.layout_route), Toolbar.OnMenuItem
                 val error = result.second
                 if (error == null) {
                     updated++
+                    updatedNames.add(result.first)
                     if (id == RouteManager.activeRouteId()) currentChanged = true
                 } else {
                     failures.add(result.first + ": " + error)
@@ -695,9 +698,11 @@ class RouteFragment : ToolbarFragment(R.layout.layout_route), Toolbar.OnMenuItem
                     R.string.route_update_cancelled_title, getString(R.string.route_update_cancelled, updated, total, failures.size)
                 )
 
-                failures.isEmpty() -> message(
-                    R.string.route_update_complete_title, resources.getQuantityString(R.plurals.route_update_complete, updated, updated)
-                )
+                failures.isEmpty() -> {
+                    val base = resources.getQuantityString(R.plurals.route_update_complete, updated, updated)
+                    val body = if (updatedNames.isEmpty()) base else base + "\n\n" + updatedNames.joinToString("\n") { "• $it" }
+                    message(R.string.route_update_complete_title, body)
+                }
 
                 else -> message(
                     R.string.route_update_errors_title,
@@ -727,22 +732,47 @@ class RouteFragment : ToolbarFragment(R.layout.layout_route), Toolbar.OnMenuItem
             .show()
         progressDialog = dialog
         viewLifecycleOwner.lifecycleScope.launch {
-            val (updated, error) = withContext(Dispatchers.IO) {
+            val (updated, error, activeName, activeSets) = withContext(Dispatchers.IO) {
+                val active = RouteManager.get(RouteManager.activeRouteId())
+                val name = active?.name?.ifBlank { "Default" } ?: "Default"
+                val sets = active?.rules.orEmpty()
+                    .filterNot { it.disabled }
+                    .flatMap { it.rule_set }
+                    .map { it.trim() }
+                    .filter { it.isNotEmpty() }
+                    .distinct()
+                    .map { RuleSetLabels.shortName(it) }
                 try {
                     val result = JSONObject(service.updateRuleSets())
-                    result.optInt("updated") to result.optString("error")
+                    RuleSetRefreshOutcome(result.optInt("updated"), result.optString("error"), name, sets)
                 } catch (e: Exception) {
-                    0 to e.readableMessage
+                    RuleSetRefreshOutcome(0, e.readableMessage, name, sets)
                 }
             }
             ruleSetUpdateBusy = false
             dialog.dismiss()
             progressDialog = null
             onServiceStateChanged()
-            val summary = resources.getQuantityString(R.plurals.route_rule_sets_refreshed, updated, updated)
+            val summary = when {
+                updated == 0 && error.isEmpty() && activeSets.isEmpty() ->
+                    getString(R.string.route_rule_sets_none_in_profile, activeName)
+                updated == 0 && error.isEmpty() ->
+                    getString(R.string.route_rule_sets_up_to_date, activeName) + "\n\n" + activeSets.joinToString("\n") { "• $it" }
+                activeSets.isNotEmpty() ->
+                    resources.getQuantityString(R.plurals.route_rule_sets_refreshed, updated, updated) +
+                        "\n\n" + activeSets.joinToString("\n") { "• $it" }
+                else -> resources.getQuantityString(R.plurals.route_rule_sets_refreshed, updated, updated)
+            }
             message(R.string.route_rule_sets_title, if (error.isEmpty()) summary else summary + "\n\n" + error)
         }
     }
+
+    private data class RuleSetRefreshOutcome(
+        val updated: Int,
+        val error: String,
+        val activeName: String,
+        val activeSets: List<String>,
+    )
 
     private fun refreshRepository() {
         val binding = LayoutProgressListBinding.inflate(layoutInflater)
