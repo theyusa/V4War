@@ -115,7 +115,10 @@ internal object ServiceCheckDialog {
             val texts = LinearLayout(context).apply {
                 orientation = LinearLayout.VERTICAL
                 addView(text(headline, BODY))
-                val extra = listOf(check.region, check.note).filter { it.isNotEmpty() }
+                val note = if (check.id == "reddit" && check.note == "HTTP 403") {
+                    context.getString(R.string.reach_denied_probe)
+                } else check.note
+                val extra = listOf(check.region, note).filter { it.isNotEmpty() }
                 if (extra.isNotEmpty()) addView(text(extra.joinToString(" — "), BODY).apply { setTextColor(muted) })
             }
             return LinearLayout(context).apply {

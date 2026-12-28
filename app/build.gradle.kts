@@ -15,6 +15,12 @@ val generateRootLicenseAsset by tasks.registering(Copy::class) {
     into(generatedLicenseAssets)
 }
 
+val serviceAssets = layout.buildDirectory.dir("generated/assets/serviceChecks")
+val generateServiceAssets by tasks.registering(Copy::class) {
+    from(rootProject.file("core/core/internal/servicecheck/checks.json"))
+    into(serviceAssets)
+}
+
 android {
     defaultConfig {
         externalNativeBuild {
@@ -61,11 +67,12 @@ android {
     }
     sourceSets.named("main") {
         assets.srcDir(generatedLicenseAssets)
+        assets.srcDir(serviceAssets)
     }
 }
 
 tasks.matching { it.name == "preBuild" }.configureEach {
-    dependsOn(generateRootLicenseAsset)
+    dependsOn(generateRootLicenseAsset, generateServiceAssets)
 }
 
 dependencies {
@@ -93,7 +100,7 @@ dependencies {
         exclude(group = "org.jetbrains.kotlin", module = "kotlin-stdlib")
     }
 
-    implementation("com.squareup.okhttp3:okhttp:5.0.0-alpha.3")
+    implementation("com.squareup.okhttp3:okhttp:5.0.0-alpha.14")
     implementation("org.osmdroid:osmdroid-android:6.1.20")
     implementation("org.yaml:snakeyaml:1.30")
     implementation("com.jakewharton:process-phoenix:2.1.2")

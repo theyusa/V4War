@@ -5,6 +5,7 @@ import android.net.Network
 import androidx.annotation.DrawableRes
 import io.nekohasekai.sagernet.R
 import io.nekohasekai.sagernet.database.DataStore
+import io.nekohasekai.sagernet.ktx.app
 import io.nekohasekai.sagernet.ktx.appUserAgent
 import io.nekohasekai.sagernet.ktx.newHttpClient
 import kotlinx.coroutines.CancellationException
@@ -55,6 +56,14 @@ data class ServiceProbeSpec(
     @DrawableRes val iconRes: Int = 0,
     val adaptDarkTint: Boolean = false,
 ) {
+    // Keep existing profile preferences and historical service reports readable.
+    val profileId: String get() = when (id) {
+        "openai" -> "chatgpt"
+        "youtube" -> "youtube_premium"
+        "google" -> "google_search"
+        else -> id
+    }
+
     enum class ProbeKind {
         CF_TRACE,
         HTTP_GET,
@@ -118,6 +127,17 @@ object ConnectivityChecker {
         connectivity: ConnectivityManager?,
     ): Flow<ServiceProbeResult> = channelFlow {
         val physical = if (!viaProxy) IpLookupEngine.findPhysicalNetwork(connectivity) else null
+        val unavailable = when {
+            viaProxy && !DataStore.serviceState.connected -> R.string.reach_offline
+            !viaProxy && DataStore.killSwitch -> R.string.reach_blocked
+            !viaProxy && physical == null -> R.string.reach_network
+            else -> null
+        }
+        if (unavailable != null) {
+            val reason = app.getString(unavailable)
+            specs.forEach { send(ServiceProbeResult(it, ConnectivityStatus.ERROR, detail = reason)) }
+            return@channelFlow
+        }
         val client = buildClient(viaProxy, physical)
         val sem = Semaphore(4)
         coroutineScope {
@@ -156,7 +176,7 @@ object ConnectivityChecker {
                 val body = resp.body?.string().orEmpty()
                 val loc = parseTraceLoc(body)
                 when {
-                    !resp.isSuccessful -> ServiceProbeResult(spec, ConnectivityStatus.BLOCKED, loc, rtt, "HTTP ${resp.code}")
+                    !resp.isSuccessful -> ServiceProbeResult(spec, httpStatus(spec, resp.code), loc, rtt, "HTTP ${resp.code}")
                     loc.isNotBlank() && spec.restrictedRegions.contains(loc.uppercase()) ->
                         ServiceProbeResult(spec, ConnectivityStatus.PARTIAL, loc, rtt, "Region restricted ($loc)")
                     else -> ServiceProbeResult(spec, ConnectivityStatus.AVAILABLE, loc, rtt, "HTTP ${resp.code}")
@@ -169,6 +189,14 @@ object ConnectivityChecker {
             val rtt = ((System.nanoTime() - startNs) / 1_000_000L).coerceAtLeast(1)
             ServiceProbeResult(spec, ConnectivityStatus.ERROR, "", rtt, e.message ?: "Connection failed")
         }
+    }
+
+    internal fun httpStatus(spec: ServiceProbeSpec, code: Int): ConnectivityStatus = when {
+        code in 200..299 -> ConnectivityStatus.AVAILABLE
+        code == 403 && spec.id == "reddit" -> ConnectivityStatus.PARTIAL
+        code == 403 || code == 451 -> ConnectivityStatus.BLOCKED
+        code in 500..599 -> ConnectivityStatus.ERROR
+        else -> ConnectivityStatus.PARTIAL
     }
 
     internal suspend fun probeHttpGet(spec: ServiceProbeSpec, client: OkHttpClient, startNs: Long): ServiceProbeResult {
@@ -193,9 +221,7 @@ object ConnectivityChecker {
                     spec.id == "discord" && (resp.request.url.scheme != "https" ||
                         resp.request.url.host !in setOf("discord.com", "www.discord.com")) -> ConnectivityStatus.PARTIAL
                     spec.id == "discord" && code in 300..399 -> ConnectivityStatus.PARTIAL
-                    code == 403 || code == 451 -> ConnectivityStatus.BLOCKED
-                    code in 200..399 -> ConnectivityStatus.AVAILABLE
-                    else -> ConnectivityStatus.PARTIAL
+                    else -> httpStatus(spec, code)
                 }
 
                 var region = ""
@@ -270,7 +296,7 @@ object ConnectivityChecker {
         val httpRes = probeHttpGet(spec, client, startNs)
         if (httpRes.status == ConnectivityStatus.AVAILABLE) return httpRes
         val tcpHost = spec.tcpHost ?: return httpRes
-        if (!viaProxy || !DataStore.serviceState.connected) {
+        if (!viaProxy && !DataStore.killSwitch) {
             try {
                 (physical?.socketFactory?.createSocket() ?: Socket()).use { socket ->
                     withImmediateCancel(onCancel = { socket.close() }) {
@@ -303,11 +329,15 @@ object ConnectivityChecker {
 
     private fun buildClient(viaProxy: Boolean, physical: Network?): OkHttpClient {
         // newHttpClient also binds to the VPN network when the mixed inbound is disabled.
-        if (viaProxy && DataStore.serviceState.connected) {
-            return newHttpClient(viaProxy = true, timeoutSeconds = 10)
+        if (viaProxy) {
+            val client = newHttpClient(viaProxy = true, timeoutSeconds = 10)
+            check(DataStore.serviceState.connected) { app.getString(R.string.reach_offline) }
+            return client
         }
         val base = newHttpClient(viaProxy = false, timeoutSeconds = 10)
-        return if (physical == null) base else base.newBuilder()
+        requireNotNull(physical)
+        return base.newBuilder()
+            .proxy(java.net.Proxy.NO_PROXY)
             .socketFactory(physical.socketFactory)
             .dns(
                 Dns { host ->

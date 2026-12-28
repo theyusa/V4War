@@ -271,6 +271,7 @@
     <string name="ping_start">Start Ping</string>
     <string name="ping_stop">Stop</string>
     <string name="ping_clear">Clear</string>
+    <string name="ping_vpn_required">Proxy ping could not start. Connect the VPN and make sure this app uses it, then try again.</string>
     <string name="ping_empty_host_error">Enter a target host or IP</string>
     <string name="ping_live_rtt_chart">Live RTT Timeline</string>
     <string name="ping_stat_avg">Average</string>
@@ -403,7 +404,7 @@
     <string name="dns_bench_results_empty">Tap Start to benchmark DoH, DoT, DoQ, TCP &amp; UDP DNS servers in parallel</string>
 
     <!-- SNI & Zero-Rating Scanner -->
-    <string name="tools_sni_scanner">SNI &amp; Response Inspector</string>
+    <string name="tools_sni_scanner">SNI Inspector</string>
     <string name="tools_row_sni_scanner_summary">Inspect TLS/SNI certificate, HTTP headers, IPs, CDN &amp; CT logs</string>
     <string name="sni_host_hint">Host or domain (e.g. chatgpt.com)</string>
     <string name="sni_scan_start">Inspect</string>
@@ -454,4 +455,46 @@
     <string name="sni_default_route">Default</string>
     <string name="plugin_signer_invalid">The APK signature does not match the trusted plugin signing key.</string>
     <string name="plugin_signer_changed">The APK signature does not match the installed plugin. The update was stopped.</string>
+    <string name="sni_check_intro">Inspect an address from end to end</string>
+    <string name="sni_check_how">Check IP, TLS, HTTP, CDN and certificate records in one tap.</string>
+    <string name="sni_check_steps">What we check</string>
+    <string name="sni_check_recent">Recent checks</string>
+    <string name="sni_check_settings">Request settings</string>
+    <string name="sni_check_http">Status and headers</string>
+    <string name="sni_check_tls">Handshake and certificate</string>
+    <string name="sni_check_ips">Address resolution</string>
+    <string name="sni_check_cdn">Provider detection</string>
+    <string name="sni_check_ct">Certificate records</string>
+    <string name="sni_check_running">Checking…</string>
+    <string name="sni_check_stopped">Stopped</string>
+    <string name="sni_check_ok">Site responded</string>
+    <string name="sni_check_redirect">Site redirects</string>
+    <string name="sni_check_fail">No HTTP response</string>
+    <string name="sni_check_denied">HTTP error</string>
+    <string name="sni_check_left">Days left</string>
+    <string name="sni_check_slow">Longest step</string>
+    <string name="sni_check_retry">Try %1$s</string>
+    <string name="sni_check_all">Expand all</string>
+    <string name="sni_check_none">Collapse all</string>
+    <string name="sni_check_copy">Copy report</string>
+    <string name="sni_check_skip">Skipped for HTTP</string>
+    <string name="sni_check_addr">%1$d addresses</string>
+    <string name="sni_check_unknown">No known CDN detected</string>
+    <string name="sni_check_change">Settings changed. Run the check again.</string>
+    <string name="sni_check_vpn">Connect the VPN to check via proxy.</string>
+    <string name="sni_check_direct">No physical network available.</string>
+    <string name="sni_check_another">Check another address</string>
+    <string name="sni_check_ctfail">Certificate records unavailable from %1$s.</string>
+    <string name="sni_check_done">%1$d of %2$d checks completed</string>
+    <string name="sni_list_title">Domain list</string>
+    <string name="sni_list_add">Add domains</string>
+    <string name="sni_list_edit">Edit list</string>
+    <string name="sni_list_help">Separate domains with spaces, commas or new lines. Only unique hostnames are kept. Select one to inspect.</string>
+    <string name="sni_list_invalid">Invalid domain (%1$d)</string>
+    <string name="sni_list_save">Save list</string>
+    <string name="sni_list_new">New address</string>
+    <string name="sni_list_copy">Copy report</string>
+    <string name="sni_list_count">%1$d domains</string>
+    <string name="sni_list_modify">Edit</string>
+    <string name="sni_list_clear">Clear list</string>
 </resources>

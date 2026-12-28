@@ -51,10 +51,20 @@ internal object ServiceDefinitions {
             parsed = fresh.second
         }
         val picked = parsed?.takeIf { it.integer("revision") > embedded.integer("revision") }
-        val description = picked ?: embedded
+        val text: String
+        val description: JsonObject
+        try {
+            val source = if (picked != null) requireNotNull(cached) else {
+                app.assets.open("checks.json").bufferedReader().use { it.readText() }
+            }
+            text = ServiceWebChecks.document(JsonInput.parseObject(source))
+            description = describe(text)
+        } catch (e: Exception) {
+            return Definitions("", ServiceCatalog.EMPTY, e.readableMessage)
+        }
         val list = description.toCompact()
         ServiceCatalog.save(list)
-        return Definitions(if (picked != null) cached.orEmpty() else "", ServiceCatalog.parse(description), list = list)
+        return Definitions(text, ServiceCatalog.parse(description), list = list)
     }
 
     private fun describe(document: String): JsonObject = JsonInput.parseObject(Mobile.parseServiceChecks(document))

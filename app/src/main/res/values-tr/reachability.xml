@@ -1,0 +1,20 @@
+<resources>
+    <string name="reach_title">Erişilebilirlik testi</string>
+    <string name="reach_direct">Direkt</string>
+    <string name="reach_proxy">Proxy</string>
+    <string name="reach_start">Testi başlat</string>
+    <string name="reach_again">Yeniden test et</string>
+    <string name="reach_one">Bu servisi test et</string>
+    <string name="reach_busy">Test sürüyor…</string>
+    <string name="reach_untested">Henüz test edilmedi</string>
+    <string name="reach_offline">Proxy testi için önce bir profile bağlanın.</string>
+    <string name="reach_blocked">Kill switch açıkken direkt test yapılamaz.</string>
+    <string name="reach_network">Fiziksel ağ bulunamadı.</string>
+    <string name="reach_ready">Hazır</string>
+    <string name="reach_ok">Açık</string>
+    <string name="reach_partial">Kısmi</string>
+    <string name="reach_error">Hata</string>
+    <string name="reach_restricted">Bölge kısıtlaması</string>
+    <string name="reach_unverified">Doğrulanamadı</string>
+    <string name="reach_denied_probe">HTTP 403 · Test isteği reddedildi</string>
+</resources>

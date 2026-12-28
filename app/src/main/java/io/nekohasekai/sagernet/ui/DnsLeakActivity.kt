@@ -1,539 +1,364 @@
 package io.nekohasekai.sagernet.ui
 
 import android.animation.ObjectAnimator
-import android.animation.PropertyValuesHolder
 import android.animation.ValueAnimator
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
 import android.content.res.ColorStateList
-import android.graphics.Color
+import android.graphics.Typeface
+import android.graphics.drawable.GradientDrawable
 import android.net.ConnectivityManager
-import android.net.NetworkCapabilities
 import android.os.Build
 import android.os.Bundle
-import android.view.MenuItem
+import android.view.Gravity
 import android.view.View
-import android.widget.TextView
-import android.widget.Toast
+import android.view.animation.LinearInterpolator
+import android.widget.*
 import androidx.core.graphics.ColorUtils
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.isVisible
 import androidx.lifecycle.lifecycleScope
-import com.google.android.material.color.MaterialColors
+import com.google.android.material.progressindicator.CircularProgressIndicator
 import io.nekohasekai.sagernet.R
+import io.nekohasekai.sagernet.SagerNet
 import io.nekohasekai.sagernet.database.DataStore
 import io.nekohasekai.sagernet.databinding.ActivityDnsLeakBinding
-import io.nekohasekai.sagernet.ktx.appUserAgent
+import io.nekohasekai.sagernet.ktx.animationsEnabled
 import io.nekohasekai.sagernet.ktx.dp2px
 import io.nekohasekai.sagernet.ktx.getColorAttr
-import io.nekohasekai.sagernet.ktx.newHttpClient
-import io.nekohasekai.sagernet.ui.settings.ExpressiveSettingsHelper
-import io.nekohasekai.sagernet.utils.toolbox.IpLookupEngine
-import io.nekohasekai.sagernet.widget.applyListInsets
+import io.nekohasekai.sagernet.ui.DnsVerdictView.State
+import com.google.android.material.button.MaterialButton
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
+import io.nekohasekai.sagernet.utils.Theme
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import okhttp3.Request
-import org.json.JSONObject
+import java.net.Inet6Address
 import java.net.InetAddress
+import java.util.Date
 
 class DnsLeakActivity : ThemedActivity() {
-
     private lateinit var binding: ActivityDnsLeakBinding
+    private lateinit var rows: List<Step>
+    private lateinit var spin: ObjectAnimator
     private var testJob: Job? = null
-    private var refreshAction: ExpressiveSettingsHelper.FloatingPillAction? = null
-    private var shieldPulseAnim: ObjectAnimator? = null
-    private var refreshSpinAnim: ObjectAnimator? = null
+    private val dark by lazy { Theme.usingNightMode(this) }
+    private val accent by lazy { if (dark) 0xff4fdcc6.toInt() else 0xff00695c.toInt() }
+    private val info by lazy { if (dark) 0xff87bcff.toInt() else 0xff135ba3.toInt() }
+    private val muted by lazy { getColorAttr(android.R.attr.textColorSecondary) }
+    private val errorColor by lazy { if (dark) 0xffff8178.toInt() else 0xffb3261e.toInt() }
+    private val line by lazy { ColorUtils.setAlphaComponent(muted, 42) }
+    private val nested by lazy { Theme.resolveNestedBoxBackground(this) }
+    private val unavailable get() = getString(R.string.network_interfaces_unavailable)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         binding = ActivityDnsLeakBinding.inflate(layoutInflater)
         setContentView(binding.root)
-
-        val header = ExpressiveSettingsHelper.attachActivityFloatingHeader(
-            this,
-            binding.root,
-            getString(R.string.tools_dns_leak),
-        )
-        refreshAction = header?.addActionButton(
-            this,
-            R.drawable.ic_baseline_refresh_24,
-            getString(R.string.ip_lookup_refresh),
-        ) {
-            if (testJob?.isActive != true) runDnsLeakTest()
+        ViewCompat.setOnApplyWindowInsetsListener(binding.root) { view, insets ->
+            val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
+            view.setPadding(bars.left, bars.top, bars.right, bars.bottom)
+            insets
         }
-        styleExpressiveCards()
-
-        binding.btnCopyEgressIp.setOnClickListener {
-            val ip = binding.textEgressIp.text.toString()
-            if (ip.isNotBlank() && ip != "-") copyToClipboard("Egress IP", ip)
+        binding.back.setOnClickListener { finish() }
+        binding.refresh.setOnClickListener { runTest() }
+        for (button in listOf(binding.back, binding.refresh)) {
+            button.background = box(nested, 21)
+            button.setColorFilter(accent)
         }
-
-        binding.btnCopyResolverIp.setOnClickListener {
-            val ip = binding.textResolverIp.text.toString()
-            if (ip.isNotBlank() && ip != "-") copyToClipboard("DNS Resolver IP", ip)
+        spin = ObjectAnimator.ofFloat(binding.refresh, View.ROTATION, 0f, 360f).apply {
+            duration = 1000
+            repeatCount = ValueAnimator.INFINITE
+            interpolator = LinearInterpolator()
         }
-
-        runDnsLeakTest()
-    }
-
-    override fun onOptionsItemSelected(item: MenuItem): Boolean {
-        if (item.itemId == android.R.id.home) {
-            finish()
-            return true
+        binding.steps.background = box(Theme.resolveCardBackground(this), 24)
+        rows = listOf(R.string.dns_check_egress, R.string.dns_check_resolver,
+            R.string.dns_check_fake, R.string.dns_check_system).mapIndexed { index, title ->
+            Step(index, getString(title))
         }
-        return super.onOptionsItemSelected(item)
+        runTest()
     }
 
     override fun onDestroy() {
+        spin.cancel()
         super.onDestroy()
-        testJob?.cancel()
-        stopTestingAnimations()
     }
 
-    private fun styleExpressiveCards() {
-        binding.scrollDnsLeak.applyListInsets()
-        listOf(
-            binding.cardVerdict,
-            binding.cardDetails,
-        ).forEach { ExpressiveSettingsHelper.styleExpressiveCard(it, cornerRadiusDp = 20f) }
-
-        ExpressiveSettingsHelper.applySquircleIcon(binding.imageVerdictIcon, R.drawable.ic_baseline_security_24, sizeDp = 38, iconSizeDp = 20)
-        ExpressiveSettingsHelper.applySquircleIcon(binding.iconFakeIpBadge, R.drawable.ic_baseline_layers_24, sizeDp = 32, iconSizeDp = 17)
-        ExpressiveSettingsHelper.applySquircleIcon(binding.iconEgressBadge, R.drawable.baseline_public_24, sizeDp = 32, iconSizeDp = 17)
-        ExpressiveSettingsHelper.applySquircleIcon(binding.iconResolverBadge, R.drawable.ic_action_dns, sizeDp = 32, iconSizeDp = 17)
-        ExpressiveSettingsHelper.applySquircleIcon(binding.iconSystemDnsBadge, R.drawable.ic_action_settings, sizeDp = 32, iconSizeDp = 17)
-
-        ExpressiveSettingsHelper.styleExpressiveNestedBox(binding.layoutRecommendation, cornerRadiusDp = 12f, strokeAlpha = 140)
-        ExpressiveSettingsHelper.styleExpressiveNestedBox(binding.layoutFakeIpSamples, cornerRadiusDp = 12f, strokeAlpha = 140)
-
-        val accent = ExpressiveSettingsHelper.resolveAccentColor(this)
-        binding.progressIndicator.setIndicatorColor(accent)
-        binding.progressIndicator.trackColor = ColorUtils.setAlphaComponent(accent, 45)
-        listOf(
-            binding.progressEgress,
-            binding.progressResolver,
-            binding.progressFakeIp,
-            binding.progressSystemDns,
-        ).forEach { it.setIndicatorColor(accent) }
-        binding.iconRecommendation.imageTintList = ColorStateList.valueOf(accent)
-        binding.btnCopyEgressIp.iconTint = ColorStateList.valueOf(accent)
-        binding.btnCopyResolverIp.iconTint = ColorStateList.valueOf(accent)
-
-        ExpressiveSettingsHelper.styleExpressiveBadge(binding.badgeVerdict)
-        ExpressiveSettingsHelper.styleExpressiveBadge(binding.badgeFakeIp)
-        ExpressiveSettingsHelper.styleExpressiveBadge(binding.badgeWarp)
-        ExpressiveSettingsHelper.styleExpressiveBadge(binding.badgeResolverStatus)
+    private fun box(color: Int, radius: Int) = GradientDrawable().apply {
+        setColor(color)
+        cornerRadius = dp2px(radius).toFloat()
+        setStroke(1, line)
     }
 
-    private fun copyToClipboard(label: String, text: String) {
-        val clipboard = getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager ?: return
-        clipboard.setPrimaryClip(ClipData.newPlainText(label, text))
-        Toast.makeText(this, R.string.network_interfaces_copied, Toast.LENGTH_SHORT).show()
+    private fun label(size: Float, bold: Boolean = false) = TextView(this).apply {
+        textSize = size
+        if (bold) setTypeface(Typeface.DEFAULT, Typeface.BOLD) else setTextColor(muted)
     }
 
-    private fun startTestingAnimations() {
-        stopTestingAnimations()
-        refreshAction?.let { act ->
-            act.container.isEnabled = false
-            act.container.alpha = 0.55f
-            refreshSpinAnim = ObjectAnimator.ofFloat(act.icon, View.ROTATION, 0f, 360f).apply {
-                duration = 900L
-                repeatCount = ValueAnimator.INFINITE
-                interpolator = android.view.animation.LinearInterpolator()
-                start()
+    private fun column() = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+    private fun horizontal() = LinearLayout(this).apply { gravity = Gravity.CENTER_VERTICAL }
+    private fun flexible() = LinearLayout.LayoutParams(0, -2, 1f)
+
+    private inner class Step(val index: Int, val title: String) {
+        val head = horizontal()
+        val mark = label(13f, true).apply { gravity = Gravity.CENTER }
+        val spinner = CircularProgressIndicator(this@DnsLeakActivity).apply {
+            trackThickness = dp2px(3)
+            indicatorSize = dp2px(26)
+            indicatorInset = 0
+            setIndicatorColor(info)
+            isIndeterminate = true
+        }
+        val summary = label(12.5f)
+        val arrow = ImageView(this@DnsLeakActivity).apply {
+            setImageResource(R.drawable.ic_baseline_expand_more_24)
+            setColorFilter(muted)
+        }
+        val body = column().apply { setPadding(dp2px(14), 0, dp2px(14), dp2px(12)) }
+
+        init {
+            if (index > 0) binding.steps.addView(View(this@DnsLeakActivity).apply { setBackgroundColor(line) }, -1, 1)
+            head.minimumHeight = dp2px(64)
+            head.setPadding(dp2px(14), dp2px(10), dp2px(14), dp2px(10))
+            head.addView(FrameLayout(this@DnsLeakActivity).apply {
+                addView(mark, -1, -1)
+                addView(spinner, FrameLayout.LayoutParams(-2, -2, Gravity.CENTER))
+            }, dp2px(36), dp2px(36))
+            head.addView(column().apply {
+                setPadding(dp2px(12), 0, dp2px(12), 0)
+                addView(label(15f, true).apply { text = title })
+                addView(summary)
+            }, flexible())
+            head.addView(arrow, dp2px(18), dp2px(18))
+            binding.steps.addView(head)
+            binding.steps.addView(body)
+            head.setOnClickListener {
+                body.isVisible = !body.isVisible
+                val rotation = if (body.isVisible) 180f else 0f
+                if (animationsEnabled()) {
+                    arrow.animate().rotation(rotation).setDuration(150).start()
+                    if (body.isVisible) {
+                        body.alpha = 0f
+                        body.animate().alpha(1f).setDuration(130).start()
+                    }
+                } else arrow.rotation = rotation
             }
         }
-        shieldPulseAnim = ObjectAnimator.ofPropertyValuesHolder(
-            binding.imageVerdictIcon,
-            PropertyValuesHolder.ofFloat(View.SCALE_X, 1f, 1.09f),
-            PropertyValuesHolder.ofFloat(View.SCALE_Y, 1f, 1.09f),
-            PropertyValuesHolder.ofFloat(View.ALPHA, 1f, 0.72f),
-        ).apply {
-            duration = 700L
-            repeatMode = ValueAnimator.REVERSE
-            repeatCount = ValueAnimator.INFINITE
-            start()
+
+        fun reset() {
+            body.animate().cancel()
+            body.alpha = 1f
+            body.removeAllViews()
+            body.isVisible = false
+            arrow.animate().cancel()
+            arrow.rotation = 0f
+            arrow.isVisible = false
+            head.isEnabled = false
+            spinner.isVisible = true
+            mark.text = ""
+            mark.background = box(nested, 18)
+            mark.setTextColor(muted)
+            summary.setText(R.string.dns_check_wait)
+        }
+
+        fun finishStep(text: String, passed: Boolean?) {
+            spinner.isVisible = false
+            summary.text = text
+            val color = when (passed) { true -> accent; false -> errorColor; null -> info }
+            mark.background = box(color, 18)
+            mark.setTextColor(if (ColorUtils.calculateLuminance(color) > 0.4) 0xff00201c.toInt() else -1)
+            mark.text = when (passed) { true -> "✓"; false -> "✕"; null -> "i" }
+            head.isEnabled = body.childCount > 0
+            arrow.isVisible = head.isEnabled
+            updateProgress()
+        }
+
+        fun detail(key: String, value: String, color: Int? = null) {
+            body.addView(horizontal().apply {
+                setPadding(0, dp2px(7), 0, dp2px(7))
+                addView(label(13f).apply { text = key }, flexible())
+                addView(label(13f).apply {
+                    text = value
+                    gravity = Gravity.END
+                    setTextColor(color ?: getColorAttr(android.R.attr.textColorPrimary))
+                    setTextIsSelectable(true)
+                }, flexible())
+            })
+        }
+
+        fun address(exit: DnsLeakProbe.Exit?, warning: Boolean = false) {
+            if (exit == null) {
+                finishStep(unavailable, null)
+                return
+            }
+            body.addView(horizontal().apply {
+                addView(column().apply {
+                    addView(label(19f, true).apply { text = exit.ip })
+                    if (exit.note.isNotBlank()) addView(label(12.5f).apply { text = exit.note })
+                }, flexible())
+                addView(ImageButton(context).apply {
+                    background = box(nested, 14)
+                    setImageResource(R.drawable.ic_content_copy)
+                    setColorFilter(accent)
+                    contentDescription = getString(R.string.action_copy)
+                    setOnClickListener {
+                        val clipboard = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+                        clipboard.setPrimaryClip(ClipData.newPlainText(title, exit.ip))
+                        if (Build.VERSION.SDK_INT < 33) Toast.makeText(context, R.string.network_interfaces_copied, Toast.LENGTH_SHORT).show()
+                    }
+                }, dp2px(42), dp2px(42))
+            })
+            finishStep(listOf(exit.ip, exit.note).filter { it.isNotBlank() }.joinToString(" · "), !warning)
         }
     }
 
-    private fun stopTestingAnimations() {
-        shieldPulseAnim?.cancel()
-        shieldPulseAnim = null
-        binding.imageVerdictIcon.scaleX = 1f
-        binding.imageVerdictIcon.scaleY = 1f
-        binding.imageVerdictIcon.alpha = 1f
-
-        refreshSpinAnim?.cancel()
-        refreshSpinAnim = null
-        refreshAction?.let { act ->
-            act.container.isEnabled = true
-            act.container.alpha = 1f
-            act.icon.rotation = 0f
-        }
+    private fun updateProgress() {
+        val pending = rows.filter { it.spinner.isVisible }
+        val percent = (rows.size - pending.size) * 100 / rows.size
+        binding.orb.show(State.RUNNING, info, percent)
+        pending.firstOrNull()?.let { binding.note.text = getString(R.string.dns_check_checking, it.title) }
     }
 
-    private fun fadeInViews(vararg views: View) {
-        views.forEach { v ->
-            v.alpha = 0f
-            v.animate().alpha(1f).setDuration(220L).start()
-        }
-    }
-
-    private fun runDnsLeakTest() {
-        testJob?.cancel()
-        binding.progressIndicator.visibility = View.VISIBLE
-        startTestingAnimations()
-
-        ExpressiveSettingsHelper.applySquircleIcon(binding.imageVerdictIcon, R.drawable.ic_baseline_security_24, sizeDp = 38, iconSizeDp = 20)
-        ExpressiveSettingsHelper.styleExpressiveBadge(binding.badgeVerdict)
-        binding.textVerdictTitle.setText(R.string.dns_leak_verdict_card_title)
-        binding.badgeVerdict.visibility = View.VISIBLE
-        binding.badgeVerdict.setText(R.string.connection_test_testing)
-        binding.textVerdictDesc.setText(R.string.testing_dns)
-        binding.layoutRecommendation.visibility = View.GONE
-
-        binding.progressFakeIp.visibility = View.VISIBLE
-        binding.badgeFakeIp.visibility = View.GONE
-        binding.textFakeIpSummary.visibility = View.GONE
-        binding.layoutFakeIpSamples.removeAllViews()
-        binding.layoutFakeIpSamples.visibility = View.GONE
-
-        binding.progressEgress.visibility = View.VISIBLE
-        binding.badgeWarp.visibility = View.GONE
-        binding.textEgressIp.visibility = View.GONE
-        binding.btnCopyEgressIp.visibility = View.GONE
-        binding.textEgressLocation.visibility = View.GONE
-
-        binding.progressResolver.visibility = View.VISIBLE
-        binding.badgeResolverStatus.visibility = View.GONE
-        binding.textResolverIp.visibility = View.GONE
-        binding.btnCopyResolverIp.visibility = View.GONE
-        binding.textResolverGeo.visibility = View.GONE
-        binding.textResolverNote.visibility = View.GONE
-
-        binding.progressSystemDns.visibility = View.VISIBLE
-        binding.textSystemDnsSummary.visibility = View.GONE
-        binding.textPrivateDns.visibility = View.GONE
-
-        testJob = lifecycleScope.launch(Dispatchers.IO) {
-            val connectivity = getSystemService(ConnectivityManager::class.java)
-            val vpnNet = IpLookupEngine.findVpnNetwork(connectivity)
-            val activeNet = vpnNet ?: connectivity?.activeNetwork
-            val link = activeNet?.let { connectivity?.getLinkProperties(it) }
-
-            val isVpnConnected = IpLookupEngine.isVpnActive(connectivity) ||
-                (link?.interfaceName?.startsWith("tun") == true)
-
-            val activeIface = link?.interfaceName ?: if (isVpnConnected) "tun0" else "wlan0"
-            val activeDnsServers = link?.dnsServers?.map { it.hostAddress.orEmpty() }?.filter { it.isNotBlank() }.orEmpty()
-            val isPrivateDns = if (Build.VERSION.SDK_INT >= 29) link?.isPrivateDnsActive == true else false
-            val privateDnsServer = if (Build.VERSION.SDK_INT >= 29) link?.privateDnsServerName else null
-
-            val physicalDnsServers = mutableListOf<String>()
-            @Suppress("DEPRECATION")
-            connectivity?.allNetworks?.forEach { net ->
-                val c = connectivity.getNetworkCapabilities(net)
-                if (c != null && !c.hasTransport(NetworkCapabilities.TRANSPORT_VPN)) {
-                    connectivity.getLinkProperties(net)?.dnsServers?.forEach { dns ->
-                        val host = dns.hostAddress.orEmpty()
-                        if (host.isNotBlank()) physicalDnsServers.add(host)
+    private fun runTest(reloading: Boolean = false) {
+        if (testJob?.isActive == true) return
+        binding.scrollDnsLeak.scrollTo(0, 0)
+        binding.refresh.isEnabled = false
+        binding.refresh.alpha = 0.35f
+        if (animationsEnabled()) spin.start()
+        binding.verdict.setText(R.string.dns_check_testing)
+        binding.verdict.setTextColor(getColorAttr(android.R.attr.textColorPrimary))
+        binding.lastTest.text = ""
+        rows.forEach { it.reset() }
+        updateProgress()
+        testJob = lifecycleScope.launch {
+            try {
+                if (reloading) {
+                    delay(1000)
+                    for (attempt in 1..20) {
+                        if (DataStore.serviceState.connected) break
+                        delay(300)
                     }
                 }
+                measureDns()
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                rows.filter { !it.head.isEnabled }.forEach { it.finishStep(unavailable, null) }
+                verdict(State.UNKNOWN, R.string.dns_check_unknown, R.string.dns_check_unknown_note)
+            } finally {
+                spin.cancel()
+                binding.refresh.rotation = 0f
+                binding.refresh.alpha = 1f
+                binding.refresh.isEnabled = true
             }
+        }
+    }
 
-            withContext(Dispatchers.Main) {
-                binding.progressSystemDns.visibility = View.GONE
-                binding.textSystemDnsSummary.visibility = View.VISIBLE
-                val dnsDisplay = if (activeDnsServers.isNotEmpty()) activeDnsServers.joinToString(", ") else getString(R.string.dns_leak_none)
-                binding.textSystemDnsSummary.text = getString(R.string.dns_leak_active_dns_fmt, dnsDisplay, activeIface)
-                binding.textPrivateDns.visibility = View.VISIBLE
-                binding.textPrivateDns.text = if (isPrivateDns) {
-                    getString(R.string.network_interfaces_private_dns_active, privateDnsServer ?: getString(R.string.dns_leak_auto))
+    private fun addFakeIpAction() {
+        val action = horizontal()
+        action.addView(label(12.5f).apply {
+            setText(if (DataStore.serviceState.connected) R.string.dns_check_hint else R.string.dns_check_next)
+        }, flexible())
+        action.addView(MaterialButton(this).apply {
+            setText(R.string.dns_check_enable)
+            textSize = 13f
+            minimumWidth = 0
+            minWidth = 0
+            setPaddingRelative(dp2px(16), 0, dp2px(16), 0)
+            backgroundTintList = ColorStateList.valueOf(accent)
+            setTextColor(if (dark) 0xff00201c.toInt() else -1)
+            setOnClickListener {
+                isEnabled = false
+                val reload = DataStore.serviceState.connected
+                DataStore.fakedns = true
+                if (reload) {
+                    SagerNet.reloadService()
+                    runTest(reloading = true)
                 } else {
-                    getString(R.string.network_interfaces_private_dns_none)
-                }
-                fadeInViews(binding.textSystemDnsSummary, binding.textPrivateDns)
-            }
-
-            val probeDomains = listOf("www.google.com", "cloudflare.com", "wikipedia.org")
-            val fakeIpSamples = mutableListOf<Pair<String, String>>()
-            var fakeIpDetected = false
-
-            for (domain in probeDomains) {
-                runCatching {
-                    val addresses = InetAddress.getAllByName(domain)
-                    val ip = addresses.firstOrNull()?.hostAddress
-                    if (ip != null) {
-                        fakeIpSamples.add(domain to ip)
-                        if (ip.startsWith("198.18.") || ip.startsWith("198.19.")) {
-                            fakeIpDetected = true
-                        }
-                    }
+                    action.isVisible = false
+                    showUserMessage(context, R.string.dns_check_next, Toast.LENGTH_SHORT)
                 }
             }
-            withContext(Dispatchers.Main) {
-                renderFakeIpStep(isVpnConnected, fakeIpDetected, fakeIpSamples)
-            }
-
-            var egressIp: String? = null
-            var egressLoc: String? = null
-            var egressWarp: String? = null
-
-            runCatching {
-                val req = Request.Builder()
-                    .url("https://1.1.1.1/cdn-cgi/trace")
-                    .header("User-Agent", appUserAgent())
-                    .build()
-                val client = newHttpClient(viaProxy = false, timeoutSeconds = 8)
-                client.newCall(req).execute().use { resp ->
-                    val body = resp.body?.string().orEmpty()
-                    for (line in body.lines()) {
-                        val trimmed = line.trim()
-                        if (trimmed.startsWith("ip=")) egressIp = trimmed.substringAfter("ip=").trim()
-                        if (trimmed.startsWith("loc=")) egressLoc = trimmed.substringAfter("loc=").trim()
-                        if (trimmed.startsWith("warp=")) egressWarp = trimmed.substringAfter("warp=").trim()
-                    }
-                }
-            }
-
-            if (egressIp.isNullOrBlank()) {
-                runCatching {
-                    val req = Request.Builder()
-                        .url("https://api.ipify.org?format=json")
-                        .header("User-Agent", appUserAgent())
-                        .build()
-                    val client = newHttpClient(viaProxy = false, timeoutSeconds = 8)
-                    client.newCall(req).execute().use { resp ->
-                        val json = JSONObject(resp.body?.string().orEmpty())
-                        egressIp = json.optString("ip").takeIf { it.isNotBlank() }
-                    }
-                }
-            }
-            withContext(Dispatchers.Main) {
-                renderEgressStep(egressIp, egressLoc, egressWarp)
-            }
-
-            var resolverIp: String? = null
-            var resolverGeo: String? = null
-
-            runCatching {
-                val req = Request.Builder()
-                    .url("https://edns.ip-api.com/json")
-                    .header("User-Agent", appUserAgent())
-                    .build()
-                val client = newHttpClient(viaProxy = false, timeoutSeconds = 12)
-                    .newBuilder()
-                    .followRedirects(true)
-                    .followSslRedirects(true)
-                    .build()
-                client.newCall(req).execute().use { resp ->
-                    val body = resp.body?.string().orEmpty()
-                    val json = JSONObject(body)
-                    val dnsObj = json.optJSONObject("dns")
-                    if (dnsObj != null) {
-                        resolverIp = dnsObj.optString("ip").takeIf { it.isNotBlank() }
-                        resolverGeo = dnsObj.optString("geo").takeIf { it.isNotBlank() }
-                    }
-                }
-            }
-
-            withContext(Dispatchers.Main) {
-                renderResolverStep(resolverIp, resolverGeo)
-                renderVerdict(
-                    isVpnConnected = isVpnConnected,
-                    physicalDns = physicalDnsServers,
-                    fakeIpDetected = fakeIpDetected,
-                    resolverIp = resolverIp,
-                    resolverGeo = resolverGeo,
-                )
-            }
-        }
+        }, LinearLayout.LayoutParams(-2, dp2px(46)).apply { marginStart = dp2px(8) })
+        rows[2].body.addView(action)
     }
 
-    private fun renderFakeIpStep(
-        isVpnConnected: Boolean,
-        fakeIpDetected: Boolean,
-        fakeIpSamples: List<Pair<String, String>>,
-    ) {
-        binding.progressFakeIp.visibility = View.GONE
-        binding.badgeFakeIp.visibility = View.VISIBLE
-        binding.textFakeIpSummary.visibility = View.VISIBLE
-        ExpressiveSettingsHelper.styleExpressiveBadge(binding.badgeFakeIp)
-        if (fakeIpDetected) {
-            binding.badgeFakeIp.text = getString(R.string.dns_leak_fakeip_active, "198.18.0.0/15")
-            binding.textFakeIpSummary.text = getString(R.string.dns_leak_fakeip_desc)
-        } else {
-            binding.badgeFakeIp.text = getString(R.string.dns_leak_fakeip_inactive)
-            binding.textFakeIpSummary.text = getString(
-                if (isVpnConnected) R.string.dns_leak_fakeip_inactive_vpn_desc
-                else R.string.dns_leak_fakeip_inactive_direct_desc,
-            )
+    private suspend fun measureDns() = coroutineScope {
+        val manager = getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
+        val probe = withContext(Dispatchers.IO) { DnsLeakProbe(manager) }
+        val exitTask = async {
+            val result = withContext(Dispatchers.IO) { probe.egress() }
+            rows[0].address(result)
+            result
         }
-
-        val textColorPrimary = getColorAttr(android.R.attr.textColorPrimary)
-        binding.layoutFakeIpSamples.removeAllViews()
-        binding.layoutFakeIpSamples.visibility = if (fakeIpSamples.isEmpty()) View.GONE else View.VISIBLE
-        fakeIpSamples.forEach { (domain, ip) ->
-            val sampleView = TextView(this).apply {
-                text = "$domain  ->  $ip"
-                textSize = 13f
-                typeface = android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL)
-                fontFeatureSettings = "tnum"
-                setTextColor(textColorPrimary)
-                setPadding(0, dp2px(3), 0, dp2px(3))
-            }
-            binding.layoutFakeIpSamples.addView(sampleView)
+        val resolverTask = async {
+            val result = withContext(Dispatchers.IO) { probe.resolver() }
+            val matches = result != null && InetAddress.getByName(result.ip) in probe.physical
+            rows[1].address(result, probe.connected && matches)
+            result to matches
         }
-        fadeInViews(binding.badgeFakeIp, binding.textFakeIpSummary, binding.layoutFakeIpSamples)
-    }
-
-    private fun renderEgressStep(
-        egressIp: String?,
-        egressLoc: String?,
-        egressWarp: String?,
-    ) {
-        binding.progressEgress.visibility = View.GONE
-        binding.textEgressIp.visibility = View.VISIBLE
-        binding.textEgressLocation.visibility = View.VISIBLE
-        binding.textEgressIp.text = egressIp ?: getString(R.string.network_interfaces_unavailable)
-        binding.btnCopyEgressIp.visibility = if (!egressIp.isNullOrBlank()) View.VISIBLE else View.GONE
-        binding.textEgressLocation.text = if (egressLoc != null) {
-            getString(R.string.dns_leak_location_fmt, egressLoc)
-        } else {
-            getString(R.string.dns_leak_location_unknown)
+        val servers = probe.link?.dnsServers.orEmpty()
+        val iface = probe.link?.interfaceName
+        val primary = servers.firstOrNull()?.hostAddress?.substringBefore('%') ?: unavailable
+        val dot = when {
+            Build.VERSION.SDK_INT < 28 || probe.link == null -> unavailable
+            probe.privateDns -> probe.link.privateDnsServerName ?: getString(R.string.dns_leak_auto)
+            else -> getString(R.string.dns_check_off)
         }
-        if (egressWarp != null && egressWarp != "off") {
-            binding.badgeWarp.visibility = View.VISIBLE
-            ExpressiveSettingsHelper.styleExpressiveBadge(binding.badgeWarp)
-            binding.badgeWarp.text = "WARP: $egressWarp"
-        } else {
-            binding.badgeWarp.visibility = View.GONE
+        for (server in servers) {
+            val key = if (server is Inet6Address) "IPv6 DNS" else getString(R.string.dns_check_dns)
+            rows[3].detail(key, server.hostAddress ?: unavailable)
         }
-        fadeInViews(binding.textEgressIp, binding.textEgressLocation)
-    }
-
-    private fun renderResolverStep(
-        resolverIp: String?,
-        resolverGeo: String?,
-    ) {
-        binding.progressResolver.visibility = View.GONE
-        val colorError = ExpressiveSettingsHelper.resolveSemanticColor(this, ExpressiveSettingsHelper.SemanticRole.ERROR)
-        val colorSuccess = ExpressiveSettingsHelper.resolveSemanticColor(this, ExpressiveSettingsHelper.SemanticRole.SUCCESS)
-
-        binding.textResolverIp.visibility = View.VISIBLE
-        binding.textResolverGeo.visibility = View.VISIBLE
-        binding.textResolverIp.text = resolverIp ?: getString(R.string.network_interfaces_unavailable)
-        binding.btnCopyResolverIp.visibility = if (!resolverIp.isNullOrBlank()) View.VISIBLE else View.GONE
-        binding.textResolverGeo.text = if (resolverGeo != null) {
-            getString(R.string.dns_leak_isp_geo_fmt, resolverGeo)
-        } else {
-            getString(R.string.dns_leak_isp_geo_unknown)
+        rows[3].detail(getString(R.string.dns_check_private), dot)
+        val network = if (iface == null) primary else "$primary ($iface)"
+        rows[3].finishStep("$network · DoT $dot", if (servers.isEmpty()) null else true)
+        val samples = withContext(Dispatchers.IO) { probe.samples() }
+        val count = samples.count { it.intercepted }
+        val complete = samples.all { it.ip != null }
+        samples.forEach {
+            rows[2].detail(it.domain, it.ip ?: unavailable, if (it.intercepted) accent else muted)
         }
-        binding.badgeResolverStatus.visibility = View.VISIBLE
-        ExpressiveSettingsHelper.styleExpressiveBadge(
-            binding.badgeResolverStatus,
-            if (resolverIp != null) colorSuccess else colorError,
-        )
-        binding.badgeResolverStatus.text = getString(
-            if (resolverIp != null) R.string.dns_leak_edns_success else R.string.dns_leak_edns_inconclusive,
-        )
-        binding.textResolverNote.visibility = View.GONE
-        fadeInViews(binding.badgeResolverStatus, binding.textResolverIp, binding.textResolverGeo)
-    }
-
-    private fun renderVerdict(
-        isVpnConnected: Boolean,
-        physicalDns: List<String>,
-        fakeIpDetected: Boolean,
-        resolverIp: String?,
-        resolverGeo: String?,
-    ) {
-        binding.progressIndicator.visibility = View.GONE
-        stopTestingAnimations()
-
-        val colorError = ExpressiveSettingsHelper.resolveSemanticColor(this, ExpressiveSettingsHelper.SemanticRole.ERROR)
-        val colorSuccess = ExpressiveSettingsHelper.resolveSemanticColor(this, ExpressiveSettingsHelper.SemanticRole.SUCCESS)
-        val colorInfo = ExpressiveSettingsHelper.resolveSemanticColor(this, ExpressiveSettingsHelper.SemanticRole.INFO)
-        val isNight = io.nekohasekai.sagernet.utils.Theme.usingNightMode(this)
-
-        binding.layoutRecommendation.visibility = View.VISIBLE
-        binding.imageVerdictIcon.imageTintList = null
-        binding.textVerdictTitle.setText(R.string.dns_leak_verdict_card_title)
-        binding.badgeVerdict.visibility = View.VISIBLE
-
+        val summary = when {
+            count == samples.size -> getString(R.string.dns_check_active)
+            count > 0 -> getString(R.string.dns_check_partial, count)
+            complete -> getString(R.string.dns_check_off)
+            else -> unavailable
+        }
+        rows[2].finishStep(summary, if (count == samples.size) true else null)
+        val exit = exitTask.await()
+        val (resolver, match) = resolverTask.await()
+        val changed = withContext(Dispatchers.IO) { probe.changed() }
+        if (!changed && !DataStore.fakedns && count == 0) addFakeIpAction()
         when {
-            !isVpnConnected -> {
-                ExpressiveSettingsHelper.applySquircleIcon(
-                    binding.imageVerdictIcon,
-                    R.drawable.ic_baseline_info_24,
-                    sizeDp = 42,
-                    iconSizeDp = 22,
-                    customContainerColor = ColorUtils.setAlphaComponent(colorInfo, if (isNight) 54 else 34),
-                    customIconColor = colorInfo,
-                )
-                ExpressiveSettingsHelper.styleExpressiveBadge(binding.badgeVerdict, colorInfo)
-                binding.badgeVerdict.text = getString(R.string.dns_leak_direct_title)
-                binding.textVerdictDesc.text = getString(R.string.dns_leak_direct_desc)
-                binding.textRecommendation.text = getString(R.string.dns_leak_rec_direct)
-            }
-            fakeIpDetected -> {
-                ExpressiveSettingsHelper.applySquircleIcon(
-                    binding.imageVerdictIcon,
-                    R.drawable.ic_baseline_check_circle_24,
-                    sizeDp = 42,
-                    iconSizeDp = 22,
-                    customContainerColor = ColorUtils.setAlphaComponent(colorSuccess, if (isNight) 54 else 34),
-                    customIconColor = colorSuccess,
-                )
-                ExpressiveSettingsHelper.styleExpressiveBadge(binding.badgeVerdict, colorSuccess)
-                binding.badgeVerdict.text = getString(R.string.dns_leak_fakeip_title)
-                binding.textVerdictDesc.text = getString(R.string.dns_leak_fakeip_desc)
-                binding.textRecommendation.text = getString(R.string.dns_leak_rec_fakeip)
-            }
-            resolverIp != null && physicalDns.contains(resolverIp) -> {
-                ExpressiveSettingsHelper.applySquircleIcon(
-                    binding.imageVerdictIcon,
-                    R.drawable.ic_baseline_warning_24,
-                    sizeDp = 42,
-                    iconSizeDp = 22,
-                    customContainerColor = ColorUtils.setAlphaComponent(colorError, if (isNight) 54 else 34),
-                    customIconColor = colorError,
-                )
-                ExpressiveSettingsHelper.styleExpressiveBadge(binding.badgeVerdict, colorError)
-                binding.badgeVerdict.text = getString(R.string.dns_leak_warning_title)
-                binding.textVerdictDesc.text = getString(R.string.dns_leak_warning_desc, resolverGeo ?: resolverIp)
-                binding.textRecommendation.text = getString(R.string.dns_leak_rec_fix)
-            }
-            isVpnConnected -> {
-                ExpressiveSettingsHelper.applySquircleIcon(
-                    binding.imageVerdictIcon,
-                    R.drawable.ic_baseline_check_circle_24,
-                    sizeDp = 42,
-                    iconSizeDp = 22,
-                    customContainerColor = ColorUtils.setAlphaComponent(colorSuccess, if (isNight) 54 else 34),
-                    customIconColor = colorSuccess,
-                )
-                ExpressiveSettingsHelper.styleExpressiveBadge(binding.badgeVerdict, colorSuccess)
-                binding.badgeVerdict.text = getString(R.string.dns_leak_safe_title)
-                binding.textVerdictDesc.text = getString(R.string.dns_leak_safe_desc)
-                binding.textRecommendation.text = getString(R.string.dns_leak_rec_safe)
-            }
-            else -> {
-                ExpressiveSettingsHelper.applySquircleIcon(
-                    binding.imageVerdictIcon,
-                    R.drawable.ic_baseline_warning_24,
-                    sizeDp = 42,
-                    iconSizeDp = 22,
-                    customContainerColor = ColorUtils.setAlphaComponent(colorError, if (isNight) 54 else 34),
-                    customIconColor = colorError,
-                )
-                ExpressiveSettingsHelper.styleExpressiveBadge(binding.badgeVerdict, colorError)
-                binding.badgeVerdict.text = getString(R.string.dns_leak_test_failed_title)
-                binding.textVerdictDesc.text = getString(R.string.dns_leak_test_failed_desc)
-                binding.textRecommendation.text = getString(R.string.dns_leak_test_failed_rec)
-            }
+            changed -> verdict(State.UNKNOWN, R.string.dns_check_unknown, R.string.dns_check_changed)
+            probe.link == null -> verdict(State.UNKNOWN, R.string.dns_check_unknown, R.string.dns_check_unknown_note)
+            !probe.connected -> verdict(State.DIRECT, R.string.dns_check_direct, R.string.dns_leak_rec_direct)
+            match -> verdict(State.RISK, R.string.dns_check_risk, R.string.dns_check_risk_note)
+            exit == null || resolver == null || !complete || probe.physical.isEmpty() || servers.isEmpty() ->
+                verdict(State.UNKNOWN, R.string.dns_check_unknown, R.string.dns_check_unknown_note)
+            count == samples.size -> verdict(State.CLEAR, R.string.dns_check_safe, R.string.dns_check_safe_note)
+            else -> verdict(State.UNMATCHED, R.string.dns_check_unmatched, R.string.dns_check_unmatched_note)
         }
-        fadeInViews(binding.badgeVerdict, binding.textVerdictDesc, binding.layoutRecommendation)
+    }
+
+    private fun verdict(state: State, title: Int, description: Int) {
+        val color = when (state) {
+            State.RISK -> errorColor
+            State.UNKNOWN -> if (dark) 0xffffc260.toInt() else 0xff8a5000.toInt()
+            State.UNMATCHED -> if (dark) 0xffc5a7ff.toInt() else 0xff6840a4.toInt()
+            State.DIRECT -> info
+            else -> accent
+        }
+        binding.orb.show(state, color)
+        binding.verdict.setTextColor(color)
+        binding.verdict.setText(title)
+        binding.note.setText(description)
+        val time = android.text.format.DateFormat.getTimeFormat(this).format(Date())
+        binding.lastTest.text = getString(R.string.dns_check_last, time)
     }
 }

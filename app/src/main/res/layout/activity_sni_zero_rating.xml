@@ -35,26 +35,10 @@
             android:paddingTop="8dp"
             android:paddingBottom="28dp">
 
-            <!-- Controls Card -->
-            <com.google.android.material.card.MaterialCardView
-                android:id="@+id/card_controls"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                app:cardBackgroundColor="?attr/cardElevatedSurfaceColor"
-                app:cardCornerRadius="20dp"
-                app:cardElevation="0dp"
-                app:strokeColor="?attr/colorOutline"
-                app:strokeWidth="?attr/cardStrokeWidth">
-
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:orientation="vertical"
-                    android:padding="16dp">
-
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical">
                     <LinearLayout
                         android:id="@+id/host_box"
-                        android:layout_width="match_parent"
+                        android:layout_width="0dp" android:layout_weight="1"
                         android:layout_height="wrap_content"
                         android:gravity="center_vertical"
                         android:paddingStart="16dp"
@@ -95,8 +79,17 @@
                             app:tint="?android:attr/textColorSecondary" />
                     </LinearLayout>
 
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btn_start_stop" style="@style/Widget.SagerNet.Button"
+                    android:layout_width="56dp" android:layout_height="56dp" android:layout_marginStart="8dp"
+                    android:contentDescription="@string/sni_scan_start" android:padding="0dp"
+                    android:insetTop="0dp" android:insetBottom="0dp" app:cornerRadius="20dp"
+                    app:icon="@drawable/ic_baseline_play_arrow_24" app:iconPadding="0dp" app:iconGravity="textStart" />
+            </LinearLayout>
+            <LinearLayout android:id="@+id/options" android:layout_width="match_parent"
+                android:layout_height="wrap_content" android:layout_marginTop="8dp" android:gravity="center_vertical"/>
                     <LinearLayout
-                        android:id="@+id/box_params_container"
+                        android:id="@+id/box_params_container" android:visibility="gone"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="10dp"
@@ -202,7 +195,6 @@
                             android:minHeight="52dp"
                             android:text="@string/sni_headers"
                             android:textSize="14sp" />
-                    </LinearLayout>
 
                     <EditText
                         android:id="@+id/custom_headers"
@@ -220,129 +212,13 @@
                         android:saveEnabled="false"
                         android:textSize="14sp"
                         android:visibility="gone" />
-
-                    <!-- Direct Physical Toggle + Inspect Button -->
-                    <LinearLayout
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="10dp"
-                        android:gravity="center_vertical"
-                        android:orientation="horizontal">
-
-                        <LinearLayout
-                            android:id="@+id/btn_direct_physical"
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:minHeight="52dp"
-                            android:layout_weight="1"
-                            android:background="@drawable/bg_ping_pill_track"
-                            android:clickable="true"
-                            android:focusable="true"
-                            android:foreground="?attr/selectableItemBackgroundBorderless"
-                            android:gravity="center"
-                            android:orientation="horizontal"
-                            android:paddingHorizontal="12dp">
-
-                            <ImageView
-                                android:id="@+id/icon_direct_physical"
-                                android:layout_width="16dp"
-                                android:layout_height="16dp"
-                                android:importantForAccessibility="no"
-                                android:src="@drawable/ic_baseline_alt_route_24"
-                                app:tint="?android:attr/textColorSecondary" />
-
-                            <TextView
-                                android:id="@+id/text_direct_physical"
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:layout_marginStart="6dp"
-                                android:ellipsize="end"
-                                android:maxLines="1"
-                                android:text="@string/sni_direct"
-                                android:textColor="?android:attr/textColorSecondary"
-                                android:textSize="13sp" />
-                        </LinearLayout>
-
-                        <Space
-                            android:layout_width="8dp"
-                            android:layout_height="wrap_content" />
-
-                        <com.google.android.material.button.MaterialButton
-                            android:id="@+id/btn_start_stop"
-                            style="@style/Widget.SagerNet.Button"
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:layout_weight="1.4"
-                            android:insetTop="0dp"
-                            android:insetBottom="0dp"
-                            android:minHeight="52dp"
-                            app:cornerRadius="18dp"
-                            android:text="@string/sni_scan_start"
-                            app:icon="@drawable/ic_baseline_play_arrow_24"
-                            app:iconGravity="textStart" />
                     </LinearLayout>
-                </LinearLayout>
-            </com.google.android.material.card.MaterialCardView>
-
-            <!-- Empty State Card -->
-            <com.google.android.material.card.MaterialCardView
-                android:id="@+id/card_empty_state"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="12dp"
-                app:cardBackgroundColor="?attr/cardElevatedSurfaceColor"
-                app:cardCornerRadius="20dp"
-                app:cardElevation="0dp"
-                app:strokeColor="?attr/colorOutline"
-                app:strokeWidth="?attr/cardStrokeWidth">
-
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:gravity="center_vertical"
-                    android:orientation="horizontal"
-                    android:padding="16dp">
-
-                    <ImageView
-                        android:id="@+id/icon_empty_sni"
-                        android:layout_width="40dp"
-                        android:layout_height="40dp"
-                        android:layout_marginEnd="12dp"
-                        android:importantForAccessibility="no" />
-
-                    <LinearLayout
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_weight="1"
-                        android:orientation="vertical">
-
-                        <TextView
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:fontFamily="sans-serif-medium"
-                            android:text="@string/sni_results_title"
-                            android:textColor="?android:attr/textColorPrimary"
-                            android:textSize="15sp"
-                            android:textStyle="bold" />
-
-                        <TextView
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="2dp"
-                            android:text="@string/sni_results_empty"
-                            android:textColor="?android:attr/textColorSecondary"
-                            android:textSize="12.5sp" />
-                    </LinearLayout>
-                </LinearLayout>
-            </com.google.android.material.card.MaterialCardView>
-
-            <!-- Collapsible Detailed Inspector Cards Container -->
-            <LinearLayout
-                android:id="@+id/container_sections"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="vertical"
-                android:visibility="gone" />
+            <LinearLayout android:id="@+id/summary" android:layout_width="match_parent"
+                android:layout_height="wrap_content" android:orientation="vertical" android:layout_marginTop="12dp"/>
+            <LinearLayout android:id="@+id/container_sections" android:layout_width="match_parent"
+                android:layout_height="wrap_content" android:orientation="vertical"/>
+            <LinearLayout android:id="@+id/footer" android:layout_width="match_parent"
+                android:layout_height="wrap_content" android:orientation="vertical"/>
         </LinearLayout>
     </androidx.core.widget.NestedScrollView>
 </LinearLayout>

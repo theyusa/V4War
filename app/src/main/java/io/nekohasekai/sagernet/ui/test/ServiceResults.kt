@@ -118,6 +118,7 @@ internal object ServiceResults : OnPreferenceDataStoreChangeListener {
         "ai" -> context.getString(R.string.service_category_ai)
         "streaming" -> context.getString(R.string.service_category_streaming)
         "social" -> context.getString(R.string.service_category_social)
+        "developer" -> context.getString(R.string.connectivity_cat_developer)
         "reputation" -> context.getString(R.string.service_category_reputation)
         "" -> context.getString(R.string.service_category_other)
         else -> name.ifEmpty { id }

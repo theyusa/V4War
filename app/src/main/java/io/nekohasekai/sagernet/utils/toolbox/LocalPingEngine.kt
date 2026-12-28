@@ -137,36 +137,19 @@ object LocalPingEngine {
         payloadSize: Int = 56,
     ): Flow<PingSample> = flow {
         val cleanHost = IpLookupEngine.normalizeTarget(host)
-        var physicalNet: Network? = null
-        var resolvedAddress: InetAddress? = null
-        if (directPhysical) {
-            val candidates = IpLookupEngine.candidatePhysicalNetworks(connectivity)
-            for (net in candidates) {
-                val addr = runCatching { net.getAllByName(cleanHost).firstOrNull() }.getOrNull()
-                if (addr != null) {
-                    physicalNet = net
-                    resolvedAddress = addr
-                    break
-                }
-            }
-            if (physicalNet == null) {
-                physicalNet = candidates.firstOrNull()
-            }
+        val networks = if (directPhysical) IpLookupEngine.candidatePhysicalNetworks(connectivity)
+            else listOfNotNull(IpLookupEngine.findVpnNetwork(connectivity))
+        val target = networks.firstNotNullOfOrNull { network ->
+            runCatching { network.getAllByName(cleanHost).firstOrNull() }.getOrNull()?.let { network to it }
         }
-        if (resolvedAddress == null) {
-            resolvedAddress = runCatching { InetAddress.getByName(cleanHost) }.getOrNull()
-        }
-
+        val resolvedAddress = target?.second
         if (resolvedAddress == null) {
             emit(PingSample(seq = 1, success = false, detail = "DNS resolution failed for $cleanHost"))
             return@flow
         }
 
-        val physicalIface = if (physicalNet != null) {
-            runCatching { connectivity?.getLinkProperties(physicalNet)?.interfaceName }.getOrNull()
-        } else {
-            null
-        }
+        val physicalNet = target.first
+        val physicalIface = connectivity?.getLinkProperties(physicalNet)?.interfaceName
 
         var seq = 0
         while (currentCoroutineContext().isActive && (count <= 0 || seq < count)) {
@@ -294,7 +277,7 @@ object LocalPingEngine {
         val startNs = System.nanoTime()
         return runCatching {
             val netIf = physicalIface?.let { runCatching { NetworkInterface.getByName(it) }.getOrNull() }
-            val ok = if (netIf != null) address.isReachable(netIf, 0, timeoutMs) else address.isReachable(timeoutMs)
+            val ok = netIf != null && address.isReachable(netIf, 0, timeoutMs)
             val rtt = (System.nanoTime() - startNs) / 1_000_000.0
             if (ok) PingSample(seq, true, rtt, hostIp, payloadSize = payloadSize)
             else PingSample(seq, false, 0.0, "Timeout", payloadSize = payloadSize)

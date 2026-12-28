@@ -1,0 +1,11 @@
+<resources>
+    <string name="ping_targets">Presets</string>
+    <string name="ping_options">Measurement settings</string>
+    <string name="ping_go">Start</string>
+    <string name="ping_phone">This phone</string>
+    <string name="ping_summary">%1$s packets · %2$d ms interval · %3$d B</string>
+    <string name="ping_measuring">Measuring · %1$d / %2$s</string>
+    <string name="ping_finished">Completed · %1$d samples</string>
+    <string name="ping_range">Min / max</string>
+    <string name="ping_invalid_port">Enter a port from 1 to 65535</string>
+</resources>

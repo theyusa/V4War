@@ -1,0 +1,29 @@
+<resources>
+    <string name="dns_check_title">DNS leak test</string>
+    <string name="dns_check_egress">Internet exit</string>
+    <string name="dns_check_resolver">DNS resolver</string>
+    <string name="dns_check_fake">Fake-IP interception</string>
+    <string name="dns_check_system">System DNS</string>
+    <string name="dns_check_wait">Waiting…</string>
+    <string name="dns_check_testing">Testing</string>
+    <string name="dns_check_checking">Checking %1$s…</string>
+    <string name="dns_check_direct">Direct connection</string>
+    <string name="dns_check_safe">Protected</string>
+    <string name="dns_check_safe_note">Fake-IP is active on the tested domains. No local DNS match was found.</string>
+    <string name="dns_check_risk">Possible DNS leak</string>
+    <string name="dns_check_risk_note">The observed resolver matches a DNS server on the physical network.</string>
+    <string name="dns_check_unknown">Inconclusive</string>
+    <string name="dns_check_unknown_note">There was insufficient data to verify the DNS path.</string>
+    <string name="dns_check_off">Off</string>
+    <string name="dns_check_active">Active · 198.18.0.0/15</string>
+    <string name="dns_check_partial">Partial · %1$d/3</string>
+    <string name="dns_check_last">Last test %1$s</string>
+    <string name="dns_check_enable">Enable</string>
+    <string name="dns_check_hint">Enable Fake-IP and reconnect</string>
+    <string name="dns_check_next">Use Fake-IP on the next connection</string>
+    <string name="dns_check_dns">Active DNS</string>
+    <string name="dns_check_private">Private DNS (DoT)</string>
+    <string name="dns_check_changed">Network changed. Run the test again.</string>
+    <string name="dns_check_unmatched">No local DNS match</string>
+    <string name="dns_check_unmatched_note">The observed resolver differs from the physical network DNS servers.</string>
+</resources>

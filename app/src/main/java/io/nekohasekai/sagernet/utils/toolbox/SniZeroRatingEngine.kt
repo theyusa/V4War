@@ -1,6 +1,6 @@
 package io.nekohasekai.sagernet.utils.toolbox
 
-import android.net.ConnectivityManager
+import android.net.Network
 import io.nekohasekai.sagernet.database.DataStore
 import io.nekohasekai.sagernet.ktx.appUserAgent
 import io.nekohasekai.sagernet.ktx.newHttpClient
@@ -163,7 +163,7 @@ object SniZeroRatingEngine {
         headers: Headers,
         method: SniHttpMethod,
         directPhysical: Boolean,
-        connectivity: ConnectivityManager?,
+        network: Network,
         useCertSpotter: Boolean = false,
     ): Flow<SniInspectionReport> = channelFlow {
         val host = url.host
@@ -171,14 +171,14 @@ object SniZeroRatingEngine {
         var state = SniInspectionReport(host = host, port = safePort)
         send(state)
 
-        val httpClient = buildHttpClient(directPhysical, connectivity)
+        val httpClient = buildHttpClient(directPhysical, network)
 
         coroutineScope {
             val ipJob = async(Dispatchers.IO) {
-                resolveIpInfo(host, directPhysical, connectivity)
+                resolveIpInfo(host, network)
             }
             val tlsJob = async(Dispatchers.IO) {
-                if (url.isHttps) probeTlsSni(host, safePort, directPhysical, connectivity) else null
+                if (url.isHttps) probeTlsSni(host, safePort, network) else null
             }
             val httpJob = async(Dispatchers.IO) {
                 probeHttp(url, headers, method, directPhysical, httpClient)
@@ -199,7 +199,7 @@ object SniZeroRatingEngine {
             state = state.copy(httpInfo = httpInfo)
             send(state)
 
-            val cdnInfo = analyzeCdn(host, httpInfo, ipInfo, directPhysical, connectivity)
+            val cdnInfo = analyzeCdn(host, httpInfo, ipInfo, network)
             state = state.copy(cdnInfo = cdnInfo)
             send(state)
 
@@ -209,15 +209,14 @@ object SniZeroRatingEngine {
         }
     }.flowOn(Dispatchers.IO)
 
-    private fun buildHttpClient(directPhysical: Boolean, connectivity: ConnectivityManager?): OkHttpClient {
+    private fun buildHttpClient(directPhysical: Boolean, network: Network): OkHttpClient {
         val useProxy = !directPhysical && DataStore.serviceState.connected
         val baseClient = newHttpClient(viaProxy = useProxy, timeoutSeconds = 8)
             .newBuilder()
             .followRedirects(false)
             .followSslRedirects(false)
             .build()
-        if (!directPhysical) return baseClient
-        val net = IpLookupEngine.findPhysicalNetwork(connectivity) ?: return baseClient
+        val net = network
         return baseClient.newBuilder()
             .socketFactory(net.socketFactory)
             .dns(
@@ -231,13 +230,11 @@ object SniZeroRatingEngine {
 
     private suspend fun resolveIpInfo(
         host: String,
-        directPhysical: Boolean,
-        connectivity: ConnectivityManager?,
+        network: Network,
     ): SniIpInfo {
         val startNs = System.nanoTime()
         return try {
-            val physicalNet = if (directPhysical) IpLookupEngine.findPhysicalNetwork(connectivity) else null
-            val addrs = (physicalNet?.getAllByName(host) ?: InetAddress.getAllByName(host)).toList()
+            val addrs = network.getAllByName(host).toList()
             val v4 = addrs.filterIsInstance<Inet4Address>().mapNotNull { it.hostAddress }.distinct()
             val v6 = addrs.filterIsInstance<Inet6Address>().mapNotNull { it.hostAddress }.distinct()
             val rtt = ((System.nanoTime() - startNs) / 1_000_000L).coerceAtLeast(1)
@@ -254,14 +251,12 @@ object SniZeroRatingEngine {
     private suspend fun probeTlsSni(
         host: String,
         port: Int,
-        directPhysical: Boolean,
-        connectivity: ConnectivityManager?,
+        network: Network,
     ): SniTlsInfo {
         val startNs = System.nanoTime()
         return try {
-            val physicalNet = if (directPhysical) IpLookupEngine.findPhysicalNetwork(connectivity) else null
-            val resolved = physicalNet?.getAllByName(host)?.firstOrNull() ?: InetAddress.getByName(host)
-            val rawSocket = physicalNet?.socketFactory?.createSocket() ?: Socket()
+            val resolved = network.getByName(host)
+            val rawSocket = network.socketFactory.createSocket()
             val sslFactory = SSLSocketFactory.getDefault() as SSLSocketFactory
             val sslRef = AtomicReference<SSLSocket?>(null)
             try {
@@ -275,11 +270,12 @@ object SniZeroRatingEngine {
                     rawSocket.soTimeout = 5_000
                     val wrapped = sslFactory.createSocket(rawSocket, host, port, true) as SSLSocket
                     sslRef.set(wrapped)
+                    val params = wrapped.sslParameters
+                    params.endpointIdentificationAlgorithm = "HTTPS"
                     if (!IpLookupEngine.isIpLiteral(host)) {
-                        val params = wrapped.sslParameters
                         params.serverNames = listOf(SNIHostName(host))
-                        wrapped.sslParameters = params
                     }
+                    wrapped.sslParameters = params
                     wrapped.soTimeout = 5_000
                     wrapped.startHandshake()
                     val rtt = ((System.nanoTime() - startNs) / 1_000_000L).coerceAtLeast(1)
@@ -373,7 +369,7 @@ object SniZeroRatingEngine {
         directPhysical: Boolean,
         client: OkHttpClient,
     ): SniHttpInfo {
-        val routeLabel = if (directPhysical || !DataStore.serviceState.connected) "Direct" else "Proxy"
+        val routeLabel = if (directPhysical) "Direct" else "Proxy"
         val requestLabel = "${method.label} " + url.newBuilder().query(null).build()
         val startNs = System.nanoTime()
         return try {
@@ -430,8 +426,7 @@ object SniZeroRatingEngine {
         primaryHost: String,
         httpInfo: SniHttpInfo,
         ipInfo: SniIpInfo,
-        directPhysical: Boolean,
-        connectivity: ConnectivityManager?,
+        network: Network,
     ): SniCdnInfo {
         val startNs = System.nanoTime()
         val entries = mutableListOf<SniCdnEntry>()
@@ -443,12 +438,11 @@ object SniZeroRatingEngine {
         entries.add(SniCdnEntry(primaryCdn, primaryHost, if (headerCdn != null) "Server" else "DNS", primaryIps))
 
         if (httpInfo.extractedHosts.isNotEmpty()) {
-            val physicalNet = if (directPhysical) IpLookupEngine.findPhysicalNetwork(connectivity) else null
             val subEntries = coroutineScope {
                 httpInfo.extractedHosts.map { subHost ->
                     async(Dispatchers.IO) {
                         val ips = runCatching {
-                            (physicalNet?.getAllByName(subHost) ?: InetAddress.getAllByName(subHost))
+                            network.getAllByName(subHost)
                                 .mapNotNull { it.hostAddress }
                                 .distinct()
                                 .take(2)

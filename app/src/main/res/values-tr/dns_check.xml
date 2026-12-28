@@ -1,0 +1,29 @@
+<resources>
+    <string name="dns_check_title">DNS sızıntı testi</string>
+    <string name="dns_check_egress">İnternet çıkışı</string>
+    <string name="dns_check_resolver">DNS çözümleyici</string>
+    <string name="dns_check_fake">Fake-IP yakalama</string>
+    <string name="dns_check_system">Sistem DNS</string>
+    <string name="dns_check_wait">Bekleniyor…</string>
+    <string name="dns_check_testing">Test ediliyor</string>
+    <string name="dns_check_checking">%1$s kontrol ediliyor…</string>
+    <string name="dns_check_direct">Doğrudan bağlantı</string>
+    <string name="dns_check_safe">Korumalı</string>
+    <string name="dns_check_safe_note">Test edilen alanlarda Fake-IP etkin. Yerel DNS ile eşleşme görülmedi.</string>
+    <string name="dns_check_risk">Olası DNS sızıntısı</string>
+    <string name="dns_check_risk_note">Ölçülen çözümleyici, fiziksel ağın DNS sunucusuyla eşleşiyor.</string>
+    <string name="dns_check_unknown">Sonuç belirsiz</string>
+    <string name="dns_check_unknown_note">DNS yolunu doğrulamak için yeterli veri alınamadı.</string>
+    <string name="dns_check_off">Kapalı</string>
+    <string name="dns_check_active">Aktif · 198.18.0.0/15</string>
+    <string name="dns_check_partial">Kısmi · %1$d/3</string>
+    <string name="dns_check_last">Son test %1$s</string>
+    <string name="dns_check_enable">Aç</string>
+    <string name="dns_check_hint">Fake-IP�yi a� ve ba�lant�y� yenile</string>
+    <string name="dns_check_next">Sonraki ba�lant�da Fake-IP kullan</string>
+    <string name="dns_check_dns">Etkin DNS</string>
+    <string name="dns_check_private">Özel DNS (DoT)</string>
+    <string name="dns_check_changed">Ağ değişti. Testi tekrarla.</string>
+    <string name="dns_check_unmatched">Yerel DNS eşleşmesi görülmedi</string>
+    <string name="dns_check_unmatched_note">Ölçülen çözümleyici fiziksel ağın DNS listesinden farklı.</string>
+</resources>

@@ -1,6 +1,14 @@
 package io.nekohasekai.sagernet.ui
 
 import android.graphics.Typeface
+import android.graphics.drawable.GradientDrawable
+import android.widget.ImageButton
+import android.widget.ImageView
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.widget.NestedScrollView
+import com.google.android.material.bottomsheet.BottomSheetBehavior
+import io.nekohasekai.sagernet.utils.Theme
 import android.net.ConnectivityManager
 import android.os.Bundle
 import android.view.Gravity
@@ -10,7 +18,11 @@ import android.widget.TextView
 import android.text.InputType
 import android.widget.Toast
 import com.google.android.material.button.MaterialButton
-import com.google.android.material.chip.Chip
+import com.google.android.material.bottomsheet.BottomSheetDialog
+import io.nekohasekai.sagernet.databinding.PingOptionsBinding
+import io.nekohasekai.sagernet.database.DataStore
+import androidx.core.widget.doAfterTextChanged
+import androidx.core.view.isVisible
 import com.google.android.material.textfield.TextInputEditText
 import com.google.android.material.textfield.TextInputLayout
 import io.nekohasekai.sagernet.utils.toolbox.IpLookupEngine
@@ -47,7 +59,15 @@ class LocalPingActivity : ThemedActivity(), SagerConnection.Callback {
     private var clearAction: ExpressiveSettingsHelper.FloatingPillAction? = null
 
     private var selectedProto: PingProtocol = PingProtocol.TCP
-    private var directPhysicalEnabled: Boolean = false
+    private var directPhysicalEnabled = !DataStore.serviceState.connected
+    private lateinit var options: PingOptionsBinding
+    private var lastHost = ""
+    private var running = false
+    private var lastDirect = true
+    private var lastCount = 0
+    private lateinit var destination: TextView
+    private lateinit var proxyNode: TextView
+    private lateinit var secondWire: View
     private var selectedCountOption: CountOption = CountOption.COUNT_10
     private var selectedIntervalOption: IntervalOption = IntervalOption.INTERVAL_500
     private var selectedSizeOption: SizeOption = SizeOption.SIZE_56
@@ -72,11 +92,7 @@ class LocalPingActivity : ThemedActivity(), SagerConnection.Callback {
             getString(R.string.action_copy),
         ) {
             if (samples.isEmpty()) return@addActionButton
-            val host = binding.editHost.text?.toString().orEmpty().trim().ifEmpty { "1.1.1.1" }
-            val proto = selectedProtocol()
-            val port = binding.editPort.text?.toString()?.toIntOrNull()
-                ?: if (proto == PingProtocol.UDP) 53 else 443
-            val report = LocalPingEngine.formatReport(host, port, proto, samples)
+            val report = LocalPingEngine.formatReport(lastHost, lastPort, lastProtocol, samples)
             val ok = SagerNet.trySetPrimaryClip(report)
             Toast.makeText(
                 this,
@@ -95,46 +111,147 @@ class LocalPingActivity : ThemedActivity(), SagerConnection.Callback {
         }
         copyAction?.container?.visibility = View.GONE
         clearAction?.container?.visibility = View.GONE
+        options = PingOptionsBinding.inflate(layoutInflater)
         styleUi()
-        renderQuickTargets()
         setupProtocolPills()
         setupParamPills()
-        setupDirectPhysicalButton()
+        setupRoute()
+        val sheet = pingSheet(R.string.ping_options, options.root)
+        binding.options.setOnClickListener { sheet.show() }
+        binding.editHost.doAfterTextChanged { updateRoute() }
+        binding.editPort.doAfterTextChanged { updateRoute() }
+        refreshStatsAndLog()
 
         binding.btnStartStop.setOnClickListener {
             if (pingJob?.isActive == true) {
                 stopPing()
-                publishPingSummary()
             } else {
                 startPing()
             }
         }
 
         binding.btnPresets.setOnClickListener {
-            val presets = listOf(
+            val local = IpLookupEngine.detectLocalNetworkInfo(getSystemService(ConnectivityManager::class.java))
+            val presets = (listOf(
                 "1.1.1.1" to "Cloudflare DNS",
                 "8.8.8.8" to "Google DNS",
                 "9.9.9.9" to "Quad9 DNS",
                 "google.com" to "Google",
                 "github.com" to "GitHub",
-            )
+                "1.0.0.1" to "Cloudflare DNS",
+                local.gateway to getString(R.string.ip_lookup_local_gateway),
+            ) + local.dnsServers.map { it to "DNS" }).filter { it.first.isNotBlank() }.distinctBy { it.first }
             val current = binding.editHost.text?.toString().orEmpty().trim()
             val selectedIdx = presets.indexOfFirst { it.first.equals(current, ignoreCase = true) }
-            showExpressiveChoiceSheet(
-                context = this,
-                title = getString(R.string.tools_quick_presets),
-                options = presets.map { (host, desc) ->
-                    ExpressiveChoiceOption(
-                        label = host,
-                        description = desc,
-                        iconRes = R.drawable.ic_test_latency_24,
-                    )
-                },
-                selectedIndex = selectedIdx,
-            ) { idx ->
-                binding.editHost.setText(presets[idx].first)
-                binding.editHost.setSelection(presets[idx].first.length)
+            val list = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+            val dialog = pingSheet(R.string.ping_targets, list)
+            presets.forEachIndexed { index, (host, description) ->
+                val icon = when (host) {
+                    "1.1.1.1", "1.0.0.1" -> R.drawable.ic_platform_cloudflare
+                    "8.8.8.8", "google.com" -> R.drawable.ic_platform_google
+                    "github.com" -> R.drawable.ic_platform_github
+                    local.gateway -> R.drawable.ic_hardware_router
+                    else -> R.drawable.ic_action_dns
+                }
+                val row = targetRow(host, description, icon, index == selectedIdx)
+                row.setOnClickListener {
+                    binding.editHost.setText(host)
+                    binding.editHost.setSelection(host.length)
+                    dialog.dismiss()
+                }
+                list.addView(row)
             }
+            dialog.show()
+        }
+    }
+
+    private fun pingSheet(title: Int, content: View): BottomSheetDialog {
+        val dialog = BottomSheetDialog(this)
+        val panel = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            background = GradientDrawable().apply {
+                setColor(Theme.resolveCardBackground(this@LocalPingActivity))
+                cornerRadius = dp2px(26).toFloat()
+            }
+            ViewCompat.setOnApplyWindowInsetsListener(this) { view, insets ->
+                val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
+                view.setPadding(dp2px(16) + bars.left, dp2px(10), dp2px(16) + bars.right, dp2px(18) + bars.bottom)
+                insets
+            }
+        }
+        panel.addView(View(this).apply {
+            background = GradientDrawable().apply {
+                cornerRadius = dp2px(2).toFloat()
+                setColor(ColorUtils.setAlphaComponent(getColorAttr(android.R.attr.textColorSecondary), 100))
+            }
+        }, LinearLayout.LayoutParams(dp2px(36), dp2px(4)).apply { gravity = Gravity.CENTER_HORIZONTAL })
+        panel.addView(LinearLayout(this).apply {
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp2px(5), dp2px(6), 0, dp2px(10))
+            addView(TextView(context).apply {
+                setText(title)
+                textSize = 20f
+                typeface = Typeface.DEFAULT_BOLD
+                setTextColor(getColorAttr(android.R.attr.textColorPrimary))
+            }, LinearLayout.LayoutParams(0, -2, 1f))
+            addView(ImageButton(context).apply {
+                setImageResource(R.drawable.ic_navigation_close)
+                contentDescription = getString(R.string.navigation_close)
+                setColorFilter(getColorAttr(android.R.attr.textColorSecondary))
+                background = null
+                setOnClickListener { dialog.dismiss() }
+            }, dp2px(44), dp2px(44))
+        })
+        panel.addView(NestedScrollView(this).apply { addView(content) }, LinearLayout.LayoutParams(-1, -2, 1f))
+        dialog.setContentView(panel)
+        dialog.behavior.skipCollapsed = true
+        dialog.setOnShowListener {
+            dialog.behavior.maxHeight = (binding.root.height * 0.86f).toInt()
+            dialog.behavior.state = BottomSheetBehavior.STATE_EXPANDED
+            panel.requestLayout()
+        }
+        return dialog
+    }
+
+    private fun targetRow(host: String, description: String, icon: Int, selected: Boolean): LinearLayout {
+        val accent = ExpressiveSettingsHelper.resolveAccentColor(this)
+        val ink = getColorAttr(android.R.attr.textColorPrimary)
+        return LinearLayout(this).apply {
+            gravity = Gravity.CENTER_VERTICAL
+            minimumHeight = dp2px(60)
+            isSelected = selected
+            setPadding(dp2px(12), dp2px(8), dp2px(12), dp2px(8))
+            if (selected) background = GradientDrawable().apply {
+                setColor(ColorUtils.setAlphaComponent(accent, 30))
+                cornerRadius = dp2px(16).toFloat()
+            }
+            addView(ImageView(context).apply {
+                setImageResource(icon)
+                when (icon) {
+                    R.drawable.ic_action_dns, R.drawable.ic_hardware_router -> setColorFilter(accent)
+                    R.drawable.ic_platform_github -> setColorFilter(ink)
+                }
+            }, dp2px(26), dp2px(26))
+            addView(LinearLayout(context).apply {
+                orientation = LinearLayout.VERTICAL
+                setPadding(dp2px(14), 0, dp2px(8), 0)
+                addView(TextView(context).apply {
+                    text = host
+                    textSize = 15f
+                    setTextColor(if (selected) accent else ink)
+                    typeface = Typeface.DEFAULT_BOLD
+                })
+                addView(TextView(context).apply {
+                    text = description
+                    textSize = 12.5f
+                    setTextColor(getColorAttr(android.R.attr.textColorSecondary))
+                })
+            }, LinearLayout.LayoutParams(0, -2, 1f))
+            if (selected) addView(TextView(context).apply {
+                text = "✓"
+                textSize = 20f
+                setTextColor(accent)
+            })
         }
     }
 
@@ -156,45 +273,26 @@ class LocalPingActivity : ThemedActivity(), SagerConnection.Callback {
     private fun styleUi() {
         binding.scrollLocalPing.applyListInsets()
         ExpressiveSettingsHelper.styleExpressiveCard(binding.cardControls, cornerRadiusDp = 20f)
-        ExpressiveSettingsHelper.styleExpressiveCard(binding.cardEmptyState, cornerRadiusDp = 20f)
-        ExpressiveSettingsHelper.applySquircleIcon(binding.iconEmptyPing, R.drawable.ic_baseline_multiline_chart_24)
-        ExpressiveSettingsHelper.styleExpressiveCard(binding.cardMetrics, cornerRadiusDp = 20f)
-        ExpressiveSettingsHelper.styleExpressiveCard(binding.cardLog, cornerRadiusDp = 20f)
-        listOf(
-            binding.tileStatAvg,
-            binding.tileStatLoss,
-            binding.tileStatMinmax,
-            binding.tileStatJitter,
-        ).forEach { ExpressiveSettingsHelper.styleExpressiveNestedBox(it, cornerRadiusDp = 14f, strokeAlpha = 160) }
-        ExpressiveSettingsHelper.applySquircleIcon(binding.iconPing, R.drawable.ic_test_latency_24)
+        ExpressiveSettingsHelper.styleExpressiveCard(binding.cardMetrics, cornerRadiusDp = 24f)
+        ExpressiveSettingsHelper.styleExpressiveCard(binding.cardLog, cornerRadiusDp = 24f)
         ExpressiveSettingsHelper.stylePrimaryButton(binding.btnStartStop)
-        ExpressiveSettingsHelper.styleOutlinedButton(binding.btnPresets)
-        ExpressiveSettingsHelper.styleExpressiveChips(binding.root)
-
         val hPad = dp2px(14)
         listOf(binding.editHost, binding.editPort).forEach { edit ->
             ExpressiveSettingsHelper.styleExpressiveNestedBox(edit, cornerRadiusDp = 16f)
             edit.setPadding(hPad, 0, hPad, 0)
         }
-        ExpressiveSettingsHelper.styleExpressiveNestedBox(
-            binding.boxParamsContainer,
-            cornerRadiusDp = 20f,
-            strokeAlpha = 140,
-        )
-
         val trackBgColor = ColorUtils.setAlphaComponent(getColorAttr(android.R.attr.textColorPrimary), 16)
         val trackTint = android.content.res.ColorStateList.valueOf(trackBgColor)
         listOf(
             binding.groupProtocol,
-            binding.trackCount,
-            binding.trackInterval,
-            binding.trackSize,
+            options.trackCount,
+            options.trackInterval,
+            options.trackSize,
         ).forEach { track ->
             track.backgroundTintList = trackTint
         }
 
         val accent = ExpressiveSettingsHelper.resolveAccentColor(this)
-        updateDirectPhysicalButton()
         binding.progressIndicator.setIndicatorColor(accent)
         binding.progressIndicator.trackColor = ColorUtils.setAlphaComponent(accent, 45)
     }
@@ -221,6 +319,7 @@ class LocalPingActivity : ThemedActivity(), SagerConnection.Callback {
             PingProtocol.ICMP -> binding.btnProtoIcmp
         }
         updatePillTrackSelection(protoViews, selectedView, boldOnlySelected = false)
+        if (::destination.isInitialized) updateRoute()
         binding.editPort.visibility = if (proto == PingProtocol.ICMP) View.GONE else View.VISIBLE
         if (proto == PingProtocol.UDP && binding.editPort.text?.toString() == "443") {
             binding.editPort.setText("53")
@@ -229,42 +328,12 @@ class LocalPingActivity : ThemedActivity(), SagerConnection.Callback {
         }
     }
 
-    private fun renderQuickTargets() {
-        val cm = getSystemService(ConnectivityManager::class.java)
-        val localInfo = IpLookupEngine.detectLocalNetworkInfo(cm)
-        val targets = linkedMapOf<String, String>()
-        if (localInfo.gateway.isNotBlank()) {
-            targets[localInfo.gateway] = "${getString(R.string.ip_lookup_local_gateway)} ${localInfo.gateway}"
-        }
-        for (dns in localInfo.dnsServers) {
-            if (!dns.contains(':') && !targets.containsKey(dns)) {
-                targets[dns] = "DNS $dns"
-            }
-        }
-        if (!targets.containsKey("1.1.1.1")) targets["1.1.1.1"] = "DNS 1.1.1.1"
-        if (!targets.containsKey("1.0.0.1")) targets["1.0.0.1"] = "DNS 1.0.0.1"
-
-        binding.chipGroupQuickTargets.removeAllViews()
-        for ((host, label) in targets) {
-            val chip = Chip(this).apply {
-                text = label
-                isCheckable = false
-                setOnClickListener {
-                    binding.editHost.setText(host)
-                    binding.editHost.setSelection(host.length)
-                }
-            }
-            ExpressiveSettingsHelper.styleExpressiveChip(chip)
-            binding.chipGroupQuickTargets.addView(chip)
-        }
-    }
-
     private fun setupParamPills() {
-        binding.optCount5.setOnClickListener { selectedCountOption = CountOption.COUNT_5; updateCountPills() }
-        binding.optCount10.setOnClickListener { selectedCountOption = CountOption.COUNT_10; updateCountPills() }
-        binding.optCount25.setOnClickListener { selectedCountOption = CountOption.COUNT_25; updateCountPills() }
-        binding.optCountContinuous.setOnClickListener { selectedCountOption = CountOption.COUNT_INF; updateCountPills() }
-        binding.optCountCustom.setOnClickListener {
+        options.optCount5.setOnClickListener { selectedCountOption = CountOption.COUNT_5; updateCountPills() }
+        options.optCount10.setOnClickListener { selectedCountOption = CountOption.COUNT_10; updateCountPills() }
+        options.optCount25.setOnClickListener { selectedCountOption = CountOption.COUNT_25; updateCountPills() }
+        options.optCountContinuous.setOnClickListener { selectedCountOption = CountOption.COUNT_INF; updateCountPills() }
+        options.optCountCustom.setOnClickListener {
             showNumericInputDialog(
                 title = getString(R.string.ping_param_count),
                 initialValue = (customCount ?: selectedCount()).let { if (it == 0) 10 else it }.toString(),
@@ -277,10 +346,10 @@ class LocalPingActivity : ThemedActivity(), SagerConnection.Callback {
             }
         }
 
-        binding.optInterval200.setOnClickListener { selectedIntervalOption = IntervalOption.INTERVAL_200; updateIntervalPills() }
-        binding.optInterval500.setOnClickListener { selectedIntervalOption = IntervalOption.INTERVAL_500; updateIntervalPills() }
-        binding.optInterval1000.setOnClickListener { selectedIntervalOption = IntervalOption.INTERVAL_1000; updateIntervalPills() }
-        binding.optIntervalCustom.setOnClickListener {
+        options.optInterval200.setOnClickListener { selectedIntervalOption = IntervalOption.INTERVAL_200; updateIntervalPills() }
+        options.optInterval500.setOnClickListener { selectedIntervalOption = IntervalOption.INTERVAL_500; updateIntervalPills() }
+        options.optInterval1000.setOnClickListener { selectedIntervalOption = IntervalOption.INTERVAL_1000; updateIntervalPills() }
+        options.optIntervalCustom.setOnClickListener {
             showNumericInputDialog(
                 title = "${getString(R.string.ping_param_interval)} (ms)",
                 initialValue = (customIntervalMs ?: selectedIntervalMs()).toString(),
@@ -293,10 +362,10 @@ class LocalPingActivity : ThemedActivity(), SagerConnection.Callback {
             }
         }
 
-        binding.optSize32.setOnClickListener { selectedSizeOption = SizeOption.SIZE_32; updateSizePills() }
-        binding.optSize56.setOnClickListener { selectedSizeOption = SizeOption.SIZE_56; updateSizePills() }
-        binding.optSize1472.setOnClickListener { selectedSizeOption = SizeOption.SIZE_1472; updateSizePills() }
-        binding.optSizeCustom.setOnClickListener {
+        options.optSize32.setOnClickListener { selectedSizeOption = SizeOption.SIZE_32; updateSizePills() }
+        options.optSize56.setOnClickListener { selectedSizeOption = SizeOption.SIZE_56; updateSizePills() }
+        options.optSize1472.setOnClickListener { selectedSizeOption = SizeOption.SIZE_1472; updateSizePills() }
+        options.optSizeCustom.setOnClickListener {
             showNumericInputDialog(
                 title = "${getString(R.string.ping_param_size)} (B)",
                 initialValue = (customPayloadSize ?: selectedPayloadSize()).toString(),
@@ -316,52 +385,55 @@ class LocalPingActivity : ThemedActivity(), SagerConnection.Callback {
 
     private fun updateCountPills() {
         val countViews = listOf(
-            binding.optCount5,
-            binding.optCount10,
-            binding.optCount25,
-            binding.optCountContinuous,
-            binding.optCountCustom,
+            options.optCount5,
+            options.optCount10,
+            options.optCount25,
+            options.optCountContinuous,
+            options.optCountCustom,
         )
         val selectedView = when (selectedCountOption) {
-            CountOption.COUNT_5 -> binding.optCount5
-            CountOption.COUNT_10 -> binding.optCount10
-            CountOption.COUNT_25 -> binding.optCount25
-            CountOption.COUNT_INF -> binding.optCountContinuous
-            CountOption.COUNT_CUSTOM -> binding.optCountCustom
+            CountOption.COUNT_5 -> options.optCount5
+            CountOption.COUNT_10 -> options.optCount10
+            CountOption.COUNT_25 -> options.optCount25
+            CountOption.COUNT_INF -> options.optCountContinuous
+            CountOption.COUNT_CUSTOM -> options.optCountCustom
         }
         updatePillTrackSelection(countViews, selectedView)
+        updateSummary()
     }
 
     private fun updateIntervalPills() {
         val intervalViews = listOf(
-            binding.optInterval200,
-            binding.optInterval500,
-            binding.optInterval1000,
-            binding.optIntervalCustom,
+            options.optInterval200,
+            options.optInterval500,
+            options.optInterval1000,
+            options.optIntervalCustom,
         )
         val selectedView = when (selectedIntervalOption) {
-            IntervalOption.INTERVAL_200 -> binding.optInterval200
-            IntervalOption.INTERVAL_500 -> binding.optInterval500
-            IntervalOption.INTERVAL_1000 -> binding.optInterval1000
-            IntervalOption.INTERVAL_CUSTOM -> binding.optIntervalCustom
+            IntervalOption.INTERVAL_200 -> options.optInterval200
+            IntervalOption.INTERVAL_500 -> options.optInterval500
+            IntervalOption.INTERVAL_1000 -> options.optInterval1000
+            IntervalOption.INTERVAL_CUSTOM -> options.optIntervalCustom
         }
         updatePillTrackSelection(intervalViews, selectedView)
+        updateSummary()
     }
 
     private fun updateSizePills() {
         val sizeViews = listOf(
-            binding.optSize32,
-            binding.optSize56,
-            binding.optSize1472,
-            binding.optSizeCustom,
+            options.optSize32,
+            options.optSize56,
+            options.optSize1472,
+            options.optSizeCustom,
         )
         val selectedView = when (selectedSizeOption) {
-            SizeOption.SIZE_32 -> binding.optSize32
-            SizeOption.SIZE_56 -> binding.optSize56
-            SizeOption.SIZE_1472 -> binding.optSize1472
-            SizeOption.SIZE_CUSTOM -> binding.optSizeCustom
+            SizeOption.SIZE_32 -> options.optSize32
+            SizeOption.SIZE_56 -> options.optSize56
+            SizeOption.SIZE_1472 -> options.optSize1472
+            SizeOption.SIZE_CUSTOM -> options.optSizeCustom
         }
         updatePillTrackSelection(sizeViews, selectedView)
+        updateSummary()
     }
 
     private fun updatePillTrackSelection(
@@ -375,6 +447,7 @@ class LocalPingActivity : ThemedActivity(), SagerConnection.Callback {
 
         views.forEach { v ->
             val isSelected = (v == selectedView)
+            v.isSelected = isSelected
             if (isSelected) {
                 v.setBackgroundResource(R.drawable.bg_ping_pill_selected)
                 v.backgroundTintList = android.content.res.ColorStateList.valueOf(selectedBgColor)
@@ -491,42 +564,91 @@ class LocalPingActivity : ThemedActivity(), SagerConnection.Callback {
         SizeOption.SIZE_CUSTOM -> customPayloadSize ?: 56
     }
 
-    private fun setupDirectPhysicalButton() {
-        binding.btnDirectPhysical.setOnClickListener {
-            directPhysicalEnabled = !directPhysicalEnabled
-            updateDirectPhysicalButton()
-        }
+    private fun updateSummary() {
+        val count = selectedCount().takeIf { it > 0 }?.toString() ?: "∞"
+        options.labelCount.text = "${getString(R.string.ping_param_count)}  ·  $count"
+        options.labelInterval.text = "${getString(R.string.ping_param_interval)}  ·  ${selectedIntervalMs()} ms"
+        options.labelSize.text = "${getString(R.string.ping_param_size)}  ·  ${selectedPayloadSize()} B"
+        binding.paramsSummary.text = getString(R.string.ping_summary, count, selectedIntervalMs(), selectedPayloadSize())
     }
 
-    private fun updateDirectPhysicalButton() {
+    private fun setupRoute() {
         val accent = ExpressiveSettingsHelper.resolveAccentColor(this)
-        val secondaryInk = getColorAttr(android.R.attr.textColorSecondary)
-        if (directPhysicalEnabled) {
-            binding.btnDirectPhysical.setBackgroundResource(R.drawable.bg_ping_pill_selected)
-            binding.btnDirectPhysical.backgroundTintList =
-                android.content.res.ColorStateList.valueOf(ColorUtils.setAlphaComponent(accent, 45))
-            binding.iconDirectPhysical.imageTintList = android.content.res.ColorStateList.valueOf(accent)
-            binding.textDirectPhysical.setTextColor(accent)
-            binding.textDirectPhysical.setTypeface(null, Typeface.BOLD)
-        } else {
-            val trackBgColor = ColorUtils.setAlphaComponent(getColorAttr(android.R.attr.textColorPrimary), 16)
-            binding.btnDirectPhysical.setBackgroundResource(R.drawable.bg_ping_pill_track)
-            binding.btnDirectPhysical.backgroundTintList = android.content.res.ColorStateList.valueOf(trackBgColor)
-            binding.iconDirectPhysical.imageTintList = android.content.res.ColorStateList.valueOf(secondaryInk)
-            binding.textDirectPhysical.setTextColor(secondaryInk)
-            binding.textDirectPhysical.setTypeface(null, Typeface.NORMAL)
+        fun node(icon: Int, name: String): TextView {
+            val image = androidx.appcompat.content.res.AppCompatResources.getDrawable(this, icon)!!.mutate()
+            image.setBounds(0, 0, dp2px(28), dp2px(28))
+            image.setTint(accent)
+            val circle = android.graphics.drawable.GradientDrawable().apply {
+                shape = android.graphics.drawable.GradientDrawable.OVAL
+                setColor(ColorUtils.setAlphaComponent(accent, 40))
+                setStroke(dp2px(1), ColorUtils.setAlphaComponent(accent, 120))
+            }
+            val badge = android.graphics.drawable.LayerDrawable(arrayOf(circle, image)).apply {
+                val inset = dp2px(11)
+                setLayerInset(1, inset, inset, inset, inset)
+                setBounds(0, 0, dp2px(50), dp2px(50))
+            }
+            return TextView(this).apply {
+                text = name
+                textSize = 12f
+                gravity = Gravity.CENTER
+                setCompoundDrawables(null, badge, null, null)
+                compoundDrawablePadding = dp2px(7)
+                binding.topology.addView(this, LinearLayout.LayoutParams(0, -2, 1f))
+            }
         }
+        fun wire() = View(this).apply {
+            setBackgroundColor(ColorUtils.setAlphaComponent(accent, 150))
+            binding.topology.addView(this, LinearLayout.LayoutParams(0, dp2px(2), 0.45f).apply {
+                topMargin = dp2px(24)
+            })
+        }
+        node(R.drawable.ic_communication_phonelink_ring, getString(R.string.ping_phone))
+        wire()
+        proxyNode = node(R.drawable.ic_adblock_shield_24, getString(R.string.reach_proxy))
+        secondWire = wire()
+        destination = node(R.drawable.baseline_public_24, "")
+        binding.direct.setOnClickListener { directPhysicalEnabled = true; updateRoute() }
+        binding.proxy.setOnClickListener { directPhysicalEnabled = false; updateRoute() }
+        updateRoute()
+    }
+
+    private fun updateRoute() {
+        val button = if (directPhysicalEnabled) binding.direct else binding.proxy
+        updatePillTrackSelection(listOf(binding.direct, binding.proxy), button)
+        val measured = running || samples.isNotEmpty()
+        val direct = if (measured) lastDirect else directPhysicalEnabled
+        val host = if (measured) lastHost else binding.editHost.text.toString()
+        val port = if (measured) lastPort.toString() else binding.editPort.text.toString()
+        val protocol = if (measured) lastProtocol else selectedProto
+        destination.text = if (protocol == PingProtocol.ICMP) host else "$host:$port"
+        proxyNode.isVisible = !direct
+        secondWire.isVisible = !direct
     }
 
     private fun startPing() {
         val host = binding.editHost.text?.toString().orEmpty().trim()
         if (host.isEmpty()) {
-            Toast.makeText(this, R.string.ping_empty_host_error, Toast.LENGTH_SHORT).show()
+            showUserMessage(this, R.string.ping_empty_host_error, Toast.LENGTH_SHORT)
             return
         }
         val protocol = selectedProtocol()
-        val port = binding.editPort.text?.toString()?.toIntOrNull()
-            ?: if (protocol == PingProtocol.UDP) 53 else 443
+        val port = if (protocol == PingProtocol.ICMP) 0 else binding.editPort.text.toString().toIntOrNull() ?: 0
+        if (protocol != PingProtocol.ICMP && port !in 1..65535) {
+            binding.editPort.error = getString(R.string.ping_invalid_port)
+            return
+        }
+        if (directPhysicalEnabled && DataStore.killSwitch) {
+            showUserMessage(this, R.string.reach_blocked, Toast.LENGTH_SHORT)
+            return
+        }
+        if (!directPhysicalEnabled && IpLookupEngine.findVpnNetwork(getSystemService(ConnectivityManager::class.java)) == null) {
+            showUserMessage(this, R.string.ping_vpn_required, Toast.LENGTH_SHORT)
+            return
+        }
+        lastHost = host
+        lastDirect = directPhysicalEnabled
+        lastCount = selectedCount()
         lastProtocol = protocol
         lastPort = port
         val count = selectedCount()
@@ -540,8 +662,8 @@ class LocalPingActivity : ThemedActivity(), SagerConnection.Callback {
         binding.btnStartStop.setText(R.string.ping_stop)
 
         pingJob?.cancel()
-        binding.cardEmptyState.visibility = View.GONE
-        binding.cardMetrics.visibility = View.VISIBLE
+        running = true
+        refreshStatsAndLog()
         pingJob = lifecycleScope.launch {
             LocalPingEngine.startPing(
                 host = host,
@@ -557,26 +679,39 @@ class LocalPingActivity : ThemedActivity(), SagerConnection.Callback {
                 samples.add(sample)
                 refreshStatsAndLog()
             }
-            publishPingSummary()
-            binding.progressIndicator.visibility = View.GONE
-            binding.btnStartStop.setText(R.string.ping_start)
+            finishPing()
         }
     }
-
-    private fun publishPingSummary() = Unit
 
     private fun stopPing() {
         pingJob?.cancel()
         pingJob = null
+        finishPing()
+    }
+
+    private fun finishPing() {
+        running = false
         binding.progressIndicator.visibility = View.GONE
-        binding.btnStartStop.setText(R.string.ping_start)
+        binding.btnStartStop.setText(R.string.ping_go)
+        refreshStatsAndLog()
     }
 
     private fun refreshStatsAndLog() {
         val hasSamples = samples.isNotEmpty()
-        val showMetrics = hasSamples || pingJob?.isActive == true
-        binding.cardEmptyState.visibility = if (showMetrics) View.GONE else View.VISIBLE
-        binding.cardMetrics.visibility = if (showMetrics) View.VISIBLE else View.GONE
+        binding.cardMetrics.isVisible = hasSamples
+        binding.cardLog.isVisible = hasSamples
+        updateRoute()
+        val last = samples.lastOrNull()
+        binding.latest.text = when {
+            last == null -> if (running) "…" else "— ms"
+            last.success -> String.format("%.1f ms", last.rttMs)
+            else -> getString(R.string.ping_stat_loss)
+        }
+        binding.runState.text = when {
+            running -> getString(R.string.ping_measuring, samples.size, lastCount.takeIf { it > 0 }?.toString() ?: "∞")
+            hasSamples -> getString(R.string.ping_finished, samples.size)
+            else -> getString(R.string.reach_ready)
+        }
         copyAction?.container?.visibility = if (hasSamples) View.VISIBLE else View.GONE
         clearAction?.container?.visibility = if (hasSamples) View.VISIBLE else View.GONE
 
@@ -588,6 +723,11 @@ class LocalPingActivity : ThemedActivity(), SagerConnection.Callback {
         val primaryInk = getColorAttr(android.R.attr.textColorPrimary)
         val secondaryInk = getColorAttr(android.R.attr.textColorSecondary)
 
+        binding.latest.setTextColor(when {
+            last == null -> secondaryInk
+            last.success -> latencyColor(last.rttMs, colorSuccess, colorWarning, colorError)
+            else -> colorError
+        })
         if (stats.sent == 0) {
             binding.textStatAvg.text = "-"
             binding.textStatAvg.setTextColor(primaryInk)
@@ -600,7 +740,7 @@ class LocalPingActivity : ThemedActivity(), SagerConnection.Callback {
             binding.textStatAvg.setTextColor(primaryInk)
             binding.textStatMinmax.text = "-"
             binding.textStatJitter.text = "-"
-            binding.textStatLoss.text = String.format("%.0f%% (%d/%d)", stats.lossPercent, stats.received, stats.sent)
+            binding.textStatLoss.text = String.format("%.0f%%", stats.lossPercent)
             binding.textStatLoss.setTextColor(colorError)
         } else {
             binding.textStatAvg.text = String.format("%.1f ms", stats.avgMs)

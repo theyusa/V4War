@@ -1,0 +1,11 @@
+<resources>
+    <string name="ping_targets">Hazır hedefler</string>
+    <string name="ping_options">Ölçüm ayarları</string>
+    <string name="ping_go">Başlat</string>
+    <string name="ping_phone">Bu telefon</string>
+    <string name="ping_summary">%1$s paket · %2$d ms aralık · %3$d B</string>
+    <string name="ping_measuring">Ölçülüyor · %1$d / %2$s</string>
+    <string name="ping_finished">Tamamlandı · %1$d ölçüm</string>
+    <string name="ping_range">En az / çok</string>
+    <string name="ping_invalid_port">1–65535 arasında bir port girin</string>
+</resources>

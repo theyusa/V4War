@@ -1,0 +1,20 @@
+<resources>
+    <string name="reach_title">Accessibility test</string>
+    <string name="reach_direct">Direct</string>
+    <string name="reach_proxy">Proxy</string>
+    <string name="reach_start">Start test</string>
+    <string name="reach_again">Test again</string>
+    <string name="reach_one">Test this service</string>
+    <string name="reach_busy">Testing…</string>
+    <string name="reach_untested">Not tested yet</string>
+    <string name="reach_offline">Connect to a profile to test via proxy.</string>
+    <string name="reach_blocked">Direct testing is unavailable while the kill switch is on.</string>
+    <string name="reach_network">No physical network available.</string>
+    <string name="reach_ready">Ready</string>
+    <string name="reach_ok">Open</string>
+    <string name="reach_partial">Partial</string>
+    <string name="reach_error">Error</string>
+    <string name="reach_restricted">Region restricted</string>
+    <string name="reach_unverified">Unverified</string>
+    <string name="reach_denied_probe">HTTP 403 · Test request refused</string>
+</resources>

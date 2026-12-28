@@ -271,6 +271,7 @@
     <string name="ping_start">Ping Başlat</string>
     <string name="ping_stop">Durdur</string>
     <string name="ping_clear">Temizle</string>
+    <string name="ping_vpn_required">Proxy ile ping başlatılamadı. VPN\u2019i bağlayın ve bu uygulamanın trafiğinin VPN üzerinden geçtiğinden emin olup tekrar deneyin.</string>
     <string name="ping_empty_host_error">Hedef sunucu veya IP girin</string>
     <string name="ping_live_rtt_chart">Canlı Gecikme Grafiği</string>
     <string name="ping_stat_avg">Ortalama</string>
@@ -403,7 +404,7 @@
     <string name="dns_bench_results_empty">DoH, DoT, DoQ, TCP ve UDP DNS sunucularını paralel test etmek için Başlat\'a dokunun</string>
 
     <!-- SNI & Zero-Rating Scanner -->
-    <string name="tools_sni_scanner">SNI &amp; Yanıt Denetleyici</string>
+    <string name="tools_sni_scanner">SNI Denetleyici</string>
     <string name="tools_row_sni_scanner_summary">TLS/SNI sertifikası, HTTP başlıkları, IP, CDN ve CT kayıtlarını incele</string>
     <string name="sni_host_hint">Host veya alan adı (örn. chatgpt.com)</string>
     <string name="sni_scan_start">Kontrol Et</string>
@@ -454,4 +455,46 @@
     <string name="sni_default_route">Varsayılan</string>
     <string name="plugin_signer_invalid">APK imzası güvenilen eklenti anahtarıyla eşleşmiyor.</string>
     <string name="plugin_signer_changed">APK imzası kurulu eklentinin imzasıyla eşleşmiyor. Güncelleme durduruldu.</string>
+    <string name="sni_check_intro">Bir adresi baştan sona denetle</string>
+    <string name="sni_check_how">IP, TLS, HTTP yanıtı, CDN ve sertifika kayıtlarını tek dokunuşta kontrol et.</string>
+    <string name="sni_check_steps">Neler denetlenir</string>
+    <string name="sni_check_recent">Son kontroller</string>
+    <string name="sni_check_settings">İstek ayarları</string>
+    <string name="sni_check_http">Durum ve başlıklar</string>
+    <string name="sni_check_tls">El sıkışma ve sertifika</string>
+    <string name="sni_check_ips">Adres çözümü</string>
+    <string name="sni_check_cdn">Sağlayıcı tespiti</string>
+    <string name="sni_check_ct">Sertifika kayıtları</string>
+    <string name="sni_check_running">Kontrol ediliyor…</string>
+    <string name="sni_check_stopped">Durduruldu</string>
+    <string name="sni_check_ok">Site yanıt veriyor</string>
+    <string name="sni_check_redirect">Site yönlendiriyor</string>
+    <string name="sni_check_fail">HTTP yanıtı alınamadı</string>
+    <string name="sni_check_denied">HTTP hatası</string>
+    <string name="sni_check_left">Kalan gün</string>
+    <string name="sni_check_slow">En uzun adım</string>
+    <string name="sni_check_retry">%1$s ile dene</string>
+    <string name="sni_check_all">Tümünü aç</string>
+    <string name="sni_check_none">Tümünü kapat</string>
+    <string name="sni_check_copy">Raporu kopyala</string>
+    <string name="sni_check_skip">HTTP için atlandı</string>
+    <string name="sni_check_addr">%1$d adres</string>
+    <string name="sni_check_unknown">Bilinen bir CDN tespit edilmedi</string>
+    <string name="sni_check_change">Ayarlar değişti. Kontrolü tekrarlayın.</string>
+    <string name="sni_check_vpn">Proxy ile kontrol etmek için VPN bağlantısını açın.</string>
+    <string name="sni_check_direct">Fiziksel ağ bağlantısı bulunamadı.</string>
+    <string name="sni_check_another">Başka bir adres</string>
+    <string name="sni_check_ctfail">%1$s üzerinden sertifika kayıtları alınamadı.</string>
+    <string name="sni_check_done">%2$d kontrolden %1$d tanesi tamamlandı</string>
+    <string name="sni_list_title">Alan adları</string>
+    <string name="sni_list_add">Toplu alan adı ekle</string>
+    <string name="sni_list_edit">Listeyi düzenle</string>
+    <string name="sni_list_help">Alan adlarını boşluk, virgül veya yeni satırla ayır. Yalnızca benzersiz alan adları tutulur. Kontrol etmek için listeden birini seç.</string>
+    <string name="sni_list_invalid">%1$d. alan adı geçersiz</string>
+    <string name="sni_list_save">Listeyi kaydet</string>
+    <string name="sni_list_new">Yeni adres</string>
+    <string name="sni_list_copy">Raporu kopyala</string>
+    <string name="sni_list_count">%1$d alan adı</string>
+    <string name="sni_list_modify">Düzenle</string>
+    <string name="sni_list_clear">Listeyi temizle</string>
 </resources>

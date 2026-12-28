@@ -22,7 +22,7 @@ class ServiceCatalog(val categories: List<Category>, val checks: List<Check>) {
     fun enabled(disabled: Collection<String>): List<String> = checks.map { it.id }.filter { it !in disabled }
 
     companion object {
-        private const val FILE = "service_checks.list.json"
+        private const val FILE = "service_checks.web.list.json"
 
         val EMPTY = ServiceCatalog(emptyList(), emptyList())
 
