@@ -1,6 +1,5 @@
 plugins {
-    `java-gradle-plugin`
-    `kotlin-dsl`
+    `kotlin-dsl-base`
 }
 
 apply(from = "../repositories.gradle.kts")

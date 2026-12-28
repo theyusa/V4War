@@ -3,9 +3,9 @@ package io.nekohasekai.sagernet.ui
 import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
 import android.os.Build
-import android.util.Patterns
 import io.nekohasekai.sagernet.ktx.appUserAgent
 import io.nekohasekai.sagernet.ktx.newHttpClient
+import io.nekohasekai.sagernet.outbound.link.Hosts
 import io.nekohasekai.sagernet.utils.toolbox.IpLookupEngine
 import okhttp3.Request
 import org.json.JSONObject
@@ -43,7 +43,7 @@ internal class DnsLeakProbe(private val manager: ConnectivityManager) {
     }
 
     private fun exit(ip: String?, note: String): Exit? =
-        ip?.takeIf { Patterns.IP_ADDRESS.matcher(it).matches() }?.let { Exit(it, note) }
+        ip?.takeIf(Hosts::isIpAddress)?.let { Exit(it, note) }
 
     fun egress(): Exit? {
         val fields = read("https://1.1.1.1/cdn-cgi/trace").orEmpty().lineSequence()

@@ -8,7 +8,7 @@ runs:
       run: |
         set -euo pipefail
         test "$(git -C core rev-parse HEAD)" = "$(sed -n 's/^V4WAR_CORE_REF=//p' nb4a.properties | tr -d '\r')"
-    - uses: actions/setup-go@v5
+    - uses: actions/setup-go@v7
       with:
         go-version-file: core/core/go.mod
         cache-dependency-path: core/core/go.sum
