@@ -31,4 +31,13 @@
     <string name="atlas_detail">Abonelik ayarları</string>
     <string name="atlas_region">Çizgiler cihazın bölge ayarından başlayıp yaklaşık çıkış ülkelerini gösterir.</string>
     <string name="atlas_quota">%1$s kalan</string>
+    <string name="atlas_reset">Tüm gruplar</string>
+    <string name="atlas_online_only">Yalnızca çevrimiçi</string>
+    <string name="atlas_all_states">Tüm durumlar</string>
+    <string name="atlas_sort_latency">Gecikme</string>
+    <string name="atlas_sort_name">Ad</string>
+    <string name="atlas_sort_country">Ülke</string>
+    <string name="atlas_untested">Ölçülmedi</string>
+    <string name="atlas_enabled_count">%1$d etkin</string>
+    <string name="atlas_days_left">%1$d gün</string>
 </resources>

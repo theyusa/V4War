@@ -37,7 +37,23 @@ internal class AtlasMap(context: Context, private val world: AtlasWorld, codes: 
     private val secondary = context.getColorAttr(M.attr.colorTertiary)
     private val surface = context.getColorAttr(M.attr.colorSurface)
     // The route origin illustrates the device region, never a GPS or IP location claim.
-    private val start = world.centers[Locale.getDefault().country] ?: PointF(314f, 153f)
+    private val start = resolveOrigin(context, world)
+    private fun resolveOrigin(context: Context, world: AtlasWorld): PointF {
+        val locale = context.resources.configuration.locales[0] ?: Locale.getDefault()
+        val region = locale.country.uppercase(Locale.ROOT).ifBlank {
+            when (locale.language.lowercase(Locale.ROOT)) {
+                "tr" -> "TR"
+                "en" -> "US"
+                "de" -> "DE"
+                "fa" -> "IR"
+                "ru" -> "RU"
+                "ja" -> "JP"
+                "zh" -> "CN"
+                else -> ""
+            }
+        }
+        return world.centers[region] ?: PointF(314f, 153f)
+    }
     private inner class Arc(val code: String, val end: PointF) {
         val cx = (start.x + end.x) / 2
         val cy = end.y - 25 - kotlin.math.abs(start.x - end.x) * .14f
@@ -82,6 +98,15 @@ internal class AtlasMap(context: Context, private val world: AtlasWorld, codes: 
             canvas.drawCircle(arc.end.x, arc.end.y, 6f, ink)
             ink.color = primary
             canvas.drawCircle(arc.end.x, arc.end.y, 5f, ink)
+        }
+        if (arcs.isNotEmpty()) {
+            ink.style = Paint.Style.STROKE
+            ink.strokeWidth = 1.6f
+            ink.color = ColorUtils.setAlphaComponent(secondary, 180)
+            canvas.drawCircle(start.x, start.y, 9f, ink)
+            ink.style = Paint.Style.FILL
+            ink.color = secondary
+            canvas.drawCircle(start.x, start.y, 3.6f, ink)
         }
         arcs.firstOrNull { it.code == chosen }?.end?.let {
             ink.color = secondary

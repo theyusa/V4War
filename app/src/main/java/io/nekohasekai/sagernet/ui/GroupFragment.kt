@@ -1,18 +1,24 @@
 package io.nekohasekai.sagernet.ui
 
 import android.content.Intent
+import android.graphics.Typeface
+import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
 import android.text.SpannableStringBuilder
 import android.text.Spanned
 import android.text.style.ForegroundColorSpan
+import android.view.Gravity
 import android.view.MenuItem
 import android.view.View
 import android.view.ViewGroup
+import android.widget.EditText
+import android.widget.LinearLayout
+import android.widget.TextView
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.widget.PopupMenu
 import androidx.appcompat.widget.Toolbar
+import androidx.core.graphics.ColorUtils
 import androidx.core.widget.doAfterTextChanged
-import com.google.android.material.tabs.TabLayout
 import androidx.core.view.isVisible
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
@@ -42,9 +48,13 @@ import io.nekohasekai.sagernet.ktx.needReload
 import io.nekohasekai.sagernet.ktx.readableMessage
 import io.nekohasekai.sagernet.ktx.runOnDefaultDispatcher
 import io.nekohasekai.sagernet.ktx.showAllowingStateLoss
+import io.nekohasekai.sagernet.ktx.showExpressive
 import io.nekohasekai.sagernet.ktx.snackbar
 import io.nekohasekai.sagernet.ktx.startFilesForResult
 import io.nekohasekai.sagernet.ui.profiles.SubscriptionInfoCard
+import io.nekohasekai.sagernet.ui.settings.ExpressiveSettingsHelper
+import io.nekohasekai.sagernet.ui.settings.ExpressiveShape
+import io.nekohasekai.sagernet.utils.Theme
 import io.nekohasekai.sagernet.widget.applyListInsets
 import io.nekohasekai.sagernet.widget.QRCodeDialog
 import kotlinx.coroutines.Dispatchers
@@ -111,23 +121,58 @@ class GroupFragment : ToolbarFragment(R.layout.layout_group), Toolbar.OnMenuItem
         groupListView.layoutManager = FixedLinearLayoutManager(groupListView)
         groupAdapter = GroupAdapter()
         groupListView.adapter = groupAdapter
-        val tabs = view.findViewById<TabLayout>(R.id.atlas_tabs)
-        listOf(R.string.atlas_all, R.string.subscription, R.string.atlas_local).forEach {
-            tabs.addTab(tabs.newTab().setText(it))
+        val ctx = requireContext()
+        val density = resources.displayMetrics.density
+        fun dp(n: Int) = (n * density + 0.5f).toInt()
+        val primary = ctx.getColorAttr(androidx.appcompat.R.attr.colorPrimary)
+        val onPrimary = ctx.getColorAttr(com.google.android.material.R.attr.colorOnPrimary)
+        val muted = ctx.getColorAttr(com.google.android.material.R.attr.colorOnSurfaceVariant)
+        val pillContainer = Theme.resolveCardBackground(ctx)
+        val tabs = view.findViewById<LinearLayout>(R.id.atlas_tabs)
+        tabs.background = GradientDrawable().apply {
+            cornerRadius = dp(18).toFloat()
+            setColor(pillContainer)
+            setStroke(dp(1), ColorUtils.setAlphaComponent(primary, 32))
         }
-        tabs.addOnTabSelectedListener(object : TabLayout.OnTabSelectedListener {
-            override fun onTabSelected(tab: TabLayout.Tab) {
-                groupAdapter.kind = tab.position
-                groupAdapter.filterRows()
+        val tabLabels = listOf(R.string.atlas_all, R.string.subscription, R.string.atlas_local)
+        val tabViews = ArrayList<TextView>(tabLabels.size)
+        fun selectTab(index: Int, refresh: Boolean = true) {
+            groupAdapter.kind = index
+            tabViews.forEachIndexed { i, tv ->
+                val active = i == index
+                tv.isSelected = active
+                tv.background = if (active) GradientDrawable().apply {
+                    cornerRadius = dp(14).toFloat()
+                    setColor(primary)
+                } else null
+                tv.setTextColor(if (active) onPrimary else muted)
             }
-            override fun onTabUnselected(tab: TabLayout.Tab) = Unit
-            override fun onTabReselected(tab: TabLayout.Tab) = Unit
-        })
-        view.findViewById<android.widget.EditText>(R.id.atlas_search).doAfterTextChanged {
+            if (refresh) groupAdapter.filterRows()
+        }
+        tabLabels.forEachIndexed { i, res ->
+            val tv = TextView(ctx).apply {
+                setText(res)
+                textSize = 13.5f
+                typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+                gravity = Gravity.CENTER
+                minHeight = dp(40)
+                isFocusable = true
+                setHapticClickListener { selectTab(i) }
+            }
+            tabViews.add(tv)
+            tabs.addView(tv, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+        }
+        selectTab(0, refresh = false)
+        val searchInput = view.findViewById<EditText>(R.id.atlas_search)
+        searchInput.doAfterTextChanged {
             groupAdapter.query = it.toString().trim()
             groupAdapter.filterRows()
         }
-        val sort = view.findViewById<android.widget.TextView>(R.id.atlas_sort)
+        view.findViewById<View>(R.id.atlas_empty_reset).setHapticClickListener {
+            searchInput.text.clear()
+            selectTab(0)
+        }
+        val sort = view.findViewById<TextView>(R.id.atlas_sort)
         sort.setHapticClickListener {
             val options = listOf(R.string.atlas_default, R.string.grp_name, R.string.atlas_expiry, R.string.atlas_count)
             com.google.android.material.dialog.MaterialAlertDialogBuilder(requireContext())
@@ -137,7 +182,7 @@ class GroupFragment : ToolbarFragment(R.layout.layout_group), Toolbar.OnMenuItem
                     sort.setText(options[i])
                     groupAdapter.filterRows()
                     dialog.dismiss()
-                }.show()
+                }.showExpressive()
         }
         ItemTouchHelper(DragCallback()).attachToRecyclerView(groupListView)
 
@@ -391,19 +436,37 @@ class GroupFragment : ToolbarFragment(R.layout.layout_group), Toolbar.OnMenuItem
         fun bind(row: Row) {
             this.row = row
             val group = row.group
+            val ctx = itemView.context
+            val primary = ctx.getColorAttr(androidx.appcompat.R.attr.colorPrimary)
+            val secondary = ctx.getColorAttr(com.google.android.material.R.attr.colorSecondary)
+            val accent = if (group.isSubscription) primary else secondary
+            val density = resources.displayMetrics.density
+            binding.root.setCardBackgroundColor(Theme.resolveCardBackground(ctx))
+            binding.root.strokeWidth = (1 * density + 0.5f).toInt()
+            binding.root.strokeColor = ColorUtils.setAlphaComponent(accent, 34)
             binding.groupName.text = group.displayName()
+            binding.groupName.setCompoundDrawablesRelativeWithIntrinsicBounds(0, 0, 0, 0)
             binding.groupType.text = typeText(group)
-            val flags = row.countries.filter { code -> code.all { it in 'A'..'Z' || it in 'a'..'z' } }
-                .joinToString("  ") { ProxyEntity.countryFlag(it) }
+            binding.groupType.setTextColor(accent)
+            val validCodes = row.countries.filter { code -> code.length == 2 && code.all { it in 'A'..'Z' || it in 'a'..'z' } }
+                .map { it.uppercase(java.util.Locale.ROOT) }
+                .distinct()
+            val extra = (validCodes.size - 4).coerceAtLeast(0)
+            val flags = buildString {
+                append(validCodes.take(4).joinToString("  ") { ProxyEntity.countryFlag(it) })
+                if (extra > 0) append("  +$extra")
+            }
             binding.groupUrl.isVisible = flags.isNotEmpty()
             binding.groupUrl.text = flags
-            binding.groupName.setCompoundDrawablesRelativeWithIntrinsicBounds(
-                if (group.isSubscription) R.drawable.ic_file_cloud_queue else R.drawable.ic_baseline_layers_24, 0, 0, 0
-            )
-            binding.groupName.compoundDrawablePadding = (8 * resources.displayMetrics.density).toInt()
-            binding.groupName.compoundDrawableTintList = android.content.res.ColorStateList.valueOf(
-                requireContext().getColorAttr(androidx.appcompat.R.attr.colorPrimary)
-            )
+            val iconRes = if (group.isSubscription) R.drawable.ic_file_cloud_queue else R.drawable.ic_baseline_layers_24
+            ctx.getDrawable(iconRes)?.let { raw ->
+                binding.groupBadge.setImageDrawable(
+                    ExpressiveSettingsHelper.createMaskedIcon(
+                        ctx, raw, ColorUtils.setAlphaComponent(accent, 36), accent,
+                        sizeDp = 38, iconSizeDp = 21, shape = ExpressiveShape.SQUIRCLE,
+                    ),
+                )
+            }
             val info = if (group.isSubscription && !compactCards) infoText(group) else ""
             binding.groupInfo.isVisible = info.isNotEmpty()
             binding.groupInfo.text = info
@@ -421,7 +484,8 @@ class GroupFragment : ToolbarFragment(R.layout.layout_group), Toolbar.OnMenuItem
             binding.groupUpdate.setOnClickListener(update)
             binding.groupRefresh.setOnClickListener(update)
             binding.options.setHapticClickListener { anchor ->
-                val popup = PopupMenu(requireContext(), anchor)
+                val popup = PopupMenu(requireContext(), anchor, Gravity.END)
+                popup.setForceShowIcon(true)
                 popup.menuInflater.inflate(R.menu.group_action_menu, popup.menu)
                 val menu = popup.menu
                 val index = groupAdapter.rows.indexOfFirst { it.group.id == group.id }
