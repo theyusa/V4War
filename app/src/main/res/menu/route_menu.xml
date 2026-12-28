@@ -3,8 +3,8 @@
     xmlns:app="http://schemas.android.com/apk/res-auto">
     <item
         android:id="@+id/action_route_search"
-        android:icon="@drawable/ic_baseline_manage_search_24"
         android:title="@string/route_flow_search"
+        app:actionViewClass="io.nekohasekai.sagernet.widget.ToolbarSearchView"
         app:showAsAction="always" />
     <item
         android:id="@+id/action_route_new"

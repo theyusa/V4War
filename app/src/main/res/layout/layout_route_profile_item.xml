@@ -64,16 +64,6 @@
                         android:textColor="?android:attr/textColorPrimary"
                         tools:text="Bypass Iran" />
 
-                    <androidx.appcompat.widget.AppCompatImageView
-                        android:id="@+id/active_mark"
-                        android:layout_width="18dp"
-                        android:layout_height="18dp"
-                        android:layout_marginStart="6dp"
-                        android:contentDescription="@string/route_active"
-                        android:visibility="gone"
-                        app:srcCompat="@drawable/ic_baseline_check_circle_24"
-                        app:tint="?attr/primaryOrTextPrimary" />
-
                 </LinearLayout>
 
                 <TextView
@@ -95,6 +85,17 @@
                     tools:text="Remote · updated Sep 23 · auto update on" />
 
             </LinearLayout>
+
+            <androidx.appcompat.widget.AppCompatImageView
+                android:id="@+id/active_mark"
+                android:layout_width="20dp"
+                android:layout_height="20dp"
+                android:layout_gravity="center_vertical"
+                android:layout_marginEnd="2dp"
+                android:contentDescription="@string/route_active"
+                android:visibility="gone"
+                app:srcCompat="@drawable/ic_baseline_check_circle_24"
+                app:tint="?attr/primaryOrTextPrimary" />
 
             <androidx.appcompat.widget.AppCompatImageView
                 android:id="@+id/edit"

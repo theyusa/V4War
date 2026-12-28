@@ -64,11 +64,14 @@ class RouteFlowView(context: Context, attrs: AttributeSet?) : LinearLayout(conte
         addView(label(11, mint).apply { setText(R.string.route_flow_active); gravity = Gravity.START })
         addView(title.apply { gravity = Gravity.START or Gravity.CENTER_VERTICAL })
     }
-    private val footer = row()
-    private val total = label(12, secondary)
-    private val default = label(12, mint)
-    private val other = label(12, secondary)
+    private val total = label(11, secondary)
+    private val other = label(11, secondary)
     private val graph = Graph()
+    private val leftColumn = LinearLayout(context).apply {
+        orientation = VERTICAL
+        gravity = Gravity.CENTER_HORIZONTAL
+    }
+    private val nodesRow = row().apply { gravity = Gravity.CENTER }
     private val phone = label(10, secondary)
     private val hub = label(10, secondary)
     private val exits = LinearLayout(context).apply { orientation = VERTICAL }
@@ -101,11 +104,9 @@ class RouteFlowView(context: Context, attrs: AttributeSet?) : LinearLayout(conte
     init {
         orientation = VERTICAL
         background = basePanel()
-        setPadding(d(12), d(8), d(12), d(2))
+        setPadding(d(12), d(8), d(12), d(8))
         addView(heading)
-        current.background = roundedRouteSurface(mint, 12)
-        current.minimumHeight = d(40)
-        title.setCompoundDrawablesRelative(null,null,icon(R.drawable.ic_baseline_expand_more_24,18,mint),null)
+        current.minimumHeight = d(36)
         title.compoundDrawablePadding = d(6)
         heading.addView(current, flex(2.1f))
         heading.addView(dns.apply {
@@ -115,7 +116,7 @@ class RouteFlowView(context: Context, attrs: AttributeSet?) : LinearLayout(conte
             compoundDrawablePadding = d(4)
             setPadding(d(6),d(3),d(6),d(3))
         }, flex())
-        addView(graph, LayoutParams(-1,-2).apply { topMargin = d(3); bottomMargin = d(3) })
+        addView(graph, LayoutParams(-1,-2).apply { topMargin = d(4) })
         fun node(view: TextView, res: Int, title: Int, color: Int) {
             val size = d(38)
             val image = android.widget.ImageView(context).apply {
@@ -123,17 +124,29 @@ class RouteFlowView(context: Context, attrs: AttributeSet?) : LinearLayout(conte
                 scaleType = android.widget.ImageView.ScaleType.CENTER
                 background = panel(color, 15, .16f)
             }
-            graph.addView(LinearLayout(context).apply {
+            nodesRow.addView(LinearLayout(context).apply {
                 orientation = VERTICAL
                 gravity = Gravity.CENTER
                 addView(image,size,size)
                 addView(view.apply { setText(title); setPadding(0,d(3),0,0) })
-            }, flex(.72f))
+            }, flex(1f))
         }
         node(phone, R.drawable.ic_communication_phonelink_ring, R.string.route_flow_phone, secondary)
         node(hub, R.drawable.ic_baseline_alt_route_24, R.string.route_flow_via, mint)
-        graph.addView(View(context), flex(.62f))
-        graph.addView(exits, flex(2.07f))
+        leftColumn.addView(nodesRow, LayoutParams(-1, -2))
+        val metaRow = LinearLayout(context).apply {
+            orientation = VERTICAL
+            gravity = Gravity.CENTER_HORIZONTAL
+            addView(total, LayoutParams(-2, -2))
+            addView(other.apply {
+                minimumHeight = d(26)
+                compoundDrawablePadding = d(4)
+            }, LayoutParams(-2, -2).apply { topMargin = d(5) })
+        }
+        leftColumn.addView(metaRow, LayoutParams(-1, -2).apply { topMargin = d(8) })
+        graph.addView(leftColumn, flex(1.48f))
+        graph.addView(View(context), flex(.48f))
+        graph.addView(exits, flex(2.14f))
         for (exit in FlowExit.entries.dropLast(1)) {
             val color = exit.color(context)
             val count = label(14, color)
@@ -152,36 +165,23 @@ class RouteFlowView(context: Context, attrs: AttributeSet?) : LinearLayout(conte
             }
             exits.addView(item, LayoutParams(-1,-2).apply { topMargin = d(3) })
         }
-        addView(View(context).apply { setBackgroundColor(ColorUtils.setAlphaComponent(secondary,40)) }, -1,d(1))
-        listOf(total, default, other).forEach { it.background = roundedRouteSurface(mint,14) }
-        addView(footer)
-        footer.addView(total.apply { minimumHeight = d(34); gravity = Gravity.START or Gravity.CENTER_VERTICAL }, flex())
-        footer.addView(default.apply { minimumHeight = d(34); gravity = Gravity.END or Gravity.CENTER_VERTICAL }, flex(1.4f))
-        addView(other.apply { minimumHeight = d(34) })
     }
 
-    internal fun bind(profile: RouteProfile, switch: () -> Unit, test: () -> Unit, edit: (String) -> Unit, show: (FlowExit, List<IndexedValue<RouteRule>>) -> Unit) {
+    internal fun bind(profile: RouteProfile, test: () -> Unit, edit: (String) -> Unit, show: (FlowExit, List<IndexedValue<RouteRule>>) -> Unit) {
         val badge = RouteAppearance.badge(context, profile)
-        title.setCompoundDrawablesRelative(icon(badge.icon, 20, badge.color), null,
-            icon(R.drawable.ic_baseline_expand_more_24, 19, badge.color), null)
+        title.setCompoundDrawablesRelative(icon(badge.icon, 18, badge.color), null, null, null)
         val groups = profile.flowGroups()
         if (title.text != profile.name) {
             title.alpha = .35f
             title.text = profile.name
             title.animate().alpha(1f).setDuration(240).start()
         }
-        current.setHapticClickListener { switch() }
         dns.setText(if (profile.custom_dns) R.string.route_flow_custom else R.string.route_flow_global)
         dns.setHapticClickListener { edit("dns") }
-        graph.getChildAt(0).setHapticClickListener { test() }
-        graph.getChildAt(1).setHapticClickListener { edit("rules") }
+        nodesRow.getChildAt(0).setHapticClickListener { test() }
+        nodesRow.getChildAt(1).setHapticClickListener { edit("rules") }
         total.text = context.getString(R.string.home_route_rules_active, groups.values.sumOf { it.size })
-        total.setHapticClickListener { edit("rules") }
         val out = FlowExit.outbound(profile.default_outbound_id)
-        val name = if (out == FlowExit.OTHER) RouteTexts.outboundName(context, profile.default_outbound_id, emptyMap()) else out.title(context)
-        default.text = context.getString(R.string.route_flow_default, name)
-        default.setTextColor(out.color(context))
-        default.setHapticClickListener { edit("") }
         for ((exit,count) in counts) {
             val rules = groups[exit].orEmpty()
             val item = exits.getChildAt(exit.ordinal)
@@ -197,16 +197,23 @@ class RouteFlowView(context: Context, attrs: AttributeSet?) : LinearLayout(conte
         }
         val rest = groups[FlowExit.OTHER].orEmpty()
         other.isVisible = rest.isNotEmpty()
-        other.text = rest.singleOrNull()?.let { RouteTexts.actionLabel(context, it.value) + " \u00B7 1" }
-            ?: context.getString(R.string.route_flow_other, rest.size)
+        other.text = if (rest.isNotEmpty()) {
+            val first = rest.singleOrNull()?.value
+            if (first != null && first.effectiveAction() != "hijack-dns") {
+                RouteTexts.actionLabel(context, first) + " \u00B7 1"
+            } else {
+                "DNS \u00B7 ${rest.size}"
+            }
+        } else {
+            ""
+        }
         val color = rest.singleOrNull()?.value?.let { RouteTexts.actionColor(context,it) } ?: FlowExit.OTHER.color(context)
         other.setTextColor(color)
-        other.background = roundedRouteSurface(color,14,ColorUtils.setAlphaComponent(color,22))
-        val otherIcon = if (rest.singleOrNull()?.value?.effectiveAction() == "hijack-dns")
+        other.background = roundedRouteSurface(color,12,ColorUtils.setAlphaComponent(color,26))
+        val otherIcon = if (rest.singleOrNull()?.value?.effectiveAction() == "hijack-dns" || rest.size > 1)
             R.drawable.ic_action_dns else R.drawable.ic_action_settings
-        other.setCompoundDrawablesRelative(icon(otherIcon,16,color),null,icon(R.drawable.ic_chevron_right_24,18,color),null)
-        other.setPadding(d(12),0,d(12),0)
-        setPadding(d(12),d(8),d(12),d(if (rest.isEmpty()) 2 else 8))
+        other.setCompoundDrawablesRelative(icon(otherIcon,13,color),null,null,null)
+        other.setPadding(d(8),d(3),d(8),d(3))
         other.setHapticClickListener { show(FlowExit.OTHER,rest) }
         graph.invalidate()
     }
@@ -254,18 +261,19 @@ class RouteFlowView(context: Context, attrs: AttributeSet?) : LinearLayout(conte
         }
         override fun onLayout(changed: Boolean, l: Int, t: Int, r: Int, b: Int) {
             super.onLayout(changed,l,t,r,b)
-            val start = getChildAt(0)
-            val center = getChildAt(1)
-            val y = center.top + d(22).toFloat()
-            val x = center.x + center.width / 2f
+            val start = nodesRow.getChildAt(0)
+            val center = nodesRow.getChildAt(1)
+            val y = leftColumn.y + nodesRow.y + center.top + d(19).toFloat()
+            val startX = leftColumn.x + nodesRow.x + start.x + start.width / 2f
+            val x = leftColumn.x + nodesRow.x + center.x + center.width / 2f
             val end = exits.x + if (exits.x > x) 0f else exits.width.toFloat()
             for (i in lines.indices) {
                 val target = exits.getChildAt(i)
                 val dest = exits.y + target.y + target.height / 2f
                 lines[i].apply {
                     reset()
-                    moveTo(start.x + start.width / 2f,y)
-                    lineTo(x,y)
+                    moveTo(startX, y)
+                    lineTo(x, y)
                     cubicTo(x+(end-x)*.55f,y,x+(end-x)*.5f,dest,end,dest)
                 }
                 measures[i].setPath(lines[i],false)
@@ -278,11 +286,11 @@ class RouteFlowView(context: Context, attrs: AttributeSet?) : LinearLayout(conte
                     canvas.drawCircle(x.toFloat(), y.toFloat(), resources.displayMetrics.density * .76f, grid)
                 }
             }
-            val node = getChildAt(1)
-            val cx = node.x + node.width / 2f
-            val cy = node.y + d(22)
+            val node = nodesRow.getChildAt(1)
+            val cx = leftColumn.x + nodesRow.x + node.x + node.width / 2f
+            val cy = leftColumn.y + nodesRow.y + node.top + d(19).toFloat()
             val delta = if (animator.isStarted) kotlin.math.sin(phase * Math.PI * 2).toFloat() else 0f
-            canvas.drawCircle(cx, cy, d(31) + d(3) * delta, halo)
+            canvas.drawCircle(cx, cy, d(27) + d(2.5f.toInt()) * delta, halo)
             for (i in lines.indices) {
                 paint.color = colors[i]
                 paint.style = Paint.Style.STROKE

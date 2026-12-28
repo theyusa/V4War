@@ -29,6 +29,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.widget.PopupMenu
+import androidx.appcompat.widget.SearchView
 import androidx.appcompat.widget.Toolbar
 import androidx.core.content.res.ResourcesCompat
 import androidx.core.view.isGone
@@ -88,6 +89,7 @@ class RouteFragment : ToolbarFragment(R.layout.layout_route), Toolbar.OnMenuItem
     private val flowPrefs get() = requireContext().getSharedPreferences("route_ui", android.content.Context.MODE_PRIVATE)
     private lateinit var list: RecyclerView
     private var updateRuleSetsTile: View? = null
+    private var searchView: SearchView? = null
     private val adapter = ProfileAdapter()
     private val onRoutesChanged: () -> Unit = { reload() }
     private var progressDialog: AlertDialog? = null
@@ -110,6 +112,25 @@ class RouteFragment : ToolbarFragment(R.layout.layout_route), Toolbar.OnMenuItem
         toolbar?.inflateMenu(R.menu.route_menu)
         toolbar?.setOnMenuItemClickListener(this)
         toolbar?.menu?.findItem(R.id.route_motion)?.isChecked = flowPrefs.getBoolean("animate",true)
+        searchView = (toolbar?.menu?.findItem(R.id.action_route_search)?.actionView as? SearchView)?.apply {
+            maxWidth = Int.MAX_VALUE
+            queryHint = getString(R.string.route_flow_search)
+            setOnQueryTextListener(object : SearchView.OnQueryTextListener {
+                override fun onQueryTextSubmit(query: String?): Boolean {
+                    clearFocus()
+                    return true
+                }
+                override fun onQueryTextChange(newText: String?): Boolean {
+                    adapter.filter(newText.orEmpty())
+                    return true
+                }
+            })
+            setOnQueryTextFocusChangeListener { _, hasFocus ->
+                if (!hasFocus && query.isNullOrEmpty()) {
+                    isIconified = true
+                }
+            }
+        }
         list = view.findViewById(R.id.route_list)
         list.applyListInsets()
         list.layoutManager = FixedLinearLayoutManager(list)
@@ -123,6 +144,7 @@ class RouteFragment : ToolbarFragment(R.layout.layout_route), Toolbar.OnMenuItem
         RouteManager.removeListener(onRoutesChanged)
         list.adapter = null
         updateRuleSetsTile = null
+        searchView = null
         progressDialog?.dismiss()
         progressDialog = null
         super.onDestroyView()
@@ -155,16 +177,10 @@ class RouteFragment : ToolbarFragment(R.layout.layout_route), Toolbar.OnMenuItem
             val flow = root.findViewById<RouteFlowView>(R.id.route_flow)
             flow.isVisible = selected != null
             flow.setMotion(flowPrefs.getBoolean("animate",true))
-            val all = root.findViewById<TextView>(R.id.route_all_rules)
-            all.isVisible = selected != null
-            all.background = roundedRouteSurface(FlowExit.PROXY.color(root.context),20,
-                ColorUtils.setAlphaComponent(FlowExit.PROXY.color(root.context),34))
             root.findViewById<TextView>(R.id.route_profiles_header).text =
                 getString(R.string.route_profiles) + "  " + adapter.itemCount
             if (selected == null) return
-            all.setHapticClickListener { edit(selected.id, "rules") }
             flow.bind(selected,
-                switch = { RouteQuickSwitch.show(this@RouteFragment) { reload() } },
                 test = { startActivity(Intent(requireContext(), RouteTesterActivity::class.java)
                     .putExtra(RouteTesterActivity.EXTRA_ROUTE_ID, selected.id)) },
                 edit = { edit(selected.id, it) },
@@ -192,18 +208,6 @@ class RouteFragment : ToolbarFragment(R.layout.layout_route), Toolbar.OnMenuItem
             resources.getQuantityString(R.plurals.route_item_rules, profile.rules.size, profile.rules.size),
             if (exit == FlowExit.OTHER) RouteTexts.outboundName(requireContext(), profile.default_outbound_id, emptyMap()) else exit.title(requireContext()),
         ).joinToString(" \u00B7 ")
-    }
-
-    private fun searchProfiles() {
-        val context = requireContext()
-        val choices = adapter.profiles.map { profile ->
-            val selected = profile.id == adapter.currentId
-            val badge = RouteAppearance.badge(context, profile)
-            RouteChoice(profile.name, profileSummary(profile), badge.icon, badge.color, selected) {
-                edit(profile.id)
-            }
-        }
-        context.routeChoices(getString(R.string.route_flow_search), choices, R.string.route_flow_nothing, searchable = true)
     }
 
     private fun bindTopActionBar(view: View, hasCamera: Boolean) {
@@ -290,7 +294,6 @@ class RouteFragment : ToolbarFragment(R.layout.layout_route), Toolbar.OnMenuItem
                 toolbar?.menu?.findItem(R.id.route_motion)?.isChecked = enabled
                 view?.findViewById<RouteFlowView>(R.id.route_flow)?.setMotion(enabled)
             }
-            R.id.action_route_search -> searchProfiles()
             R.id.action_route_new -> createProfileDialog()
             R.id.action_route_preset -> presetTarget()
             R.id.action_route_import -> importFromClipboard()
@@ -782,6 +785,8 @@ class RouteFragment : ToolbarFragment(R.layout.layout_route), Toolbar.OnMenuItem
 
     private inner class ProfileAdapter : RecyclerView.Adapter<ProfileHolder>() {
         var profiles: List<RouteProfile> = emptyList()
+        private var visibleProfiles: List<RouteProfile> = emptyList()
+        private var filterQuery: String = ""
         var currentId = 0L
 
         /** The names of the groups importing their subscription's routing profile, by id. */
@@ -791,11 +796,34 @@ class RouteFragment : ToolbarFragment(R.layout.layout_route), Toolbar.OnMenuItem
             setHasStableIds(true)
         }
 
+        private fun applyFilter() {
+            val q = filterQuery.trim()
+            visibleProfiles = if (q.isEmpty()) {
+                profiles
+            } else {
+                profiles.filter { profile ->
+                    profile.name.contains(q, ignoreCase = true) ||
+                        profile.remote_url.contains(q, ignoreCase = true) ||
+                        ownerOf(profile)?.contains(q, ignoreCase = true) == true ||
+                        profile.rules.any { it.name.contains(q, ignoreCase = true) }
+                }
+            }
+        }
+
+        @SuppressLint("NotifyDataSetChanged")
+        fun filter(query: String) {
+            filterQuery = query
+            applyFilter()
+            dashboard.notifyItemChanged(0)
+            notifyDataSetChanged()
+        }
+
         @SuppressLint("NotifyDataSetChanged")
         fun submit(profiles: List<RouteProfile>, currentId: Long, owners: Map<Long, String>) {
             this.profiles = profiles
             this.currentId = currentId
             this.owners = owners
+            applyFilter()
             dashboard.notifyItemChanged(0)
             notifyDataSetChanged()
         }
@@ -804,7 +832,7 @@ class RouteFragment : ToolbarFragment(R.layout.layout_route), Toolbar.OnMenuItem
         fun ownerOf(profile: RouteProfile): String? = owners[profile.source_gid]
 
         fun setCurrent(id: Long) {
-            val old = profiles.indexOfFirst { it.id == currentId }
+            val old = visibleProfiles.indexOfFirst { it.id == currentId }
             currentId = id
             dashboard.notifyItemChanged(0)
             if (old >= 0) notifyItemChanged(old)
@@ -812,19 +840,19 @@ class RouteFragment : ToolbarFragment(R.layout.layout_route), Toolbar.OnMenuItem
         }
 
         fun notifyProfileChanged(id: Long) {
-            val index = profiles.indexOfFirst { it.id == id }
+            val index = visibleProfiles.indexOfFirst { it.id == id }
             if (index >= 0) notifyItemChanged(index)
         }
 
-        override fun getItemCount() = profiles.size
+        override fun getItemCount() = visibleProfiles.size
 
-        override fun getItemId(position: Int) = profiles[position].id
+        override fun getItemId(position: Int) = visibleProfiles[position].id
 
         override fun onCreateViewHolder(parent: ViewGroup, viewType: Int) =
             ProfileHolder(LayoutRouteProfileItemBinding.inflate(layoutInflater, parent, false))
 
         override fun onBindViewHolder(holder: ProfileHolder, position: Int) {
-            val profile = profiles[position]
+            val profile = visibleProfiles[position]
             holder.bind(profile, profile.id == currentId)
         }
     }
