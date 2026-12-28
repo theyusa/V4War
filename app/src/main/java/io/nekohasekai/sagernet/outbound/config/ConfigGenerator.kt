@@ -258,6 +258,8 @@ class ConfigGenerator @JvmOverloads constructor(
                 val server = if (entry.outbound == OutboundIds.DIRECT) Tags.DNS_DIRECT else Tags.DNS_REMOTE
                 pre.dnsRoutes.add(Triple(server, entry.conditions, selectors))
             }
+            pre.dnsAutoDirect = route.proxiesOnlyListedSites() &&
+                !(settings.deferRuleSets && pre.dnsRoutes.any { it.first == Tags.DNS_REMOTE && it.third.ruleSets.isNotEmpty() })
         }
 
         for (id in groupProxyIds(landingProxyId, frontProxyId, plan)) {
@@ -1579,7 +1581,8 @@ class ConfigGenerator @JvmOverloads constructor(
             appendDnsRoutingRules(rules, selectors, server, disableIPv6, race, conditions)
         }
         // A test box builds no dns-remote server at all, so its fall-through goes out direct.
-        val useDirectFinalDns = state.forTest || settings.dnsFinalOut == Tags.DIRECT
+        val useDirectFinalDns = state.forTest || settings.dnsFinalOut == Tags.DIRECT ||
+            (settings.dnsFinalOut == io.nekohasekai.sagernet.route.RouteDns.FINAL_AUTO && pre.dnsAutoDirect)
         appendDnsRoute(
             rules, JsonObject(),
             if (useDirectFinalDns) Tags.DNS_DIRECT else Tags.DNS_REMOTE,
@@ -1912,6 +1915,7 @@ class ConfigGenerator @JvmOverloads constructor(
             val client = jsonObjectOf("tag" to "http-default")
             val finalTag = routeObj.string("final")
             if (finalTag != Tags.DIRECT) client["detour"] = finalTag
+            else if (proxyReachesInternet(state)) client["detour"] = Tags.PROXY
             state.coreConfig["http_clients"] = JsonArray.of(client)
             routeObj["default_http_client"] = "http-default"
         }
@@ -1922,6 +1926,13 @@ class ConfigGenerator @JvmOverloads constructor(
         routeObj["default_domain_resolver"] = directDomainResolver(buildContext)
         if (settings.vpnMode) routeObj["auto_detect_interface"] = true
         state.coreConfig["route"] = routeObj
+    }
+
+    /** False for a direct outbound (core refuses detour to empty direct) or VPN-gate-only tunnels. */
+    private fun proxyReachesInternet(state: BuildState): Boolean {
+        val proxy = (state.outbounds.asSequence() + state.endpoints.asSequence())
+            .firstOrNull { it is JsonObject && it.string("tag") == Tags.PROXY } as JsonObject? ?: return false
+        return proxy.string("type") != "direct"
     }
 
     /**

@@ -251,6 +251,9 @@ class RouteProfile {
         return remaining
     }
 
+    /** True when traffic falls through to direct by default and only explicitly listed sites go through the proxy. */
+    fun proxiesOnlyListedSites(): Boolean = default_outbound_id == OutboundIds.DIRECT
+
     /** Extract the domain selectors that can be shared by traffic and DNS rules. */
     private fun ruleSites(rule: RouteRule): List<String> {
         val out = ArrayList<String>()

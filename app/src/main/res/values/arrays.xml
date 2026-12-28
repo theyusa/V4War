@@ -738,10 +738,12 @@
         <item>jsDelivr (CDN)</item>
     </string-array>
     <string-array name="dns_final_out_entries">
+        <item>@string/dns_final_out_auto</item>
         <item>@string/remote_dns</item>
         <item>@string/direct_dns</item>
     </string-array>
     <string-array name="dns_final_out_values" translatable="false">
+        <item>auto</item>
         <item>remote</item>
         <item>direct</item>
     </string-array>

@@ -70,7 +70,7 @@ class TlsFragmentTest {
         assertTrue(built.ok)
         val tlsObj = built.json.obj("tls")
 
-        assertTrue(tlsObj.bool("fragment"))
+        assertEquals("segment", tlsObj.string("fragment"))
         assertFalse(tlsObj.contains("record_fragment"))
         assertEquals("50ms", tlsObj.string("fragment_fallback_delay"))
     }
@@ -91,7 +91,7 @@ class TlsFragmentTest {
         assertTrue(built.ok)
         val tlsObj = built.json.obj("tls")
 
-        assertTrue(tlsObj.bool("fragment"))
-        assertTrue(tlsObj.bool("record_fragment"))
+        assertEquals("record", tlsObj.string("fragment"))
+        assertFalse(tlsObj.contains("record_fragment"))
     }
 }

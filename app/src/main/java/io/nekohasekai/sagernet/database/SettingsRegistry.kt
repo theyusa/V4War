@@ -119,7 +119,7 @@ object SettingsRegistry {
     val TLS_SPOOF_METHODS = listOf("", "wrong-sequence", "wrong-checksum", "wrong-ack", "wrong-md5", "wrong-timestamp")
 
     @JvmField
-    val DNS_FINAL_OUTS = listOf("remote", "direct")
+    val DNS_FINAL_OUTS = listOf("auto", "remote", "direct")
 
     @JvmField
     val NTP_OUTBOUNDS = listOf("direct", "proxy")

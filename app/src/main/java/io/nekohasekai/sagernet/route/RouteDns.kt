@@ -38,11 +38,17 @@ data class RouteDns(
         if (remote.isNotEmpty()) return vtr(R.string.validation_route_dns_remote, remoteDns, remote)
         val direct = DnsServers.dnsAddressListProblem(directDns)
         if (direct.isNotEmpty()) return vtr(R.string.validation_route_dns_direct, directDns, direct)
-        if (dnsFinalOut != "remote" && dnsFinalOut != "direct") return vtr(R.string.validation_route_dns_final, dnsFinalOut)
+        if (dnsFinalOut !in FINAL_OUTS) return vtr(R.string.validation_route_dns_final, dnsFinalOut)
         return ""
     }
 
     companion object {
+        /** Direct for a profile that proxies only listed sites ([RouteProfile.proxiesOnlyListedSites]), else remote. */
+        const val FINAL_AUTO = "auto"
+
+        @JvmField
+        val FINAL_OUTS = listOf(FINAL_AUTO, "remote", "direct")
+
         /** RouteDns::FromJson: an absent key, or one of another JSON type, keeps its default; the servers are trimmed. */
         @JvmStatic
         fun fromJson(obj: JsonObject): RouteDns {

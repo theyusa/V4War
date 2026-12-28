@@ -637,6 +637,8 @@ class Tls {
     @JvmField var client_key: MutableList<String> = ArrayList()
     @JvmField var client_key_path: String = ""
     @JvmField var fragment: Boolean = false
+    /** Modern sing-box 1.15 TLS fragment method: "segment", "disorder", or "record" ("" = unset). */
+    @JvmField var fragment_method: String = ""
     @JvmField var fragment_unspecified: Boolean = true
     @JvmField var fragment_fallback_delay: String = ""
     @JvmField var record_fragment: Boolean = false
@@ -850,7 +852,14 @@ class Tls {
         if (obj.contains("client_key")) client_key = tlsPemLines(obj["client_key"], "tls.client_key")
         if (obj.contains("client_key_path")) client_key_path = obj.string("client_key_path")
         if (obj.contains("fragment")) {
-            fragment = obj.bool("fragment")
+            val raw = obj["fragment"]
+            if (raw is String) {
+                fragment_method = raw.trim().lowercase()
+                fragment = fragment_method.isNotEmpty()
+            } else {
+                fragment = obj.bool("fragment")
+                fragment_method = if (fragment) "segment" else ""
+            }
             fragment_unspecified = false
         } else {
             fragment_unspecified = true
@@ -1017,11 +1026,16 @@ class Tls {
         if (client_key.isNotEmpty()) obj["client_key"] = JsonValues.stringArray(client_key)
         if (client_key_path.isNotEmpty()) obj["client_key_path"] = client_key_path
         // the "custom" implementation is emitted at the dialer level by Outbound.baseBuild instead
-        if (fragmentEffectivelyOn(ctx) && ctx.fragmentImplementation != "custom") {
-            obj["fragment"] = true
+        val resolvedFragment = when {
+            fragment_method in listOf("segment", "disorder", "record") -> fragment_method
+            record_fragment -> "record"
+            fragmentEffectivelyOn(ctx) -> "segment"
+            else -> ""
+        }
+        if (resolvedFragment.isNotEmpty() && ctx.fragmentImplementation != "custom") {
+            obj["fragment"] = resolvedFragment
             if (fragment_fallback_delay.isNotEmpty()) obj["fragment_fallback_delay"] = fragment_fallback_delay
         }
-        if (record_fragment) obj["record_fragment"] = record_fragment
         if (tlsTricksEffectivelyOn(ctx)) obj["tls_tricks"] = jsonObjectOf("mixedcase_sni" to true)
         ech.build(ctx).let { if (it.isNotEmpty()) obj["ech"] = it }
         val utlsObj = utls.build(ctx)

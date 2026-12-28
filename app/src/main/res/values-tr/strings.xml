@@ -746,6 +746,7 @@
     <string name="underlying_dns">Yerel geçersiz kılma</string>
     <string name="underlying_dns_sum">Sistem çözümleyicisi kullanılamadığında yerel DNS olarak kullanılan bir IP adresi</string>
     <string name="dns_final_out">Varsayılan DNS sunucusu</string>
+    <string name="dns_final_out_auto">Otomatik</string>
     <string name="fakeip_disable_ipv6">FakeIP: IPv6 devre dışı</string>
     <string name="fakeip_disable_ipv6_sum">Sahte IPv6 adresi verme; AAAA sorguları boş yanıtlanır</string>
     <string name="dns_use_hosts">Hosts dosyasına saygı göster</string>

@@ -100,6 +100,7 @@ internal class RouteOutboundGroup(val hopIds: List<Long>, val group: ChainGroup?
 internal class Prerequisites {
     /** DNS projections of profile rules in traffic rule order. */
     val dnsRoutes = ArrayList<Triple<String, JsonObject, DomainSelectors>>()
+    @JvmField var dnsAutoDirect: Boolean = false
 
     /** The `ip:` values of the route -> direct rules; they bypass the tun only with enable_tun_routing. */
     val directIpCidrs = ArrayList<String>()

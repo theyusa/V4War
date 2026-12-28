@@ -879,6 +879,7 @@
     <string name="underlying_dns">Local override</string>
     <string name="underlying_dns_sum">An IP address used as the local DNS where the system resolver cannot be used</string>
     <string name="dns_final_out">Default DNS server</string>
+    <string name="dns_final_out_auto">Auto</string>
     <string name="fakeip_disable_ipv6">FakeIP: disable IPv6</string>
     <string name="fakeip_disable_ipv6_sum">Hand out no fake IPv6 addresses; AAAA queries are answered empty</string>
     <string name="dns_use_hosts">Respect hosts file</string>
