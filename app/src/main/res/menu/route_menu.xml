@@ -57,7 +57,6 @@
         android:title="@string/route_settings"
         android:visible="false"
         app:showAsAction="never" />
-    <item android:id="@+id/route_switch" android:title="@string/route_flow_switch" />
     <item android:id="@+id/route_duplicate" android:title="@string/route_flow_duplicate" />
     <item android:id="@+id/route_paste" android:title="@string/route_flow_paste" />
     <item android:id="@+id/route_motion" android:title="@string/route_flow_motion" android:checkable="true" />

@@ -28,7 +28,6 @@ import android.widget.TextView
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
-import androidx.appcompat.widget.PopupMenu
 import androidx.appcompat.widget.SearchView
 import androidx.appcompat.widget.Toolbar
 import androidx.core.content.res.ResourcesCompat
@@ -259,8 +258,8 @@ class RouteFragment : ToolbarFragment(R.layout.layout_route), Toolbar.OnMenuItem
                         raw,
                         badgeContainer,
                         badgeIconColor,
-                        sizeDp = 42,
-                        iconSizeDp = 21,
+                        sizeDp = 50,
+                        iconSizeDp = 25,
                         shape = io.nekohasekai.sagernet.ui.settings.ExpressiveShape.SQUIRCLE,
                     ),
                 )
@@ -285,7 +284,6 @@ class RouteFragment : ToolbarFragment(R.layout.layout_route), Toolbar.OnMenuItem
 
     private fun handleAction(itemId: Int): Boolean {
         when (itemId) {
-            R.id.route_switch -> RouteQuickSwitch.show(this) { reload() }
             R.id.route_duplicate -> adapter.profiles.find { it.id == adapter.currentId && !it.is_raw }?.let { clone(it.id) }
             R.id.route_paste -> pasteDialog()
             R.id.route_motion -> {
@@ -906,7 +904,7 @@ class RouteFragment : ToolbarFragment(R.layout.layout_route), Toolbar.OnMenuItem
                 itemView.isLongClickable = false
             }
             binding.edit.setHapticClickListener { edit(profile.id) }
-            binding.options.setHapticClickListener { showMenu(it, profile) }
+            binding.options.setHapticClickListener { showMenu(profile) }
         }
 
         private fun customize(profile: RouteProfile) {
@@ -916,35 +914,55 @@ class RouteFragment : ToolbarFragment(R.layout.layout_route), Toolbar.OnMenuItem
             }
         }
 
-        private fun showMenu(anchor: View, profile: RouteProfile) {
-            val popup = PopupMenu(requireContext(), anchor)
-            popup.menuInflater.inflate(R.menu.route_item_menu, popup.menu)
-            if (!profile.is_remote) popup.menu.removeItem(R.id.action_route_update)
-            if (profile.is_raw) {
-                popup.menu.findItem(R.id.action_route_edit)?.setTitle(R.string.route_raw_view)
-                popup.menu.removeItem(R.id.action_route_clone)
-                popup.menu.removeItem(R.id.action_route_share)
-                // Android never builds a config from a raw profile.
-                popup.menu.removeItem(R.id.action_route_tester)
-            }
-            popup.setOnMenuItemClickListener { item ->
-                when (item.itemId) {
-                    R.id.route_appearance -> customize(profile)
-                    R.id.action_route_edit -> edit(profile.id)
-                    R.id.action_route_clone -> clone(profile.id)
-                    R.id.action_route_share_clipboard -> share(profile.id, qr = false)
-                    R.id.action_route_share_qr -> share(profile.id, qr = true)
-                    R.id.action_route_update -> runRemoteUpdates(listOf(profile.id))
-                    R.id.action_route_tester -> startActivity(
-                        Intent(requireContext(), RouteTesterActivity::class.java).putExtra(RouteTesterActivity.EXTRA_ROUTE_ID, profile.id)
+        private fun showMenu(profile: RouteProfile) {
+            val ctx = requireContext()
+            val badge = RouteAppearance.badge(ctx, profile)
+            val choices = buildList {
+                add(RouteChoice(getString(R.string.route_ui_appearance), "", badge.icon, badge.color) { customize(profile) })
+                add(
+                    RouteChoice(
+                        getString(if (profile.is_raw) R.string.route_raw_view else R.string.edit),
+                        "",
+                        R.drawable.ic_image_edit,
+                        FlowExit.PROXY.color(ctx),
+                    ) { edit(profile.id) },
+                )
+                if (!profile.is_raw) {
+                    add(RouteChoice(getString(R.string.route_clone), "", R.drawable.ic_action_note_add, FlowExit.DIRECT.color(ctx)) { clone(profile.id) })
+                    add(
+                        RouteChoice(getString(R.string.share), "", R.drawable.ic_social_share, FlowExit.OTHER.color(ctx)) {
+                            ctx.routeChoices(
+                                getString(R.string.share),
+                                listOf(
+                                    RouteChoice(getString(R.string.action_export_clipboard), "", R.drawable.ic_content_copy, FlowExit.PROXY.color(ctx)) {
+                                        share(profile.id, qr = false)
+                                    },
+                                    RouteChoice(getString(R.string.share_qr_nfc), "", R.drawable.ic_baseline_grid_view_24, FlowExit.DIRECT.color(ctx)) {
+                                        share(profile.id, qr = true)
+                                    },
+                                ),
+                                R.string.route_flow_nothing,
+                            )
+                        },
                     )
-
-                    R.id.action_route_delete -> delete(profile)
-                    else -> return@setOnMenuItemClickListener false
                 }
-                true
+                if (profile.is_remote) {
+                    add(
+                        RouteChoice(getString(R.string.group_update), "", R.drawable.ic_baseline_update_24, FlowExit.WARP.color(ctx)) {
+                            runRemoteUpdates(listOf(profile.id))
+                        },
+                    )
+                }
+                if (!profile.is_raw) {
+                    add(
+                        RouteChoice(getString(R.string.route_tester), "", R.drawable.ic_baseline_manage_search_24, FlowExit.DIRECT.color(ctx)) {
+                            startActivity(Intent(ctx, RouteTesterActivity::class.java).putExtra(RouteTesterActivity.EXTRA_ROUTE_ID, profile.id))
+                        },
+                    )
+                }
+                add(RouteChoice(getString(R.string.delete), "", R.drawable.ic_baseline_delete_24, FlowExit.BLOCK.color(ctx)) { delete(profile) })
             }
-            popup.show()
+            ctx.routeChoices(profile.name, choices, R.string.route_flow_nothing)
         }
     }
 }
