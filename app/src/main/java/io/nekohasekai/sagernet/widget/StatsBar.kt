@@ -24,7 +24,10 @@ import android.widget.TextView
 import androidx.appcompat.widget.TooltipCompat
 import androidx.coordinatorlayout.widget.CoordinatorLayout
 import androidx.core.view.isVisible
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.lifecycle.withStarted
 import com.google.android.material.bottomappbar.BottomAppBar
 import com.google.android.material.color.MaterialColors
@@ -38,6 +41,7 @@ import io.nekohasekai.sagernet.ktx.*
 import io.nekohasekai.sagernet.ui.MainActivity
 import io.nekohasekai.sagernet.ui.test.TestFormat
 import io.nekohasekai.sagernet.SagerNet
+import io.nekohasekai.sagernet.utils.LanAddresses
 import kotlin.math.abs
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -45,6 +49,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
 
 class StatsBar @JvmOverloads constructor(
@@ -56,6 +61,7 @@ class StatsBar @JvmOverloads constructor(
         private const val SCROLL_TOGGLE_THRESHOLD_DP = 8f
         private const val CLIENT_URL_TEST_SAFETY_MARGIN_MS = 3000L
         private const val MIN_CLIENT_URL_TEST_TIMEOUT_MS = 4000L
+        private const val LAN_REFRESH_MS = 3000L
 
         internal fun computeClientUrlTestTimeoutMs(urlTestTimeoutMs: Int): Long {
             val base = urlTestTimeoutMs.coerceAtLeast(1000).toLong()
@@ -74,6 +80,8 @@ class StatsBar @JvmOverloads constructor(
     private lateinit var txText: TextView
     private lateinit var rxText: TextView
     private var exitText: TextView? = null
+    private var lanText: TextView? = null
+    private var lanJob: Job? = null
     private var statusLine: CharSequence = ""
     private var stateReported = false
     private val exitListener = { showExit() }
@@ -166,6 +174,7 @@ class StatsBar @JvmOverloads constructor(
             txText = findViewById(R.id.tx) ?: return
             rxText = findViewById(R.id.rx) ?: return
             exitText = findViewById(R.id.exit_country)
+            lanText = findViewById(R.id.lan_address)
         }
     }
 
@@ -213,6 +222,7 @@ class StatsBar @JvmOverloads constructor(
             rxText.setTextColor(secondaryTextColor)
             statusText.setTextColor(primaryTextColor)
             exitText?.setTextColor(primaryTextColor)
+            lanText?.setTextColor(secondaryTextColor)
         } else {
             val primaryTextColor = Color.WHITE
             val secondaryTextColor = Color.parseColor("#B3FFFFFF")
@@ -220,6 +230,7 @@ class StatsBar @JvmOverloads constructor(
             rxText.setTextColor(secondaryTextColor)
             statusText.setTextColor(primaryTextColor)
             exitText?.setTextColor(primaryTextColor)
+            lanText?.setTextColor(secondaryTextColor)
         }
     }
 
@@ -254,6 +265,16 @@ class StatsBar @JvmOverloads constructor(
         updateThemeColors()
         ExitIp.listener = exitListener
         showExit()
+        val owner = context as? LifecycleOwner ?: return
+        // Polled: no public callback tells when the phone's own hotspot starts or stops.
+        lanJob = owner.lifecycleScope.launch {
+            owner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+                while (true) {
+                    showLan()
+                    delay(LAN_REFRESH_MS)
+                }
+            }
+        }
     }
 
     // A rotation keeps the lookup; a destroyed activity drops it, since the service may restart unseen meanwhile.
@@ -261,6 +282,8 @@ class StatsBar @JvmOverloads constructor(
         cancelConnectionTest()
         if (ExitIp.listener === exitListener) ExitIp.listener = null
         if ((context as? Activity)?.isChangingConfigurations != true) ExitIp.clear()
+        lanJob?.cancel()
+        lanJob = null
         super.onDetachedFromWindow()
     }
 
@@ -302,6 +325,23 @@ class StatsBar @JvmOverloads constructor(
             view.isVisible = true
         }
         updateTooltip()
+    }
+
+    /** Only while other devices can connect: where they reach the mixed inbound on every local network. */
+    private suspend fun showLan() {
+        val view = lanText ?: return
+        val connected = currentState == BaseService.State.Connected
+        val text = if (connected) withContext(Dispatchers.IO) { lanAddresses() } else ""
+        if (view.text.toString() != text) view.text = text
+        view.isVisible = text.isNotEmpty() && currentState == BaseService.State.Connected
+    }
+
+    private fun lanAddresses(): String {
+        if (DataStore.mixedInboundDisabled || !DataStore.allowLanAccess) return ""
+        val port = DataStore.inboundSocksPort
+        val entries = LanAddresses.list(DataStore.inboundAddress)
+        entries.singleOrNull()?.let { return context.getString(R.string.stats_mixed, "${it.ip}:$port") }
+        return entries.joinToString("\n") { "${context.getString(it.network)}: ${it.ip}:$port" }
     }
 
     // On TV the bar stays put: it holds the URL test and must stay reachable by D-pad.
@@ -477,7 +517,9 @@ class StatsBar @JvmOverloads constructor(
             if (!wasConnected || (!hasTestStatus && testJob?.isActive != true)) {
                 setStatus(app.getText(R.string.vpn_connected))
             }
+            (context as? LifecycleOwner)?.lifecycleScope?.launch { showLan() }
         } else {
+            lanText?.isVisible = false
             cancelConnectionTest()
             hasTestStatus = false
             updateSpeed(0, 0)

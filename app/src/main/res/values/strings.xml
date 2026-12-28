@@ -1132,6 +1132,16 @@
     <string name="route_summary_metered">metered network</string>
     <string name="route_rule_title">Route rule</string>
     <string name="route_rule_reorder">Drag to reorder</string>
+    <string name="route_rules_move_top">Move to top</string>
+    <string name="route_rules_move_bottom">Move to bottom</string>
+    <plurals name="route_rules_selected">
+        <item quantity="one">%d rule selected</item>
+        <item quantity="other">%d rules selected</item>
+    </plurals>
+    <string name="stats_mixed">LAN: %1$s</string>
+    <string name="lan_network_hotspot">Hotspot</string>
+    <string name="lan_network_usb">USB</string>
+    <string name="lan_network_bluetooth">Bluetooth</string>
     <string name="route_rule_category_rule">Rule</string>
     <string name="route_rule_category_match">Match</string>
     <string name="route_rule_name">Name</string>
@@ -2760,7 +2770,8 @@
     <string name="validation_wg_no_endpoint">The [Peer] section has no Endpoint such as vpn.example.com:51820.</string>
     <string name="validation_wg_peers">Only the first of the %1$s peers is used.</string>
     <string name="validation_wg_address_required">At least one local address is required, for example 10.0.0.2/32.</string>
-    <string name="validation_oc_server_path_query">Remove the part from ? or #; the server takes only a path such as /vpn.</string>
+    <string name="validation_oc_server_path_fragment">Remove the part from #.</string>
+    <string name="validation_oc_server_path_query">Remove the part from ?; only AnyConnect servers take one.</string>
     <string name="validation_oc_server_path_percent" formatted="false">A % must start an escape such as %20.</string>
     <string name="validation_oc_mtu_floor">The core raises values below 576 to 576.</string>
     <string name="validation_oc_fingerprint_colons">Write the fingerprint without colons between the bytes, or as sha1:, sha256: or pin-sha256:.</string>

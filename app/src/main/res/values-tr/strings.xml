@@ -938,6 +938,16 @@
     <string name="route_summary_inverted">ters çevrildi</string>
     <string name="route_rule_title">Rota kuralı</string>
     <string name="route_rule_reorder">Yeniden sıralamak için sürükleyin</string>
+    <string name="route_rules_move_top">En üste taşı</string>
+    <string name="route_rules_move_bottom">En alta taşı</string>
+    <plurals name="route_rules_selected">
+        <item quantity="one">%d kural seçildi</item>
+        <item quantity="other">%d kural seçildi</item>
+    </plurals>
+    <string name="stats_mixed">Yerel ağ: %1$s</string>
+    <string name="lan_network_hotspot">Hotspot</string>
+    <string name="lan_network_usb">USB</string>
+    <string name="lan_network_bluetooth">Bluetooth</string>
     <string name="route_rule_category_rule">Kural</string>
     <string name="route_rule_category_match">Eşleşme</string>
     <string name="route_rule_name">Ad</string>
@@ -2457,7 +2467,8 @@
     <string name="validation_wg_no_endpoint">[Peer] bölümünde vpn.example.com:51820 gibi bir Endpoint yok.</string>
     <string name="validation_wg_peers">%1$s eşten yalnızca ilki kullanılır.</string>
     <string name="validation_wg_address_required">En az bir yerel adres gerekir, örneğin 10.0.0.2/32.</string>
-    <string name="validation_oc_server_path_query">Sunucu yalnızca /vpn gibi bir yol alır; ? veya # ile başlayan kısmı kaldırın.</string>
+    <string name="validation_oc_server_path_fragment"># ile başlayan kısmı kaldırın.</string>
+    <string name="validation_oc_server_path_query">\? ile başlayan kısmı kaldırın; yalnızca AnyConnect sunucuları bunu kabul eder.</string>
     <string name="validation_oc_server_path_percent" formatted="false">Bir % işareti, %20 gibi bir kaçış dizisi başlatmalıdır.</string>
     <string name="validation_oc_mtu_floor">Çekirdek 576\'nın altındaki değerleri 576\'ya yükseltir.</string>
     <string name="validation_oc_fingerprint_colons">Parmak izini baytlar arasında iki nokta üst üste olmadan veya sha1:, sha256: ya da pin-sha256: olarak yazın.</string>
