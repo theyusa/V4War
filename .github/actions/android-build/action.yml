@@ -60,6 +60,7 @@ runs:
         V4WAR_CHANNEL: ${{ inputs.channel }}
         V4WAR_BUILD: ${{ inputs.build-number }}
         V4WAR_SIGN: ${{ inputs.sign }}
+        GRADLE_TASKS: ${{ inputs.tasks }}
       run: |
         set -euo pipefail
         if [ "$V4WAR_SIGN" = "true" ]; then
@@ -80,4 +81,9 @@ runs:
         else
           unset SIGNING_KEYSTORE_B64 SIGNING_STORE_PASSWORD SIGNING_KEY_ALIAS SIGNING_KEY_PASSWORD
         fi
-        ./gradlew --stacktrace ${{ inputs.tasks }}
+        while IFS= read -r task_line; do
+          task_line="${task_line//$'\r'/}"
+          [ -n "${task_line// /}" ] || continue
+          # shellcheck disable=SC2086
+          ./gradlew --stacktrace $task_line
+        done <<< "$GRADLE_TASKS"

@@ -22,7 +22,9 @@ runs:
         go test -mod=readonly -ldflags=-checklinkname=0 -tags "$tags" ./...
     - uses: ./.github/actions/android-build
       with:
-        tasks: app:testOssDebugUnitTest app:testFdroidDebugUnitTest app:assembleOssDebug app:assembleFdroidDebug
+        tasks: |
+          app:testOssDebugUnitTest app:assembleOssDebug
+          app:testFdroidDebugUnitTest app:assembleFdroidDebug
     - name: Check APK outputs and enable emulator acceleration
       shell: bash
       run: |
