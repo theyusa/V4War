@@ -1319,4 +1319,31 @@
     <string name="palette_blue_grey">Blu Grigio</string>
     <string name="palette_graphite_grey">Grigio Grafite</string>
     <string name="palette_palette_style">Stile Palette</string>
+
+    <!-- Recent backend features -->
+    <string name="block_quic">Blocca QUIC (UDP 443)</string>
+    <string name="block_quic_sum">Rifiuta il traffico QUIC UDP/443 affinché i browser passino subito a TCP HTTP/2</string>
+    <string name="ruleset_update_interval">Intervallo di aggiornamento set di regole</string>
+    <string name="user_agent_preset_title">User-Agent abbonamento</string>
+    <string name="user_agent_preset_default">Predefinito (%1$s)</string>
+    <string name="user_agent_preset_custom">Personalizzato…</string>
+    <string name="profile_history">Cronologia e qualità</string>
+    <string name="profile_quality_summary">Qualità %1$d/100 · %2$d%% ok · mediana %3$d ms (%4$d test · %5$s)</string>
+    <string name="profile_quality_empty">Nessuna cronologia di test URL ancora disponibile.</string>
+    <string name="profile_versions_empty">Nessuna versione salvata in precedenza. Prima di ogni modifica viene salvata automaticamente una copia.</string>
+    <string name="profile_version_restored">Versione #%1$d ripristinata nell’editor. Tocca Applica per salvare.</string>
+    <string name="profile_trend_improving">In miglioramento</string>
+    <string name="profile_trend_stable">Stabile</string>
+    <string name="profile_trend_degrading">In peggioramento</string>
+    <string name="profiles_show_security">Stato di sicurezza</string>
+    <string name="profiles_show_core">Motore core (Xray / sing-box)</string>
+    <string name="enable_pcap">Abilita cattura PCAP</string>
+    <string name="enable_pcap_sum">Salva il traffico VPN grezzo in file .pcap di Wireshark in Android/data/…/files/pcap</string>
+    <string-array name="ruleset_update_interval_entries">
+        <item>@string/sub_version_auto</item>
+        <item>12 h</item>
+        <item>24 h</item>
+        <item>3 giorni</item>
+        <item>7 giorni</item>
+    </string-array>
 </resources>

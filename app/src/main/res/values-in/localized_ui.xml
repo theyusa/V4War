@@ -1317,4 +1317,31 @@
     <string name="palette_blue_grey">Biru Abu-abu</string>
     <string name="palette_graphite_grey">Abu-abu Grafite</string>
     <string name="palette_palette_style">Gaya Palet</string>
+
+    <!-- Recent backend features -->
+    <string name="block_quic">Blokir QUIC (UDP 443)</string>
+    <string name="block_quic_sum">Tolak lalu lintas QUIC UDP/443 agar browser langsung beralih ke TCP HTTP/2</string>
+    <string name="ruleset_update_interval">Interval pembaruan set aturan</string>
+    <string name="user_agent_preset_title">User-Agent Langganan</string>
+    <string name="user_agent_preset_default">Default (%1$s)</string>
+    <string name="user_agent_preset_custom">Kustom…</string>
+    <string name="profile_history">Riwayat &amp; kualitas</string>
+    <string name="profile_quality_summary">Kualitas %1$d/100 · %2$d%% berhasil · median %3$d ms (%4$d tes · %5$s)</string>
+    <string name="profile_quality_empty">Belum ada riwayat tes URL.</string>
+    <string name="profile_versions_empty">Belum ada versi tersimpan sebelumnya. Cadangan dibuat otomatis sebelum setiap pengeditan.</string>
+    <string name="profile_version_restored">Versi #%1$d dipulihkan ke editor. Ketuk Terapkan untuk menyimpan.</string>
+    <string name="profile_trend_improving">Membaik</string>
+    <string name="profile_trend_stable">Stabil</string>
+    <string name="profile_trend_degrading">Menurun</string>
+    <string name="profiles_show_security">Status keamanan</string>
+    <string name="profiles_show_core">Mesin inti (Xray / sing-box)</string>
+    <string name="enable_pcap">Aktifkan perekaman PCAP</string>
+    <string name="enable_pcap_sum">Simpan lalu lintas VPN mentah ke file .pcap Wireshark di Android/data/…/files/pcap</string>
+    <string-array name="ruleset_update_interval_entries">
+        <item>@string/sub_version_auto</item>
+        <item>12 jam</item>
+        <item>24 jam</item>
+        <item>3 hari</item>
+        <item>7 hari</item>
+    </string-array>
 </resources>

@@ -1317,4 +1317,31 @@
     <string name="palette_blue_grey">Синій сірий</string>
     <string name="palette_graphite_grey">Графіт</string>
     <string name="palette_palette_style">Стиль палітри</string>
+
+    <!-- Recent backend features -->
+    <string name="block_quic">Блокувати QUIC (UDP 443)</string>
+    <string name="block_quic_sum">Відхиляти трафік QUIC UDP/443, щоб браузери одразу переходили на TCP HTTP/2</string>
+    <string name="ruleset_update_interval">Інтервал оновлення наборів правил</string>
+    <string name="user_agent_preset_title">User-Agent підписки</string>
+    <string name="user_agent_preset_default">За замовчуванням (%1$s)</string>
+    <string name="user_agent_preset_custom">Власний…</string>
+    <string name="profile_history">Історія та якість</string>
+    <string name="profile_quality_summary">Якість %1$d/100 · %2$d%% успішно · медіана %3$d ms (%4$d тестів · %5$s)</string>
+    <string name="profile_quality_empty">Історії URL-тестів ще немає.</string>
+    <string name="profile_versions_empty">Попередніх збережених версій ще немає. Знімок зберігається автоматично перед кожним редагуванням.</string>
+    <string name="profile_version_restored">Версію #%1$d відновлено в редактор. Натисніть Застосувати для збереження.</string>
+    <string name="profile_trend_improving">Покращується</string>
+    <string name="profile_trend_stable">Стабільно</string>
+    <string name="profile_trend_degrading">Погіршується</string>
+    <string name="profiles_show_security">Стан безпеки</string>
+    <string name="profiles_show_core">Рушій ядра (Xray / sing-box)</string>
+    <string name="enable_pcap">Увімкнути запис PCAP</string>
+    <string name="enable_pcap_sum">Зберігати необроблений VPN-трафік у файли Wireshark .pcap в Android/data/…/files/pcap</string>
+    <string-array name="ruleset_update_interval_entries">
+        <item>@string/sub_version_auto</item>
+        <item>12 год</item>
+        <item>24 год</item>
+        <item>3 дні</item>
+        <item>7 днів</item>
+    </string-array>
 </resources>

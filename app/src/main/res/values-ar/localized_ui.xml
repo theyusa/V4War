@@ -1317,4 +1317,31 @@
     <string name="palette_blue_grey">أزرق رمادي</string>
     <string name="palette_graphite_grey">رصاص رمادي</string>
     <string name="palette_palette_style">أسلوب لوحة الألوان</string>
+
+    <!-- Recent backend features -->
+    <string name="block_quic">حظر QUIC (UDP 443)</string>
+    <string name="block_quic_sum">رفض حركة QUIC على UDP/443 لتعود المتصفحات فورًا إلى TCP HTTP/2</string>
+    <string name="ruleset_update_interval">فاصل تحديث مجموعات القواعد</string>
+    <string name="user_agent_preset_title">وكيل مستخدم الاشتراك (User-Agent)</string>
+    <string name="user_agent_preset_default">الافتراضي (%1$s)</string>
+    <string name="user_agent_preset_custom">مخصص…</string>
+    <string name="profile_history">السجل والجودة</string>
+    <string name="profile_quality_summary">الجودة %1$d/100 · %2$d%% نجاح · %3$d ms وسيط (%4$d اختبار · %5$s)</string>
+    <string name="profile_quality_empty">لا يوجد سجل اختبار URL بعد.</string>
+    <string name="profile_versions_empty">لا توجد إصدارات محفوظة سابقة بعد. يتم حفظ نسخة احتياطية تلقائيًا قبل كل تعديل.</string>
+    <string name="profile_version_restored">تمت استعادة الإصدار #%1$d إلى المحرر. اضغط تطبيق للحفظ.</string>
+    <string name="profile_trend_improving">يتحسن</string>
+    <string name="profile_trend_stable">مستقر</string>
+    <string name="profile_trend_degrading">يتراجع</string>
+    <string name="profiles_show_security">حالة الأمان</string>
+    <string name="profiles_show_core">محرك النواة (Xray / sing-box)</string>
+    <string name="enable_pcap">تفعيل تسجيل PCAP</string>
+    <string name="enable_pcap_sum">حفظ حركة VPN الخام في ملفات Wireshark .pcap ضمن Android/data/…/files/pcap</string>
+    <string-array name="ruleset_update_interval_entries">
+        <item>@string/sub_version_auto</item>
+        <item>12 ساعة</item>
+        <item>24 ساعة</item>
+        <item>3 أيام</item>
+        <item>7 أيام</item>
+    </string-array>
 </resources>

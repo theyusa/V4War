@@ -1319,4 +1319,31 @@
     <string name="palette_blue_grey">Bleu gris</string>
     <string name="palette_graphite_grey">Graphite</string>
     <string name="palette_palette_style">Style Palette</string>
+
+    <!-- Recent backend features -->
+    <string name="block_quic">Bloquer QUIC (UDP 443)</string>
+    <string name="block_quic_sum">Rejeter le trafic QUIC UDP/443 afin que les navigateurs basculent immédiatement vers TCP HTTP/2</string>
+    <string name="ruleset_update_interval">Intervalle de mise à jour des ensembles de règles</string>
+    <string name="user_agent_preset_title">User-Agent d’abonnement</string>
+    <string name="user_agent_preset_default">Par défaut (%1$s)</string>
+    <string name="user_agent_preset_custom">Personnalisé…</string>
+    <string name="profile_history">Historique et qualité</string>
+    <string name="profile_quality_summary">Qualité %1$d/100 · %2$d%% ok · %3$d ms médiane (%4$d tests · %5$s)</string>
+    <string name="profile_quality_empty">Aucun historique de test URL pour le moment.</string>
+    <string name="profile_versions_empty">Aucune version précédente enregistrée. Un instantané est sauvegardé automatiquement avant chaque modification.</string>
+    <string name="profile_version_restored">Version #%1$d restaurée dans l’éditeur. Appuyez sur Appliquer pour enregistrer.</string>
+    <string name="profile_trend_improving">En amélioration</string>
+    <string name="profile_trend_stable">Stable</string>
+    <string name="profile_trend_degrading">En dégradation</string>
+    <string name="profiles_show_security">État de sécurité</string>
+    <string name="profiles_show_core">Moteur de cœur (Xray / sing-box)</string>
+    <string name="enable_pcap">Activer la capture PCAP</string>
+    <string name="enable_pcap_sum">Enregistrer le trafic VPN brut dans des fichiers Wireshark .pcap dans Android/data/…/files/pcap</string>
+    <string-array name="ruleset_update_interval_entries">
+        <item>@string/sub_version_auto</item>
+        <item>12 h</item>
+        <item>24 h</item>
+        <item>3 j</item>
+        <item>7 j</item>
+    </string-array>
 </resources>

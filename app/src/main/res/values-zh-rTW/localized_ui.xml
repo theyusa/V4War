@@ -1317,4 +1317,31 @@
     <string name="palette_blue_grey">藍灰</string>
     <string name="palette_graphite_grey">石墨灰</string>
     <string name="palette_palette_style">配色樣式</string>
+
+    <!-- Recent backend features -->
+    <string name="block_quic">封鎖 QUIC (UDP 443)</string>
+    <string name="block_quic_sum">拒絕 QUIC UDP/443 流量，讓瀏覽器立即退回 TCP HTTP/2</string>
+    <string name="ruleset_update_interval">規則集更新間隔</string>
+    <string name="user_agent_preset_title">訂閱 User-Agent</string>
+    <string name="user_agent_preset_default">預設 (%1$s)</string>
+    <string name="user_agent_preset_custom">自訂…</string>
+    <string name="profile_history">歷史與品質</string>
+    <string name="profile_quality_summary">品質 %1$d/100 · 成功率 %2$d%% · 中位數 %3$d ms (%4$d 次測試 · %5$s)</string>
+    <string name="profile_quality_empty">尚無 URL 測試紀錄。</string>
+    <string name="profile_versions_empty">尚無先前儲存的版本。每次編輯前都會自動建立快照。</string>
+    <string name="profile_version_restored">已將版本 #%1$d 還原到編輯器。點擊「套用」即可儲存。</string>
+    <string name="profile_trend_improving">改善中</string>
+    <string name="profile_trend_stable">穩定</string>
+    <string name="profile_trend_degrading">下降中</string>
+    <string name="profiles_show_security">安全狀態</string>
+    <string name="profiles_show_core">核心引擎 (Xray / sing-box)</string>
+    <string name="enable_pcap">啟用 PCAP 擷取</string>
+    <string name="enable_pcap_sum">將原始 VPN 流量儲存為 Wireshark .pcap 檔案（Android/data/…/files/pcap）</string>
+    <string-array name="ruleset_update_interval_entries">
+        <item>@string/sub_version_auto</item>
+        <item>12 小時</item>
+        <item>24 小時</item>
+        <item>3 天</item>
+        <item>7 天</item>
+    </string-array>
 </resources>

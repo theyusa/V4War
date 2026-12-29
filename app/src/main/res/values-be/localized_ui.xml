@@ -1317,4 +1317,31 @@
     <string name="palette_blue_grey">Сіні-сіры</string>
     <string name="palette_graphite_grey">Графіт-сіры</string>
     <string name="palette_palette_style">Стыль палітры</string>
+
+    <!-- Recent backend features -->
+    <string name="block_quic">Блакаваць QUIC (UDP 443)</string>
+    <string name="block_quic_sum">Адхіляць трафік QUIC UDP/443, каб браўзеры адразу пераходзілі на TCP HTTP/2</string>
+    <string name="ruleset_update_interval">Інтэрвал абнаўлення набораў правілаў</string>
+    <string name="user_agent_preset_title">User-Agent падпіскі</string>
+    <string name="user_agent_preset_default">Па змаўчанні (%1$s)</string>
+    <string name="user_agent_preset_custom">Карыстальніцкі…</string>
+    <string name="profile_history">Гісторыя і якасць</string>
+    <string name="profile_quality_summary">Якасць %1$d/100 · %2$d%% паспяхова · %3$d ms медыяна (%4$d тэстаў · %5$s)</string>
+    <string name="profile_quality_empty">Гісторыі URL-тэстаў пакуль няма.</string>
+    <string name="profile_versions_empty">Папярэдніх захаваных версій пакуль няма. Здымак захоўваецца аўтаматычна перад кожным рэдагаваннем.</string>
+    <string name="profile_version_restored">Версія #%1$d адноўлена ў рэдактар. Націсніце Ужыць, каб захаваць.</string>
+    <string name="profile_trend_improving">Паляпшаецца</string>
+    <string name="profile_trend_stable">Стабільна</string>
+    <string name="profile_trend_degrading">Пагаршаецца</string>
+    <string name="profiles_show_security">Стан бяспекі</string>
+    <string name="profiles_show_core">Рухавік ядра (Xray / sing-box)</string>
+    <string name="enable_pcap">Уключыць запіс PCAP</string>
+    <string name="enable_pcap_sum">Захоўваць неапрацаваны VPN-трафік у файлы Wireshark .pcap у Android/data/…/files/pcap</string>
+    <string-array name="ruleset_update_interval_entries">
+        <item>@string/sub_version_auto</item>
+        <item>12 гадз</item>
+        <item>24 гадз</item>
+        <item>3 дн</item>
+        <item>7 дн</item>
+    </string-array>
 </resources>

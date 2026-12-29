@@ -474,4 +474,13 @@
         <item>Tercih edilen</item>
         <item>Zorunlu</item>
     </string-array>
+
+    <!-- Recent backend features -->
+    <string-array name="ruleset_update_interval_entries">
+        <item>@string/sub_version_auto</item>
+        <item>12 sa</item>
+        <item>24 sa</item>
+        <item>3 gün</item>
+        <item>7 gün</item>
+    </string-array>
 </resources>

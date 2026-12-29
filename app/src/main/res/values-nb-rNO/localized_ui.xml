@@ -1319,4 +1319,31 @@
     <string name="palette_blue_grey">Blågrå</string>
     <string name="palette_graphite_grey">Kuligrå</string>
     <string name="palette_palette_style">Palettstil</string>
+
+    <!-- Recent backend features -->
+    <string name="block_quic">Blokker QUIC (UDP 443)</string>
+    <string name="block_quic_sum">Avvis QUIC UDP/443 slik at nettlesere umiddelbart faller tilbake til TCP HTTP/2</string>
+    <string name="ruleset_update_interval">Oppdateringsintervall for regelsett</string>
+    <string name="user_agent_preset_title">User-Agent for abonnement</string>
+    <string name="user_agent_preset_default">Standard (%1$s)</string>
+    <string name="user_agent_preset_custom">Egendefinert…</string>
+    <string name="profile_history">Historikk og kvalitet</string>
+    <string name="profile_quality_summary">Kvalitet %1$d/100 · %2$d%% ok · %3$d ms median (%4$d tester · %5$s)</string>
+    <string name="profile_quality_empty">Ingen URL-testhistorikk ennå.</string>
+    <string name="profile_versions_empty">Ingen tidligere lagrede versjoner ennå. Et øyeblikksbilde lagres automatisk før hver redigering.</string>
+    <string name="profile_version_restored">Versjon #%1$d gjenopprettet i redigeringsprogrammet. Trykk Bruk for å lagre.</string>
+    <string name="profile_trend_improving">Forbedres</string>
+    <string name="profile_trend_stable">Stabil</string>
+    <string name="profile_trend_degrading">Forverres</string>
+    <string name="profiles_show_security">Sikkerhetsstatus</string>
+    <string name="profiles_show_core">Kjernemotor (Xray / sing-box)</string>
+    <string name="enable_pcap">Aktiver PCAP-opptak</string>
+    <string name="enable_pcap_sum">Lagre rå VPN-trafikk til Wireshark .pcap-filer i Android/data/…/files/pcap</string>
+    <string-array name="ruleset_update_interval_entries">
+        <item>@string/sub_version_auto</item>
+        <item>12 t</item>
+        <item>24 t</item>
+        <item>3 dager</item>
+        <item>7 dager</item>
+    </string-array>
 </resources>

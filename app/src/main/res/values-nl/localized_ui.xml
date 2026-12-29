@@ -1319,4 +1319,31 @@
     <string name="palette_blue_grey">Blauwgrijs</string>
     <string name="palette_graphite_grey">Grafietgrijs</string>
     <string name="palette_palette_style">Palette Stijl</string>
+
+    <!-- Recent backend features -->
+    <string name="block_quic">QUIC blokkeren (UDP 443)</string>
+    <string name="block_quic_sum">Weiger QUIC UDP/443 zodat browsers direct terugvallen op TCP HTTP/2</string>
+    <string name="ruleset_update_interval">Update-interval voor regelsets</string>
+    <string name="user_agent_preset_title">Abonnement User-Agent</string>
+    <string name="user_agent_preset_default">Standaard (%1$s)</string>
+    <string name="user_agent_preset_custom">Aangepast…</string>
+    <string name="profile_history">Geschiedenis en kwaliteit</string>
+    <string name="profile_quality_summary">Kwaliteit %1$d/100 · %2$d%% ok · %3$d ms mediaan (%4$d tests · %5$s)</string>
+    <string name="profile_quality_empty">Nog geen URL-testgeschiedenis.</string>
+    <string name="profile_versions_empty">Nog geen eerdere opgeslagen versies. Vóór elke bewerking wordt automatisch een momentopname opgeslagen.</string>
+    <string name="profile_version_restored">Versie #%1$d hersteld in editor. Tik op Toepassen om op te slaan.</string>
+    <string name="profile_trend_improving">Verbetert</string>
+    <string name="profile_trend_stable">Stabiel</string>
+    <string name="profile_trend_degrading">Verslechtert</string>
+    <string name="profiles_show_security">Beveiligingsstatus</string>
+    <string name="profiles_show_core">Core-engine (Xray / sing-box)</string>
+    <string name="enable_pcap">PCAP-opname inschakelen</string>
+    <string name="enable_pcap_sum">Sla ruw VPN-verkeer op in Wireshark .pcap-bestanden in Android/data/…/files/pcap</string>
+    <string-array name="ruleset_update_interval_entries">
+        <item>@string/sub_version_auto</item>
+        <item>12 u</item>
+        <item>24 u</item>
+        <item>3 dagen</item>
+        <item>7 dagen</item>
+    </string-array>
 </resources>

@@ -1317,4 +1317,31 @@
     <string name="palette_blue_grey">ブルーグレー</string>
     <string name="palette_graphite_grey">グラファイトグレー</string>
     <string name="palette_palette_style">パレットスタイル</string>
+
+    <!-- Recent backend features -->
+    <string name="block_quic">QUIC をブロック (UDP 443)</string>
+    <string name="block_quic_sum">QUIC UDP/443 を拒否し、ブラウザを即座に TCP HTTP/2 へフォールバックさせます</string>
+    <string name="ruleset_update_interval">ルールセット更新間隔</string>
+    <string name="user_agent_preset_title">サブスクリプション User-Agent</string>
+    <string name="user_agent_preset_default">デフォルト (%1$s)</string>
+    <string name="user_agent_preset_custom">カスタム…</string>
+    <string name="profile_history">履歴と品質</string>
+    <string name="profile_quality_summary">品質 %1$d/100 · 成功 %2$d%% · 中央値 %3$d ms (%4$d 回 · %5$s)</string>
+    <string name="profile_quality_empty">URL テスト履歴はまだありません。</string>
+    <string name="profile_versions_empty">以前の保存バージョンはまだありません。編集前にスナップショットが自動保存されます。</string>
+    <string name="profile_version_restored">バージョン #%1$d をエディタに復元しました。保存するには「適用」をタップしてください。</string>
+    <string name="profile_trend_improving">改善中</string>
+    <string name="profile_trend_stable">安定</string>
+    <string name="profile_trend_degrading">低下中</string>
+    <string name="profiles_show_security">セキュリティ状態</string>
+    <string name="profiles_show_core">コアエンジン (Xray / sing-box)</string>
+    <string name="enable_pcap">PCAP キャプチャを有効にする</string>
+    <string name="enable_pcap_sum">生の VPN トラフィックを Android/data/…/files/pcap の Wireshark .pcap ファイルに保存します</string>
+    <string-array name="ruleset_update_interval_entries">
+        <item>@string/sub_version_auto</item>
+        <item>12時間</item>
+        <item>24時間</item>
+        <item>3日</item>
+        <item>7日</item>
+    </string-array>
 </resources>
