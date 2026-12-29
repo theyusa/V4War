@@ -1,0 +1,12 @@
+<!-- Lucide / memory-stick, adapted for Android. See assets/licenses/ui-icons.txt. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp" android:height="24dp"
+    android:viewportWidth="24" android:viewportHeight="24"
+    android:tint="?attr/colorControlNormal">
+    <path
+        android:strokeColor="#FFFFFFFF"
+        android:strokeWidth="1.9"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M12 12V10 M12 18V16 M16 12V10 M16 18V16 M2 11H3.5 M20 18V16 M20.5 11H22 M4 18V16 M8 12V10 M8 18V16 M4 6H20C21.105 6 22 6.895 22 8V14C22 15.105 21.105 16 20 16H4C2.895 16 2 15.105 2 14V8C2 6.895 2.895 6 4 6Z" />
+</vector>

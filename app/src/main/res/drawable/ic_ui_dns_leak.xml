@@ -1,0 +1,12 @@
+<!-- Tabler / shield-search, adapted for Android. See assets/licenses/ui-icons.txt. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp" android:height="24dp"
+    android:viewportWidth="24" android:viewportHeight="24"
+    android:tint="?attr/colorControlNormal">
+    <path
+        android:strokeColor="#FFFFFFFF"
+        android:strokeWidth="1.9"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M12 21C8.855 20.184 6.175 18.128 4.573 15.301 2.971 12.473 2.584 9.118 3.5 6 6.616 6.143 9.664 5.067 12 3 14.336 5.067 17.384 6.143 20.5 6 21.039 7.832 21.127 9.747 20.783 11.588 M15 18C15 19.657 16.343 21 18 21 19.657 21 21 19.657 21 18 21 16.343 19.657 15 18 15 16.343 15 15 16.343 15 18 M20.2 20.2L22 22" />
+</vector>

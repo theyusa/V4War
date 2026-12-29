@@ -35,7 +35,7 @@
             app:title="@string/settings_dns" />
         <Preference
             app:fragment="io.nekohasekai.sagernet.ui.settings.RoutingSettingsFragment"
-            app:icon="@drawable/ic_maps_directions"
+            app:icon="@drawable/ic_ui_route"
             app:key="settingsRouting"
             app:summary="@string/settings_routing_sum"
             app:title="@string/settings_routing" />
@@ -43,7 +43,7 @@
     <PreferenceCategory app:title="@string/cag_subscriptions_testing">
         <Preference
             app:fragment="io.nekohasekai.sagernet.ui.settings.SubscriptionSettingsFragment"
-            app:icon="@drawable/ic_baseline_update_24"
+            app:icon="@drawable/ic_ui_subscription"
             app:key="settingsSubscriptions"
             app:summary="@string/settings_subscriptions_sum"
             app:title="@string/subscriptions" />
@@ -76,7 +76,7 @@
     <PreferenceCategory app:title="@string/ui_maintenance">
         <Preference
             app:fragment="io.nekohasekai.sagernet.ui.settings.PluginsBackupSettingsFragment"
-            app:icon="@drawable/ic_baseline_folder_open_24"
+            app:icon="@drawable/ic_ui_backup"
             app:key="settingsPluginsBackup"
             app:summary="@string/settings_backup_reset_sum"
             app:title="@string/settings_backup_reset" />

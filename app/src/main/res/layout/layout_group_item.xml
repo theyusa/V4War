@@ -172,7 +172,7 @@
                 android:contentDescription="@string/edit"
                 android:focusable="true"
                 android:padding="10dp"
-                app:srcCompat="@drawable/ic_image_edit" />
+                app:srcCompat="@drawable/ic_ui_edit" />
 
             <androidx.appcompat.widget.AppCompatImageView
                 android:id="@+id/options"

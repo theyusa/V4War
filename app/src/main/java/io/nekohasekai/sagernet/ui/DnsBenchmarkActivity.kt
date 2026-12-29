@@ -99,7 +99,7 @@ class DnsBenchmarkActivity : ThemedActivity() {
         ExpressiveSettingsHelper.styleExpressiveCard(binding.cardControls, cornerRadiusDp = 20f)
         ExpressiveSettingsHelper.styleExpressiveCard(binding.cardBestResult, cornerRadiusDp = 20f)
         ExpressiveSettingsHelper.styleExpressiveCard(binding.cardResults, cornerRadiusDp = 20f)
-        ExpressiveSettingsHelper.applySquircleIcon(binding.iconDnsBenchmark, R.drawable.ic_action_dns)
+        ExpressiveSettingsHelper.applySquircleIcon(binding.iconDnsBenchmark, R.drawable.ic_ui_dns_speed)
         ExpressiveSettingsHelper.stylePrimaryButton(binding.btnStartStop)
         ExpressiveSettingsHelper.styleOutlinedButton(binding.btnAddCustom)
         ExpressiveSettingsHelper.stylePrimaryButton(binding.btnApplyBestRemote)

@@ -1,0 +1,12 @@
+<!-- Lucide / git-fork, adapted for Android. See assets/licenses/ui-icons.txt. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp" android:height="24dp"
+    android:viewportWidth="24" android:viewportHeight="24"
+    android:tint="?attr/colorControlNormal">
+    <path
+        android:strokeColor="#FFFFFFFF"
+        android:strokeWidth="1.9"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M9 18C9 19.657 10.343 21 12 21 13.657 21 15 19.657 15 18 15 16.343 13.657 15 12 15 10.343 15 9 16.343 9 18Z M3 6C3 7.657 4.343 9 6 9 7.657 9 9 7.657 9 6 9 4.343 7.657 3 6 3 4.343 3 3 4.343 3 6Z M15 6C15 7.657 16.343 9 18 9 19.657 9 21 7.657 21 6 21 4.343 19.657 3 18 3 16.343 3 15 4.343 15 6Z M18 9V11C18 11.6 17.6 12 17 12H7C6.4 12 6 11.6 6 11V9 M12 12V15" />
+</vector>

@@ -1,7 +1,11 @@
 package io.nekohasekai.sagernet.utils.toolbox
 
 import android.net.Network
+import io.nekohasekai.sagernet.bg.proto.CoreScanner
+import io.nekohasekai.sagernet.database.DataStore
 import io.nekohasekai.sagernet.outbound.common.IpListEntry
+import org.json.JSONArray
+import org.json.JSONObject
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
@@ -238,6 +242,43 @@ object WarpEndpointScanner {
         val sem = Semaphore(concurrency.coerceIn(1, 32))
         val safeRounds = rounds.coerceIn(1, 5)
 
+        // Prefer native Go WireGuard Noise_IKpsk2 prober for WARP WireGuard endpoints when keys exist.
+        if (mode == WarpScanMode.WIREGUARD && bindNetwork == null) {
+            val warpConfig = buildNativeWarpProbeConfig()
+            if (warpConfig != null) {
+                val sessionId = "warp-ui-${System.nanoTime()}"
+                val goItems = runCatching {
+                    CoreScanner.probeWarpBatch(
+                        sessionId = sessionId,
+                        endpoints = candidates.map { it.endpoint },
+                        warpConfigJson = warpConfig,
+                        attempts = safeRounds,
+                        timeoutMs = timeoutMs,
+                        concurrency = concurrency,
+                    )
+                }.getOrNull()
+                if (!goItems.isNullOrEmpty()) {
+                    val mapped = goItems.map { item ->
+                        val loss = (((item.sent - item.answered) * 100.0) / item.sent.coerceAtLeast(1))
+                            .toInt().coerceIn(0, 100)
+                        val res = WarpEndpointResult(
+                            endpoint = "${item.ip}:${item.port}",
+                            ip = item.ip,
+                            port = item.port,
+                            avgRttMs = item.handshakeMs,
+                            lossPercent = loss,
+                            reachable = item.passed,
+                            probeMethod = "Go WireGuard",
+                        )
+                        val count = done.incrementAndGet()
+                        onProgress?.invoke(count, total, res)
+                        res
+                    }
+                    return@withContext sortResults(mapped)
+                }
+            }
+        }
+
         val results = coroutineScope {
             candidates.map { candidate ->
                 async {
@@ -305,6 +346,18 @@ object WarpEndpointScanner {
             -1L
         }
     }
+
+    private fun buildNativeWarpProbeConfig(): String? = runCatching {
+        val priv = DataStore.warpPrivateKey.trim()
+        val pub = DataStore.warpPublicKey.trim()
+        if (priv.isEmpty() || pub.isEmpty()) return null
+        val obj = JSONObject()
+            .put("private_key", priv)
+            .put("peer_public_key", pub)
+        val nums = DataStore.warpReserved.mapNotNull { it.trim().toIntOrNull() }
+        if (nums.size == 3) obj.put("reserved", JSONArray(nums))
+        obj.toString()
+    }.getOrNull()
 
     private fun parseIpv4Int(ip: String): Long? {
         val parts = ip.split('.')

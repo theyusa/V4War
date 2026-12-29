@@ -1,0 +1,12 @@
+<!-- Tabler / antenna-bars-5, adapted for Android. See assets/licenses/ui-icons.txt. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp" android:height="24dp"
+    android:viewportWidth="24" android:viewportHeight="24"
+    android:tint="?attr/colorControlNormal">
+    <path
+        android:strokeColor="#FFFFFFFF"
+        android:strokeWidth="1.9"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M6 18L6 15 M10 18L10 12 M14 18L14 9 M18 18L18 6" />
+</vector>

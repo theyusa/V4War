@@ -62,6 +62,7 @@
             app:showAsAction="never" />
         <item
             android:id="@+id/action_selection_qr"
+            android:icon="@drawable/ic_route_tile_scan"
             android:title="@string/share_qr_link"
             app:showAsAction="never">
             <menu>

@@ -252,16 +252,16 @@ class RouteFragment : ToolbarFragment(R.layout.layout_route), Toolbar.OnMenuItem
 
         data class TileSpec(val tileId: Int, val iconRes: Int, val titleRes: Int, val actionId: Int)
         val specs = listOf(
-            TileSpec(R.id.tile_route_new, R.drawable.ic_baseline_add_road_24, R.string.route_tile_new, R.id.action_route_new),
-            TileSpec(R.id.tile_route_warp, R.drawable.ic_baseline_alt_route_24, R.string.route_tile_warp, R.id.action_route_warp),
-            TileSpec(R.id.tile_route_tester, R.drawable.ic_baseline_manage_search_24, R.string.route_tile_tester, R.id.action_route_tester),
-            TileSpec(R.id.tile_route_import, R.drawable.ic_action_note_add, R.string.route_tile_import, R.id.action_route_import),
-            TileSpec(R.id.tile_route_scan, R.drawable.ic_baseline_grid_view_24, R.string.route_tile_scan, R.id.action_route_scan),
-            TileSpec(R.id.tile_route_download, R.drawable.ic_baseline_download_24, R.string.route_tile_download, R.id.action_route_download),
-            TileSpec(R.id.tile_route_update_all, R.drawable.ic_baseline_update_24, R.string.route_tile_update_all, R.id.action_route_update_all),
-            TileSpec(R.id.tile_route_update_rule_sets, R.drawable.ic_baseline_rule_folder_24, R.string.route_tile_update_rule_sets, R.id.action_route_update_rule_sets),
-            TileSpec(R.id.tile_route_refresh_repo, R.drawable.ic_file_cloud_queue, R.string.route_tile_refresh_repo, R.id.action_route_refresh_repo),
-            TileSpec(R.id.tile_routing_settings, R.drawable.ic_action_settings, R.string.route_tile_settings, R.id.action_routing_settings),
+            TileSpec(R.id.tile_route_new, R.drawable.ic_route_tile_new, R.string.route_tile_new, R.id.action_route_new),
+            TileSpec(R.id.tile_route_warp, R.drawable.ic_route_tile_warp, R.string.route_tile_warp, R.id.action_route_warp),
+            TileSpec(R.id.tile_route_tester, R.drawable.ic_route_tile_tester, R.string.route_tile_tester, R.id.action_route_tester),
+            TileSpec(R.id.tile_route_import, R.drawable.ic_route_tile_import, R.string.route_tile_import, R.id.action_route_import),
+            TileSpec(R.id.tile_route_scan, R.drawable.ic_route_tile_scan, R.string.route_tile_scan, R.id.action_route_scan),
+            TileSpec(R.id.tile_route_download, R.drawable.ic_route_tile_download, R.string.route_tile_download, R.id.action_route_download),
+            TileSpec(R.id.tile_route_update_all, R.drawable.ic_route_tile_update_all, R.string.route_tile_update_all, R.id.action_route_update_all),
+            TileSpec(R.id.tile_route_update_rule_sets, R.drawable.ic_route_tile_update_rule_sets, R.string.route_tile_update_rule_sets, R.id.action_route_update_rule_sets),
+            TileSpec(R.id.tile_route_refresh_repo, R.drawable.ic_route_tile_refresh_repo, R.string.route_tile_refresh_repo, R.id.action_route_refresh_repo),
+            TileSpec(R.id.tile_routing_settings, R.drawable.ic_route_tile_settings, R.string.route_tile_settings, R.id.action_routing_settings),
         )
         for ((index, spec) in specs.withIndex()) {
             val badgeIconColor = if (isNight) colors[index] else ColorUtils.blendARGB(colors[index], android.graphics.Color.BLACK, .54f)
@@ -321,6 +321,7 @@ class RouteFragment : ToolbarFragment(R.layout.layout_route), Toolbar.OnMenuItem
             R.id.action_route_update_all -> updateAll()
             R.id.action_route_update_rule_sets -> updateRuleSets()
             R.id.action_route_tester -> startActivity(Intent(requireContext(), RouteTesterActivity::class.java))
+            R.id.action_route_inspector -> showRouteInspectorDialog()
             R.id.action_route_refresh_repo -> refreshRepository()
             R.id.action_routing_settings -> (activity as? MainActivity)?.openSettingsScreen(
                 RoutingSettingsFragment::class.java.name,
@@ -331,6 +332,68 @@ class RouteFragment : ToolbarFragment(R.layout.layout_route), Toolbar.OnMenuItem
             else -> return false
         }
         return true
+    }
+
+    private fun showRouteInspectorDialog() {
+        val ctx = context ?: return
+        if (!DataStore.serviceState.connected) {
+            message(R.string.route_inspector_title, getString(R.string.route_inspector_vpn_off))
+            return
+        }
+        val clashRaw = DataStore.coreBoxClashApi
+        if (clashRaw <= 0) {
+            message(R.string.route_inspector_title, getString(R.string.route_inspector_clash_off))
+            return
+        }
+        viewLifecycleOwner.lifecycleScope.launch {
+            val outcome = withContext(Dispatchers.IO) {
+                runCatching {
+                    val url = io.nekohasekai.sagernet.utils.LanSharingNetwork.buildClashConnectionsUrl(clashRaw)
+                    val conn = (java.net.URL(url).openConnection() as java.net.HttpURLConnection).apply {
+                        connectTimeout = 2500
+                        readTimeout = 2500
+                        val secret = DataStore.coreBoxClashApiSecret.trim()
+                        if (secret.isNotEmpty()) setRequestProperty("Authorization", "Bearer $secret")
+                    }
+                    try {
+                        val code = conn.responseCode
+                        if (code !in 200..299) throw java.io.IOException("HTTP $code")
+                        val body = conn.inputStream.bufferedReader().use { it.readText() }
+                        val entries = io.nekohasekai.sagernet.route.RouteInspector.parseClashConnections(body)
+                        entries to io.nekohasekai.sagernet.route.RouteInspector.aggregateByRule(entries)
+                    } finally {
+                        conn.disconnect()
+                    }
+                }
+            }
+            if (!isAdded) return@launch
+            val currentCtx = context ?: return@launch
+            outcome.onFailure { err ->
+                message(R.string.route_inspector_title, getString(R.string.route_inspector_error, err.readableMessage))
+            }.onSuccess { (entries, stats) ->
+                val text = if (stats.isEmpty()) {
+                    getString(R.string.route_inspector_empty)
+                } else {
+                    val header = getString(R.string.route_inspector_header, entries.size, stats.size)
+                    val lines = stats.take(25).joinToString("\n") { s ->
+                        val down = android.text.format.Formatter.formatShortFileSize(currentCtx, s.totalDownloadBytes)
+                        val up = android.text.format.Formatter.formatShortFileSize(currentCtx, s.totalUploadBytes)
+                        "• ${s.ruleName} → ${s.outbound}  (${s.hitCount} · ↓$down ↑$up)"
+                    }
+                    "$header\n\n$lines"
+                }
+                MaterialAlertDialogBuilder(currentCtx)
+                    .setTitle(R.string.route_inspector_title)
+                    .setMessage(text)
+                    .setPositiveButton(android.R.string.ok, null)
+                    .setNeutralButton(R.string.route_inspector_refresh) { _, _ -> showRouteInspectorDialog() }
+                    .setNegativeButton(R.string.action_copy) { _, _ ->
+                        SagerNet.trySetPrimaryClip(text)
+                        (activity as? MainActivity)?.snackbar(R.string.action_export_msg)?.show()
+                    }
+                    .showExpressive()
+            }
+        }
     }
 
     private fun message(title: Int, text: String) {

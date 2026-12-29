@@ -84,7 +84,7 @@ class NetworkInterfacesActivity : ThemedActivity() {
 
         ExpressiveSettingsHelper.applySquircleIcon(
             binding.iconHeroBadge,
-            R.drawable.ic_hardware_router,
+            R.drawable.ic_ui_interfaces,
             sizeDp = 42,
             iconSizeDp = 22,
         )

@@ -646,7 +646,7 @@ class ConfigurationFragment : ToolbarFragment(R.layout.layout_group_list),
             val popup = androidx.appcompat.widget.PopupMenu(requireContext(), anchor, android.view.Gravity.END)
             if (requireContext().packageManager.hasSystemFeature(android.content.pm.PackageManager.FEATURE_CAMERA_ANY)) {
                 popup.menu.add(android.view.Menu.NONE, R.id.action_scan_qr_code, 0, R.string.add_profile_methods_scan_qr_code)
-                    .setIcon(R.drawable.ic_baseline_camera_24)
+                    .setIcon(R.drawable.ic_route_tile_scan)
             }
             popup.menu.add(android.view.Menu.NONE, R.id.action_import_clipboard, 1, R.string.action_import)
                 .setIcon(R.drawable.ic_content_copy)

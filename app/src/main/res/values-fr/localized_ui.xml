@@ -1387,4 +1387,13 @@
     <string name="reach_switch">Passer en Direct</string>
     <string name="widget_square_name">Profil</string>
     <string name="widget_strip_name">Vitesse</string>
+
+    <!-- Route Inspector live rule hits -->
+    <string name="route_inspector_title">Règles actives en direct</string>
+    <string name="route_inspector_vpn_off">Connectez d’abord le VPN pour inspecter les règles de routage actives.</string>
+    <string name="route_inspector_clash_off">Activez Clash API dans Paramètres → Cœur et sécurité pour voir les règles actives.</string>
+    <string name="route_inspector_empty">Aucune connexion active pour le moment.</string>
+    <string name="route_inspector_header">%1$d connexions actives sur %2$d règles</string>
+    <string name="route_inspector_error">Impossible de lire les connexions en direct : %1$s</string>
+    <string name="route_inspector_refresh">Actualiser</string>
 </resources>

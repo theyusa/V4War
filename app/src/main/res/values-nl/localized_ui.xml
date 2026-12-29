@@ -1387,4 +1387,13 @@
     <string name="reach_switch">Overschakelen naar Direct</string>
     <string name="widget_square_name">Profiel</string>
     <string name="widget_strip_name">Snelheid</string>
+
+    <!-- Route Inspector live rule hits -->
+    <string name="route_inspector_title">Live-regeltreffers</string>
+    <string name="route_inspector_vpn_off">Verbind eerst met VPN om live overeenkomende routeregels te bekijken.</string>
+    <string name="route_inspector_clash_off">Schakel Clash API in via Instellingen → Core en beveiliging om live-treffers te zien.</string>
+    <string name="route_inspector_empty">Momenteel geen actieve verbindingen.</string>
+    <string name="route_inspector_header">%1$d actieve verbindingen over %2$d regels</string>
+    <string name="route_inspector_error">Kan live verbindingen niet lezen: %1$s</string>
+    <string name="route_inspector_refresh">Vernieuwen</string>
 </resources>

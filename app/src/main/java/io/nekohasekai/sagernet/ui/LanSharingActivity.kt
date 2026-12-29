@@ -3243,7 +3243,7 @@ class LanSharingActivity : ThemedActivity(), SagerConnection.Callback {
         ExpressiveSettingsHelper.styleExpressiveBadge(binding.badgeDevicesCount, mutedColor)
         ExpressiveSettingsHelper.applySquircleIcon(
             binding.imgHeroStatus,
-            R.drawable.ic_hardware_router,
+            R.drawable.ic_ui_lan,
             sizeDp = 44,
             iconSizeDp = 22
         )

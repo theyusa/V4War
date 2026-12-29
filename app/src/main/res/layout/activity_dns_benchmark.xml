@@ -137,7 +137,7 @@
                         android:textColor="?android:attr/textColorPrimary"
                         android:textColorHint="?android:attr/textColorSecondary"
                         android:textSize="14.5sp"
-                        app:drawableStartCompat="@drawable/ic_action_dns"
+                        app:drawableStartCompat="@drawable/ic_ui_dns_speed"
                         app:drawableTint="?android:attr/textColorSecondary" />
 
                     <!-- Parameters Outer Box (Protocol Filter & Source) -->

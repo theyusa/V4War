@@ -141,7 +141,7 @@ class NetworkFragment : Fragment(R.layout.layout_network) {
             ToolRowSpec(
                 binding.rowLanSharing,
                 ToolCategory.SHARING,
-                R.drawable.ic_hardware_router,
+                R.drawable.ic_ui_lan,
                 R.string.lan_sharing,
                 R.string.tools_row_lan_sharing_summary,
                 R.string.help_lan_sharing,
@@ -150,7 +150,7 @@ class NetworkFragment : Fragment(R.layout.layout_network) {
             ToolRowSpec(
                 binding.rowTrafficUsage,
                 ToolCategory.SHARING,
-                R.drawable.ic_baseline_multiline_chart_24,
+                R.drawable.ic_ui_traffic,
                 R.string.tools_traffic_usage,
                 R.string.tools_row_traffic_usage_summary,
                 R.string.help_traffic_usage,
@@ -160,7 +160,7 @@ class NetworkFragment : Fragment(R.layout.layout_network) {
             ToolRowSpec(
                 binding.rowDnsLeak,
                 ToolCategory.DIAGNOSTICS,
-                R.drawable.ic_action_dns,
+                R.drawable.ic_ui_dns_leak,
                 R.string.tools_dns_leak,
                 R.string.tools_row_dns_leak_summary,
                 R.string.help_dns_leak,
@@ -169,7 +169,7 @@ class NetworkFragment : Fragment(R.layout.layout_network) {
             ToolRowSpec(
                 binding.rowNatDiscovery,
                 ToolCategory.DIAGNOSTICS,
-                R.drawable.ic_baseline_nat_24,
+                R.drawable.ic_ui_stun,
                 R.string.stun_test,
                 R.string.tools_row_nat_discovery_summary,
                 R.string.help_nat_discovery,
@@ -178,7 +178,7 @@ class NetworkFragment : Fragment(R.layout.layout_network) {
             ToolRowSpec(
                 binding.rowLocalPing,
                 ToolCategory.DIAGNOSTICS,
-                R.drawable.ic_test_latency_24,
+                R.drawable.ic_ui_ping,
                 R.string.tools_local_ping,
                 R.string.tools_row_local_ping_summary,
                 R.string.help_local_ping,
@@ -187,7 +187,7 @@ class NetworkFragment : Fragment(R.layout.layout_network) {
             ToolRowSpec(
                 binding.rowConnectivityTest,
                 ToolCategory.DIAGNOSTICS,
-                R.drawable.baseline_public_24,
+                R.drawable.ic_ui_access,
                 R.string.tools_connectivity_test,
                 R.string.tools_row_connectivity_test_summary,
                 R.string.help_connectivity_test,
@@ -196,7 +196,7 @@ class NetworkFragment : Fragment(R.layout.layout_network) {
             ToolRowSpec(
                 binding.rowTraceroute,
                 ToolCategory.DIAGNOSTICS,
-                R.drawable.ic_baseline_alt_route_24,
+                R.drawable.ic_ui_trace,
                 R.string.tools_traceroute,
                 R.string.tools_row_traceroute_summary,
                 R.string.help_traceroute,
@@ -205,7 +205,7 @@ class NetworkFragment : Fragment(R.layout.layout_network) {
             ToolRowSpec(
                 binding.rowIperf3,
                 ToolCategory.DIAGNOSTICS,
-                R.drawable.ic_baseline_multiline_chart_24,
+                R.drawable.ic_ui_iperf,
                 R.string.tools_iperf3,
                 R.string.tools_row_iperf3_summary,
                 R.string.help_iperf3,
@@ -214,7 +214,7 @@ class NetworkFragment : Fragment(R.layout.layout_network) {
             ToolRowSpec(
                 binding.rowDnsBenchmark,
                 ToolCategory.DIAGNOSTICS,
-                R.drawable.ic_action_dns,
+                R.drawable.ic_ui_dns_speed,
                 R.string.tools_dns_benchmark,
                 R.string.tools_row_dns_benchmark_summary,
                 R.string.help_dns_benchmark,
@@ -223,7 +223,7 @@ class NetworkFragment : Fragment(R.layout.layout_network) {
             ToolRowSpec(
                 binding.rowSniZeroRating,
                 ToolCategory.DIAGNOSTICS,
-                R.drawable.ic_baseline_security_24,
+                R.drawable.ic_ui_sni,
                 R.string.tools_sni_scanner,
                 R.string.tools_row_sni_scanner_summary,
                 R.string.help_sni_scanner,
@@ -232,7 +232,7 @@ class NetworkFragment : Fragment(R.layout.layout_network) {
             ToolRowSpec(
                 binding.rowPortScanner,
                 ToolCategory.DIAGNOSTICS,
-                R.drawable.ic_baseline_speed_24,
+                R.drawable.ic_ui_ports,
                 R.string.tools_port_scanner,
                 R.string.tools_row_port_scanner_summary,
                 R.string.help_port_scanner,
@@ -241,7 +241,7 @@ class NetworkFragment : Fragment(R.layout.layout_network) {
             ToolRowSpec(
                 binding.rowResolverScanner,
                 ToolCategory.DIAGNOSTICS,
-                R.drawable.ic_action_dns,
+                R.drawable.ic_ui_resolver,
                 R.string.tools_resolver_scanner,
                 R.string.tools_row_resolver_scanner_summary,
                 R.string.help_resolver_scanner,
@@ -250,7 +250,7 @@ class NetworkFragment : Fragment(R.layout.layout_network) {
             ToolRowSpec(
                 binding.rowWarpFinder,
                 ToolCategory.DIAGNOSTICS,
-                R.drawable.ic_baseline_speed_24,
+                R.drawable.ic_ui_warp,
                 R.string.tools_warp_finder,
                 R.string.tools_row_warp_finder_summary,
                 R.string.help_warp_finder,
@@ -260,7 +260,7 @@ class NetworkFragment : Fragment(R.layout.layout_network) {
             ToolRowSpec(
                 binding.rowIpLookup,
                 ToolCategory.LOOKUP,
-                R.drawable.ic_test_ip_24,
+                R.drawable.ic_ui_ip,
                 R.string.tools_ip_lookup,
                 R.string.tools_row_ip_lookup_summary,
                 R.string.help_ip_lookup,
@@ -269,7 +269,7 @@ class NetworkFragment : Fragment(R.layout.layout_network) {
             ToolRowSpec(
                 binding.rowDnsLookup,
                 ToolCategory.LOOKUP,
-                R.drawable.ic_baseline_manage_search_24,
+                R.drawable.ic_ui_dns_lookup,
                 R.string.tools_dns_lookup,
                 R.string.tools_row_dns_lookup_summary,
                 R.string.help_dns_lookup,
@@ -279,7 +279,7 @@ class NetworkFragment : Fragment(R.layout.layout_network) {
             ToolRowSpec(
                 binding.rowCellularNetwork,
                 ToolCategory.NETWORK_SYSTEM,
-                R.drawable.ic_device_data_usage,
+                R.drawable.ic_ui_mobile,
                 R.string.cellular_network_title,
                 R.string.tools_row_cellular_network_summary,
                 R.string.help_cellular_network,
@@ -288,7 +288,7 @@ class NetworkFragment : Fragment(R.layout.layout_network) {
             ToolRowSpec(
                 binding.rowNetworkInterfaces,
                 ToolCategory.NETWORK_SYSTEM,
-                R.drawable.ic_baseline_layers_24,
+                R.drawable.ic_ui_interfaces,
                 R.string.network_interfaces_title,
                 R.string.tools_row_network_interfaces_summary,
                 R.string.help_network_interfaces,
@@ -297,7 +297,7 @@ class NetworkFragment : Fragment(R.layout.layout_network) {
             ToolRowSpec(
                 binding.rowGpsLocator,
                 ToolCategory.NETWORK_SYSTEM,
-                R.drawable.ic_baseline_location_on_24,
+                R.drawable.ic_ui_location,
                 R.string.tools_gps_locator,
                 R.string.tools_row_gps_locator_summary,
                 R.string.help_gps_locator,

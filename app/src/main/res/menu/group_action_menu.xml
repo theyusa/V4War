@@ -9,6 +9,7 @@
                 android:title="@string/action_export_clipboard" />
             <item
                 android:id="@+id/action_universal_qr"
+                android:icon="@drawable/ic_route_tile_scan"
                 android:title="@string/share_qr_nfc" />
         </menu>
     </item>

@@ -1,0 +1,12 @@
+<!-- Lucide / activity, adapted for Android. See assets/licenses/ui-icons.txt. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp" android:height="24dp"
+    android:viewportWidth="24" android:viewportHeight="24"
+    android:tint="?attr/colorControlNormal">
+    <path
+        android:strokeColor="#FFFFFFFF"
+        android:strokeWidth="1.9"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M22 12H19.52C18.622 11.998 17.833 12.595 17.59 13.46L15.24 21.82C15.209 21.927 15.111 22 15 22 14.889 22 14.791 21.927 14.76 21.82L9.24 2.18C9.209 2.073 9.111 2 9 2 8.889 2 8.791 2.073 8.76 2.18L6.41 10.54C6.168 11.401 5.384 11.997 4.49 12H2" />
+</vector>

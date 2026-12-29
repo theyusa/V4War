@@ -149,7 +149,7 @@ class StunActivity : ThemedActivity() {
         val pad = dp2px(14)
         binding.editCustomServers.setPadding(pad, pad, pad, pad)
 
-        ExpressiveSettingsHelper.applySquircleIcon(binding.iconPresetBadge, R.drawable.ic_baseline_nat_24, sizeDp = 36, iconSizeDp = 19)
+        ExpressiveSettingsHelper.applySquircleIcon(binding.iconPresetBadge, R.drawable.ic_ui_stun, sizeDp = 36, iconSizeDp = 19)
         ExpressiveSettingsHelper.applySquircleIcon(binding.iconNetworkOptionBadge, R.drawable.ic_hardware_router, sizeDp = 32, iconSizeDp = 17)
         ExpressiveSettingsHelper.applySquircleIcon(binding.iconResultBadge, R.drawable.ic_baseline_check_circle_24)
 

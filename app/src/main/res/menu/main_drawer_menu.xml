@@ -21,7 +21,7 @@
 
         <item
             android:id="@+id/nav_route"
-            android:icon="@drawable/ic_maps_directions"
+            android:icon="@drawable/ic_ui_route"
             android:title="@string/menu_route" />
 
         <item
@@ -43,7 +43,7 @@
                 android:checkableBehavior="single">
                 <item
                     android:id="@+id/nav_logcat"
-                    android:icon="@drawable/ic_baseline_bug_report_24"
+                    android:icon="@drawable/ic_ui_terminal"
                     android:title="@string/menu_log" />
                 <item
                     android:id="@+id/nav_live_graphs"

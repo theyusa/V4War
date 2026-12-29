@@ -1,0 +1,12 @@
+<!-- Lucide / waypoints, adapted for Android. See assets/licenses/ui-icons.txt. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp" android:height="24dp"
+    android:viewportWidth="24" android:viewportHeight="24"
+    android:tint="?attr/colorControlNormal">
+    <path
+        android:strokeColor="#FFFFFFFF"
+        android:strokeWidth="1.9"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M10.586 5.414L5.414 10.586 M18.586 13.414L13.414 18.586 M6 12H18 M10 20C10 21.105 10.895 22 12 22 13.105 22 14 21.105 14 20 14 18.895 13.105 18 12 18 10.895 18 10 18.895 10 20Z M10 4C10 5.105 10.895 6 12 6 13.105 6 14 5.105 14 4 14 2.895 13.105 2 12 2 10.895 2 10 2.895 10 4Z M18 12C18 13.105 18.895 14 20 14 21.105 14 22 13.105 22 12 22 10.895 21.105 10 20 10 18.895 10 18 10.895 18 12Z M2 12C2 13.105 2.895 14 4 14 5.105 14 6 13.105 6 12 6 10.895 5.105 10 4 10 2.895 10 2 10.895 2 12Z" />
+</vector>

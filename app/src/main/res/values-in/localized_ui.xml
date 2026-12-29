@@ -1385,4 +1385,13 @@
     <string name="reach_switch">Beralih ke Langsung</string>
     <string name="widget_square_name">Profil</string>
     <string name="widget_strip_name">Kecepatan</string>
+
+    <!-- Route Inspector live rule hits -->
+    <string name="route_inspector_title">Kecocokan aturan langsung</string>
+    <string name="route_inspector_vpn_off">Hubungkan VPN terlebih dahulu untuk memeriksa aturan rute yang cocok.</string>
+    <string name="route_inspector_clash_off">Aktifkan Clash API di Pengaturan → Inti &amp; Keamanan untuk melihat kecocokan aturan.</string>
+    <string name="route_inspector_empty">Tidak ada koneksi aktif saat ini.</string>
+    <string name="route_inspector_header">%1$d koneksi aktif pada %2$d aturan</string>
+    <string name="route_inspector_error">Gagal membaca koneksi langsung: %1$s</string>
+    <string name="route_inspector_refresh">Segarkan</string>
 </resources>

@@ -1,0 +1,12 @@
+<!-- Lucide / shield-lock, adapted for Android. See assets/licenses/ui-icons.txt. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp" android:height="24dp"
+    android:viewportWidth="24" android:viewportHeight="24"
+    android:tint="?attr/colorControlNormal">
+    <path
+        android:strokeColor="#FFFFFFFF"
+        android:strokeWidth="1.9"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M20 9.807V6C20 5.448 19.552 5 19 5 17 5 14.51 3.81 12.76 2.28 12.322 1.906 11.678 1.906 11.24 2.28 9.5 3.8 7 5 5 5 4.448 5 4 5.448 4 6V13C4 16.88 6.107 19.254 9 20.796 M19 17V15C19 13.895 18.105 13 17 13 15.895 13 15 13.895 15 15V17 M14 17H20C20.552 17 21 17.448 21 18V21C21 21.552 20.552 22 20 22H14C13.448 22 13 21.552 13 21V18C13 17.448 13.448 17 14 17Z" />
+</vector>

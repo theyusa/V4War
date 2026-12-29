@@ -151,7 +151,7 @@
                             android:textColor="?android:attr/textColorPrimary"
                             android:textColorHint="?android:attr/textColorSecondary"
                             android:textSize="14.5sp"
-                            app:drawableStartCompat="@drawable/ic_baseline_multiline_chart_24"
+                            app:drawableStartCompat="@drawable/ic_ui_iperf"
                             app:drawableTint="?android:attr/textColorSecondary" />
 
                         <EditText
@@ -465,7 +465,7 @@
                         android:insetBottom="0dp"
                         android:minHeight="48dp"
                         android:text="@string/iperf3_start"
-                        app:icon="@drawable/ic_baseline_multiline_chart_24"
+                        app:icon="@drawable/ic_ui_iperf"
                         app:iconGravity="textStart" />
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>

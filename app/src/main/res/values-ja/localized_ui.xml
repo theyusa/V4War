@@ -1385,4 +1385,13 @@
     <string name="reach_switch">直接モードに切替</string>
     <string name="widget_square_name">プロファイル</string>
     <string name="widget_strip_name">速度</string>
+
+    <!-- Route Inspector live rule hits -->
+    <string name="route_inspector_title">ライブルール一致状況</string>
+    <string name="route_inspector_vpn_off">一致したルールを確認するには、まず VPN に接続してください。</string>
+    <string name="route_inspector_clash_off">設定 → コアとセキュリティ で Clash API を有効にするとライブ状況を確認できます。</string>
+    <string name="route_inspector_empty">現在アクティブな接続はありません。</string>
+    <string name="route_inspector_header">%2$d 件のルールに %1$d 件のアクティブ接続</string>
+    <string name="route_inspector_error">接続情報を取得できませんでした: %1$s</string>
+    <string name="route_inspector_refresh">更新</string>
 </resources>

@@ -150,7 +150,7 @@ class IpLookupActivity : ThemedActivity(), SagerConnection.Callback {
         ExpressiveSettingsHelper.styleExpressiveNestedBox(binding.editTarget, cornerRadiusDp = 16f)
         binding.editTarget.setPadding(pad, 0, pad, 0)
         updateViaProxyButton()
-        ExpressiveSettingsHelper.applySquircleIcon(binding.iconExitBadge, R.drawable.ic_test_ip_24)
+        ExpressiveSettingsHelper.applySquircleIcon(binding.iconExitBadge, R.drawable.ic_ui_ip)
         val infoColor = ExpressiveSettingsHelper.resolveSemanticColor(this, ExpressiveSettingsHelper.SemanticRole.INFO)
         ExpressiveSettingsHelper.styleExpressiveBadge(binding.badgeProxyExit, accentColor = infoColor)
         ExpressiveSettingsHelper.styleExpressiveBadge(binding.badgeDirectExit, accentColor = infoColor)
@@ -495,7 +495,7 @@ class IpLookupActivity : ThemedActivity(), SagerConnection.Callback {
         )
 
         addWhoisInfoCard(
-            iconRes = R.drawable.ic_test_ip_24,
+            iconRes = R.drawable.ic_ui_ip,
             iconTint = colorInfo,
             title = "WHOIS / RDAP",
             subtitle = "${r.registry.ifBlank { "RDAP" }} · ${r.netName.ifBlank { r.resolvedIp }}",

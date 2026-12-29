@@ -455,7 +455,7 @@
                 android:layout_height="44dp"
                 android:alpha="0.6"
                 android:importantForAccessibility="no"
-                android:src="@drawable/ic_baseline_bug_report_24"
+                android:src="@drawable/ic_ui_terminal"
                 app:tint="?attr/colorOutline" />
 
             <TextView

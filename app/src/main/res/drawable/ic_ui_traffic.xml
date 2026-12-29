@@ -1,0 +1,12 @@
+<!-- Lucide / chart-pie, adapted for Android. See assets/licenses/ui-icons.txt. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp" android:height="24dp"
+    android:viewportWidth="24" android:viewportHeight="24"
+    android:tint="?attr/colorControlNormal">
+    <path
+        android:strokeColor="#FFFFFFFF"
+        android:strokeWidth="1.9"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M21 12C21.552 12 22.005 11.551 21.95 11.002 21.475 6.269 17.731 2.525 12.997 2.051 12.447 1.996 11.999 2.449 11.999 3.001V11.001C11.999 11.553 12.447 12.001 12.999 12.001Z M21.21 15.89C19.46 20.029 15.164 22.492 10.708 21.912 6.252 21.331 2.73 17.849 2.099 13.4 1.467 8.951 3.881 4.627 8 2.83" />
+</vector>

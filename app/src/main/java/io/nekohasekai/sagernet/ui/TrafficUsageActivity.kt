@@ -94,7 +94,7 @@ class TrafficUsageActivity : ThemedActivity(), SagerConnection.Callback {
         ExpressiveSettingsHelper.styleExpressiveCard(binding.cardRecorded, cornerRadiusDp = 20f)
         ExpressiveSettingsHelper.styleExpressiveNestedBox(binding.boxLiveRates, cornerRadiusDp = 14f, strokeAlpha = 160)
         ExpressiveSettingsHelper.styleExpressiveNestedBox(binding.boxSystemCounters, cornerRadiusDp = 14f, strokeAlpha = 160)
-        ExpressiveSettingsHelper.applySquircleIcon(binding.iconTraffic, R.drawable.ic_baseline_multiline_chart_24)
+        ExpressiveSettingsHelper.applySquircleIcon(binding.iconTraffic, R.drawable.ic_ui_traffic)
         ExpressiveSettingsHelper.styleExpressiveBadge(binding.badgeSessionState)
         ExpressiveSettingsHelper.styleOutlinedButton(binding.btnResetTraffic)
         ExpressiveSettingsHelper.styleExpressiveChips(binding.root)

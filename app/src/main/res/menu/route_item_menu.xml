@@ -6,7 +6,7 @@
         android:title="@string/route_ui_appearance" />
     <item
         android:id="@+id/action_route_edit"
-        android:icon="@drawable/ic_image_edit"
+        android:icon="@drawable/ic_ui_edit"
         android:title="@string/edit" />
     <item
         android:id="@+id/action_route_clone"
@@ -23,7 +23,7 @@
                 android:title="@string/action_export_clipboard" />
             <item
                 android:id="@+id/action_route_share_qr"
-                android:icon="@drawable/ic_baseline_grid_view_24"
+                android:icon="@drawable/ic_route_tile_scan"
                 android:title="@string/share_qr_nfc" />
         </menu>
     </item>

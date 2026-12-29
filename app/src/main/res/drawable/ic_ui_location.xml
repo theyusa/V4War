@@ -1,0 +1,12 @@
+<!-- Lucide / map-pin, adapted for Android. See assets/licenses/ui-icons.txt. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp" android:height="24dp"
+    android:viewportWidth="24" android:viewportHeight="24"
+    android:tint="?attr/colorControlNormal">
+    <path
+        android:strokeColor="#FFFFFFFF"
+        android:strokeWidth="1.9"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M20 10C20 14.993 14.461 20.193 12.601 21.799 12.245 22.067 11.755 22.067 11.399 21.799 9.539 20.193 4 14.993 4 10 4 5.582 7.582 2 12 2 16.418 2 20 5.582 20 10 M9 10C9 11.657 10.343 13 12 13 13.657 13 15 11.657 15 10 15 8.343 13.657 7 12 7 10.343 7 9 8.343 9 10Z" />
+</vector>

@@ -7,7 +7,7 @@ import android.view.ViewGroup
 import androidx.core.view.children
 import io.nekohasekai.sagernet.ktx.dp2px
 
-/** Equal-width shortcuts with row heights measured from the actual translated labels. */
+/** Keep icons aligned and reserve the same label space for every shortcut. */
 class RouteActionGrid(context: Context, attrs: AttributeSet) : ViewGroup(context, attrs) {
     private val gap = dp2px(4)
     private var columns = 1
@@ -31,19 +31,22 @@ class RouteActionGrid(context: Context, attrs: AttributeSet) : ViewGroup(context
             capacity >= 3 -> 3
             else -> 2
         }
-        var height = paddingTop + paddingBottom
-        for (row in rows()) {
+        val groups = rows()
+        var tallest = 0
+        for (row in groups) {
             val cell = ((space + gap) / row.size - gap).coerceAtLeast(0)
             val exact = MeasureSpec.makeMeasureSpec(cell, MeasureSpec.EXACTLY)
-            var tallest = 0
             for (item in row) {
                 item.measure(exact, MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED))
                 tallest = maxOf(tallest, item.measuredHeight)
             }
-            for (item in row) item.measure(exact, MeasureSpec.makeMeasureSpec(tallest, MeasureSpec.EXACTLY))
-            height += tallest + gap
         }
-        setMeasuredDimension(width, resolveSize(if (items.isEmpty()) height else height - gap, heightMeasureSpec))
+        val exactHeight = MeasureSpec.makeMeasureSpec(tallest, MeasureSpec.EXACTLY)
+        for (item in items) {
+            item.measure(MeasureSpec.makeMeasureSpec(item.measuredWidth, MeasureSpec.EXACTLY), exactHeight)
+        }
+        val height = paddingTop + paddingBottom + groups.size * tallest + (groups.size - 1).coerceAtLeast(0) * gap
+        setMeasuredDimension(width, resolveSize(height, heightMeasureSpec))
     }
 
     override fun onLayout(changed: Boolean, l: Int, t: Int, r: Int, b: Int) {

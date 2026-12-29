@@ -196,7 +196,7 @@ object RouteQuickSwitch {
                 }
                 val editIcon = ImageView(context).apply {
                     layoutParams = FrameLayout.LayoutParams(dp2px(18), dp2px(18), Gravity.CENTER)
-                    setImageResource(R.drawable.ic_image_edit)
+                    setImageResource(R.drawable.ic_ui_edit)
                     imageTintList = ColorStateList.valueOf(if (selected) accent else textSecondary)
                 }
                 editBtn.addView(editIcon)

@@ -94,7 +94,7 @@ class DnsLookupActivity : ThemedActivity(), SagerConnection.Callback {
     private fun styleUi() {
         binding.scrollDnsLookup.applyListInsets()
         ExpressiveSettingsHelper.styleExpressiveCard(binding.cardQuery, cornerRadiusDp = 20f)
-        ExpressiveSettingsHelper.applySquircleIcon(binding.iconDnsLookup, R.drawable.ic_action_dns)
+        ExpressiveSettingsHelper.applySquircleIcon(binding.iconDnsLookup, R.drawable.ic_ui_dns_lookup)
         ExpressiveSettingsHelper.stylePrimaryButton(binding.btnQuery)
         ExpressiveSettingsHelper.styleOutlinedButton(binding.btnCopyReport)
         ExpressiveSettingsHelper.styleExpressiveChips(binding.root)

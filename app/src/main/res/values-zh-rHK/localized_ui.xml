@@ -1385,4 +1385,13 @@
     <string name="reach_switch">切換至直連</string>
     <string name="widget_square_name">設定檔</string>
     <string name="widget_strip_name">速度</string>
+
+    <!-- Route Inspector live rule hits -->
+    <string name="route_inspector_title">即時規則命中</string>
+    <string name="route_inspector_vpn_off">請先連接 VPN 以檢視即時匹配的路由規則。</string>
+    <string name="route_inspector_clash_off">請在 設定 → 核心與安全 中啟用 Clash API 以檢視即時規則命中。</string>
+    <string name="route_inspector_empty">目前沒有使用中的連線。</string>
+    <string name="route_inspector_header">%2$d 條規則共 %1$d 個使用中連線</string>
+    <string name="route_inspector_error">無法讀取即時連線：%1$s</string>
+    <string name="route_inspector_refresh">重新整理</string>
 </resources>

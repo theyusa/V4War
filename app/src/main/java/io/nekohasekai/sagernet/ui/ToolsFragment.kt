@@ -91,7 +91,7 @@ class ToolsFragment : ToolbarFragment(R.layout.layout_tools) {
 
                 TAB_BACKUP -> {
                     tab.text = getString(R.string.tools_tab_backup)
-                    tab.setIcon(R.drawable.ic_file_cloud_queue)
+                    tab.setIcon(R.drawable.ic_ui_backup)
                 }
             }
             tab.view.setOnLongClickListener { true }

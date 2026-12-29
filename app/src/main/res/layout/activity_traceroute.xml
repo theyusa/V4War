@@ -107,7 +107,7 @@
                         android:textColor="?android:attr/textColorPrimary"
                         android:textColorHint="?android:attr/textColorSecondary"
                         android:textSize="14.5sp"
-                        app:drawableStartCompat="@drawable/ic_baseline_alt_route_24"
+                        app:drawableStartCompat="@drawable/ic_ui_trace"
                         app:drawableTint="?android:attr/textColorSecondary" />
 
                     <!-- Parameters Outer Box (Max Hops & Probes) -->
@@ -262,7 +262,7 @@
                                 android:layout_width="16dp"
                                 android:layout_height="16dp"
                                 android:importantForAccessibility="no"
-                                android:src="@drawable/ic_baseline_alt_route_24"
+                                android:src="@drawable/ic_ui_trace"
                                 app:tint="?android:attr/textColorPrimary" />
 
                             <TextView
@@ -302,7 +302,7 @@
                         android:insetBottom="0dp"
                         android:minHeight="48dp"
                         android:text="@string/traceroute_start"
-                        app:icon="@drawable/ic_baseline_alt_route_24"
+                        app:icon="@drawable/ic_ui_trace"
                         app:iconGravity="textStart" />
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>

@@ -115,7 +115,7 @@ class IperfActivity : ThemedActivity() {
                     ExpressiveChoiceOption(
                         label = "${preset.host}:${preset.defaultPort}",
                         description = preset.description,
-                        iconRes = R.drawable.ic_baseline_multiline_chart_24,
+                        iconRes = R.drawable.ic_ui_iperf,
                     )
                 },
                 selectedIndex = selectedIdx,
@@ -139,7 +139,7 @@ class IperfActivity : ThemedActivity() {
         ExpressiveSettingsHelper.styleExpressiveCard(binding.cardMetrics, cornerRadiusDp = 20f)
         ExpressiveSettingsHelper.styleExpressiveCard(binding.cardIntervals, cornerRadiusDp = 20f)
         ExpressiveSettingsHelper.styleExpressiveNestedBox(binding.boxStats, cornerRadiusDp = 14f, strokeAlpha = 160)
-        ExpressiveSettingsHelper.applySquircleIcon(binding.iconIperf, R.drawable.ic_baseline_multiline_chart_24)
+        ExpressiveSettingsHelper.applySquircleIcon(binding.iconIperf, R.drawable.ic_ui_iperf)
         ExpressiveSettingsHelper.stylePrimaryButton(binding.btnStartStop)
         ExpressiveSettingsHelper.styleOutlinedButton(binding.btnPresets)
         ExpressiveSettingsHelper.styleExpressiveChips(binding.root)

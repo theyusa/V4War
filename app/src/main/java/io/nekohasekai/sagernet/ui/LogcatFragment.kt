@@ -762,12 +762,12 @@ class LogcatFragment : ToolbarFragment(R.layout.layout_logcat),
             binding.logEmptySubtitle.setText(R.string.log_empty_crashes_desc)
             binding.logEmptySubtitle.isVisible = true
         } else if (tab == TAB_DNS && query.isEmpty() && !AdBlockController.isLoggingEnabled()) {
-            binding.logEmptyIcon.setImageResource(R.drawable.ic_baseline_bug_report_24)
+            binding.logEmptyIcon.setImageResource(R.drawable.ic_ui_terminal)
             binding.logEmptyTitle.setText(R.string.log_empty_dns_disabled_title)
             binding.logEmptySubtitle.setText(R.string.log_empty_dns_disabled_desc)
             binding.logEmptySubtitle.isVisible = true
         } else {
-            binding.logEmptyIcon.setImageResource(R.drawable.ic_baseline_bug_report_24)
+            binding.logEmptyIcon.setImageResource(R.drawable.ic_ui_terminal)
             binding.logEmptyTitle.text = if (query.isNotEmpty()) {
                 getString(R.string.log_empty_matches, query)
             } else {

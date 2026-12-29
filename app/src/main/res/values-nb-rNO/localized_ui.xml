@@ -1387,4 +1387,13 @@
     <string name="reach_switch">Bytt til Direkte</string>
     <string name="widget_square_name">Profil</string>
     <string name="widget_strip_name">Hastighet</string>
+
+    <!-- Route Inspector live rule hits -->
+    <string name="route_inspector_title">Direkte regeltreff</string>
+    <string name="route_inspector_vpn_off">Koble til VPN først for å inspisere aktive rutingsregler.</string>
+    <string name="route_inspector_clash_off">Aktiver Clash API i Innstillinger → Kjerne og sikkerhet for å se regeltreff.</string>
+    <string name="route_inspector_empty">Ingen aktive tilkoblinger akkurat nå.</string>
+    <string name="route_inspector_header">%1$d aktive tilkoblinger på tvers av %2$d regler</string>
+    <string name="route_inspector_error">Kunne ikke lese aktive tilkoblinger: %1$s</string>
+    <string name="route_inspector_refresh">Oppdater</string>
 </resources>

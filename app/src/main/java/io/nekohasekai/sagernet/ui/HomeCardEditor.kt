@@ -43,18 +43,18 @@ internal class HomeCardEditor(
     private val defaults = listOf(
         card("speed", R.id.home_card_network_speed, R.string.home_network_speed, R.drawable.ic_baseline_speed_24, 6),
         card("cpu", R.id.home_card_cpu_chart, R.string.live_graph_cpu, R.drawable.baseline_developer_board_24),
-        card("ram", R.id.home_card_ram_chart, R.string.live_graph_ram, R.drawable.ic_device_data_usage),
+        card("ram", R.id.home_card_ram_chart, R.string.live_graph_ram, R.drawable.ic_ui_ram),
         card("connections", R.id.home_card_conn_chart, R.string.live_graph_connections, R.drawable.ic_baseline_compare_arrows_24),
-        card("usage", R.id.home_card_traffic_usage, R.string.tools_traffic_usage, R.drawable.ic_baseline_multiline_chart_24, 4),
-        card("network", R.id.home_card_network_egress, R.string.home_network, R.drawable.ic_test_ip_24, 2),
+        card("usage", R.id.home_card_traffic_usage, R.string.tools_traffic_usage, R.drawable.ic_ui_traffic, 4),
+        card("network", R.id.home_card_network_egress, R.string.home_network, R.drawable.ic_ui_ip, 2),
         card("status", R.id.home_card_status_banner, R.string.connect, R.drawable.ic_power_settings_new_24, 6),
-        card("smart", R.id.home_card_smart_connect, R.string.smart_connect_title, R.drawable.ic_baseline_alt_route_24),
-        card("share", R.id.home_card_hotspot_share, R.string.lan_sharing, R.drawable.ic_social_share, 4),
-        card("access", R.id.home_card_diag_connectivity, R.string.home_diag_conn_title, R.drawable.baseline_public_24, 4),
-        card("stun", R.id.home_card_diag_stun, R.string.home_diag_stun_title, R.drawable.ic_baseline_nat_24),
-        card("route", R.id.home_card_running_mode, R.string.menu_route, R.drawable.ic_maps_directions),
+        card("smart", R.id.home_card_smart_connect, R.string.smart_connect_title, R.drawable.ic_ui_smart),
+        card("share", R.id.home_card_hotspot_share, R.string.lan_sharing, R.drawable.ic_ui_lan, 4),
+        card("access", R.id.home_card_diag_connectivity, R.string.home_diag_conn_title, R.drawable.ic_ui_access, 4),
+        card("stun", R.id.home_card_diag_stun, R.string.home_diag_stun_title, R.drawable.ic_ui_stun),
+        card("route", R.id.home_card_running_mode, R.string.menu_route, R.drawable.ic_ui_route),
         card("apps", R.id.home_card_app_proxy, R.string.home_app_proxy_title, R.drawable.ic_navigation_apps),
-        card("dns", R.id.home_card_diag_dns_leak, R.string.home_diag_dns_title, R.drawable.ic_action_dns),
+        card("dns", R.id.home_card_diag_dns_leak, R.string.home_diag_dns_title, R.drawable.ic_ui_dns_leak),
     )
     private val sizes = HomeCardSizes()
 

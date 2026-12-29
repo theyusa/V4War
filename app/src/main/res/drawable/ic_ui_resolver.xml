@@ -1,0 +1,12 @@
+<!-- Lucide / scan-search, adapted for Android. See assets/licenses/ui-icons.txt. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp" android:height="24dp"
+    android:viewportWidth="24" android:viewportHeight="24"
+    android:tint="?attr/colorControlNormal">
+    <path
+        android:strokeColor="#FFFFFFFF"
+        android:strokeWidth="1.9"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M3 7V5C3 3.895 3.895 3 5 3H7 M17 3H19C20.105 3 21 3.895 21 5V7 M21 17V19C21 20.105 20.105 21 19 21H17 M7 21H5C3.895 21 3 20.105 3 19V17 M9 12C9 13.657 10.343 15 12 15 13.657 15 15 13.657 15 12 15 10.343 13.657 9 12 9 10.343 9 9 10.343 9 12Z M16 16L14.1 14.1" />
+</vector>

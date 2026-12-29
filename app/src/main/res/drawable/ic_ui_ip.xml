@@ -1,0 +1,12 @@
+<!-- Tabler / world-pin, adapted for Android. See assets/licenses/ui-icons.txt. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp" android:height="24dp"
+    android:viewportWidth="24" android:viewportHeight="24"
+    android:tint="?attr/colorControlNormal">
+    <path
+        android:strokeColor="#FFFFFFFF"
+        android:strokeWidth="1.9"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M20.972 11.291C20.581 6.344 16.259 2.647 11.31 3.027 6.362 3.407 2.656 7.721 3.025 12.67 3.394 17.619 7.7 21.335 12.65 20.977 M3.6 9H20.4 M3.6 15H12.5 M11.5 3C8.063 8.508 8.063 15.492 11.5 21 M12.5 3C14.189 5.704 15.082 8.83 15.078 12.018 M21.121 20.121C21.979 19.263 22.236 17.973 21.772 16.852 21.307 15.73 20.213 14.999 19 14.999 17.787 14.999 16.693 15.73 16.228 16.852 15.764 17.973 16.021 19.263 16.879 20.121 17.297 20.54 18.004 21.166 19 22 20.051 21.11 20.759 20.484 21.121 20.121 M19 18V18.01" />
+</vector>

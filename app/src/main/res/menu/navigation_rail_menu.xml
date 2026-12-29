@@ -10,7 +10,7 @@
         android:title="@string/menu_configuration" />
     <item
         android:id="@+id/nav_route"
-        android:icon="@drawable/ic_maps_directions"
+        android:icon="@drawable/ic_ui_route"
         android:title="@string/menu_route" />
     <item
         android:id="@+id/nav_tools"

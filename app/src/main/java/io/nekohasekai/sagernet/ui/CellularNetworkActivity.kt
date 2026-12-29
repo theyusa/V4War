@@ -79,7 +79,7 @@ class CellularNetworkActivity : ThemedActivity() {
             binding.cardMethods,
         ).forEach { ExpressiveSettingsHelper.styleExpressiveCard(it, cornerRadiusDp = 20f) }
 
-        ExpressiveSettingsHelper.applySquircleIcon(binding.iconCellularBadge, R.drawable.ic_device_data_usage, sizeDp = 36, iconSizeDp = 19)
+        ExpressiveSettingsHelper.applySquircleIcon(binding.iconCellularBadge, R.drawable.ic_ui_mobile, sizeDp = 36, iconSizeDp = 19)
         ExpressiveSettingsHelper.applySquircleIcon(binding.iconMethodsBadge, R.drawable.ic_action_settings, sizeDp = 32, iconSizeDp = 17)
         ExpressiveSettingsHelper.styleExpressiveNestedBox(binding.boxCellularDesc, cornerRadiusDp = 14f, strokeAlpha = 140)
     }

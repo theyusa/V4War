@@ -31,6 +31,7 @@
                 app:showAsAction="never" />
             <item
                 android:id="@+id/action_route_scan"
+                android:icon="@drawable/ic_route_tile_scan"
                 android:title="@string/add_profile_methods_scan_qr_code"
                 android:visible="false"
                 app:showAsAction="never" />
@@ -64,6 +65,7 @@
                 android:title="@string/route_settings"
                 android:visible="false"
                 app:showAsAction="never" />
+            <item android:id="@+id/action_route_inspector" android:title="@string/route_inspector_title" />
             <item android:id="@+id/route_duplicate" android:title="@string/route_flow_duplicate" />
             <item android:id="@+id/route_paste" android:title="@string/route_flow_paste" />
             <item android:id="@+id/route_motion" android:title="@string/route_flow_motion" android:checkable="true" />

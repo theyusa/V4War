@@ -141,6 +141,61 @@ class BackendArchitectureTest {
     }
 
     @Test
+    fun routeInspectorParsesClashConnectionsJson() {
+        val sample = """
+            {
+              "connections": [
+                {
+                  "id": "c-1",
+                  "upload": 1200,
+                  "download": 4800,
+                  "chains": ["proxy"],
+                  "rule": "domain_suffix",
+                  "rulePayload": ".google.com",
+                  "metadata": {
+                    "network": "tcp",
+                    "type": "tls",
+                    "host": "www.google.com",
+                    "destinationIP": "142.250.1.1",
+                    "destinationPort": "443",
+                    "processPath": "com.android.chrome"
+                  }
+                },
+                {
+                  "id": "c-2",
+                  "upload": 300,
+                  "download": 900,
+                  "chains": ["direct"],
+                  "rule": "Match",
+                  "rulePayload": "",
+                  "metadata": {
+                    "network": "udp",
+                    "host": "",
+                    "destinationIP": "1.1.1.1",
+                    "destinationPort": 53
+                  }
+                }
+              ]
+            }
+        """.trimIndent()
+
+        val parsed = RouteInspector.parseClashConnections(sample)
+        assertEquals(2, parsed.size)
+        assertEquals("www.google.com", parsed[0].host)
+        assertEquals("proxy", parsed[0].outbound)
+        assertEquals("domain_suffix (.google.com)", parsed[0].matchedRule)
+        assertEquals(443, parsed[0].port)
+        assertEquals("com.android.chrome", parsed[0].processOrApp)
+        assertEquals("direct", parsed[1].outbound)
+        assertEquals("Match", parsed[1].matchedRule)
+        assertEquals(53, parsed[1].port)
+
+        val stats = RouteInspector.aggregateByRule(parsed)
+        assertEquals(2, stats.size)
+        assertTrue(RouteInspector.parseClashConnections("not-json").isEmpty())
+    }
+
+    @Test
     fun http3ProbeCompatSupportsApi33And34ViaCoreFallback() {
         assertEquals(Http3ProbeCompat.Engine.PLATFORM_HTTP_ENGINE, Http3ProbeCompat.selectEngine(35, coreAvailable = false))
         assertEquals(Http3ProbeCompat.Engine.CORE_QUIC_FALLBACK, Http3ProbeCompat.selectEngine(33, coreAvailable = true))

@@ -1385,4 +1385,13 @@
     <string name="reach_switch">Перемкнути на прямий режим</string>
     <string name="widget_square_name">Профіль</string>
     <string name="widget_strip_name">Швидкість</string>
+
+    <!-- Route Inspector live rule hits -->
+    <string name="route_inspector_title">Спрацювання правил наживо</string>
+    <string name="route_inspector_vpn_off">Спочатку підключіть VPN, щоб переглядати спрацювання правил маршрутизації.</string>
+    <string name="route_inspector_clash_off">Увімкніть Clash API у Налаштуваннях → Ядро та безпека для перегляду правил.</string>
+    <string name="route_inspector_empty">Активних з’єднань зараз немає.</string>
+    <string name="route_inspector_header">%1$d активних з’єднань у %2$d правилах</string>
+    <string name="route_inspector_error">Не вдалося прочитати з’єднання: %1$s</string>
+    <string name="route_inspector_refresh">Оновити</string>
 </resources>

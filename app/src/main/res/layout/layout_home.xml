@@ -262,7 +262,7 @@
                                 android:layout_width="13dp"
                                 android:layout_height="13dp"
                                 android:contentDescription="@null"
-                                android:src="@drawable/ic_device_data_usage"
+                                android:src="@drawable/ic_ui_ram"
                                 app:tint="?attr/colorPrimary" />
 
                             <TextView
@@ -423,7 +423,7 @@
                                 android:layout_width="15dp"
                                 android:layout_height="15dp"
                                 android:contentDescription="@null"
-                                android:src="@drawable/ic_baseline_multiline_chart_24"
+                                android:src="@drawable/ic_ui_traffic"
                                 app:tint="?android:attr/textColorPrimary" />
 
                             <TextView
@@ -616,7 +616,7 @@
                                 android:layout_width="15dp"
                                 android:layout_height="15dp"
                                 android:contentDescription="@null"
-                                android:src="@drawable/ic_test_ip_24"
+                                android:src="@drawable/ic_ui_ip"
                                 app:tint="?android:attr/textColorPrimary" />
 
                             <TextView
@@ -750,7 +750,7 @@
                                 android:layout_width="13dp"
                                 android:layout_height="13dp"
                                 android:contentDescription="@null"
-                                android:src="@drawable/ic_maps_directions"
+                                android:src="@drawable/ic_ui_route"
                                 app:tint="?attr/colorPrimary" />
 
                             <TextView
@@ -985,7 +985,7 @@
                                 android:layout_width="13dp"
                                 android:layout_height="13dp"
                                 android:contentDescription="@null"
-                                android:src="@drawable/ic_baseline_alt_route_24"
+                                android:src="@drawable/ic_ui_smart"
                                 app:tint="?attr/colorPrimary" />
 
                             <TextView
@@ -1284,7 +1284,7 @@
                                 android:layout_width="14dp"
                                 android:layout_height="14dp"
                                 android:contentDescription="@null"
-                                android:src="@drawable/ic_baseline_nat_24"
+                                android:src="@drawable/ic_ui_stun"
                                 app:tint="?attr/colorPrimary" />
 
                             <TextView
@@ -1399,7 +1399,7 @@
                                 android:layout_width="14dp"
                                 android:layout_height="14dp"
                                 android:contentDescription="@null"
-                                android:src="@drawable/ic_action_dns"
+                                android:src="@drawable/ic_ui_dns_leak"
                                 app:tint="?attr/colorPrimary" />
 
                             <TextView
@@ -1514,7 +1514,7 @@
                                 android:layout_width="14dp"
                                 android:layout_height="14dp"
                                 android:contentDescription="@null"
-                                android:src="@drawable/baseline_public_24"
+                                android:src="@drawable/ic_ui_access"
                                 app:tint="?attr/colorPrimary" />
 
                             <TextView
@@ -1768,7 +1768,7 @@
                                         android:layout_height="14dp"
                                         android:layout_gravity="center"
                                         android:importantForAccessibility="no"
-                                        android:src="@drawable/ic_image_edit"
+                                        android:src="@drawable/ic_ui_edit"
                                         app:tint="?android:attr/textColorSecondary" />
 
                                 </FrameLayout>
@@ -1879,7 +1879,7 @@
                                         android:minHeight="0dp"
                                         android:padding="0dp"
                                         android:visibility="gone"
-                                        app:icon="@drawable/baseline_public_24"
+                                        app:icon="@drawable/ic_ui_access"
                                         app:iconGravity="textStart"
                                         app:iconPadding="0dp"
                                         app:iconSize="14dp"

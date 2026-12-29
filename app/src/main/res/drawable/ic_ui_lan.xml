@@ -1,0 +1,12 @@
+<!-- Lucide / router, adapted for Android. See assets/licenses/ui-icons.txt. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp" android:height="24dp"
+    android:viewportWidth="24" android:viewportHeight="24"
+    android:tint="?attr/colorControlNormal">
+    <path
+        android:strokeColor="#FFFFFFFF"
+        android:strokeWidth="1.9"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M4 14H20C21.105 14 22 14.895 22 16V20C22 21.105 21.105 22 20 22H4C2.895 22 2 21.105 2 20V16C2 14.895 2.895 14 4 14Z M6.01 18H6 M10.01 18H10 M15 10V14 M17.84 7.17C17.09 6.419 16.072 5.997 15.01 5.997 13.948 5.997 12.93 6.419 12.18 7.17 M20.66 4.34C17.536 1.218 12.474 1.218 9.35 4.34" />
+</vector>

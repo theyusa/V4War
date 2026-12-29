@@ -2043,7 +2043,7 @@ class HomeFragment : ToolbarFragment(R.layout.layout_home) {
                 else -> primaryInk
             }
 
-            ResourcesCompat.getDrawable(resources, R.drawable.ic_hardware_router, requireContext().theme)?.let { raw ->
+            ResourcesCompat.getDrawable(resources, R.drawable.ic_ui_lan, requireContext().theme)?.let { raw ->
                 iconView.setImageDrawable(
                     ExpressiveSettingsHelper.createMaskedIcon(
                         currentCtx,
@@ -2113,7 +2113,7 @@ class HomeFragment : ToolbarFragment(R.layout.layout_home) {
 
             subIcon?.setImageResource(
                 if (subGroup.isSubscription) {
-                    R.drawable.ic_baseline_link_24
+                    R.drawable.ic_ui_subscription
                 } else {
                     R.drawable.ic_baseline_folder_open_24
                 },
@@ -2421,7 +2421,7 @@ class HomeFragment : ToolbarFragment(R.layout.layout_home) {
         }
 
         headerRoot.addView(createHeaderPillButton(
-            ctx, R.id.home_edit_layout, R.drawable.ic_image_edit, R.string.home_customize,
+            ctx, R.id.home_edit_layout, R.drawable.ic_ui_edit, R.string.home_customize,
             pillSize, pillBg, pillStroke, strokePx, textPrimary, rippleColor, 0,
         ))
         (addBtn.layoutParams as LinearLayout.LayoutParams).marginStart = dp2px(8)
@@ -2495,7 +2495,7 @@ class HomeFragment : ToolbarFragment(R.layout.layout_home) {
             R.id.action_scan_qr_code,
             0,
             R.string.add_profile_methods_scan_qr_code,
-        ).setIcon(R.drawable.ic_baseline_camera_24)
+        ).setIcon(R.drawable.ic_route_tile_scan)
         val cachedHasCamera = SagerNet.cachedHasCamera()
         if (cachedHasCamera != null) {
             scanItem.isVisible = cachedHasCamera && !SagerNet.isTv
@@ -2582,7 +2582,7 @@ class HomeFragment : ToolbarFragment(R.layout.layout_home) {
             R.id.action_edit,
             2,
             R.string.home_menu_edit_active_profile,
-        ).setIcon(R.drawable.ic_image_edit)
+        ).setIcon(R.drawable.ic_ui_edit)
         popup.menu.add(
             groupOps,
             R.id.action_clear_traffic_statistics,
@@ -2607,7 +2607,7 @@ class HomeFragment : ToolbarFragment(R.layout.layout_home) {
             R.id.nav_route,
             6,
             R.string.menu_route,
-        ).setIcon(R.drawable.ic_maps_directions)
+        ).setIcon(R.drawable.ic_ui_route)
         popup.menu.add(
             navOps,
             R.id.nav_group,

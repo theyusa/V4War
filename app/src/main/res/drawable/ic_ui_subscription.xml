@@ -1,0 +1,12 @@
+<!-- Lucide / cloud-sync, adapted for Android. See assets/licenses/ui-icons.txt. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp" android:height="24dp"
+    android:viewportWidth="24" android:viewportHeight="24"
+    android:tint="?attr/colorControlNormal">
+    <path
+        android:strokeColor="#FFFFFFFF"
+        android:strokeWidth="1.9"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M17 18L15.465 19.605C14.3 20.724 12.667 21.212 11.079 20.914 9.491 20.617 8.145 19.57 7.465 18.105 M17 22V18H13 M20.996 15.251C22.039 13.902 22.229 12.079 21.487 10.543 20.746 9.007 19.2 8.023 17.495 8H15.705C14.928 5.403 12.723 3.488 10.043 3.084 7.363 2.68 4.69 3.859 3.182 6.111 1.674 8.363 1.602 11.283 2.996 13.607 M7 10V14H11 M7 14L8.535 12.395C9.7 11.276 11.333 10.788 12.921 11.086 14.509 11.383 15.855 12.43 16.535 13.895" />
+</vector>

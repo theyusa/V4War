@@ -29,6 +29,66 @@ object CoreScanner {
         val counters: ScanCounters,
     )
 
+    data class WarpProbeItem(
+        val ip: String,
+        val port: Int,
+        val passed: Boolean,
+        val handshakeMs: Long,
+        val sent: Int,
+        val answered: Int,
+    )
+
+    /**
+     * Runs a native Go WireGuard Noise_IKpsk2 WARP endpoint probe batch via `mobile/scan.go`.
+     * Returns null when the native core cannot execute (e.g. JVM unit test or invalid WARP config).
+     */
+    fun probeWarpBatch(
+        sessionId: String,
+        endpoints: List<String>,
+        warpConfigJson: String,
+        attempts: Int = 3,
+        timeoutMs: Int = 1200,
+        concurrency: Int = 16,
+    ): List<WarpProbeItem>? {
+        if (endpoints.isEmpty() || warpConfigJson.isBlank()) return null
+        val spec = JSONObject()
+            .put("entries", JSONArray(endpoints))
+            .put("mode", "direct")
+        val warp = JSONObject()
+            .put("enabled", true)
+            .put("config_json", warpConfigJson)
+            .put("attempts", attempts.coerceIn(1, 5))
+            .put("timeout_ms", timeoutMs.coerceIn(300, 5000))
+        val req = JSONObject()
+            .put("session_id", sessionId)
+            .put("spec", spec)
+            .put("max_targets", endpoints.size)
+            .put("warp", warp)
+            .put("concurrency", concurrency.coerceIn(1, 32))
+        val resp = probe(req.toString())
+        if (resp.optString("error").isNotBlank()) return null
+        val arr = resp.optJSONArray("results") ?: return null
+        if (arr.length() == 0) return null
+        val out = ArrayList<WarpProbeItem>(arr.length())
+        for (i in 0 until arr.length()) {
+            val item = arr.optJSONObject(i) ?: continue
+            val addr = item.optString("address").trim()
+            val port = item.optInt("port", 0)
+            if (addr.isEmpty() || port !in 1..65535) continue
+            out.add(
+                WarpProbeItem(
+                    ip = addr,
+                    port = port,
+                    passed = item.optBoolean("passed", false),
+                    handshakeMs = item.optLong("handshake_ms", timeoutMs.toLong()).coerceAtLeast(1L),
+                    sent = item.optInt("sent", attempts).coerceAtLeast(1),
+                    answered = item.optInt("answered", if (item.optBoolean("passed")) 1 else 0).coerceAtLeast(0),
+                ),
+            )
+        }
+        return out.takeIf { it.isNotEmpty() }
+    }
+
     /** Runs a blocking probe chunk (call from IO dispatcher). Returns raw JSON response from core. */
     fun probe(requestJson: String): JSONObject =
         runCatching { JSONObject(Mobile.scanProbe(requestJson)) }

@@ -26,7 +26,7 @@ internal enum class FlowExit(val label: Int, val icon: Int, val tint: Int) {
     PROXY(0, R.drawable.ic_adblock_shield_24, 0xff62e6cd.toInt()),
     DIRECT(R.string.route_flow_direct, R.drawable.ic_baseline_link_24, 0xff91bfff.toInt()),
     BLOCK(R.string.route_flow_block, R.drawable.ic_baseline_block_24, 0xffff91a5.toInt()),
-    WARP(R.string.route_flow_warp, R.drawable.ic_baseline_alt_route_24, 0xffffb454.toInt()),
+    WARP(R.string.route_flow_warp, R.drawable.ic_route_tile_warp, 0xffffb454.toInt()),
     OTHER(R.string.route_flow_rules, R.drawable.ic_action_settings, 0xff99d5ef.toInt());
 
     fun title(context: Context) = if (label == 0) "Proxy" else context.getString(label)
@@ -132,7 +132,7 @@ class RouteFlowView(context: Context, attrs: AttributeSet?) : LinearLayout(conte
             }, flex(1f))
         }
         node(phone, R.drawable.ic_communication_phonelink_ring, R.string.route_flow_phone, secondary)
-        node(hub, R.drawable.ic_baseline_alt_route_24, R.string.route_flow_via, mint)
+        node(hub, R.drawable.ic_ui_route, R.string.route_flow_via, mint)
         leftColumn.addView(nodesRow, LayoutParams(-1, -2))
         val metaRow = LinearLayout(context).apply {
             orientation = VERTICAL

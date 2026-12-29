@@ -1385,4 +1385,13 @@
     <string name="reach_switch">切换到直连</string>
     <string name="widget_square_name">配置</string>
     <string name="widget_strip_name">速度</string>
+
+    <!-- Route Inspector live rule hits -->
+    <string name="route_inspector_title">实时规则命中</string>
+    <string name="route_inspector_vpn_off">请先连接 VPN 以查看实时匹配的路由规则。</string>
+    <string name="route_inspector_clash_off">请在 设置 → 内核与安全 中启用 Clash API 以查看实时规则命中。</string>
+    <string name="route_inspector_empty">当前没有活动连接。</string>
+    <string name="route_inspector_header">%2$d 条规则共 %1$d 个活动连接</string>
+    <string name="route_inspector_error">无法读取实时连接：%1$s</string>
+    <string name="route_inspector_refresh">刷新</string>
 </resources>

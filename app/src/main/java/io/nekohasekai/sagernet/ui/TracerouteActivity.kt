@@ -88,7 +88,7 @@ class TracerouteActivity : ThemedActivity() {
                     ExpressiveChoiceOption(
                         label = host,
                         description = desc,
-                        iconRes = R.drawable.ic_baseline_alt_route_24,
+                        iconRes = R.drawable.ic_ui_trace,
                     )
                 },
                 selectedIndex = selectedIdx,
@@ -116,7 +116,7 @@ class TracerouteActivity : ThemedActivity() {
             binding.tileTraceLoss,
             binding.tileTracePeak,
         ).forEach { ExpressiveSettingsHelper.styleExpressiveNestedBox(it, cornerRadiusDp = 14f, strokeAlpha = 160) }
-        ExpressiveSettingsHelper.applySquircleIcon(binding.iconTraceroute, R.drawable.ic_baseline_alt_route_24)
+        ExpressiveSettingsHelper.applySquircleIcon(binding.iconTraceroute, R.drawable.ic_ui_trace)
         ExpressiveSettingsHelper.stylePrimaryButton(binding.btnStartStop)
         ExpressiveSettingsHelper.styleOutlinedButton(binding.btnPresets)
 
@@ -300,7 +300,7 @@ class TracerouteActivity : ThemedActivity() {
             isActiveTrace -> colorInfo
             else -> colorWarning
         }
-        val statusIcon = if (summary.reachedTarget) R.drawable.ic_baseline_check_circle_24 else R.drawable.ic_baseline_alt_route_24
+        val statusIcon = if (summary.reachedTarget) R.drawable.ic_baseline_check_circle_24 else R.drawable.ic_ui_trace
         ExpressiveSettingsHelper.applySquircleIcon(
             binding.iconTraceStatus,
             statusIcon,

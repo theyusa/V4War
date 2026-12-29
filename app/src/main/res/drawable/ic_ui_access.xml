@@ -1,0 +1,12 @@
+<!-- Tabler / world-check, adapted for Android. See assets/licenses/ui-icons.txt. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp" android:height="24dp"
+    android:viewportWidth="24" android:viewportHeight="24"
+    android:tint="?attr/colorControlNormal">
+    <path
+        android:strokeColor="#FFFFFFFF"
+        android:strokeWidth="1.9"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M20.946 12.99C21.351 9.329 19.485 5.79 16.234 4.057 12.983 2.325 9.005 2.748 6.191 5.126 3.378 7.504 2.297 11.356 3.464 14.85 4.63 18.344 7.808 20.774 11.486 20.985 M3.6 9H20.4 M3.6 15H17.5 M11.5 3C8.063 8.508 8.063 15.492 11.5 21 M12.5 3C14.732 6.575 15.555 10.852 14.811 15.001 M15 19L17 21 21 17" />
+</vector>

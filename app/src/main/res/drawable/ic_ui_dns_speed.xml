@@ -1,0 +1,12 @@
+<!-- Tabler / server-bolt, adapted for Android. See assets/licenses/ui-icons.txt. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp" android:height="24dp"
+    android:viewportWidth="24" android:viewportHeight="24"
+    android:tint="?attr/colorControlNormal">
+    <path
+        android:strokeColor="#FFFFFFFF"
+        android:strokeWidth="1.9"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M3 7C3 5.343 4.343 4 6 4H18C19.657 4 21 5.343 21 7V9C21 10.657 19.657 12 18 12H6C4.343 12 3 10.657 3 9V7 M15 20H6C4.343 20 3 18.657 3 17V15C3 13.343 4.343 12 6 12H18 M7 8V8.01 M7 16V16.01 M20 15L18 18H21L19 21" />
+</vector>

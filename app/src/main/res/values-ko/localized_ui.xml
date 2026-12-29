@@ -1385,4 +1385,13 @@
     <string name="reach_switch">직접 모드로 전환</string>
     <string name="widget_square_name">프로필</string>
     <string name="widget_strip_name">속도</string>
+
+    <!-- Route Inspector live rule hits -->
+    <string name="route_inspector_title">실시간 규칙 일치 현황</string>
+    <string name="route_inspector_vpn_off">실시간 라우팅 규칙 일치를 확인하려면 먼저 VPN에 연결하세요.</string>
+    <string name="route_inspector_clash_off">설정 → 코어 및 보안에서 Clash API를 켜면 실시간 규칙 현황을 볼 수 있습니다.</string>
+    <string name="route_inspector_empty">현재 활성 연결이 없습니다.</string>
+    <string name="route_inspector_header">%2$d개 규칙에 활성 연결 %1$d개</string>
+    <string name="route_inspector_error">실시간 연결을 읽을 수 없습니다: %1$s</string>
+    <string name="route_inspector_refresh">새로고침</string>
 </resources>

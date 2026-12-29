@@ -164,7 +164,7 @@ class BackupFragment : Fragment(R.layout.layout_backup) {
 
         ExpressiveSettingsHelper.styleExpressiveCard(binding.backupLocalCard, cornerRadiusDp = 20f)
         ExpressiveSettingsHelper.styleExpressiveCard(binding.backupWebdavCard, cornerRadiusDp = 20f)
-        ExpressiveSettingsHelper.applySquircleIcon(binding.backupLocalIcon, R.drawable.ic_baseline_folder_open_24)
+        ExpressiveSettingsHelper.applySquircleIcon(binding.backupLocalIcon, R.drawable.ic_ui_backup)
         ExpressiveSettingsHelper.applySquircleIcon(binding.backupWebdavIcon, R.drawable.ic_file_cloud_queue)
         ExpressiveSettingsHelper.styleExpressiveNestedBox(binding.backupPartsBox, cornerRadiusDp = 16f)
         ExpressiveSettingsHelper.styleExpressiveNestedBox(binding.backupInfoBox, cornerRadiusDp = 14f, strokeAlpha = 140)

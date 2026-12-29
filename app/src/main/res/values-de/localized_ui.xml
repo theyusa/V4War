@@ -1388,4 +1388,13 @@
     <string name="reach_switch">Zu Direkt wechseln</string>
     <string name="widget_square_name">Profil</string>
     <string name="widget_strip_name">Geschwindigkeit</string>
+
+    <!-- Route Inspector live rule hits -->
+    <string name="route_inspector_title">Live-Regeltreffer</string>
+    <string name="route_inspector_vpn_off">Verbinde zuerst das VPN, um aktive Routing-Regeltreffer anzuzeigen.</string>
+    <string name="route_inspector_clash_off">Aktiviere die Clash API unter Einstellungen → Kern &amp; Sicherheit, um Live-Treffer zu sehen.</string>
+    <string name="route_inspector_empty">Derzeit keine aktiven Verbindungen.</string>
+    <string name="route_inspector_header">%1$d aktive Verbindungen in %2$d Regeln</string>
+    <string name="route_inspector_error">Live-Verbindungen konnten nicht gelesen werden: %1$s</string>
+    <string name="route_inspector_refresh">Aktualisieren</string>
 </resources>

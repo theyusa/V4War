@@ -83,7 +83,7 @@
                     android:contentDescription="@string/edit"
                     android:focusable="true"
                     android:padding="12dp"
-                    app:srcCompat="@drawable/ic_image_edit" />
+                    app:srcCompat="@drawable/ic_ui_edit" />
 
                 <LinearLayout
                     android:id="@+id/share"

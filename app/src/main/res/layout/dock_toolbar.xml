@@ -120,7 +120,7 @@
             android:insetBottom="0dp"
             android:padding="0dp"
             app:cornerRadius="21dp"
-            app:icon="@drawable/ic_maps_directions"
+            app:icon="@drawable/ic_ui_route"
             app:iconGravity="textStart"
             app:iconPadding="0dp"
             app:iconSize="20dp" />

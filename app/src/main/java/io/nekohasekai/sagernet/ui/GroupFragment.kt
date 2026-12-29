@@ -465,7 +465,7 @@ class GroupFragment : ToolbarFragment(R.layout.layout_group), Toolbar.OnMenuItem
                 val uri = android.net.Uri.parse(group.url)
                 uri.host?.takeIf { it.isNotBlank() } ?: getString(R.string.grp_url)
             } else null
-            val iconRes = if (group.isSubscription) R.drawable.ic_file_cloud_queue else R.drawable.ic_baseline_layers_24
+            val iconRes = if (group.isSubscription) R.drawable.ic_ui_subscription else R.drawable.ic_baseline_layers_24
             ctx.getDrawable(iconRes)?.let { raw ->
                 binding.groupBadge.setImageDrawable(
                     ExpressiveSettingsHelper.createMaskedIcon(

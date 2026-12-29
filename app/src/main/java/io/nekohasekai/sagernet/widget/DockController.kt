@@ -73,7 +73,7 @@ class DockController(
     val tabs = listOf(views.toolbarNavHome, views.toolbarNavProfiles, views.toolbarNavRoute, views.toolbarNavTools)
     private val originalIcons = tabs.map { it.icon }
     private val expressiveIcons = listOf(
-        R.drawable.ic_dock_home, R.drawable.ic_dock_profiles, R.drawable.ic_dock_routing, R.drawable.ic_dock_tools
+        R.drawable.ic_dock_home, R.drawable.ic_dock_profiles, R.drawable.ic_ui_route, R.drawable.ic_dock_tools
     )
     private val classicBackground = bar.background
     private val classicElevation = bar.elevation

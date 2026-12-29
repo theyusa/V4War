@@ -2,6 +2,7 @@
 <menu xmlns:android="http://schemas.android.com/apk/res/android">
     <item
         android:id="@+id/action_group_qr"
+        android:icon="@drawable/ic_route_tile_scan"
         android:title="@string/share_qr_link">
         <menu>
             <item

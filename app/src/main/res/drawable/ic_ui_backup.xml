@@ -1,0 +1,12 @@
+<!-- Lucide / database-arrow-down, adapted for Android. See assets/licenses/ui-icons.txt. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp" android:height="24dp"
+    android:viewportWidth="24" android:viewportHeight="24"
+    android:tint="?attr/colorControlNormal">
+    <path
+        android:strokeColor="#FFFFFFFF"
+        android:strokeWidth="1.9"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M16 19L19 22 22 19 M19 16V22 M21 12.536V5 M3 12C3 12.985 4.452 13.908 6.884 14.468 9.315 15.028 12.417 15.154 15.182 14.806 M3 5V19C3 19.872 4.139 20.702 6.12 21.272 8.101 21.842 10.729 22.096 13.318 21.968 M3 5C3 6.657 7.029 8 12 8 16.971 8 21 6.657 21 5 21 3.343 16.971 2 12 2 7.029 2 3 3.343 3 5Z" />
+</vector>
