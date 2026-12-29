@@ -33,6 +33,13 @@
             android:contentDescription="@string/action_copy"
             android:background="@drawable/expressive_pill_ripple"
             android:src="@drawable/ic_content_copy" />
+        <ImageButton
+            android:id="@+id/btnShareReport"
+            android:layout_width="42dp"
+            android:layout_height="42dp"
+            android:contentDescription="@string/share"
+            android:background="@drawable/expressive_pill_ripple"
+            android:src="@drawable/ic_social_share" />
     </LinearLayout>
 
     <HorizontalScrollView

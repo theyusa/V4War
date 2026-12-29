@@ -1358,4 +1358,31 @@
     <string name="ruleset_deleted">已删除 %1$s.srs</string>
     <string name="ruleset_updated_single">已更新 %1$s.srs</string>
     <string name="ruleset_update_failed">更新失败：%1$s</string>
+
+    <!-- Carrier Hotspot Quota Bypass -->
+    <string name="hotspot_quota_bypass_title">绕过运营商热点限额</string>
+    <string name="hotspot_quota_bypass_summary">禁用计费 DUN APN 并标准化 TTL (64/65)，使共享流量与本机流量一致</string>
+    <string name="hotspot_quota_bypass_ttl_badge">TTL %1$d</string>
+
+    <!-- Connectivity reachability & widgets -->
+    <string name="reach_edges">%1$d/%2$d 个端点</string>
+    <string name="reach_web">网站</string>
+    <string name="reach_protocol">协议</string>
+    <string name="reach_refresh">重新测试 %1$s</string>
+    <string name="reach_only">仅直连</string>
+    <string name="reach_limit">DNS、UDP、QUIC、DoT、ICMP 及单个 CDN IP 检测需要直连模式。</string>
+    <string name="reach_quic">版本协商仅检查 UDP 443，不测试完整的 HTTP/3 会话。</string>
+    <string name="reach_progress">已完成 %1$d/%2$d · %3$d%% · 成功 %4$d%%</string>
+    <string name="reach_dns_score">DNS 异常评分 %1$d/100 · %2$d 可疑，%3$d 不确定</string>
+    <string name="reach_dns_note">包含本地或非公网地址的回复比例。仅凭此项无法断定存在干扰。</string>
+    <string name="reach_dns_empty">DNS 回复不足</string>
+    <string name="reach_cert">证书</string>
+    <string name="reach_issuer">颁发者</string>
+    <string name="reach_compare">对比直连与代理</string>
+    <string name="reach_system">系统 DNS</string>
+    <string name="reach_proxy_note">代理 · 无法获取目标 IP 及 DNS/TCP 耗时</string>
+    <string name="reach_time">最快 TCP 连接</string>
+    <string name="reach_switch">切换到直连</string>
+    <string name="widget_square_name">配置</string>
+    <string name="widget_strip_name">速度</string>
 </resources>

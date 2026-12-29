@@ -1361,4 +1361,31 @@
     <string name="ruleset_deleted">%1$s.srs entfernt</string>
     <string name="ruleset_updated_single">%1$s.srs aktualisiert</string>
     <string name="ruleset_update_failed">Aktualisierung fehlgeschlagen: %1$s</string>
+
+    <!-- Carrier Hotspot Quota Bypass -->
+    <string name="hotspot_quota_bypass_title">Hotspot-Drosselung umgehen</string>
+    <string name="hotspot_quota_bypass_summary">Deaktiviert das getaktete DUN-APN und normalisiert TTL (64/65) wie normalen Mobilfunkverkehr</string>
+    <string name="hotspot_quota_bypass_ttl_badge">TTL %1$d</string>
+
+    <!-- Connectivity reachability & widgets -->
+    <string name="reach_edges">%1$d/%2$d Endpunkte</string>
+    <string name="reach_web">Websites</string>
+    <string name="reach_protocol">Protokolle</string>
+    <string name="reach_refresh">%1$s erneut testen</string>
+    <string name="reach_only">Nur direkt</string>
+    <string name="reach_limit">DNS-, UDP-, QUIC-, DoT-, ICMP- und einzelne CDN-IP-Prüfungen erfordern den Direktmodus.</string>
+    <string name="reach_quic">Die Versionsaushandlung prüft nur UDP 443. Eine vollständige HTTP/3-Sitzung wird nicht getestet.</string>
+    <string name="reach_progress">%1$d/%2$d abgeschlossen · %3$d%% · %4$d%% erfolgreich</string>
+    <string name="reach_dns_score">DNS-Anomaliewert %1$d/100 · %2$d verdächtig, %3$d unklar</string>
+    <string name="reach_dns_note">Anteil der Antworten mit lokalen oder nicht-öffentlichen Adressen. Allein kein Beweis für Eingriffe.</string>
+    <string name="reach_dns_empty">Unzureichende DNS-Antworten</string>
+    <string name="reach_cert">Zertifikat</string>
+    <string name="reach_issuer">Aussteller</string>
+    <string name="reach_compare">Direkt und Proxy vergleichen</string>
+    <string name="reach_system">System-DNS</string>
+    <string name="reach_proxy_note">Proxy · Ziel-IP und DNS/TCP-Zeiten nicht verfügbar</string>
+    <string name="reach_time">Schnellste TCP-Verbindung</string>
+    <string name="reach_switch">Zu Direkt wechseln</string>
+    <string name="widget_square_name">Profil</string>
+    <string name="widget_strip_name">Geschwindigkeit</string>
 </resources>

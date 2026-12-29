@@ -143,4 +143,15 @@ interface IShareUserService {
      * (or platform fallback if callback is unavailable).
      */
     List<String> getTetheredIfaces();
+
+    /**
+     * Enables or restores carrier DUN APN & entitlement bypass (`tether_dun_required=0`)
+     * from the UID 2000 shell process so tethered traffic uses the primary data APN.
+     */
+    boolean setTetherDunBypass(boolean enable);
+
+    /**
+     * Returns true when `tether_dun_required` is currently set to `0`.
+     */
+    boolean isTetherDunBypassActive();
 }

@@ -1358,4 +1358,31 @@
     <string name="ruleset_deleted">Выдалена %1$s.srs</string>
     <string name="ruleset_updated_single">Абноўлена %1$s.srs</string>
     <string name="ruleset_update_failed">Памылка абнаўлення: %1$s</string>
+
+    <!-- Carrier Hotspot Quota Bypass -->
+    <string name="hotspot_quota_bypass_title">Абыход ліміту раздачы аператара</string>
+    <string name="hotspot_quota_bypass_summary">Адключае абмежаваны DUN APN і нармалізуе TTL (64/65), каб трафік выглядаў як звычайны мабільны</string>
+    <string name="hotspot_quota_bypass_ttl_badge">TTL %1$d</string>
+
+    <!-- Connectivity reachability & widgets -->
+    <string name="reach_edges">%1$d/%2$d вузлоў</string>
+    <string name="reach_web">Сайты</string>
+    <string name="reach_protocol">Пратаколы</string>
+    <string name="reach_refresh">Паўтарыць %1$s</string>
+    <string name="reach_only">Толькі напрамую</string>
+    <string name="reach_limit">Тэсты DNS, UDP, QUIC, DoT, ICMP і асобных CDN IP патрабуюць прамога рэжыму.</string>
+    <string name="reach_quic">Узгадненне версіі правярае толькі UDP 443. Поўная сесія HTTP/3 не тэстуецца.</string>
+    <string name="reach_progress">%1$d/%2$d завершана · %3$d%% · %4$d%% паспяхова</string>
+    <string name="reach_dns_score">Ацэнка анамалій DNS %1$d/100 · %2$d падазроных, %3$d нявызначаных</string>
+    <string name="reach_dns_note">Доля адказаў з лакальнымі або непублічнымі адрасамі. Само па сабе гэта не даказвае ўмяшанне.</string>
+    <string name="reach_dns_empty">Недастаткова адказаў DNS</string>
+    <string name="reach_cert">Сертыфікат</string>
+    <string name="reach_issuer">Выдавец</string>
+    <string name="reach_compare">Параўнаць прамы і проксі</string>
+    <string name="reach_system">Сістэмны DNS</string>
+    <string name="reach_proxy_note">Проксі · IP прызначэння і час DNS/TCP недаступныя</string>
+    <string name="reach_time">Найхутчэйшае злучэнне TCP</string>
+    <string name="reach_switch">Перайсці на прамы рэжым</string>
+    <string name="widget_square_name">Профіль</string>
+    <string name="widget_strip_name">Хуткасць</string>
 </resources>

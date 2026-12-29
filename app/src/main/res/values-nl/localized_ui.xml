@@ -1360,4 +1360,31 @@
     <string name="ruleset_deleted">%1$s.srs verwijderd</string>
     <string name="ruleset_updated_single">%1$s.srs bijgewerkt</string>
     <string name="ruleset_update_failed">Bijwerken mislukt: %1$s</string>
+
+    <!-- Carrier Hotspot Quota Bypass -->
+    <string name="hotspot_quota_bypass_title">Hotspotlimiet van provider omzeilen</string>
+    <string name="hotspot_quota_bypass_summary">Schakelt DUN APN uit en normaliseert TTL (64/65) zodat gedeeld verkeer op normaal telefoonverkeer lijkt</string>
+    <string name="hotspot_quota_bypass_ttl_badge">TTL %1$d</string>
+
+    <!-- Connectivity reachability & widgets -->
+    <string name="reach_edges">%1$d/%2$d eindpunten</string>
+    <string name="reach_web">Websites</string>
+    <string name="reach_protocol">Protocollen</string>
+    <string name="reach_refresh">%1$s opnieuw testen</string>
+    <string name="reach_only">Alleen direct</string>
+    <string name="reach_limit">DNS-, UDP-, QUIC-, DoT-, ICMP- en afzonderlijke CDN-IP-controles vereisen de modus Direct.</string>
+    <string name="reach_quic">Versieonderhandeling controleert alleen UDP 443. Een volledige HTTP/3-sessie wordt niet getest.</string>
+    <string name="reach_progress">%1$d/%2$d voltooid · %3$d%% · %4$d%% geslaagd</string>
+    <string name="reach_dns_score">DNS-afwijkingsscore %1$d/100 · %2$d verdacht, %3$d onbeslist</string>
+    <string name="reach_dns_note">Aandeel antwoorden met lokale of niet-openbare adressen. Dit alleen bewijst geen inmenging.</string>
+    <string name="reach_dns_empty">Onvoldoende DNS-antwoorden</string>
+    <string name="reach_cert">Certificaat</string>
+    <string name="reach_issuer">Uitgever</string>
+    <string name="reach_compare">Direct en proxy vergelijken</string>
+    <string name="reach_system">Systeem-DNS</string>
+    <string name="reach_proxy_note">Proxy · doel-IP en DNS/TCP-tijden niet beschikbaar</string>
+    <string name="reach_time">Snelste TCP-verbinding</string>
+    <string name="reach_switch">Overschakelen naar Direct</string>
+    <string name="widget_square_name">Profiel</string>
+    <string name="widget_strip_name">Snelheid</string>
 </resources>

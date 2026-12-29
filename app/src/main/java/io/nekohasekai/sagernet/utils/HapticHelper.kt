@@ -19,6 +19,8 @@ object HapticHelper {
     enum class HapticKind(private val pulses: Array<Pair<Long, Int>>) {
         TAP(arrayOf(10L to 58, 17L to 115, 26L to 190)),
         TOGGLE(arrayOf(14L to 75, 24L to 145, 36L to 225)),
+        TOGGLE_OFF(arrayOf(9L to 52, 15L to 98, 21L to 155)),
+        CONFIRM(arrayOf(12L to 82, 20L to 155, 30L to 230)),
         SELECTION(arrayOf(8L to 48, 14L to 96, 22L to 165)),
         HEAVY(arrayOf(20L to 105, 34L to 185, 52L to 255));
 
@@ -28,6 +30,12 @@ object HapticHelper {
     const val STRENGTH_LIGHT = 1
     const val STRENGTH_MEDIUM = 2
     const val STRENGTH_STRONG = 3
+
+    fun switchKind(checked: Boolean) = if (checked) HapticKind.TOGGLE else HapticKind.TOGGLE_OFF
+
+    fun switchChanged(view: View, checked: Boolean) {
+        if (view.isEnabled) perform(view.context, view, switchKind(checked))
+    }
 
     private const val TAG_HAPTIC_KIND = 0x56415711
 
@@ -53,10 +61,20 @@ object HapticHelper {
                     } else {
                         VibrationEffect.DEFAULT_AMPLITUDE
                     }
-                    vibrator.vibrate(VibrationEffect.createOneShot(durationMs, amp))
+                    val effect = if (kind == HapticKind.CONFIRM) {
+                        // A short lead-in and a stronger landing for primary actions.
+                        VibrationEffect.createWaveform(
+                            longArrayOf(0, durationMs / 2, 32, durationMs),
+                            intArrayOf(0, if (amp > 0) amp / 2 else amp, 0, amp),
+                            -1,
+                        )
+                    } else VibrationEffect.createOneShot(durationMs, amp)
+                    vibrator.vibrate(effect)
                 } else {
                     @Suppress("DEPRECATION")
-                    vibrator.vibrate(durationMs)
+                    if (kind == HapticKind.CONFIRM) {
+                        vibrator.vibrate(longArrayOf(0, durationMs / 2, 32, durationMs), -1)
+                    } else vibrator.vibrate(durationMs)
                 }
                 return
             } catch (_: SecurityException) {
@@ -69,7 +87,7 @@ object HapticHelper {
     }
 
     /**
-     * Attaches a non-intrusive `ACTION_DOWN` haptic trigger without replacing existing click listeners.
+     * Attaches a release haptic trigger without replacing existing click listeners.
      */
     @JvmStatic
     @JvmOverloads
@@ -78,7 +96,7 @@ object HapticHelper {
         if (view.getTag(TAG_HAPTIC_KIND) == kind) return
         view.setTag(TAG_HAPTIC_KIND, kind)
         view.setOnTouchListener { v, event ->
-            if (event.actionMasked == MotionEvent.ACTION_DOWN) {
+            if (event.actionMasked == MotionEvent.ACTION_UP && v.isEnabled && v.isPressed) {
                 perform(v.context, v, kind)
             }
             false
@@ -104,7 +122,13 @@ object HapticHelper {
         val constant = when (kind) {
             HapticKind.SELECTION -> HapticFeedbackConstants.CLOCK_TICK
             HapticKind.TAP -> HapticFeedbackConstants.KEYBOARD_TAP
-            HapticKind.TOGGLE -> if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            HapticKind.TOGGLE_OFF -> if (Build.VERSION.SDK_INT >= 34) {
+                HapticFeedbackConstants.TOGGLE_OFF
+            } else HapticFeedbackConstants.CLOCK_TICK
+            HapticKind.TOGGLE -> if (Build.VERSION.SDK_INT >= 34) {
+                HapticFeedbackConstants.TOGGLE_ON
+            } else HapticFeedbackConstants.VIRTUAL_KEY
+            HapticKind.CONFIRM -> if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
                 HapticFeedbackConstants.CONFIRM
             } else {
                 HapticFeedbackConstants.VIRTUAL_KEY

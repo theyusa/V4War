@@ -4170,4 +4170,11 @@
     <string name="about_transport">Transport and security</string>
     <string name="about_routing">DNS and routing</string>
     <string name="about_routes">Direct routing, proxy chains, Smart Connect, DNS ad blocking, GeoIP and GeoSite</string>
+    <string name="widget_square_name">Profile</string>
+    <string name="widget_strip_name">Speed</string>
+
+    <!-- Carrier Hotspot Quota Bypass -->
+    <string name="hotspot_quota_bypass_title">Bypass carrier hotspot quota</string>
+    <string name="hotspot_quota_bypass_summary">Disables metered DUN APN and normalizes TTL (64/65) so shared data looks like phone traffic</string>
+    <string name="hotspot_quota_bypass_ttl_badge">TTL %1$d</string>
 </resources>

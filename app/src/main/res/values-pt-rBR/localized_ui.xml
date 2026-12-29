@@ -1360,4 +1360,31 @@
     <string name="ruleset_deleted">%1$s.srs removido</string>
     <string name="ruleset_updated_single">%1$s.srs atualizado</string>
     <string name="ruleset_update_failed">Falha na atualização: %1$s</string>
+
+    <!-- Carrier Hotspot Quota Bypass -->
+    <string name="hotspot_quota_bypass_title">Contornar franquia de hotspot da operadora</string>
+    <string name="hotspot_quota_bypass_summary">Desativa o APN DUN medido e normaliza o TTL (64/65) para parecer tráfego normal do celular</string>
+    <string name="hotspot_quota_bypass_ttl_badge">TTL %1$d</string>
+
+    <!-- Connectivity reachability & widgets -->
+    <string name="reach_edges">%1$d/%2$d endpoints</string>
+    <string name="reach_web">Sites</string>
+    <string name="reach_protocol">Protocolos</string>
+    <string name="reach_refresh">Testar %1$s novamente</string>
+    <string name="reach_only">Somente direto</string>
+    <string name="reach_limit">Testes de DNS, UDP, QUIC, DoT, ICMP e IPs de CDN individuais exigem o modo Direto.</string>
+    <string name="reach_quic">A negociação de versão verifica apenas UDP 443. Uma sessão HTTP/3 completa não é testada.</string>
+    <string name="reach_progress">%1$d/%2$d concluído · %3$d%% · %4$d%% com sucesso</string>
+    <string name="reach_dns_score">Pontuação de anomalia DNS %1$d/100 · %2$d suspeitos, %3$d inconclusivos</string>
+    <string name="reach_dns_note">Parcela de respostas com endereços locais ou não públicos. Isso sozinho não comprova interferência.</string>
+    <string name="reach_dns_empty">Respostas DNS insuficientes</string>
+    <string name="reach_cert">Certificado</string>
+    <string name="reach_issuer">Emissor</string>
+    <string name="reach_compare">Comparar direto e proxy</string>
+    <string name="reach_system">DNS do sistema</string>
+    <string name="reach_proxy_note">Proxy · IP de destino e tempos DNS/TCP indisponíveis</string>
+    <string name="reach_time">Conexão TCP mais rápida</string>
+    <string name="reach_switch">Mudar para Direto</string>
+    <string name="widget_square_name">Perfil</string>
+    <string name="widget_strip_name">Velocidade</string>
 </resources>

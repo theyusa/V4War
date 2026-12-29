@@ -1,5 +1,6 @@
 package io.nekohasekai.sagernet.ui
 
+import io.nekohasekai.sagernet.utils.HapticHelper
 import android.content.Context
 import android.content.Intent
 import android.content.pm.ApplicationInfo
@@ -104,6 +105,7 @@ class AppListActivity : ThemedActivity() {
 
         override fun onClick(v: View?) {
             if (!selected.remove(item.packageName)) selected.add(item.packageName)
+            HapticHelper.switchChanged(binding.itemcheck, item.packageName in selected)
             appsAdapter.notifyItemChanged(bindingAdapterPosition, SWITCH)
             updateSubtitle()
         }

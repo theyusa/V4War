@@ -1672,7 +1672,65 @@ class ShareUserService : IShareUserService.Stub {
         activeInterfaceName = null
         testNetworkBinder = null
         usesExternalLifeBinder = false
+
+        // 5. Restore DUN bypass settings if we modified them during this session
+        if (dunBypassModifiedBySession) {
+            runCatching { setTetherDunBypass(false) }
+        }
     }
+
+    @Volatile
+    private var dunBypassModifiedBySession = false
+    private var savedTetherDunRequired: String? = null
+    private var savedEntitlementState: String? = null
+
+    private fun runSettingsCmd(vararg args: String): String? = runCatching {
+        val proc = ProcessBuilder(listOf("settings") + args).redirectErrorStream(true).start()
+        val out = proc.inputStream.bufferedReader().readText().trim()
+        proc.waitFor(3, TimeUnit.SECONDS)
+        out
+    }.getOrNull()
+
+    @Synchronized
+    override fun setTetherDunBypass(enable: Boolean): Boolean {
+        return runCatching {
+            if (enable) {
+                if (!dunBypassModifiedBySession) {
+                    savedTetherDunRequired = runSettingsCmd("get", "global", "tether_dun_required")
+                    savedEntitlementState = runSettingsCmd("get", "global", "tether_entitlement_check_state")
+                }
+                runSettingsCmd("put", "global", "tether_dun_required", "0")
+                runSettingsCmd("put", "global", "tether_entitlement_check_state", "0")
+                dunBypassModifiedBySession = true
+                HotspotShareLogger.info(TAG, "Carrier DUN bypass enabled (prev dun=$savedTetherDunRequired)")
+                isTetherDunBypassActive()
+            } else {
+                if (dunBypassModifiedBySession) {
+                    val prevDun = savedTetherDunRequired
+                    if (prevDun.isNullOrBlank() || prevDun == "null") {
+                        runSettingsCmd("delete", "global", "tether_dun_required")
+                    } else {
+                        runSettingsCmd("put", "global", "tether_dun_required", prevDun)
+                    }
+                    val prevEnt = savedEntitlementState
+                    if (prevEnt.isNullOrBlank() || prevEnt == "null") {
+                        runSettingsCmd("delete", "global", "tether_entitlement_check_state")
+                    } else {
+                        runSettingsCmd("put", "global", "tether_entitlement_check_state", prevEnt)
+                    }
+                    dunBypassModifiedBySession = false
+                    HotspotShareLogger.info(TAG, "Carrier DUN bypass restored")
+                }
+                true
+            }
+        }.getOrElse { err ->
+            HotspotShareLogger.warn(TAG, "setTetherDunBypass($enable) failed: ${err.message}")
+            false
+        }
+    }
+
+    override fun isTetherDunBypassActive(): Boolean =
+        runSettingsCmd("get", "global", "tether_dun_required") == "0"
 
     override fun onTransact(code: Int, data: Parcel, reply: Parcel?, flags: Int): Boolean {
         if (code == TRANSACTION_SHIZUKU_DESTROY) {

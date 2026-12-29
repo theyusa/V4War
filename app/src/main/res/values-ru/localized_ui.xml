@@ -1358,4 +1358,31 @@
     <string name="ruleset_deleted">Удалён %1$s.srs</string>
     <string name="ruleset_updated_single">Обновлён %1$s.srs</string>
     <string name="ruleset_update_failed">Ошибка обновления: %1$s</string>
+
+    <!-- Carrier Hotspot Quota Bypass -->
+    <string name="hotspot_quota_bypass_title">Обход лимита раздачи оператора</string>
+    <string name="hotspot_quota_bypass_summary">Отключает лимитированный DUN APN и нормализует TTL (64/65) под обычный трафик телефона</string>
+    <string name="hotspot_quota_bypass_ttl_badge">TTL %1$d</string>
+
+    <!-- Connectivity reachability & widgets -->
+    <string name="reach_edges">%1$d/%2$d узлов</string>
+    <string name="reach_web">Сайты</string>
+    <string name="reach_protocol">Протоколы</string>
+    <string name="reach_refresh">Повторить %1$s</string>
+    <string name="reach_only">Только напрямую</string>
+    <string name="reach_limit">Проверки DNS, UDP, QUIC, DoT, ICMP и отдельных IP CDN требуют прямого режима.</string>
+    <string name="reach_quic">Согласование версии проверяет только UDP 443. Полная сессия HTTP/3 не тестируется.</string>
+    <string name="reach_progress">%1$d/%2$d завершено · %3$d%% · %4$d%% успешно</string>
+    <string name="reach_dns_score">Оценка аномалий DNS %1$d/100 · %2$d подозрительных, %3$d спорных</string>
+    <string name="reach_dns_note">Доля ответов с локальными или непубличными адресами. Само по себе это не доказывает вмешательство.</string>
+    <string name="reach_dns_empty">Недостаточно ответов DNS</string>
+    <string name="reach_cert">Сертификат</string>
+    <string name="reach_issuer">Издатель</string>
+    <string name="reach_compare">Сравнить напрямую и через прокси</string>
+    <string name="reach_system">Системный DNS</string>
+    <string name="reach_proxy_note">Прокси · IP назначения и тайминги DNS/TCP недоступны</string>
+    <string name="reach_time">Самое быстрое TCP-соединение</string>
+    <string name="reach_switch">Переключить на прямой режим</string>
+    <string name="widget_square_name">Профиль</string>
+    <string name="widget_strip_name">Скорость</string>
 </resources>

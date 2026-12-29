@@ -36,7 +36,7 @@ internal class SharingDashboard(
     private val muted = ctx.getColorAttr(android.R.attr.textColorSecondary)
     private val card = Theme.resolveCardBackground(ctx)
     private val soft = ColorUtils.blendARGB(card, accent, .15f)
-    private val amber = if (Theme.usingNightMode(ctx)) 0xffffbb32.toInt() else 0xff885000.toInt()
+    private val amber = ExpressiveSettingsHelper.resolveSemanticColor(ctx, ExpressiveSettingsHelper.SemanticRole.WARNING)
     private fun dp(n: Int) = dp2px(n)
     private fun str(id: Int) = ctx.getString(id)
     private fun row() = LinearLayout(ctx).apply { gravity = Gravity.CENTER_VERTICAL }
@@ -175,6 +175,7 @@ internal class SharingDashboard(
         permission.apply {
             background = box(ColorUtils.blendARGB(card, amber, .12f), 18, amber)
             setPadding(dp(14), dp(8), dp(10), dp(8))
+            permissionText.accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE
             permissionText.gravity = Gravity.START
             permissionText.setTextColor(amber)
             addView(permissionText, flex())
@@ -372,12 +373,31 @@ internal class SharingDashboard(
         (b.textDashShizukuStatus.parent as View).isVisible = false
         status.setTextColor(if (shizukuReady) accent else amber)
         permission.isVisible = (grant || revive) && active == null
-        if (permission.isVisible) {
-            permissionText.text = str(if (grant) R.string.share_flow_grant else R.string.share_flow_revive)
-            val target = if (grant) b.btnDashGrantShizuku else b.btnDashReviveAdb
-            permissionButton.text = if (grant) str(R.string.share_flow_allow) else target.text
-            permissionButton.click { if (target.isEnabled) target.performClick() }
-        }
+        updatePermission()
         updateOptions()
+    }
+
+    fun setReviving(busy: Boolean) {
+        b.btnDashReviveAdb.isEnabled = !busy
+        b.btnDashReviveAdb.setText(
+            if (busy) R.string.hotspot_share_dash_reviving else R.string.hotspot_share_dash_btn_revive
+        )
+        updatePermission()
+    }
+
+    private fun updatePermission() {
+        if (!permission.isVisible) return
+        val grant = b.btnDashGrantShizuku.isVisible
+        val busy = !grant && !b.btnDashReviveAdb.isEnabled
+        permissionButton.isVisible = !busy
+        permissionText.setTextColor(if (busy) accent else amber)
+        permissionText.text = str(when {
+            busy -> R.string.hotspot_share_dash_reviving
+            grant -> R.string.share_flow_grant
+            else -> R.string.share_flow_revive
+        })
+        val target = if (grant) b.btnDashGrantShizuku else b.btnDashReviveAdb
+        permissionButton.text = if (grant) str(R.string.share_flow_allow) else target.text
+        permissionButton.click { if (target.isEnabled) target.performClick() }
     }
 }

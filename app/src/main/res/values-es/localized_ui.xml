@@ -1360,4 +1360,31 @@
     <string name="ruleset_deleted">%1$s.srs eliminado</string>
     <string name="ruleset_updated_single">%1$s.srs actualizado</string>
     <string name="ruleset_update_failed">Error al actualizar: %1$s</string>
+
+    <!-- Carrier Hotspot Quota Bypass -->
+    <string name="hotspot_quota_bypass_title">Evitar límite de zona Wi-Fi del operador</string>
+    <string name="hotspot_quota_bypass_summary">Desactiva el APN DUN medido y normaliza TTL (64/65) para que parezca tráfico normal del teléfono</string>
+    <string name="hotspot_quota_bypass_ttl_badge">TTL %1$d</string>
+
+    <!-- Connectivity reachability & widgets -->
+    <string name="reach_edges">%1$d/%2$d puntos finales</string>
+    <string name="reach_web">Sitios web</string>
+    <string name="reach_protocol">Protocolos</string>
+    <string name="reach_refresh">Volver a probar %1$s</string>
+    <string name="reach_only">Solo directo</string>
+    <string name="reach_limit">Las pruebas de DNS, UDP, QUIC, DoT, ICMP e IP de CDN individuales requieren modo directo.</string>
+    <string name="reach_quic">La negociación de versión solo verifica UDP 443. No se prueba una sesión HTTP/3 completa.</string>
+    <string name="reach_progress">%1$d/%2$d completado · %3$d%% · %4$d%% exitosos</string>
+    <string name="reach_dns_score">Puntuación de anomalía DNS %1$d/100 · %2$d sospechosos, %3$d no concluyentes</string>
+    <string name="reach_dns_note">Proporción de respuestas con direcciones locales o no públicas. Esto por sí solo no demuestra interferencia.</string>
+    <string name="reach_dns_empty">Respuestas DNS insuficientes</string>
+    <string name="reach_cert">Certificado</string>
+    <string name="reach_issuer">Emisor</string>
+    <string name="reach_compare">Comparar directo y proxy</string>
+    <string name="reach_system">DNS del sistema</string>
+    <string name="reach_proxy_note">Proxy · IP de destino y tiempos DNS/TCP no disponibles</string>
+    <string name="reach_time">Conexión TCP más rápida</string>
+    <string name="reach_switch">Cambiar a directo</string>
+    <string name="widget_square_name">Perfil</string>
+    <string name="widget_strip_name">Velocidad</string>
 </resources>

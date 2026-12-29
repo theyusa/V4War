@@ -1360,4 +1360,31 @@
     <string name="ruleset_deleted">Slettet %1$s.srs</string>
     <string name="ruleset_updated_single">Oppdaterte %1$s.srs</string>
     <string name="ruleset_update_failed">Oppdatering feilet: %1$s</string>
+
+    <!-- Carrier Hotspot Quota Bypass -->
+    <string name="hotspot_quota_bypass_title">Omgå operatørens delingskvote</string>
+    <string name="hotspot_quota_bypass_summary">Deaktiverer målt DUN APN og normaliserer TTL (64/65) som vanlig mobiltrafikk</string>
+    <string name="hotspot_quota_bypass_ttl_badge">TTL %1$d</string>
+
+    <!-- Connectivity reachability & widgets -->
+    <string name="reach_edges">%1$d/%2$d endepunkter</string>
+    <string name="reach_web">Nettsteder</string>
+    <string name="reach_protocol">Protokoller</string>
+    <string name="reach_refresh">Test %1$s på nytt</string>
+    <string name="reach_only">Kun direkte</string>
+    <string name="reach_limit">DNS-, UDP-, QUIC-, DoT-, ICMP- og individuelle CDN-IP-kontroller krever Direkte-modus.</string>
+    <string name="reach_quic">Versjonsforhandling sjekker kun UDP 443. En full HTTP/3-økt testes ikke.</string>
+    <string name="reach_progress">%1$d/%2$d fullført · %3$d%% · %4$d%% vellykket</string>
+    <string name="reach_dns_score">DNS-avvikspoeng %1$d/100 · %2$d mistenkelige, %3$d usikre</string>
+    <string name="reach_dns_note">Andel svar med lokale eller ikke-offentlige adresser. Dette alene beviser ikke inngrep.</string>
+    <string name="reach_dns_empty">For få DNS-svar</string>
+    <string name="reach_cert">Sertifikat</string>
+    <string name="reach_issuer">Utsteder</string>
+    <string name="reach_compare">Sammenlign direkte og proxy</string>
+    <string name="reach_system">System-DNS</string>
+    <string name="reach_proxy_note">Proxy · mål-IP og DNS/TCP-tider ikke tilgjengelig</string>
+    <string name="reach_time">Raskeste TCP-tilkobling</string>
+    <string name="reach_switch">Bytt til Direkte</string>
+    <string name="widget_square_name">Profil</string>
+    <string name="widget_strip_name">Hastighet</string>
 </resources>

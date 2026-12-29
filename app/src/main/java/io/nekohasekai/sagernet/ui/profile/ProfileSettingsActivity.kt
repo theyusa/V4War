@@ -1,6 +1,7 @@
 package io.nekohasekai.sagernet.ui.profile
 
 import io.nekohasekai.sagernet.ui.showUserMessage
+import io.nekohasekai.sagernet.utils.HapticHelper
 import android.annotation.SuppressLint
 import android.content.DialogInterface
 import android.content.Intent
@@ -436,6 +437,13 @@ abstract class ProfileSettingsActivity<T : Outbound>(
     class MyPreferenceFragmentCompat : PreferenceFragmentCompat() {
 
         var activity: ProfileSettingsActivity<*>? = null
+
+        override fun onPreferenceTreeClick(preference: Preference): Boolean {
+            if (preference is androidx.preference.TwoStatePreference) {
+                HapticHelper.perform(context, view, HapticHelper.switchKind(preference.isChecked))
+            }
+            return super.onPreferenceTreeClick(preference)
+        }
 
         override fun onCreatePreferences(savedInstanceState: Bundle?, rootKey: String?) {
             preferenceManager.preferenceDataStore = DataStore.profileCacheStore

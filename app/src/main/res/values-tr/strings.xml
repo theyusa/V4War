@@ -3993,4 +3993,11 @@
     <string name="about_transport">Taşıma ve güvenlik</string>
     <string name="about_routing">DNS ve yönlendirme</string>
     <string name="about_routes">Doğrudan bağlantı, vekil zinciri, Smart Connect, DNS ile reklam engelleme, GeoIP ve GeoSite</string>
+    <string name="widget_square_name">Profil</string>
+    <string name="widget_strip_name">Hız</string>
+
+    <!-- Carrier Hotspot Quota Bypass -->
+    <string name="hotspot_quota_bypass_title">Operatör hotspot kotasını aş</string>
+    <string name="hotspot_quota_bypass_summary">DUN APN kısıtlamasını kapatır ve TTL (64/65) ile paylaşımı normal telefon trafiği gibi gösterir</string>
+    <string name="hotspot_quota_bypass_ttl_badge">TTL %1$d</string>
 </resources>

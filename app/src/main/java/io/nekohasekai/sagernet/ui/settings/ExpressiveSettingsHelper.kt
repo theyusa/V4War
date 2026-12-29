@@ -883,7 +883,7 @@ object ExpressiveSettingsHelper {
         button.backgroundTintList = ColorStateList.valueOf(accent)
         button.setTextColor(onAccent)
         button.iconTint = ColorStateList.valueOf(onAccent)
-        HapticHelper.attachTapHaptic(button, HapticHelper.HapticKind.TAP)
+        HapticHelper.attachTapHaptic(button, HapticHelper.HapticKind.CONFIRM)
     }
 
     fun styleOutlinedButton(button: MaterialButton) {
@@ -1200,7 +1200,7 @@ object ExpressiveSettingsHelper {
                 btn.isAllCaps = false
                 btn.typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
                 btn.setTextColor(accent)
-                HapticHelper.attachTapHaptic(btn, HapticHelper.HapticKind.TAP)
+                HapticHelper.attachTapHaptic(btn, HapticHelper.HapticKind.CONFIRM)
             }
         }
         listOf(AlertDialog.BUTTON_NEGATIVE, AlertDialog.BUTTON_NEUTRAL).forEach { which ->

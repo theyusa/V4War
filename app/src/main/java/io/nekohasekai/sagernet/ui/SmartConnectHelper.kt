@@ -130,7 +130,8 @@ object SmartConnectHelper {
                 ProfileManager.createProfile(groupId, outbound)
             }
             if (activity.isFinishing || activity.isDestroyed) return@launch
-            activateSelector(activity, created, showCreatedToast = true)
+            if (activity is SwitchActivity) activity.returnProfile(created.id)
+            else activateSelector(activity, created, showCreatedToast = true)
         }
     }
 

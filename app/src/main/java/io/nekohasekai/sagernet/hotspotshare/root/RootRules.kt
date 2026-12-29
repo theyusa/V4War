@@ -15,6 +15,12 @@ object RootRules {
     const val CHAIN_NAT = "throne_nat"
     const val CHAIN_DNS = "throne_dns"
     const val CHAIN_FORWARD_V6 = "throne_fwd6"
+    const val CHAIN_TTL = "throne_ttl"
+    const val CHAIN_TTL_V6 = "throne_ttl6"
+
+    const val DEFAULT_BYPASS_TTL = 64
+    const val MIN_BYPASS_TTL = 64
+    const val MAX_BYPASS_TTL = 65
 
     const val PRIORITY_LOCAL_SUBNET = 10099
     const val PRIORITY_VPN_ROUTING = 10100
@@ -194,6 +200,53 @@ object RootRules {
             "while ip rule del pref $PRIORITY_LOCAL_SUBNET 2>/dev/null; do :; done",
             "while ip rule del pref $PRIORITY_VPN_ROUTING 2>/dev/null; do :; done",
             "while ip -6 rule del pref $PRIORITY_VPN_ROUTING 2>/dev/null; do :; done",
+        ) + buildTtlTeardownCommands()
+    }
+
+    /**
+     * Builds idempotent mangle-table commands that normalize outgoing IPv4 TTL and IPv6 Hop Limit
+     * to [ttl] (clamped to 64..65) so tethered packets match native handset traffic and bypass
+     * carrier hotspot-quota / TTL throttling inspection.
+     */
+    fun buildTtlBypassCommands(ttl: Int = DEFAULT_BYPASS_TTL): List<String> {
+        val safeTtl = ttl.coerceIn(MIN_BYPASS_TTL, MAX_BYPASS_TTL)
+        return listOf(
+            "while iptables -t mangle -D POSTROUTING -j $CHAIN_TTL 2>/dev/null; do :; done",
+            "iptables -t mangle -N $CHAIN_TTL 2>/dev/null || true",
+            "iptables -t mangle -F $CHAIN_TTL 2>/dev/null || true",
+            "iptables -t mangle -A $CHAIN_TTL -j TTL --ttl-set $safeTtl 2>/dev/null || true",
+            "iptables -t mangle -I POSTROUTING 1 -j $CHAIN_TTL 2>/dev/null || true",
+            "while ip6tables -t mangle -D POSTROUTING -j $CHAIN_TTL_V6 2>/dev/null; do :; done",
+            "ip6tables -t mangle -N $CHAIN_TTL_V6 2>/dev/null || true",
+            "ip6tables -t mangle -F $CHAIN_TTL_V6 2>/dev/null || true",
+            "ip6tables -t mangle -A $CHAIN_TTL_V6 -j HL --hl-set $safeTtl 2>/dev/null || true",
+            "ip6tables -t mangle -I POSTROUTING 1 -j $CHAIN_TTL_V6 2>/dev/null || true",
+        )
+    }
+
+    /** Removes our mangle POSTROUTING TTL/HL chains cleanly. */
+    fun buildTtlTeardownCommands(): List<String> = listOf(
+        "while iptables -t mangle -D POSTROUTING -j $CHAIN_TTL 2>/dev/null; do :; done",
+        "iptables -t mangle -F $CHAIN_TTL 2>/dev/null || true",
+        "iptables -t mangle -X $CHAIN_TTL 2>/dev/null || true",
+        "while ip6tables -t mangle -D POSTROUTING -j $CHAIN_TTL_V6 2>/dev/null; do :; done",
+        "ip6tables -t mangle -F $CHAIN_TTL_V6 2>/dev/null || true",
+        "ip6tables -t mangle -X $CHAIN_TTL_V6 2>/dev/null || true",
+    )
+
+    /**
+     * Enables or restores carrier DUN APN & entitlement bypass (`tether_dun_required=0`),
+     * preventing Android from routing hotspot data onto a separate metered carrier DUN APN.
+     */
+    fun buildDunBypassCommands(enable: Boolean): List<String> = if (enable) {
+        listOf(
+            "settings put global tether_dun_required 0 2>/dev/null || true",
+            "settings put global tether_entitlement_check_state 0 2>/dev/null || true",
+        )
+    } else {
+        listOf(
+            "settings delete global tether_dun_required 2>/dev/null || true",
+            "settings delete global tether_entitlement_check_state 2>/dev/null || true",
         )
     }
 

@@ -1358,4 +1358,31 @@
     <string name="ruleset_deleted">تم حذف %1$s.srs</string>
     <string name="ruleset_updated_single">تم تحديث %1$s.srs</string>
     <string name="ruleset_update_failed">فشل التحديث: %1$s</string>
+
+    <!-- Carrier Hotspot Quota Bypass -->
+    <string name="hotspot_quota_bypass_title">تجاوز حصة نقطة الاتصال للمشغل</string>
+    <string name="hotspot_quota_bypass_summary">يعطّل DUN APN المحدود ويضبط TTL (64/65) ليظهر الاتصال كبيانات الهاتف العادية</string>
+    <string name="hotspot_quota_bypass_ttl_badge">TTL %1$d</string>
+
+    <!-- Connectivity reachability & widgets -->
+    <string name="reach_edges">%1$d/%2$d نقطة نهاية</string>
+    <string name="reach_web">المواقع</string>
+    <string name="reach_protocol">البروتوكولات</string>
+    <string name="reach_refresh">إعادة اختبار %1$s</string>
+    <string name="reach_only">مباشر فقط</string>
+    <string name="reach_limit">تتطلب اختبارات DNS وUDP وQUIC وDoT وICMP وعناوين CDN IP الفردية الوضع المباشر.</string>
+    <string name="reach_quic">يتحقق تفاوض الإصدار من UDP 443 فقط، ولا يختبر جلسة HTTP/3 كاملة.</string>
+    <string name="reach_progress">%1$d/%2$d مكتمل · %3$d%% · %4$d%% ناجح</string>
+    <string name="reach_dns_score">درجة شذوذ DNS %1$d/100 · %2$d مشبوه، %3$d غير حاسم</string>
+    <string name="reach_dns_note">نسبة الردود التي تحتوي على عناوين محلية أو غير عامة. هذا وحده لا يثبت التدخل.</string>
+    <string name="reach_dns_empty">ردود DNS غير كافية</string>
+    <string name="reach_cert">الشهادة</string>
+    <string name="reach_issuer">الجهة المصدرة</string>
+    <string name="reach_compare">مقارنة المباشر والوكيل</string>
+    <string name="reach_system">DNS النظام</string>
+    <string name="reach_proxy_note">الوكيل · عنوان IP الوجهة وأوقات DNS/TCP غير متاحة</string>
+    <string name="reach_time">أسرع اتصال TCP</string>
+    <string name="reach_switch">التبديل إلى المباشر</string>
+    <string name="widget_square_name">الملف الشخصي</string>
+    <string name="widget_strip_name">السرعة</string>
 </resources>

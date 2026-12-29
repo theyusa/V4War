@@ -680,6 +680,32 @@
                 android:name="android.appwidget.provider"
                 android:resource="@xml/appwidget_status" />
         </receiver>
+
+        <receiver
+            android:name="io.nekohasekai.sagernet.appwidget.StripWidgetProvider"
+            android:exported="false"
+            android:label="@string/widget_strip_name"
+            android:process=":bg">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/appwidget_strip" />
+        </receiver>
+
+        <receiver
+            android:name="io.nekohasekai.sagernet.appwidget.SquareWidgetProvider"
+            android:exported="false"
+            android:label="@string/widget_square_name"
+            android:process=":bg">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/appwidget_square" />
+        </receiver>
         <receiver
             android:name="io.nekohasekai.sagernet.appwidget.WidgetActionReceiver"
             android:exported="false"

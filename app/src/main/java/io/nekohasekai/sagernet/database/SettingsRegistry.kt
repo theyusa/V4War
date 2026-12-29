@@ -210,6 +210,8 @@ object SettingsRegistry {
     @JvmField val HOTSPOT_SHARE_STATUS_REASON = string("hotspot_share_status_reason", "")
     @JvmField val HOTSPOT_SHARE_STATUS_UPDATED_AT = long("hotspot_share_status_updated_at", 0L) { it >= 0 }
     @JvmField val HOTSPOT_SHARE_LOG_ENABLED = bool("hotspot_share_log_enabled", false)
+    @JvmField val HOTSPOT_QUOTA_BYPASS = bool("hotspot_quota_bypass", false)
+    @JvmField val HOTSPOT_BYPASS_TTL = int("hotspot_bypass_ttl", 64) { it in 64..65 }
 
     // ------------------------------------------------------------------------------------------------ tun
 
@@ -512,7 +514,7 @@ object SettingsRegistry {
         // Hotspot share is bound to this device's Shizuku/root/hotspot state, so a backup never carries it.
         HOTSPOT_SHARE_ENABLED.key, HOTSPOT_SHARE_METHOD.key, HOTSPOT_SHARE_FAIL_CLOSED.key, HOTSPOT_SHARE_STATUS.key,
         HOTSPOT_SHARE_STATUS_METHOD.key, HOTSPOT_SHARE_STATUS_REASON.key, HOTSPOT_SHARE_STATUS_UPDATED_AT.key,
-        HOTSPOT_SHARE_LOG_ENABLED.key,
+        HOTSPOT_SHARE_LOG_ENABLED.key, HOTSPOT_QUOTA_BYPASS.key, HOTSPOT_BYPASS_TTL.key,
     )
 
     // ------------------------------------------------------------------------------------------------ lookup

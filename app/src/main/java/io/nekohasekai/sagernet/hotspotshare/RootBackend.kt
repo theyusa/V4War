@@ -7,6 +7,7 @@ import android.content.IntentFilter
 import android.net.ConnectivityManager
 import android.os.Build
 import androidx.core.content.ContextCompat
+import io.nekohasekai.sagernet.database.DataStore
 import io.nekohasekai.sagernet.hotspotshare.root.LibsuShellExecutor
 import io.nekohasekai.sagernet.hotspotshare.root.RootRules
 import io.nekohasekai.sagernet.hotspotshare.root.RootTetherHelper
@@ -33,6 +34,10 @@ class RootBackend(
     private val scope: CoroutineScope = CoroutineScope(Dispatchers.IO + SupervisorJob()),
     private val shellExecutor: ShellExecutor = LibsuShellExecutor,
     private val failClosedAction: () -> FailClosedAction = { FailClosedAction.BLOCK_TRAFFIC },
+    private val quotaBypassConfig: () -> Pair<Boolean, Int> = {
+        runCatching { DataStore.hotspotQuotaBypass to DataStore.hotspotBypassTtl }
+            .getOrDefault(false to RootRules.DEFAULT_BYPASS_TTL)
+    },
 ) : PausableHotspotShare, HotspotControllingBackend {
 
     override val method: ShareMethod = ShareMethod.ROOT
@@ -46,6 +51,7 @@ class RootBackend(
     private var activeVpn: VpnRouteInfo? = null
     private var appliedIfaces = setOf<String>()
     private var autoStartedHotspot = false
+    private var appliedQuotaBypass = false
 
     @Volatile
     private var isFailClosedBlocked = false
@@ -130,6 +136,11 @@ class RootBackend(
         activeVpn = vpn
         appliedIfaces = tetherIfaces.toSet()
 
+        val (bypassEnabled, bypassTtl) = quotaBypassConfig()
+        if (bypassEnabled) {
+            appliedQuotaBypass = TetheringBypass.applyRoot(bypassTtl, shellExecutor)
+        }
+
         registerTetherReceiver()
         startWatcher()
 
@@ -158,6 +169,10 @@ class RootBackend(
             shellExecutor.exec(RootRules.buildTeardownCommands())
         } else if (!isFailClosedBlocked) {
             shellExecutor.exec(RootRules.buildTeardownCommands())
+        }
+        if (appliedQuotaBypass) {
+            TetheringBypass.restoreRoot(shellExecutor)
+            appliedQuotaBypass = false
         }
         autoStartedHotspot = false
         activeVpn = null

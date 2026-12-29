@@ -269,6 +269,8 @@ object DataStore : OnPreferenceDataStoreChangeListener {
     var hotspotShareStatusReason by SettingsRegistry.HOTSPOT_SHARE_STATUS_REASON
     var hotspotShareStatusUpdatedAt by SettingsRegistry.HOTSPOT_SHARE_STATUS_UPDATED_AT
     var hotspotShareLogEnabled by SettingsRegistry.HOTSPOT_SHARE_LOG_ENABLED
+    var hotspotQuotaBypass by SettingsRegistry.HOTSPOT_QUOTA_BYPASS
+    var hotspotBypassTtl by SettingsRegistry.HOTSPOT_BYPASS_TTL
 
     /** disable_mixed_inbound only applies in VPN mode: the proxy-only and Root service modes need the mixed inbound. */
     val mixedInboundDisabled: Boolean

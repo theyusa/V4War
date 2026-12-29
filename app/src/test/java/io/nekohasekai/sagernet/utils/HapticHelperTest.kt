@@ -7,6 +7,17 @@ import org.junit.Test
 
 class HapticHelperTest {
     @Test
+    fun switchOffIsShorterAndLighterThanSwitchOnAtEveryStrength() {
+        for (strength in 1..3) {
+            val on = HapticHelper.switchKind(true).pulse(strength)
+            val off = HapticHelper.switchKind(false).pulse(strength)
+            assertTrue(off.first < on.first && off.second < on.second)
+            assertTrue(HapticKind.HEAVY.pulse(strength).first > on.first)
+            assertTrue(HapticKind.SELECTION.pulse(strength).first < HapticKind.TAP.pulse(strength).first)
+        }
+    }
+
+    @Test
     fun strengthsIncreaseAndOutOfRangeSettingsUseNearestLevel() {
         for (kind in HapticKind.entries) {
             val pulses = (1..3).map { kind.pulse(it) }

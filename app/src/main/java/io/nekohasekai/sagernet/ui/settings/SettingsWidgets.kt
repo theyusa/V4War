@@ -1,5 +1,6 @@
 package io.nekohasekai.sagernet.ui.settings
 
+import io.nekohasekai.sagernet.utils.HapticHelper
 import android.content.Context
 import android.util.AttributeSet
 import android.view.View
@@ -78,7 +79,10 @@ class SplitSwitchPreference @JvmOverloads constructor(
         switch.contentDescription = title
         (holder.findViewById(R.id.switch_area) as? View)?.setOnClickListener {
             val next = !isChecked
-            if (callChangeListener(next)) isChecked = next
+            if (callChangeListener(next)) {
+                isChecked = next
+                HapticHelper.switchChanged(switch, next)
+            }
         }
     }
 }

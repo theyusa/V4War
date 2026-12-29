@@ -1358,4 +1358,31 @@
     <string name="ruleset_deleted">%1$s.srs を削除しました</string>
     <string name="ruleset_updated_single">%1$s.srs を更新しました</string>
     <string name="ruleset_update_failed">更新に失敗しました: %1$s</string>
+
+    <!-- Carrier Hotspot Quota Bypass -->
+    <string name="hotspot_quota_bypass_title">キャリアのテザリング上限を回避</string>
+    <string name="hotspot_quota_bypass_summary">DUN APN を無効化し TTL (64/65) を正規化して通常のスマホ通信として扱わせます</string>
+    <string name="hotspot_quota_bypass_ttl_badge">TTL %1$d</string>
+
+    <!-- Connectivity reachability & widgets -->
+    <string name="reach_edges">%1$d/%2$d エンドポイント</string>
+    <string name="reach_web">ウェブサイト</string>
+    <string name="reach_protocol">プロトコル</string>
+    <string name="reach_refresh">%1$s を再テスト</string>
+    <string name="reach_only">直接のみ</string>
+    <string name="reach_limit">DNS・UDP・QUIC・DoT・ICMP および個別 CDN IP の検査には直接モードが必要です。</string>
+    <string name="reach_quic">バージョンネゴシエーションは UDP 443 のみ確認します。完全な HTTP/3 セッションはテストしません。</string>
+    <string name="reach_progress">%1$d/%2$d 完了 · %3$d%% · 成功 %4$d%%</string>
+    <string name="reach_dns_score">DNS 異常スコア %1$d/100 · 疑わしい %2$d 件、判定不能 %3$d 件</string>
+    <string name="reach_dns_note">ローカルまたは非公開アドレスを含む応答の割合です。これだけでは干渉を断定できません。</string>
+    <string name="reach_dns_empty">DNS 応答が不足しています</string>
+    <string name="reach_cert">証明書</string>
+    <string name="reach_issuer">発行者</string>
+    <string name="reach_compare">直接とプロキシを比較</string>
+    <string name="reach_system">システム DNS</string>
+    <string name="reach_proxy_note">プロキシ · 宛先 IP および DNS/TCP 時間は取得不可</string>
+    <string name="reach_time">最速 TCP 接続</string>
+    <string name="reach_switch">直接モードに切替</string>
+    <string name="widget_square_name">プロファイル</string>
+    <string name="widget_strip_name">速度</string>
 </resources>

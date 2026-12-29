@@ -17,4 +17,22 @@
     <string name="reach_restricted">Region restricted</string>
     <string name="reach_unverified">Unverified</string>
     <string name="reach_denied_probe">HTTP 403 · Test request refused</string>
+    <string name="reach_edges">%1$d/%2$d endpoints</string>
+    <string name="reach_web">Websites</string>
+    <string name="reach_protocol">Protocols</string>
+    <string name="reach_refresh">Retest %1$s</string>
+    <string name="reach_only">Direct only</string>
+    <string name="reach_limit">DNS, UDP, QUIC, DoT, ICMP and individual CDN IP checks require Direct mode.</string>
+    <string name="reach_quic">Version negotiation checks UDP 443 only. A complete HTTP/3 session is not tested.</string>
+    <string name="reach_progress">%1$d/%2$d complete · %3$d%% · %4$d%% successful</string>
+    <string name="reach_dns_score">DNS anomaly score %1$d/100 · %2$d suspicious, %3$d inconclusive</string>
+    <string name="reach_dns_note">Share of replies with local or non-public addresses. This alone cannot establish interference.</string>
+    <string name="reach_dns_empty">Insufficient DNS replies</string>
+    <string name="reach_cert">Certificate</string>
+    <string name="reach_issuer">Issuer</string>
+    <string name="reach_compare">Compare direct and proxy</string>
+    <string name="reach_system">System DNS</string>
+    <string name="reach_proxy_note">Proxy · destination IP and DNS/TCP timings unavailable</string>
+    <string name="reach_time">Fastest TCP connection</string>
+    <string name="reach_switch">Switch to Direct</string>
 </resources>

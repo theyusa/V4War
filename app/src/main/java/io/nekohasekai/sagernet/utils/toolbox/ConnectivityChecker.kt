@@ -32,6 +32,7 @@ enum class ConnectivityCategory {
     STREAMING,
     SOCIAL,
     DEVELOPER,
+    WEB, CDN, DNS, PROTOCOL,
 }
 
 enum class ConnectivityStatus {
@@ -69,6 +70,7 @@ data class ServiceProbeSpec(
         HTTP_GET,
         NETFLIX,
         TELEGRAM,
+        DIAGNOSTIC,
     }
 }
 
@@ -78,6 +80,8 @@ data class ServiceProbeResult(
     val region: String = "",
     val rttMs: Long = 0,
     val detail: String = "",
+    val trace: WebTrace? = null,
+    val samples: List<ProbeSample> = emptyList(),
 )
 
 object ConnectivityChecker {
@@ -160,12 +164,16 @@ object ConnectivityChecker {
         physical: Network?,
     ): ServiceProbeResult = withContext(Dispatchers.IO) {
         val startNs = System.nanoTime()
-        return@withContext when (spec.probeType) {
-            ServiceProbeSpec.ProbeKind.CF_TRACE -> probeCfTrace(spec, client, startNs)
-            ServiceProbeSpec.ProbeKind.HTTP_GET -> probeHttpGet(spec, client, startNs)
-            ServiceProbeSpec.ProbeKind.NETFLIX -> probeNetflix(spec, client, startNs)
-            ServiceProbeSpec.ProbeKind.TELEGRAM -> probeTelegram(spec, client, viaProxy, physical, startNs)
+        val trace = WebTraceListener(viaProxy)
+        val measured = client.newBuilder().eventListener(trace).build()
+        val result = when (spec.probeType) {
+            ServiceProbeSpec.ProbeKind.CF_TRACE -> probeCfTrace(spec, measured, startNs)
+            ServiceProbeSpec.ProbeKind.HTTP_GET -> probeHttpGet(spec, measured, startNs)
+            ServiceProbeSpec.ProbeKind.NETFLIX -> probeNetflix(spec, measured, startNs)
+            ServiceProbeSpec.ProbeKind.TELEGRAM -> probeTelegram(spec, measured, viaProxy, physical, startNs)
+            ServiceProbeSpec.ProbeKind.DIAGNOSTIC -> return@withContext NetworkChecks.check(spec, client, physical)
         }
+        result.copy(trace = trace.snapshot())
     }
 
     private suspend fun probeCfTrace(spec: ServiceProbeSpec, client: OkHttpClient, startNs: Long): ServiceProbeResult {

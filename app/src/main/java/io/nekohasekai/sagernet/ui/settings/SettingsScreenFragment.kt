@@ -215,10 +215,11 @@ abstract class SettingsScreenFragment(@XmlRes private val preferences: Int) : Pr
 
     override fun onPreferenceTreeClick(preference: Preference): Boolean {
         val kind = when (preference) {
-            is TwoStatePreference -> HapticHelper.HapticKind.TOGGLE
+            is SplitSwitchPreference -> HapticHelper.HapticKind.TAP
+            is TwoStatePreference -> HapticHelper.switchKind(preference.isChecked)
             else -> HapticHelper.HapticKind.TAP
         }
-        if (preference.key != "haptic_enabled") {
+        if (preference.key !in setOf("haptic_enabled", "haptic_strength")) {
             HapticHelper.perform(context, view, kind)
         }
         return super.onPreferenceTreeClick(preference)

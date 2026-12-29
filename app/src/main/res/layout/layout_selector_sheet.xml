@@ -152,7 +152,7 @@
 
             </com.google.android.material.chip.ChipGroup>
 
-            <com.google.android.material.materialswitch.MaterialSwitch
+            <io.nekohasekai.sagernet.widget.V4Switch
                 android:id="@+id/problems_only"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"

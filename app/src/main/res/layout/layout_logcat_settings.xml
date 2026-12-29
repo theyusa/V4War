@@ -68,7 +68,7 @@
                             android:textColor="?attr/colorOnSurfaceVariant" />
                     </LinearLayout>
 
-                    <com.google.android.material.materialswitch.MaterialSwitch
+                    <io.nekohasekai.sagernet.widget.V4Switch
                         android:id="@+id/switch_forward_core_logs"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content" />
@@ -107,7 +107,7 @@
                             android:textColor="?attr/colorOnSurfaceVariant" />
                     </LinearLayout>
 
-                    <com.google.android.material.materialswitch.MaterialSwitch
+                    <io.nekohasekai.sagernet.widget.V4Switch
                         android:id="@+id/switch_core_logs_verbose"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content" />
@@ -146,7 +146,7 @@
                             android:textColor="?attr/colorOnSurfaceVariant" />
                     </LinearLayout>
 
-                    <com.google.android.material.materialswitch.MaterialSwitch
+                    <io.nekohasekai.sagernet.widget.V4Switch
                         android:id="@+id/switch_dns_logging"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content" />
@@ -251,7 +251,7 @@
                             android:textColor="?attr/colorOnSurfaceVariant" />
                     </LinearLayout>
 
-                    <com.google.android.material.materialswitch.MaterialSwitch
+                    <io.nekohasekai.sagernet.widget.V4Switch
                         android:id="@+id/switch_hide_sensitive"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content" />
@@ -290,7 +290,7 @@
                             android:textColor="?attr/colorOnSurfaceVariant" />
                     </LinearLayout>
 
-                    <com.google.android.material.materialswitch.MaterialSwitch
+                    <io.nekohasekai.sagernet.widget.V4Switch
                         android:id="@+id/switch_hide_destinations"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content" />
@@ -391,7 +391,7 @@
                             tools:text="Listening on 127.0.0.1:8111" />
                     </LinearLayout>
 
-                    <com.google.android.material.materialswitch.MaterialSwitch
+                    <io.nekohasekai.sagernet.widget.V4Switch
                         android:id="@+id/switch_debug_api"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content" />

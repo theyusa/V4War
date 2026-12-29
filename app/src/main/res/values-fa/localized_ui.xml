@@ -1358,4 +1358,31 @@
     <string name="ruleset_deleted">%1$s.srs حذف شد</string>
     <string name="ruleset_updated_single">%1$s.srs به‌روزرسانی شد</string>
     <string name="ruleset_update_failed">به‌روزرسانی ناموفق بود: %1$s</string>
+
+    <!-- Carrier Hotspot Quota Bypass -->
+    <string name="hotspot_quota_bypass_title">دور زدن محدودیت هات‌اسپات اپراتور</string>
+    <string name="hotspot_quota_bypass_summary">DUN APN را غیرفعال و TTL (64/65) را یکسان‌سازی می‌کند تا ترافیک مانند داده عادی گوشی دیده شود</string>
+    <string name="hotspot_quota_bypass_ttl_badge">TTL %1$d</string>
+
+    <!-- Connectivity reachability & widgets -->
+    <string name="reach_edges">%1$d/%2$d نقطه پایانی</string>
+    <string name="reach_web">وب‌سایت‌ها</string>
+    <string name="reach_protocol">پروتکل‌ها</string>
+    <string name="reach_refresh">آزمون مجدد %1$s</string>
+    <string name="reach_only">فقط مستقیم</string>
+    <string name="reach_limit">آزمون‌های DNS، UDP، QUIC، DoT، ICMP و IPهای تکی CDN به حالت مستقیم نیاز دارند.</string>
+    <string name="reach_quic">توافق نسخه فقط UDP 443 را بررسی می‌کند و نشست کامل HTTP/3 آزمایش نمی‌شود.</string>
+    <string name="reach_progress">%1$d/%2$d تکمیل شد · %3$d%% · %4$d%% موفق</string>
+    <string name="reach_dns_score">امتیاز ناهنجاری DNS %1$d/100 · %2$d مشکوک، %3$d نامشخص</string>
+    <string name="reach_dns_note">سهم پاسخ‌های دارای نشانی محلی یا غیرعمومی. این به‌تنهایی دلیل مداخله نیست.</string>
+    <string name="reach_dns_empty">پاسخ DNS کافی نیست</string>
+    <string name="reach_cert">گواهی</string>
+    <string name="reach_issuer">صادرکننده</string>
+    <string name="reach_compare">مقایسه مستقیم و پروکسی</string>
+    <string name="reach_system">DNS سیستم</string>
+    <string name="reach_proxy_note">پروکسی · IP مقصد و زمان‌بندی DNS/TCP در دسترس نیست</string>
+    <string name="reach_time">سریع‌ترین اتصال TCP</string>
+    <string name="reach_switch">تغییر به مستقیم</string>
+    <string name="widget_square_name">پروفایل</string>
+    <string name="widget_strip_name">سرعت</string>
 </resources>

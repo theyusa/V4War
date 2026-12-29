@@ -61,20 +61,11 @@
                 tools:text="Curated e-Devlet passthrough" />
         </LinearLayout>
 
-        <Switch
+        <io.nekohasekai.sagernet.widget.V4Switch
             android:id="@+id/switchRuleEnabled"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginStart="6dp"
-            android:background="@null"
-            android:minWidth="36dp"
-            android:minHeight="22dp"
-            android:showText="false"
-            android:switchMinWidth="36dp"
-            android:thumb="@drawable/switch_expressive_thumb"
-            android:thumbTextPadding="0dp"
-            android:track="@drawable/switch_expressive_track"
-            tools:ignore="UseSwitchCompatOrMaterialXml" />
+            android:layout_marginStart="6dp" />
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btnDeleteRule"

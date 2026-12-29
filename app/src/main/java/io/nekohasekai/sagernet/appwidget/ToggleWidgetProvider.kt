@@ -5,8 +5,9 @@ import android.appwidget.AppWidgetProvider
 import android.content.Context
 import android.os.Bundle
 
-/** 1×1 (state icon) or wider (profile name too): the whole widget toggles the service. */
-class ToggleWidgetProvider : AppWidgetProvider() {
+class SquareWidgetProvider : ToggleWidgetProvider()
+
+open class ToggleWidgetProvider : AppWidgetProvider() {
 
     override fun onUpdate(context: Context, appWidgetManager: AppWidgetManager, appWidgetIds: IntArray) =
         Widgets.push(context, goAsync())

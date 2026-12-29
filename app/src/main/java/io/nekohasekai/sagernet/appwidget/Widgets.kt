@@ -19,6 +19,7 @@ import io.nekohasekai.sagernet.bg.BaseService
 import io.nekohasekai.sagernet.database.DataStore
 import io.nekohasekai.sagernet.database.GroupRepo
 import io.nekohasekai.sagernet.database.ProfileOrder
+import io.nekohasekai.sagernet.ui.SwitchActivity
 import io.nekohasekai.sagernet.database.ProxyEntity
 import io.nekohasekai.sagernet.database.SagerDatabase
 import io.nekohasekai.sagernet.database.preference.OnPreferenceDataStoreChangeListener
@@ -44,12 +45,14 @@ object Widgets {
     private var download = "—"
     private var upload = "—"
 
-    private fun RemoteViews.bindRates(large: Boolean, compact: String?) {
-        if (large) {
+    private fun RemoteViews.bindRates(key: RenderKey, compact: String? = speeds.text) {
+        if (key.layout == R.layout.widget_status_large) {
             setTextViewText(R.id.widget_download, if (compact == null) "—" else download)
             setTextViewText(R.id.widget_upload, if (compact == null) "—" else upload)
-        } else if (compact != null) {
-            setTextViewText(R.id.widget_speed, compact)
+        } else {
+            setViewVisibility(R.id.widget_state, if (key.short && compact != null) View.GONE else View.VISIBLE)
+            setViewVisibility(R.id.widget_speed, if (compact == null) View.GONE else View.VISIBLE)
+            setTextViewText(R.id.widget_speed, compact.orEmpty())
         }
     }
     @Volatile private var statusIds = intArrayOf()
@@ -64,13 +67,18 @@ object Widgets {
         val latency: String?,
         val canCycle: Boolean,
         val needsConsent: Boolean,
+        val short: Boolean,
+        val narrow: Boolean,
     )
 
     /** Main process: the providers in :bg re-render; nothing happens without widgets. */
     fun requestUpdate(context: Context) {
         try {
             val manager = AppWidgetManager.getInstance(context) ?: return
-            for (provider in listOf(ToggleWidgetProvider::class.java, StatusWidgetProvider::class.java)) {
+            for (provider in listOf(
+                ToggleWidgetProvider::class.java, SquareWidgetProvider::class.java,
+                StatusWidgetProvider::class.java, StripWidgetProvider::class.java,
+            )) {
                 val ids = manager.getAppWidgetIds(ComponentName(context, provider))
                 if (ids.isEmpty()) continue
                 // One provider is enough: a render covers every widget.
@@ -114,10 +122,6 @@ object Widgets {
         }
     }
 
-    fun forgetIds() {
-        statusIds = intArrayOf()
-    }
-
     suspend fun onLatency(context: Context, profile: ProxyEntity, ms: Int) = lock.withLock {
         if (DataStore.baseService?.data?.proxy?.profile !== profile || !DataStore.serviceState.connected) return
         syncProfile(profile)
@@ -151,9 +155,9 @@ object Widgets {
                     download = down
                     upload = up
                     for (id in statusIds) {
-                        val layout = renderKeys[id]?.layout ?: continue
-                        val views = RemoteViews(context.packageName, layout)
-                        views.bindRates(layout == R.layout.widget_status_large, speed)
+                        val key = renderKeys[id] ?: continue
+                        val views = RemoteViews(context.packageName, key.layout)
+                        views.bindRates(key, speed)
                         manager.partiallyUpdateAppWidget(id, views)
                     }
                 }
@@ -171,8 +175,11 @@ object Widgets {
     private fun renderLocked(context: Context, force: Boolean) {
         try {
             val manager = AppWidgetManager.getInstance(context) ?: return
-            val toggle = manager.getAppWidgetIds(ComponentName(context, ToggleWidgetProvider::class.java))
-            val status = manager.getAppWidgetIds(ComponentName(context, StatusWidgetProvider::class.java))
+            fun ids(provider: Class<*>) = manager.getAppWidgetIds(ComponentName(context, provider))
+            val square = ids(SquareWidgetProvider::class.java)
+            val toggle = ids(ToggleWidgetProvider::class.java) + square
+            val strip = ids(StripWidgetProvider::class.java)
+            val status = ids(StatusWidgetProvider::class.java) + strip
             statusIds = status
             renderKeys.keys.retainAll((toggle + status).toSet())
             val state = DataStore.serviceState.takeUnless { it == BaseService.State.Idle } ?: BaseService.State.Stopped
@@ -196,11 +203,15 @@ object Widgets {
                 val width = options.getInt(if (portrait) AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH else AppWidgetManager.OPTION_APPWIDGET_MAX_WIDTH)
                 val height = options.getInt(if (portrait) AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT else AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT)
                 val layout = when {
+                    id in square -> if (height in 1..99) R.layout.widget_toggle else R.layout.widget_square
+                    id in strip -> R.layout.widget_status
                     id in toggle -> if (width < 110) R.layout.widget_toggle_small else R.layout.widget_toggle
-                    height >= 108 && width >= 230 -> R.layout.widget_status_large
+                    (height == 0 || height >= 126) && (width == 0 || width >= 220) -> R.layout.widget_status_large
                     else -> R.layout.widget_status
                 }
-                val key = RenderKey(layout, state, title, group, latency, cycle, consent)
+                val key = RenderKey(layout, state, title, group, latency, cycle, consent,
+                    short = height in 1..54, narrow = width in 1..229,
+                )
                 if (!force && renderKeys[id] == key) continue
                 manager.updateAppWidget(id, views(context, key))
                 renderKeys[id] = key
@@ -217,29 +228,41 @@ object Widgets {
             context, 0, Intent(context, VpnRequestActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         ) else actionPendingIntent(context, ACTION_TOGGLE, 0)
-        val status = key.layout == R.layout.widget_status || key.layout == R.layout.widget_status_large
-        val target = if (status) R.id.widget_toggle else android.R.id.background
+        val small = key.layout == R.layout.widget_toggle_small
+        val target = if (small) android.R.id.background else R.id.widget_toggle
         setOnClickPendingIntent(target, toggle)
         setContentDescription(target, "${context.getString(R.string.widget_toggle)}, ${key.title}, $detail")
-        setImageViewResource(R.id.widget_icon, icon(key.state))
-        if (key.layout != R.layout.widget_toggle_small) setTextViewText(R.id.widget_title, key.title)
-        if (status) {
-            val large = key.layout == R.layout.widget_status_large
-            val cycle = if (key.canCycle) View.VISIBLE else View.GONE
-            setViewVisibility(R.id.widget_previous, cycle)
-            setViewVisibility(R.id.widget_next, cycle)
-            setOnClickPendingIntent(R.id.widget_previous, actionPendingIntent(context, ACTION_PREVIOUS, 1))
-            setOnClickPendingIntent(R.id.widget_next, actionPendingIntent(context, ACTION_NEXT, 2))
-            if (large) {
-                setTextViewText(R.id.widget_state, listOfNotNull(if (key.state.connected) "●  $state" else state, key.group).joinToString(" · "))
-                setTextViewText(R.id.widget_latency, key.latency ?: "— ms")
-            } else {
-                setTextViewText(R.id.widget_latency, key.latency.orEmpty())
-                setViewVisibility(R.id.widget_latency, if (key.latency == null) View.GONE else View.VISIBLE)
+        setImageViewResource(if (small) R.id.widget_icon else target, icon(key.state))
+        if (small) return@apply
+
+        val picker = PendingIntent.getActivity(
+            context, 3, Intent(context, SwitchActivity::class.java)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                .putExtra(SwitchActivity.EXTRA_COMPACT, true),
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+        )
+        setOnClickPendingIntent(android.R.id.background, picker)
+        setOnClickPendingIntent(R.id.widget_profile, picker)
+        setTextViewText(R.id.widget_title, key.title)
+        setTextViewText(R.id.widget_state, if (key.state.connected) "●  $state" else state)
+        setTextColor(R.id.widget_state, context.getColor(
+            if (key.state.connected) R.color.widget_accent else R.color.widget_text_secondary
+        ))
+        when (key.layout) {
+            R.layout.widget_status_large -> {
+                val cycle = if (key.canCycle) View.VISIBLE else View.GONE
+                setViewVisibility(R.id.widget_previous, cycle)
+                setViewVisibility(R.id.widget_next, cycle)
+                setOnClickPendingIntent(R.id.widget_previous, actionPendingIntent(context, ACTION_PREVIOUS, 1))
+                setOnClickPendingIntent(R.id.widget_next, actionPendingIntent(context, ACTION_NEXT, 2))
+                setTextViewText(R.id.widget_group, key.group ?: context.getString(R.string.app_name))
+                setTextViewText(R.id.widget_latency, key.latency ?: "—")
+                bindRates(key)
             }
-            bindRates(large, speeds.text ?: if (large) null else state)
-        } else if (key.layout == R.layout.widget_toggle) {
-            setTextViewText(R.id.widget_state, if (key.state.connected) "●  $detail" else detail)
+            R.layout.widget_status -> {
+                setViewVisibility(R.id.widget_change, if (key.narrow) View.GONE else View.VISIBLE)
+                bindRates(key)
+            }
         }
     }
 

@@ -24,6 +24,7 @@ import androidx.core.view.GravityCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.doOnNextLayout
+import androidx.core.view.children
 import androidx.core.view.isVisible
 import androidx.core.view.updateLayoutParams
 import androidx.lifecycle.Lifecycle
@@ -135,6 +136,8 @@ class ConfigurationFragment : ToolbarFragment(R.layout.layout_group_list),
     }
 
     val select: Boolean get() = arguments?.getBoolean(ARG_SELECT) == true
+    internal val switching get() = activity is SwitchActivity
+    internal val hasProfileControls get() = !select || switching
     val hideAutoSelectors: Boolean get() = arguments?.getBoolean(ARG_HIDE_AUTO_SELECTORS) == true
     private val pickedId: Long get() = arguments?.getLong(ARG_PICKED_ID) ?: 0L
     private val pickedGroup: Long get() = arguments?.getLong(ARG_PICKED_GROUP) ?: 0L
@@ -337,10 +340,11 @@ class ConfigurationFragment : ToolbarFragment(R.layout.layout_group_list),
         val revBefore = profileStateRevision
         initialLoadJob = scope.launch {
             val snapshot = withContext(Dispatchers.IO) {
+                val selected = DataStore.selectedProxy
                 InitialConfigSnapshot(
                     groups = GroupRepo.all(),
-                    currentGroupId = initialGroupId(),
-                    selectedProxy = DataStore.selectedProxy,
+                    currentGroupId = initialGroupId(selected),
+                    selectedProxy = selected,
                     currentProfile = DataStore.currentProfile,
                     serviceStarted = DataStore.serviceState.started,
                     layoutMode = DataStore.groupLayoutMode,
@@ -351,7 +355,7 @@ class ConfigurationFragment : ToolbarFragment(R.layout.layout_group_list),
             if (getView() == null) return@launch
             _alwaysShowAddress = snapshot.alwaysShowAddress
             _compactRows = snapshot.compactRows
-            val newDoubleColumn = landscape && snapshot.layoutMode == 1
+            val newDoubleColumn = !switching && landscape && snapshot.layoutMode == 1
             if (newDoubleColumn != doubleColumn) {
                 doubleColumn = newDoubleColumn
                 updateLayoutAction()
@@ -382,7 +386,7 @@ class ConfigurationFragment : ToolbarFragment(R.layout.layout_group_list),
                 ).start(this, catchUp = restarted)
                 restarted = true
                 launch { TestSessionClient.state.collect { onTestState(it) } }
-                if (!select) launch {
+                if (hasProfileControls) launch {
                     showSmartConnect.collectLatest { show ->
                         if (show) AutoSelectorStatusLine.follow(this@ConfigurationFragment, smartConnectGroup, selectedProfileId)
                         else setRuntimeStatus(null)
@@ -483,13 +487,26 @@ class ConfigurationFragment : ToolbarFragment(R.layout.layout_group_list),
     private fun setUpToolbar() {
         val toolbar = toolbar ?: return
         toolbar.inflateMenu(R.menu.add_profile_menu)
-        showCountries = !select && DataStore.showProfileCountries
+        showCountries = hasProfileControls && DataStore.showProfileCountries
         toolbar.menu.findItem(R.id.action_show_countries)?.isChecked = showCountries
-        showSmartConnect.value = !select && DataStore.showSmartConnect
+        showSmartConnect.value = switching || (!select && DataStore.showSmartConnect)
         toolbar.menu.findItem(R.id.action_show_smart_connect)?.isChecked = showSmartConnect.value
         if (select) {
             toolbar.menu.findItem(R.id.action_add)?.isVisible = false
-            toolbar.menu.findItem(R.id.action_misc)?.isVisible = false
+            toolbar.menu.findItem(R.id.action_misc)?.let { more ->
+                more.isVisible = switching
+                if (switching) more.actionView?.setOnClickListener { anchor ->
+                    val menu = more.subMenu ?: return@setOnClickListener
+                    menu.children.forEach { item ->
+                        item.isVisible = when (item.itemId) {
+                            R.id.profile_favorites, R.id.profile_recents -> true
+                            R.id.action_go_to_running -> serviceStarted && currentProfile > 0L
+                            else -> false
+                        }
+                    }
+                    anchor.profileOverflow(menu, ::onMenuItemClick)
+                }
+            }
             arguments?.getInt(ARG_TITLE)?.takeIf { it != 0 }?.let(toolbar::setTitle)
             setNavigationIcon(R.drawable.ic_navigation_close, R.string.navigation_close)
             toolbar.setNavigationOnClickListener { requireActivity().finish() }
@@ -535,7 +552,7 @@ class ConfigurationFragment : ToolbarFragment(R.layout.layout_group_list),
                 if (!hasFocus && query.isEmpty()) clearSearch()
             }
         }
-        if (!select) toolbar.stylePillActions()
+        if (hasProfileControls) toolbar.stylePillActions()
         // a tap on the toolbar brings the selected profile into view (or goes back to the top)
         toolbar.setHapticClickListener { currentList()?.scrollToProfile(pickedOrSelectedId()) }
         toolbar.setOnLongClickListener {
@@ -614,7 +631,7 @@ class ConfigurationFragment : ToolbarFragment(R.layout.layout_group_list),
                 emptyMessage = getString(if (favorites) R.string.favorite_empty else R.string.recent_empty),
             ) { index ->
                 onRowClick(rows[index])
-                showActiveProfile()
+                if (!select) showActiveProfile()
             }
         }
     }
@@ -716,7 +733,11 @@ class ConfigurationFragment : ToolbarFragment(R.layout.layout_group_list),
         })
     }
 
-    private fun initialGroupId(): Long = if (select && pickedGroup > 0) pickedGroup else GroupRepo.currentId()
+    private fun initialGroupId(selected: Long): Long = when {
+        switching -> ProfileManager.getProfile(selected)?.groupId ?: GroupRepo.currentId()
+        select && pickedGroup > 0 -> pickedGroup
+        else -> GroupRepo.currentId()
+    }
 
     /** The current tab's group (`current_group`). */
     val currentGroupId: Long
@@ -933,7 +954,8 @@ class ConfigurationFragment : ToolbarFragment(R.layout.layout_group_list),
 
     /** A new selection reloads a running service; re-selecting on a TV toggles it (no FAB within reach). */
     internal fun selectSmartConnect(id: Long) {
-        if (!select && !selection.active && id != selectedProxy) selectProfile(id, toggleOnTv = false)
+        if (switching) (activity as? SelectCallback)?.returnProfile(id)
+        else if (!select && !selection.active && id != selectedProxy) selectProfile(id, toggleOnTv = false)
     }
 
     private fun selectProfile(id: Long, toggleOnTv: Boolean) {
@@ -1067,13 +1089,18 @@ class ConfigurationFragment : ToolbarFragment(R.layout.layout_group_list),
 
     private fun updateControls() {
         val params = countryChoice.layoutParams as android.widget.LinearLayout.LayoutParams
+        if (switching) {
+            // Let long country names grow the row instead of clipping the server count.
+            params.height = android.view.ViewGroup.LayoutParams.WRAP_CONTENT
+            countryChoice.findViewById<View>(R.id.profile_country_icon).isVisible = !runtimeStatus.isVisible
+        }
         params.marginStart = if (runtimeStatus.isVisible) (6 * resources.displayMetrics.density).toInt() else 0
         countryChoice.layoutParams = params
         header?.statusWanted = runtimeStatus.isVisible || countryChoice.isVisible
     }
 
     internal fun bindCountries(groupId: Long, selected: String?, codes: Collection<String>) {
-        if (select || view == null || currentGroupId != groupId) return
+        if (!hasProfileControls || view == null || currentGroupId != groupId) return
         countryChoice.isVisible = showCountries && (selected != null || codes.any { it.isNotEmpty() })
         updateControls()
         if (!countryChoice.isVisible) return
@@ -1085,8 +1112,12 @@ class ConfigurationFragment : ToolbarFragment(R.layout.layout_group_list),
         countryChoice.setHapticClickListener {
             ctx.countrySheet(counts, selected) { code ->
                 if (currentGroupId == groupId) {
-                    AtlasCountry.save(ctx, groupId, code)
-                    currentList()?.adapter?.updateCountry()
+                    if (switching) {
+                        currentList()?.adapter?.filterSwitchCountry(code)
+                    } else {
+                        AtlasCountry.save(ctx, groupId, code)
+                        currentList()?.adapter?.updateCountry()
+                    }
                     currentList()?.list?.scrollToPosition(0)
                 }
             }
@@ -1110,7 +1141,8 @@ class ConfigurationFragment : ToolbarFragment(R.layout.layout_group_list),
         else pick.setHapticClickListener(HapticKind.SELECTION) { onSelect() }
         pick.isClickable = onSelect != null
         pick.isFocusable = onSelect != null
-        if (onManage == null) runtimeStatusAction.setOnClickListener(null)
+        runtimeStatusAction.isVisible = !switching
+        if (switching || onManage == null) runtimeStatusAction.setOnClickListener(null)
         else runtimeStatusAction.setHapticClickListener { onManage() }
         if (text.isNullOrEmpty()) return
         runtimeStatus.findViewById<android.widget.ImageView>(R.id.runtime_status_icon).setImageResource(

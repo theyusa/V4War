@@ -173,9 +173,23 @@ internal class ProfileListAdapter(private val fragment: ProfileListFragment) :
     private var countryById = emptyMap<Long, String>()
     val isFiltered: Boolean get() = query.isNotBlank() || country != null
 
+    // A quick switch must neither inherit nor overwrite the main screen's saved filter.
+    private var switchCountry: String? = null
+
+    fun filterSwitchCountry(code: String?) {
+        switchCountry = code
+        updateCountry()
+    }
+
+    private fun countryFilter(): String? = when {
+        host?.showCountries != true -> null
+        host?.switching == true -> switchCountry
+        else -> AtlasCountry.read(fragment.requireContext(), groupId)
+    }
+
     fun updateCountry() {
-        if (!loaded || host?.select != false) return
-        val next = if (host?.showCountries == true) AtlasCountry.read(fragment.requireContext(), groupId) else null
+        if (!loaded || host?.hasProfileControls != true) return
+        val next = countryFilter()
         if (next != country) {
             country = next
             publish(emptySet(), false)
@@ -396,8 +410,8 @@ internal class ProfileListAdapter(private val fragment: ProfileListFragment) :
         pinned = newGroup.pinned.toHashSet()
         memberIds = names.map { it.id }
         autoSelectors = names.filter { it.type == AUTO_SELECTOR }.mapTo(HashSet()) { it.id }
-        country = if (host?.select == false && host?.showCountries == true) AtlasCountry.read(fragment.requireContext(), groupId) else null
-        countryById = if (host?.select == false) names.asSequence().filter { it.id !in autoSelectors }
+        country = countryFilter()
+        countryById = if (host?.hasProfileControls == true) names.asSequence().filter { it.id !in autoSelectors }
             .associate { it.id to AtlasCountry.code(it.testCountry) } else emptyMap()
         fragment.showCountries(country, countryById.values)
         val members = memberIds.toHashSet()

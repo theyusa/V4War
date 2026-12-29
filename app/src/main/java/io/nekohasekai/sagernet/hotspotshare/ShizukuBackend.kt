@@ -233,6 +233,9 @@ class ShizukuBackend(
         var currentService = service
         var currentIface = ifaceName
         try {
+            if (DataStore.hotspotQuotaBypass) {
+                TetheringBypass.applyShizuku(currentService)
+            }
             currentService.setPreferTestNetworks(true)
 
             val tetherStarted = currentService.startTethering()
@@ -655,6 +658,7 @@ class ShizukuBackend(
             runCatching { ShizukuWatchdog.disableKeepAlive() }
         }
         if (service != null) {
+            TetheringBypass.restoreShizuku(service)
             if (HotspotShareLogger.isLoggingEnabled()) {
                 mirrorServiceLogs(service)
             }

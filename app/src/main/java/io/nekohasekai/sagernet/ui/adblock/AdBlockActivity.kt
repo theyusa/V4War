@@ -361,7 +361,6 @@ class AdBlockActivity : ThemedActivity() {
         val ov = binding.tabOverview
         ov.switchAdBlockMaster.isChecked = AdBlockController.isEnabled()
         ov.switchAdBlockMaster.setOnCheckedChangeListener { buttonView, isChecked ->
-            HapticHelper.perform(this, buttonView, HapticHelper.HapticKind.TOGGLE)
             lifecycleScope.launch(Dispatchers.IO) {
                 AdBlockController.setEnabled(applicationContext, isChecked)
             }
@@ -542,7 +541,6 @@ class AdBlockActivity : ThemedActivity() {
         rt.recyclerRules.adapter = rulesAdapter
 
         rt.switchCuratedPassthrough.setOnCheckedChangeListener { btn, checked ->
-            HapticHelper.perform(this, btn, HapticHelper.HapticKind.TOGGLE)
             AdBlockController.toggleCuratedPassthrough(applicationContext, checked)
         }
 
@@ -777,13 +775,11 @@ class AdBlockActivity : ThemedActivity() {
 
         st.switchDohBypass.isChecked = runCatching { DataStore.adblockBlockDohBypass }.getOrDefault(true)
         st.switchDohBypass.setOnCheckedChangeListener { btn, checked ->
-            HapticHelper.perform(this, btn, HapticHelper.HapticKind.TOGGLE)
             AdBlockController.setBlockDohBypass(applicationContext, checked)
         }
 
         st.switchDnsLogging.isChecked = AdBlockController.isLoggingEnabled()
         st.switchDnsLogging.setOnCheckedChangeListener { btn, checked ->
-            HapticHelper.perform(this, btn, HapticHelper.HapticKind.TOGGLE)
             AdBlockController.setLoggingEnabled(checked)
         }
 
@@ -841,7 +837,6 @@ class AdBlockActivity : ThemedActivity() {
             saveSchedule()
         }
         st.switchWifiOnly.setOnCheckedChangeListener { btn, _ ->
-            HapticHelper.perform(this, btn, HapticHelper.HapticKind.TOGGLE)
             saveSchedule()
         }
 
@@ -1067,7 +1062,6 @@ class AdBlockActivity : ThemedActivity() {
             ov.switchAdBlockMaster.setOnCheckedChangeListener(null)
             ov.switchAdBlockMaster.isChecked = stats.enabled
             ov.switchAdBlockMaster.setOnCheckedChangeListener { buttonView, isChecked ->
-                HapticHelper.perform(this, buttonView, HapticHelper.HapticKind.TOGGLE)
                 lifecycleScope.launch(Dispatchers.IO) {
                     AdBlockController.setEnabled(applicationContext, isChecked)
                 }
@@ -1301,7 +1295,6 @@ class AdBlockActivity : ThemedActivity() {
         rt.switchCuratedPassthrough.setOnCheckedChangeListener(null)
         rt.switchCuratedPassthrough.isChecked = anyEnabled
         rt.switchCuratedPassthrough.setOnCheckedChangeListener { btn, checked ->
-            HapticHelper.perform(this, btn, HapticHelper.HapticKind.TOGGLE)
             AdBlockController.toggleCuratedPassthrough(applicationContext, checked)
         }
     }

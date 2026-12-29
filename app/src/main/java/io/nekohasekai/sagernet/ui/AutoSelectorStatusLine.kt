@@ -34,8 +34,15 @@ object AutoSelectorStatusLine {
                 val live = selected && status.active && status.selectorId == selectedId
                 val label = target?.let { AutoSelectorTexts.shortName(it.displayName()) }
                 fragment.setRuntimeStatus(
-                    text = ctx.getString(if (selected) R.string.autosel_selected_idle else R.string.smart_connect_title),
-                    subtitle = if (live) AutoSelectorTexts.summary(ctx, status) else label,
+                    text = ctx.getString(
+                        if (selected && !fragment.switching) R.string.autosel_selected_idle else R.string.smart_connect_title
+                    ),
+                    subtitle = when {
+                        live -> AutoSelectorTexts.summary(ctx, status)
+                        fragment.switching && target == null -> ctx.getString(R.string.smart_connect_badge_setup)
+                        fragment.switching && selected -> ctx.getString(R.string.smart_connect_badge_selected)
+                        else -> label
+                    },
                     active = selected,
                     onSelect = {
                         if (target != null) fragment.selectSmartConnect(target.id)

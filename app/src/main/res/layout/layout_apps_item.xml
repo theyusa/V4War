@@ -65,7 +65,7 @@
 
         </LinearLayout>
 
-        <com.google.android.material.materialswitch.MaterialSwitch
+        <io.nekohasekai.sagernet.widget.V4Switch
             android:id="@+id/itemcheck"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"

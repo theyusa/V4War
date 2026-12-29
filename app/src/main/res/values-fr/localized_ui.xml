@@ -1360,4 +1360,31 @@
     <string name="ruleset_deleted">%1$s.srs supprimé</string>
     <string name="ruleset_updated_single">%1$s.srs mis à jour</string>
     <string name="ruleset_update_failed">Échec de la mise à jour : %1$s</string>
+
+    <!-- Carrier Hotspot Quota Bypass -->
+    <string name="hotspot_quota_bypass_title">Contourner le quota hotspot opérateur</string>
+    <string name="hotspot_quota_bypass_summary">Désactive l’APN DUN limité et normalise le TTL (64/65) comme du trafic mobile normal</string>
+    <string name="hotspot_quota_bypass_ttl_badge">TTL %1$d</string>
+
+    <!-- Connectivity reachability & widgets -->
+    <string name="reach_edges">%1$d/%2$d points de terminaison</string>
+    <string name="reach_web">Sites web</string>
+    <string name="reach_protocol">Protocoles</string>
+    <string name="reach_refresh">Retester %1$s</string>
+    <string name="reach_only">Direct uniquement</string>
+    <string name="reach_limit">Les tests DNS, UDP, QUIC, DoT, ICMP et IP CDN individuelles nécessitent le mode Direct.</string>
+    <string name="reach_quic">La négociation de version vérifie uniquement UDP 443. Une session HTTP/3 complète n’est pas testée.</string>
+    <string name="reach_progress">%1$d/%2$d terminé · %3$d%% · %4$d%% réussi</string>
+    <string name="reach_dns_score">Score d’anomalie DNS %1$d/100 · %2$d suspect(s), %3$d non concluant(s)</string>
+    <string name="reach_dns_note">Part des réponses contenant des adresses locales ou non publiques. Cela seul ne prouve pas une interférence.</string>
+    <string name="reach_dns_empty">Réponses DNS insuffisantes</string>
+    <string name="reach_cert">Certificat</string>
+    <string name="reach_issuer">Émetteur</string>
+    <string name="reach_compare">Comparer direct et proxy</string>
+    <string name="reach_system">DNS système</string>
+    <string name="reach_proxy_note">Proxy · IP de destination et temps DNS/TCP indisponibles</string>
+    <string name="reach_time">Connexion TCP la plus rapide</string>
+    <string name="reach_switch">Passer en Direct</string>
+    <string name="widget_square_name">Profil</string>
+    <string name="widget_strip_name">Vitesse</string>
 </resources>

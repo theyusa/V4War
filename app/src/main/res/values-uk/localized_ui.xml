@@ -1358,4 +1358,31 @@
     <string name="ruleset_deleted">Видалено %1$s.srs</string>
     <string name="ruleset_updated_single">Оновлено %1$s.srs</string>
     <string name="ruleset_update_failed">Помилка оновлення: %1$s</string>
+
+    <!-- Carrier Hotspot Quota Bypass -->
+    <string name="hotspot_quota_bypass_title">Обхід ліміту роздачі оператора</string>
+    <string name="hotspot_quota_bypass_summary">Вимикає лімітований DUN APN і нормалізує TTL (64/65) під звичайний трафік телефону</string>
+    <string name="hotspot_quota_bypass_ttl_badge">TTL %1$d</string>
+
+    <!-- Connectivity reachability & widgets -->
+    <string name="reach_edges">%1$d/%2$d вузлів</string>
+    <string name="reach_web">Сайти</string>
+    <string name="reach_protocol">Протоколи</string>
+    <string name="reach_refresh">Повторити %1$s</string>
+    <string name="reach_only">Лише напряму</string>
+    <string name="reach_limit">Перевірки DNS, UDP, QUIC, DoT, ICMP та окремих IP CDN потребують прямого режиму.</string>
+    <string name="reach_quic">Узгодження версії перевіряє лише UDP 443. Повна сесія HTTP/3 не тестується.</string>
+    <string name="reach_progress">%1$d/%2$d завершено · %3$d%% · %4$d%% успішно</string>
+    <string name="reach_dns_score">Оцінка аномалій DNS %1$d/100 · %2$d підозрілих, %3$d невизначених</string>
+    <string name="reach_dns_note">Частка відповідей із локальними або непублічними адресами. Саме по собі це не доводить втручання.</string>
+    <string name="reach_dns_empty">Недостатньо відповідей DNS</string>
+    <string name="reach_cert">Сертифікат</string>
+    <string name="reach_issuer">Видавець</string>
+    <string name="reach_compare">Порівняти прямий і проксі</string>
+    <string name="reach_system">Системний DNS</string>
+    <string name="reach_proxy_note">Проксі · IP призначення та час DNS/TCP недоступні</string>
+    <string name="reach_time">Найшвидше TCP-з’єднання</string>
+    <string name="reach_switch">Перемкнути на прямий режим</string>
+    <string name="widget_square_name">Профіль</string>
+    <string name="widget_strip_name">Швидкість</string>
 </resources>

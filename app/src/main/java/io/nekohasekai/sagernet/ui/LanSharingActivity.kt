@@ -39,7 +39,6 @@ import android.widget.EditText
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
-import android.widget.Toast
 import androidx.appcompat.widget.Toolbar
 import androidx.core.content.ContextCompat
 import androidx.core.widget.doAfterTextChanged
@@ -52,7 +51,7 @@ import com.google.android.material.card.MaterialCardView
 import com.google.android.material.chip.Chip
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.snackbar.Snackbar
-import com.google.android.material.switchmaterial.SwitchMaterial
+import io.nekohasekai.sagernet.widget.V4Switch
 import com.google.android.material.tabs.TabLayout
 import android.widget.AdapterView
 import android.widget.ArrayAdapter
@@ -1191,6 +1190,23 @@ class LanSharingActivity : ThemedActivity(), SagerConnection.Callback {
         return statusText
     }
 
+    private var shareNotice: Snackbar? = null
+
+    private fun showShareNotice(
+        message: CharSequence,
+        duration: Int = Snackbar.LENGTH_LONG,
+        openSettings: (() -> Unit)? = null,
+    ) {
+        if (isFinishing || isDestroyed) return
+        val notice = Snackbar.make(binding.root, message, duration)
+            .setAnchorView(binding.lanTabContainer)
+        if (openSettings != null) {
+            notice.setAction(R.string.hotspot_share_tether_open_settings) { openSettings() }
+        }
+        shareNotice = ExpressiveSettingsHelper.styleExpressiveSnackbar(notice)
+        notice.show()
+    }
+
     private fun showHotspotDialog(onSave: (Boolean) -> Unit) {
         val dialogView = layoutInflater.inflate(R.layout.layout_hotspot_gateway_dialog, null)
         val editPort = dialogView.findViewById<EditText>(R.id.edit_port)
@@ -1207,16 +1223,20 @@ class LanSharingActivity : ThemedActivity(), SagerConnection.Callback {
         checkStopOnLoss.isChecked = DataStore.hotspotGatewayStopOnLoss
         checkAutoSwitch.isChecked = DataStore.hotspotGatewayAutoSwitch
 
-        MaterialAlertDialogBuilder(this)
+        val dialog = MaterialAlertDialogBuilder(this)
             .setTitle(R.string.hotspot_gateway)
             .setView(dialogView)
-            .setPositiveButton(android.R.string.ok) { _, _ ->
+            .setPositiveButton(android.R.string.ok, null)
+            .setNegativeButton(android.R.string.cancel) { _, _ -> onSave(false) }
+            .setOnCancelListener { onSave(false) }
+            .create()
+        dialog.setOnShowListener {
+            dialog.getButton(android.app.AlertDialog.BUTTON_POSITIVE).setOnClickListener {
                 val portStr = editPort.text.toString().trim()
                 val port = LanSharingLogics.validateDialogPort(portStr)
                 if (port == null) {
-                    showUserMessage(this, getString(R.string.invalid_port, portStr), Toast.LENGTH_SHORT)
-                    onSave(false)
-                    return@setPositiveButton
+                    editPort.error = getString(R.string.invalid_port, portStr)
+                    return@setOnClickListener
                 }
                 DataStore.hotspotGatewayPort = port
                 DataStore.hotspotGatewayUser = editUser.text.toString().trim()
@@ -1225,15 +1245,11 @@ class LanSharingActivity : ThemedActivity(), SagerConnection.Callback {
                 DataStore.hotspotGatewayUot = checkUot.isChecked
                 DataStore.hotspotGatewayStopOnLoss = checkStopOnLoss.isChecked
                 DataStore.hotspotGatewayAutoSwitch = checkAutoSwitch.isChecked
+                dialog.dismiss()
                 onSave(true)
             }
-            .setNegativeButton(android.R.string.cancel) { _, _ ->
-                onSave(false)
-            }
-            .setOnCancelListener {
-                onSave(false)
-            }
-            .show()
+        }
+        dialog.show()
     }
 
     private fun startPollingLoop() {
@@ -1740,7 +1756,7 @@ class LanSharingActivity : ThemedActivity(), SagerConnection.Callback {
         if (QRCodeDialog.fits(link)) {
             QRCodeDialog(link, host).showAllowingStateLoss(supportFragmentManager)
         } else {
-            showUserMessage(this, R.string.qr_too_large, Toast.LENGTH_LONG)
+            showShareNotice(getText(R.string.qr_too_large))
         }
     }
 
@@ -1756,7 +1772,7 @@ class LanSharingActivity : ThemedActivity(), SagerConnection.Callback {
     private fun copyToClipboard(text: String, message: String) {
         val cm = getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
         cm?.setPrimaryClip(ClipData.newPlainText("LAN Sharing", text))
-        showUserMessage(this, message, Toast.LENGTH_SHORT)
+        showShareNotice(message, Snackbar.LENGTH_SHORT)
     }
 
 
@@ -1824,6 +1840,55 @@ class LanSharingActivity : ThemedActivity(), SagerConnection.Callback {
         dashboard.updateOptions()
     }
 
+    private fun setupQuotaBypassRow() {
+        fun render(enabled: Boolean, ttl: Int) {
+            if (binding.switchQuotaBypass.isChecked != enabled) {
+                binding.switchQuotaBypass.isChecked = enabled
+            }
+            binding.btnQuotaBypassTtl.visibility = if (enabled) View.VISIBLE else View.GONE
+            binding.btnQuotaBypassTtl.text = getString(R.string.hotspot_quota_bypass_ttl_badge, ttl)
+        }
+
+        val initialEnabled = DataStore.hotspotQuotaBypass
+        val initialTtl = DataStore.hotspotBypassTtl.coerceIn(64, 65)
+        render(initialEnabled, initialTtl)
+
+        fun applyToggle(newEnabled: Boolean) {
+            if (DataStore.hotspotQuotaBypass == newEnabled) return
+            DataStore.hotspotQuotaBypass = newEnabled
+            val ttl = DataStore.hotspotBypassTtl.coerceIn(64, 65)
+            render(newEnabled, ttl)
+            io.nekohasekai.sagernet.utils.HapticHelper.perform(
+                this,
+                binding.switchQuotaBypass,
+                io.nekohasekai.sagernet.utils.HapticHelper.HapticKind.TOGGLE,
+            )
+            if (DataStore.hotspotShareEnabled) {
+                TetherWatchService.restart(this)
+            }
+        }
+
+        binding.switchQuotaBypass.setOnCheckedChangeListener { _, isChecked ->
+            applyToggle(isChecked)
+        }
+        binding.rowQuotaBypass.setOnClickListener {
+            applyToggle(!binding.switchQuotaBypass.isChecked)
+        }
+        binding.btnQuotaBypassTtl.setOnClickListener {
+            val nextTtl = if (DataStore.hotspotBypassTtl == 64) 65 else 64
+            DataStore.hotspotBypassTtl = nextTtl
+            render(DataStore.hotspotQuotaBypass, nextTtl)
+            io.nekohasekai.sagernet.utils.HapticHelper.perform(
+                this,
+                binding.btnQuotaBypassTtl,
+                io.nekohasekai.sagernet.utils.HapticHelper.HapticKind.SELECTION,
+            )
+            if (DataStore.hotspotShareEnabled && DataStore.hotspotQuotaBypass) {
+                TetherWatchService.restart(this)
+            }
+        }
+    }
+
     private fun setupHotspotShareViews() {
         styleInteractiveToggleButton(binding.btnHotspotShareToggle, hotspotShareToggleChecked)
 
@@ -1835,7 +1900,7 @@ class LanSharingActivity : ThemedActivity(), SagerConnection.Callback {
             )
             val isChecked = !hotspotShareToggleChecked
             if (isChecked && !DataStore.serviceState.connected) {
-                showUserMessage(this, R.string.hotspot_share_vpn_not_running, Toast.LENGTH_LONG)
+                showShareNotice(getText(R.string.hotspot_share_vpn_not_running))
                 return@OnClickListener
             }
             hotspotShareToggleChecked = isChecked
@@ -1893,8 +1958,10 @@ class LanSharingActivity : ThemedActivity(), SagerConnection.Callback {
 
         ExpressiveSettingsHelper.styleExpressiveNestedBox(binding.boxShareMethodSelector, cornerRadiusDp = 14f, strokeAlpha = 160)
         ExpressiveSettingsHelper.styleExpressiveNestedBox(binding.boxFailClosedSelector, cornerRadiusDp = 14f, strokeAlpha = 160)
+        ExpressiveSettingsHelper.styleExpressiveNestedBox(binding.rowQuotaBypass, cornerRadiusDp = 14f, strokeAlpha = 160)
         updateShareMethodSelectorText(lastAppliedShareMethod)
         updateFailClosedSelectorText(lastAppliedFailClosed)
+        setupQuotaBypassRow()
 
         binding.boxShareMethodSelector.setOnClickListener {
             val entries = shareMethodEntries()
@@ -1909,7 +1976,7 @@ class LanSharingActivity : ThemedActivity(), SagerConnection.Callback {
             ) { position ->
                 val selectedCode = shareMethodCodes.getOrNull(position) ?: "auto"
                 if (selectedCode == "root" && !cachedRootAvailable) {
-                    showUserMessage(this, R.string.hotspot_share_err_root, Toast.LENGTH_SHORT)
+                    showShareNotice(getText(R.string.hotspot_share_err_root))
                     return@showExpressiveSingleChoiceSheet
                 }
                 if (selectedCode != lastAppliedShareMethod) {
@@ -1985,18 +2052,10 @@ class LanSharingActivity : ThemedActivity(), SagerConnection.Callback {
                     try {
                         Shizuku.requestPermission(SHIZUKU_PERMISSION_REQUEST_CODE)
                     } catch (t: Throwable) {
-                        showUserMessage(
-                            this@LanSharingActivity,
-                            t.message ?: "Failed to request Shizuku permission",
-                            Toast.LENGTH_SHORT,
-                        )
+                        showShareNotice(t.message ?: getString(R.string.hotspot_share_err_shizuku_perm))
                     }
                 } else {
-                    showUserMessage(
-                        this@LanSharingActivity,
-                        R.string.hotspot_share_shizuku_not_running,
-                        Toast.LENGTH_LONG,
-                    )
+                    showShareNotice(getText(R.string.hotspot_share_shizuku_not_running))
                 }
             }
         }
@@ -2004,22 +2063,25 @@ class LanSharingActivity : ThemedActivity(), SagerConnection.Callback {
         binding.btnDashGrantShizuku.setOnClickListener(requestShizukuPermClick)
 
         binding.btnDashReviveAdb.setOnClickListener {
-            binding.btnDashReviveAdb.isEnabled = false
-            showUserMessage(this, R.string.hotspot_share_dash_reviving, Toast.LENGTH_SHORT)
+            if (!it.isEnabled) return@setOnClickListener
+            shareNotice?.dismiss()
+            dashboard.setReviving(true)
             lifecycleScope.launch {
-                val sent = withContext(Dispatchers.IO) {
-                    ShizukuWatchdog.tryReviveShizukuViaLocalAdbOrShell()
-                }
-                if (sent) {
-                    delay(1200L)
+                val sent = try {
+                    withContext(Dispatchers.IO) {
+                        ShizukuWatchdog.tryReviveShizukuViaLocalAdbOrShell()
+                    }.also { if (it) delay(1200L) }
+                } catch (e: kotlinx.coroutines.CancellationException) {
+                    throw e
+                } catch (_: Exception) {
+                    false
+                } finally {
+                    dashboard.setReviving(false)
                 }
                 if (isFinishing || isDestroyed) return@launch
-                binding.btnDashReviveAdb.isEnabled = true
-                showUserMessage(
-                    this@LanSharingActivity,
-                    if (sent) R.string.hotspot_share_dash_revive_ok else R.string.hotspot_share_dash_revive_fail,
-                    Toast.LENGTH_LONG,
-                )
+                showShareNotice(getText(
+                    if (sent) R.string.hotspot_share_dash_revive_ok else R.string.hotspot_share_dash_revive_fail
+                ))
                 refreshNetworkAndState()
             }
         }
@@ -2145,15 +2207,9 @@ class LanSharingActivity : ThemedActivity(), SagerConnection.Callback {
                 if (isFinishing || isDestroyed) return@launch
 
                 if (!shizukuRunning || !shizukuGranted) {
-                    io.nekohasekai.sagernet.ui.settings.ExpressiveSettingsHelper.styleExpressiveSnackbar(
-                        Snackbar.make(
-                            binding.root,
-                            R.string.hotspot_share_tether_shizuku_required,
-                            Snackbar.LENGTH_LONG,
-                        ).setAction(R.string.hotspot_share_tether_open_settings) {
-                            openSystemHotspotSettings(preferAllTethering = preferAllTethering)
-                        },
-                    ).show()
+                    showShareNotice(getText(R.string.hotspot_share_tether_shizuku_required)) {
+                        openSystemHotspotSettings(preferAllTethering = preferAllTethering)
+                    }
                     return@launch
                 }
 
@@ -2183,8 +2239,7 @@ class LanSharingActivity : ThemedActivity(), SagerConnection.Callback {
 
                 val channelNowActive = isTetherChannelActive(kind, maskBit)
                 if (result.isSuccess && channelNowActive == targetEnabled) {
-                    showUserMessage(
-                        this@LanSharingActivity,
+                    showShareNotice(
                         getString(
                             if (targetEnabled) {
                                 R.string.hotspot_share_tether_enabled
@@ -2193,7 +2248,7 @@ class LanSharingActivity : ThemedActivity(), SagerConnection.Callback {
                             },
                             channelName,
                         ),
-                        Toast.LENGTH_SHORT,
+                        Snackbar.LENGTH_SHORT,
                     )
                     refreshNetworkAndState()
                 } else {
@@ -2217,12 +2272,9 @@ class LanSharingActivity : ThemedActivity(), SagerConnection.Callback {
                                 detail.ifBlank { "error" },
                             )
                     }
-                    io.nekohasekai.sagernet.ui.settings.ExpressiveSettingsHelper.styleExpressiveSnackbar(
-                        Snackbar.make(binding.root, msg, Snackbar.LENGTH_LONG)
-                            .setAction(R.string.hotspot_share_tether_open_settings) {
-                                openSystemHotspotSettings(preferAllTethering = preferAllTethering)
-                            },
-                    ).show()
+                    showShareNotice(msg) {
+                        openSystemHotspotSettings(preferAllTethering = preferAllTethering)
+                    }
                     refreshNetworkAndState()
                 }
             } finally {
@@ -2710,11 +2762,7 @@ class LanSharingActivity : ThemedActivity(), SagerConnection.Callback {
             if (isFinishing || isDestroyed) return@launch
             sendBroadcast(Intent(Action.HOTSPOT_SHARE_LOGS_UPDATED).setPackage(packageName))
             onDoneOnMain()
-            Toast.makeText(
-                this@LanSharingActivity,
-                R.string.hotspot_share_logs_cleared,
-                Toast.LENGTH_SHORT,
-            ).show()
+            showShareNotice(getText(R.string.hotspot_share_logs_cleared), Snackbar.LENGTH_SHORT)
         }
     }
 
@@ -2821,7 +2869,7 @@ class LanSharingActivity : ThemedActivity(), SagerConnection.Callback {
         root.addView(portLabel)
         root.addView(editPort)
 
-        val switchAuth = SwitchMaterial(this).apply {
+        val switchAuth = V4Switch(this).apply {
             text = getString(R.string.lan_auth_enable_switch)
             isChecked = DataStore.inboundAuth
             setPadding(0, gap, 0, (4 * density).toInt())
@@ -2882,14 +2930,14 @@ class LanSharingActivity : ThemedActivity(), SagerConnection.Callback {
                 val portStr = editPort.text?.toString()?.trim().orEmpty()
                 val validPort = LanSharingLogics.validateDialogPort(portStr)
                 if (validPort == null) {
-                    showUserMessage(this, getString(R.string.invalid_port, portStr), Toast.LENGTH_SHORT)
+                    editPort.error = getString(R.string.invalid_port, portStr)
                     return@setOnClickListener
                 }
                 val authEnabled = switchAuth.isChecked
                 val user = editUser.text?.toString()?.trim().orEmpty()
                 val pass = editPass.text?.toString().orEmpty()
                 if (authEnabled && user.isEmpty()) {
-                    showUserMessage(this, R.string.lan_auth_credentials_required, Toast.LENGTH_SHORT)
+                    editUser.error = getString(R.string.lan_auth_credentials_required)
                     return@setOnClickListener
                 }
                 DataStore.inboundSocksPort = validPort

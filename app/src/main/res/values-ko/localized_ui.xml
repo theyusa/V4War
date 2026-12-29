@@ -1358,4 +1358,31 @@
     <string name="ruleset_deleted">%1$s.srs 삭제됨</string>
     <string name="ruleset_updated_single">%1$s.srs 업데이트됨</string>
     <string name="ruleset_update_failed">업데이트 실패: %1$s</string>
+
+    <!-- Carrier Hotspot Quota Bypass -->
+    <string name="hotspot_quota_bypass_title">통신사 핫스팟 제한 우회</string>
+    <string name="hotspot_quota_bypass_summary">DUN APN을 비활성화하고 TTL(64/65)을 정규화하여 일반 휴대폰 데이터처럼 보이게 합니다</string>
+    <string name="hotspot_quota_bypass_ttl_badge">TTL %1$d</string>
+
+    <!-- Connectivity reachability & widgets -->
+    <string name="reach_edges">%1$d/%2$d 엔드포인트</string>
+    <string name="reach_web">웹사이트</string>
+    <string name="reach_protocol">프로토콜</string>
+    <string name="reach_refresh">%1$s 다시 테스트</string>
+    <string name="reach_only">직접 연결만</string>
+    <string name="reach_limit">DNS, UDP, QUIC, DoT, ICMP 및 개별 CDN IP 검사는 직접 모드가 필요합니다.</string>
+    <string name="reach_quic">버전 협상은 UDP 443만 확인합니다. 전체 HTTP/3 세션은 테스트하지 않습니다.</string>
+    <string name="reach_progress">%1$d/%2$d 완료 · %3$d%% · 성공 %4$d%%</string>
+    <string name="reach_dns_score">DNS 이상 점수 %1$d/100 · 의심 %2$d, 불확실 %3$d</string>
+    <string name="reach_dns_note">로컬 또는 비공개 주소가 포함된 응답 비율입니다. 이것만으로 간섭을 단정할 수 없습니다.</string>
+    <string name="reach_dns_empty">DNS 응답 부족</string>
+    <string name="reach_cert">인증서</string>
+    <string name="reach_issuer">발급자</string>
+    <string name="reach_compare">직접 및 프록시 비교</string>
+    <string name="reach_system">시스템 DNS</string>
+    <string name="reach_proxy_note">프록시 · 대상 IP 및 DNS/TCP 시간 확인 불가</string>
+    <string name="reach_time">가장 빠른 TCP 연결</string>
+    <string name="reach_switch">직접 모드로 전환</string>
+    <string name="widget_square_name">프로필</string>
+    <string name="widget_strip_name">속도</string>
 </resources>

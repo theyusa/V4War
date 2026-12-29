@@ -252,20 +252,11 @@
                             android:textSize="12sp" />
                     </LinearLayout>
 
-                    <Switch
+                    <io.nekohasekai.sagernet.widget.V4Switch
                         android:id="@+id/switchDohBypass"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:layout_marginStart="8dp"
-                        android:background="@null"
-                        android:minWidth="36dp"
-                        android:minHeight="22dp"
-                        android:showText="false"
-                        android:switchMinWidth="36dp"
-                        android:thumb="@drawable/switch_expressive_thumb"
-                        android:thumbTextPadding="0dp"
-                        android:track="@drawable/switch_expressive_track"
-                        tools:ignore="UseSwitchCompatOrMaterialXml" />
+                        android:layout_marginStart="8dp" />
                 </LinearLayout>
 
                 <View
@@ -313,20 +304,11 @@
                             android:textSize="12sp" />
                     </LinearLayout>
 
-                    <Switch
+                    <io.nekohasekai.sagernet.widget.V4Switch
                         android:id="@+id/switchDnsLogging"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:layout_marginStart="8dp"
-                        android:background="@null"
-                        android:minWidth="36dp"
-                        android:minHeight="22dp"
-                        android:showText="false"
-                        android:switchMinWidth="36dp"
-                        android:thumb="@drawable/switch_expressive_thumb"
-                        android:thumbTextPadding="0dp"
-                        android:track="@drawable/switch_expressive_track"
-                        tools:ignore="UseSwitchCompatOrMaterialXml" />
+                        android:layout_marginStart="8dp" />
                 </LinearLayout>
 
                 <View
@@ -649,19 +631,10 @@
                         android:textColor="?android:attr/textColorPrimary"
                         android:textSize="13.5sp" />
 
-                    <Switch
+                    <io.nekohasekai.sagernet.widget.V4Switch
                         android:id="@+id/switchWifiOnly"
                         android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:background="@null"
-                        android:minWidth="36dp"
-                        android:minHeight="22dp"
-                        android:showText="false"
-                        android:switchMinWidth="36dp"
-                        android:thumb="@drawable/switch_expressive_thumb"
-                        android:thumbTextPadding="0dp"
-                        android:track="@drawable/switch_expressive_track"
-                        tools:ignore="UseSwitchCompatOrMaterialXml" />
+                        android:layout_height="wrap_content" />
                 </LinearLayout>
 
                 <com.google.android.material.button.MaterialButton

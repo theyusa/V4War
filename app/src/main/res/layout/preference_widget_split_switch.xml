@@ -20,7 +20,7 @@
         android:background="?android:attr/listDivider" />
 
     <!-- The id SwitchPreference binds. -->
-    <com.google.android.material.materialswitch.MaterialSwitch
+    <io.nekohasekai.sagernet.widget.V4Switch
         android:id="@android:id/switch_widget"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"

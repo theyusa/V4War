@@ -1,5 +1,6 @@
 package io.nekohasekai.sagernet.ui
 
+import io.nekohasekai.sagernet.utils.HapticHelper
 import android.annotation.SuppressLint
 import android.content.Intent
 import android.content.pm.ApplicationInfo
@@ -110,6 +111,7 @@ class AppManagerActivity : ThemedActivity() {
             }
             saveSelection()
 
+            HapticHelper.switchChanged(binding.itemcheck, isProxiedApp(item))
             appsAdapter.notifyItemRangeChanged(0, appsAdapter.itemCount, SWITCH)
         }
     }

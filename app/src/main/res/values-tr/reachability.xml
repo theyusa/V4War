@@ -17,4 +17,22 @@
     <string name="reach_restricted">Bölge kısıtlaması</string>
     <string name="reach_unverified">Doğrulanamadı</string>
     <string name="reach_denied_probe">HTTP 403 · Test isteği reddedildi</string>
+    <string name="reach_edges">%1$d/%2$d uç nokta</string>
+    <string name="reach_web">Siteler</string>
+    <string name="reach_protocol">Protokoller</string>
+    <string name="reach_refresh">%1$s grubunu yeniden test et</string>
+    <string name="reach_only">Yalnız direkt</string>
+    <string name="reach_limit">DNS, UDP, QUIC, DoT, ICMP ve tek tek CDN IP testleri için Direkt modunu seçin.</string>
+    <string name="reach_quic">Sürüm yanıtı UDP 443 erişimini gösterir. Tam HTTP/3 oturumu sınanmaz.</string>
+    <string name="reach_progress">%1$d/%2$d tamamlandı · %%%3$d · %%%4$d başarılı</string>
+    <string name="reach_dns_score">DNS anormallik puanı %1$d/100 · %2$d şüpheli, %3$d belirsiz</string>
+    <string name="reach_dns_note">Yerel veya genel kullanıma kapalı adres içeren yanıtların oranı. Tek başına müdahale kanıtı sayılmaz.</string>
+    <string name="reach_dns_empty">Yeterli DNS yanıtı yok</string>
+    <string name="reach_cert">Sertifika</string>
+    <string name="reach_issuer">Veren</string>
+    <string name="reach_compare">Direkt ve proxy ile karşılaştır</string>
+    <string name="reach_system">Sistem DNS’i</string>
+    <string name="reach_proxy_note">Proxy · hedef IP ve DNS/TCP süreleri alınamıyor</string>
+    <string name="reach_time">En hızlı TCP bağlantısı</string>
+    <string name="reach_switch">Direkt moda geç</string>
 </resources>

@@ -103,7 +103,6 @@ class FilterListAdapter(
             binding.switchListEnabled.setOnCheckedChangeListener(null)
             binding.switchListEnabled.isChecked = item.enabled
             binding.switchListEnabled.setOnCheckedChangeListener { buttonView, isChecked ->
-                HapticHelper.perform(ctx, buttonView, HapticHelper.HapticKind.TOGGLE)
                 onToggle(item, isChecked)
             }
         }
@@ -177,7 +176,6 @@ class RuleOrWhitelistAdapter(
                     binding.switchRuleEnabled.setOnCheckedChangeListener(null)
                     binding.switchRuleEnabled.isChecked = rule.enabled
                     binding.switchRuleEnabled.setOnCheckedChangeListener { btn, checked ->
-                        HapticHelper.perform(ctx, btn, HapticHelper.HapticKind.TOGGLE)
                         onToggleRule(rule, checked)
                     }
                     binding.btnDeleteRule.setOnClickListener {
@@ -211,7 +209,6 @@ class RuleOrWhitelistAdapter(
                     binding.switchRuleEnabled.setOnCheckedChangeListener(null)
                     binding.switchRuleEnabled.isChecked = wl.enabled
                     binding.switchRuleEnabled.setOnCheckedChangeListener { btn, checked ->
-                        HapticHelper.perform(ctx, btn, HapticHelper.HapticKind.TOGGLE)
                         onToggleWhitelist(wl, checked)
                     }
                     binding.btnDeleteRule.setOnClickListener {
@@ -358,7 +355,6 @@ class AdBlockAppAdapter(
             binding.switchAppBypass.setOnCheckedChangeListener(null)
             binding.switchAppBypass.isChecked = item.isBypassed
             binding.switchAppBypass.setOnCheckedChangeListener { btn, checked ->
-                HapticHelper.perform(ctx, btn, HapticHelper.HapticKind.TOGGLE)
                 onToggleBypass(item, checked)
             }
         }
