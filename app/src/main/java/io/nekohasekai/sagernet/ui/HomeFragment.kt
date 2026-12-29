@@ -1830,13 +1830,16 @@ class HomeFragment : ToolbarFragment(R.layout.layout_home) {
 
         fun rank(iface: NetworkInterfaceInfo): Int = when {
             !iface.isVpn && iface.name == activeName -> 0
-            !iface.isVpn && iface.isDefaultRoute -> 1
-            !iface.isVpn && iface.kind == InterfaceKind.WIFI -> 2
-            !iface.isVpn && iface.kind == InterfaceKind.ETHERNET -> 3
-            !iface.isVpn && iface.hotspot == HotspotKind.CONFIRMED -> 4
-            !iface.isVpn && iface.kind == InterfaceKind.CELLULAR -> 5
-            !iface.isVpn -> 6
-            else -> 7
+            !iface.isVpn && iface.isDefaultRoute && iface.kind == InterfaceKind.WIFI -> 1
+            !iface.isVpn && iface.isDefaultRoute && iface.kind == InterfaceKind.ETHERNET -> 2
+            !iface.isVpn && iface.kind == InterfaceKind.WIFI -> 3
+            !iface.isVpn && iface.kind == InterfaceKind.ETHERNET -> 4
+            !iface.isVpn && iface.isDefaultRoute && iface.kind == InterfaceKind.CELLULAR -> 5
+            !iface.isVpn && iface.isDefaultRoute -> 6
+            !iface.isVpn && iface.hotspot == HotspotKind.CONFIRMED -> 7
+            !iface.isVpn && iface.kind == InterfaceKind.CELLULAR -> 8
+            !iface.isVpn -> 9
+            else -> 10
         }
 
         val candidates = snapshot.interfaces
