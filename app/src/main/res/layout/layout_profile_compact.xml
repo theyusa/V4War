@@ -63,7 +63,7 @@
                     android:ellipsize="end"
                     android:paddingVertical="6dp"
                     android:maxLines="2"
-                    android:textAppearance="?android:attr/textAppearanceSmall"
+                    android:textSize="14sp"
                     android:textColor="?android:attr/textColorPrimary"
                     android:textStyle="bold"
                     tools:text="@string/profile_name" />
@@ -88,7 +88,7 @@
                 android:ellipsize="end"
                 android:maxWidth="160dp"
                 android:singleLine="true"
-                android:textAppearance="?android:attr/textAppearanceSmall"
+                android:textSize="12.5sp"
                 android:textColor="?android:attr/textColorSecondary"
                 android:visibility="gone"
                 tools:text="🇩🇪 135 ms"

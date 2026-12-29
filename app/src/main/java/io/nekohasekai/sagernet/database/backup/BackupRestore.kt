@@ -92,6 +92,7 @@ object BackupRestore {
             if (choice.any()) {
                 val staged = stage(backup.database, choice, warnings)
                 commit(staged, choice, backup.contents.isAndroid, warnings)
+                DataStore.configurationStore.clearCache()
                 if (choice.profiles || choice.settings) SubscriptionScheduler.schedule()
                 if (choice.settings) RemoteRouteUpdater.schedule()
             }

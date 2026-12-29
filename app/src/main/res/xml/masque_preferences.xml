@@ -18,6 +18,12 @@
             app:key="serverPort"
             app:title="@string/server_port"
             app:useSimpleSummaryProvider="true" />
+        <Preference
+            app:icon="@drawable/ic_baseline_manage_search_24"
+            app:key="warpEndpointFinder"
+            app:persistent="false"
+            app:summary="@string/tools_row_warp_finder_summary"
+            app:title="@string/tools_warp_finder" />
         <moe.matsuri.nb4a.ui.SimpleMenuPreference
             app:icon="@drawable/ic_baseline_info_24"
             app:key="profile"

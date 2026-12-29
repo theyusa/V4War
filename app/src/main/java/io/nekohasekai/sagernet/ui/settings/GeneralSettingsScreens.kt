@@ -671,6 +671,14 @@ class AppearanceSettingsFragment : SettingsScreenFragment(R.xml.settings_appeara
             startActivity(android.content.Intent(requireContext(), DockStyleActivity::class.java))
             true
         }
+        findPreference<SimpleMenuPreference>(Key.UI_FONT_SCALE)?.setOnPreferenceChangeListener { _, newValue ->
+            val value = newValue?.toString() ?: "0"
+            if (DataStore.uiFontScale != value) {
+                DataStore.uiFontScale = value
+                activity?.recreate()
+            }
+            true
+        }
         findPreference<Preference>(Key.LIVE_BACKGROUND)?.apply {
             summary = getString(io.nekohasekai.sagernet.widget.LiveBackgroundView.nameResFor(DataStore.liveBackground))
             setOnPreferenceClickListener {

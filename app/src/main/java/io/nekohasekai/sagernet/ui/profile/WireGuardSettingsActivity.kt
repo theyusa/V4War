@@ -1,15 +1,31 @@
 package io.nekohasekai.sagernet.ui.profile
 
+import android.content.Intent
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.preference.EditTextPreference
+import androidx.preference.Preference
 import androidx.preference.PreferenceFragmentCompat
 import io.nekohasekai.sagernet.R
 import io.nekohasekai.sagernet.outbound.types.WireGuard
 import io.nekohasekai.sagernet.ui.ValidationForm
+import io.nekohasekai.sagernet.ui.WarpEndpointFinderActivity
+import io.nekohasekai.sagernet.ui.warp.setFieldText
 import io.nekohasekai.sagernet.validation.Validation
 
 class WireGuardSettingsActivity : BindingSettingsActivity<WireGuard>() {
 
     override fun createEntity() = WireGuard()
     override val preferencesResource = R.xml.wireguard_preferences
+
+    private val pickEndpoint = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+        if (result.resultCode != RESULT_OK) return@registerForActivityResult
+        val data = result.data ?: return@registerForActivityResult
+        val ip = data.getStringExtra(WarpEndpointFinderActivity.EXTRA_RESULT_IP).orEmpty().trim()
+        val port = data.getIntExtra(WarpEndpointFinderActivity.EXTRA_RESULT_PORT, 0)
+        val screen = supportFragmentManager.findFragmentById(R.id.settings) as? PreferenceFragmentCompat ?: return@registerForActivityResult
+        if (ip.isNotEmpty()) screen.setFieldText("server", ip)
+        if (port > 0) screen.setFieldText("serverPort", port.toString())
+    }
 
     private val amneziaKeys = arrayOf(
         "jc", "jmin", "jmax",
@@ -72,6 +88,18 @@ class WireGuardSettingsActivity : BindingSettingsActivity<WireGuard>() {
         passwordSummary("private_key", "pre_shared_key", "header_protection_key")
         onSwitch("enable_amnezia") { enabled ->
             setVisible(enabled, *amneziaKeys)
+        }
+        findPreference<Preference>("warpEndpointFinder")?.setOnPreferenceClickListener {
+            val host = findPreference<EditTextPreference>("server")?.text.orEmpty().trim()
+            val port = findPreference<EditTextPreference>("serverPort")?.text.orEmpty().trim()
+            val current = if (host.isNotEmpty() && port.isNotEmpty()) "$host:$port" else host
+            pickEndpoint.launch(
+                Intent(this@WireGuardSettingsActivity, WarpEndpointFinderActivity::class.java)
+                    .putExtra(WarpEndpointFinderActivity.EXTRA_PICK_MODE, true)
+                    .putExtra(WarpEndpointFinderActivity.EXTRA_SCAN_MODE, "wireguard")
+                    .putExtra(WarpEndpointFinderActivity.EXTRA_CURRENT_ENDPOINT, current),
+            )
+            true
         }
     }
 

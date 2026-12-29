@@ -2,6 +2,7 @@ package io.nekohasekai.sagernet.ui
 
 import android.content.ClipData
 import android.content.ClipboardManager
+import android.content.Intent
 import android.graphics.Color
 import android.graphics.Typeface
 import android.os.Bundle
@@ -39,7 +40,18 @@ import kotlinx.coroutines.launch
  */
 class WarpEndpointFinderActivity : ThemedActivity() {
 
+    companion object {
+        const val EXTRA_PICK_MODE = "pick_mode"
+        const val EXTRA_SCAN_MODE = "scan_mode"
+        const val EXTRA_CURRENT_ENDPOINT = "current_endpoint"
+        const val EXTRA_RESULT_IP = "result_ip"
+        const val EXTRA_RESULT_PORT = "result_port"
+        const val EXTRA_RESULT_ENDPOINT = "result_endpoint"
+    }
+
     private var scanJob: Job? = null
+    private var pickMode: Boolean = false
+    private var pickCurrentEndpoint: String = ""
     private var mode: WarpScanMode = if (DataStore.warpMode == "masque") WarpScanMode.MASQUE else WarpScanMode.WIREGUARD
     private var results: List<WarpEndpointResult> = emptyList()
 
@@ -53,6 +65,13 @@ class WarpEndpointFinderActivity : ThemedActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+
+        pickMode = intent.getBooleanExtra(EXTRA_PICK_MODE, false)
+        pickCurrentEndpoint = intent.getStringExtra(EXTRA_CURRENT_ENDPOINT).orEmpty().trim()
+        when (intent.getStringExtra(EXTRA_SCAN_MODE)?.lowercase()) {
+            "masque" -> mode = WarpScanMode.MASQUE
+            "wireguard" -> mode = WarpScanMode.WIREGUARD
+        }
 
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -200,7 +219,9 @@ class WarpEndpointFinderActivity : ThemedActivity() {
     }
 
     private fun currentEndpointForMode(): String =
-        if (mode == WarpScanMode.MASQUE) DataStore.warpMasqueEp.trim() else DataStore.warpEp.trim()
+        if (pickMode) pickCurrentEndpoint
+        else if (mode == WarpScanMode.MASQUE) DataStore.warpMasqueEp.trim()
+        else DataStore.warpEp.trim()
 
     private fun refreshCurrentEndpointBanner() {
         val current = currentEndpointForMode().ifEmpty { getString(R.string.warp_finder_current_unset) }
@@ -338,6 +359,17 @@ class WarpEndpointFinderActivity : ThemedActivity() {
     }
 
     private fun applyEndpoint(item: WarpEndpointResult) {
+        if (pickMode) {
+            setResult(
+                RESULT_OK,
+                Intent()
+                    .putExtra(EXTRA_RESULT_IP, item.ip)
+                    .putExtra(EXTRA_RESULT_PORT, item.port)
+                    .putExtra(EXTRA_RESULT_ENDPOINT, item.endpoint),
+            )
+            finish()
+            return
+        }
         if (mode == WarpScanMode.MASQUE) {
             DataStore.warpMasqueEp = item.endpoint
         } else {

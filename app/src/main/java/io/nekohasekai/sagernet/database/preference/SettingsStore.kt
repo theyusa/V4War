@@ -81,6 +81,10 @@ class SettingsStore(
         rawCache.clear()
     }
 
+    fun clearCache() {
+        rawCache.clear()
+    }
+
     fun remove(key: String) {
         retryOnLocked { dao.delete(key) }
         if (shouldBypassCache(key)) {
@@ -241,7 +245,11 @@ class SettingsStore(
                 key == "debug_api_port" ||
                 key == "adblock_bypass_apps" ||
                 key == "adblock_enable" ||
-                key == "debug_api_token"
+                key == "debug_api_token" ||
+                key == Key.PROXY_APPS ||
+                key == Key.BYPASS_MODE ||
+                key == Key.INDIVIDUAL ||
+                key == Key.BLOCK_EXCLUDED_APPS
 
         @JvmStatic
         fun encodeBoolean(value: Boolean): String = if (value) "true" else "false"

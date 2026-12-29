@@ -57,6 +57,7 @@ object Key {
     const val GROUP_LAYOUT_MODE = "groupLayoutMode"
     const val COMPACT_PROFILE_ROWS = "compactProfileRows"
     const val COMPACT_GROUP_CARDS = "compactGroupCards"
+    const val UI_FONT_SCALE = "uiFontScale"
 
     const val PROFILE_DIRTY = "profileDirty"
     const val PROFILE_ID = "profileId"

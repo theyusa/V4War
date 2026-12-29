@@ -138,12 +138,12 @@ internal object RouteServers {
         for (group in SagerDatabase.groupDao.allGroups()) {
             val prefix = "[" + group.displayName() + "] "
             val rows = SagerDatabase.proxyDao.getNamesByGroup(group.id).filter { it.type != "autoselector" }
-            // The name column is the outbound's name, its display name unless it is empty or the outbound unusable.
+            // The name column is the outbound's name, its display name unless it is blank or the outbound unusable.
             val parsed = names(rows.filter {
-                it.name.isNullOrEmpty() || invalidTypes.getOrPut(it.type) { OutboundFactory.newByType(it.type).invalid }
+                it.name.isNullOrBlank() || invalidTypes.getOrPut(it.type) { OutboundFactory.newByType(it.type).invalid }
             }.map { it.id })
             for (row in rows) {
-                val name = parsed[row.id] ?: row.name?.takeIf { it.isNotEmpty() } ?: continue
+                val name = parsed[row.id] ?: row.name?.trim()?.takeIf { it.isNotEmpty() } ?: continue
                 out.add(row.id to prefix + name)
             }
         }

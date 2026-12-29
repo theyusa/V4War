@@ -19,6 +19,12 @@
             app:title="@string/server_port"
             app:defaultValue="51820"
             app:useSimpleSummaryProvider="true" />
+        <Preference
+            app:icon="@drawable/ic_baseline_manage_search_24"
+            app:key="warpEndpointFinder"
+            app:persistent="false"
+            app:summary="@string/tools_row_warp_finder_summary"
+            app:title="@string/tools_warp_finder" />
         <EditTextPreference
             app:icon="@drawable/ic_baseline_domain_24"
             app:key="address"

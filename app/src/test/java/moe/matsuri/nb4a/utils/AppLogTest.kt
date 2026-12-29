@@ -207,6 +207,10 @@ class AppLogTest {
             "debug_api_enabled",
             "debug_api_port",
             "debug_api_token",
+            Key.PROXY_APPS,
+            Key.BYPASS_MODE,
+            Key.INDIVIDUAL,
+            Key.BLOCK_EXCLUDED_APPS,
         )) {
             assertTrue("Expected cache bypass for $key", SettingsStore.shouldBypassCache(key))
         }

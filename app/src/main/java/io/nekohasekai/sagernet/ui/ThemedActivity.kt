@@ -1,5 +1,6 @@
 package io.nekohasekai.sagernet.ui
 
+import android.content.Context
 import android.content.res.Configuration
 import android.graphics.Color
 import android.os.Bundle
@@ -47,10 +48,24 @@ abstract class ThemedActivity : AppCompatActivity {
     private var lastNightTheme: Int = 0
     private var lastAmoledTheme: Boolean = false
     private var lastUsingNight: Boolean = false
+    private var lastUiFontScale: String = ""
     private var wallpaperCheckJob: kotlinx.coroutines.Job? = null
 
     var lightStatusBar = false
         private set
+
+    override fun attachBaseContext(newBase: Context) {
+        val scale = runCatching {
+            io.nekohasekai.sagernet.database.DataStore.uiFontScale.toFloatOrNull() ?: 0f
+        }.getOrDefault(0f)
+        if (scale in 0.85f..1.5f) {
+            val config = Configuration(newBase.resources.configuration)
+            config.fontScale = scale
+            super.attachBaseContext(newBase.createConfigurationContext(config))
+        } else {
+            super.attachBaseContext(newBase)
+        }
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         Theme.applyNightTheme()
@@ -61,6 +76,9 @@ abstract class ThemedActivity : AppCompatActivity {
         lastNightTheme = Theme.nightTheme()
         lastAmoledTheme = Theme.amoledTheme()
         lastUsingNight = Theme.usingNightMode(this)
+        lastUiFontScale = runCatching {
+            io.nekohasekai.sagernet.database.DataStore.uiFontScale
+        }.getOrDefault("0")
 
         if (!isDialog) {
             Theme.apply(this)
@@ -183,12 +201,16 @@ abstract class ThemedActivity : AppCompatActivity {
         val currentNight = Theme.nightTheme()
         val currentAmoled = Theme.amoledTheme()
         val currentUsingNight = Theme.usingNightMode(this)
+        val currentUiFontScale = runCatching {
+            io.nekohasekai.sagernet.database.DataStore.uiFontScale
+        }.getOrDefault("0")
         if (lastUseSystemTheme != currentUseSystemTheme ||
             (!currentUseSystemTheme && lastAppTheme != currentAppTheme) ||
             (!currentUseSystemTheme && currentAppTheme == Theme.CUSTOM && lastCustomThemeColor != currentCustomColor) ||
             lastNightTheme != currentNight ||
             lastAmoledTheme != currentAmoled ||
-            lastUsingNight != currentUsingNight
+            lastUsingNight != currentUsingNight ||
+            lastUiFontScale != currentUiFontScale
         ) {
             ActivityCompat.recreate(this)
             return

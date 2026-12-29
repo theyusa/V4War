@@ -245,7 +245,7 @@
     <string name="action_hysteria" translatable="false">Hysteria</string>
     <string name="action_hysteria2" translatable="false">Hysteria2</string>
     <string name="action_ssh" translatable="false">SSH</string>
-    <string name="action_wireguard" translatable="false">WireGuard</string>
+    <string name="action_wireguard" translatable="false">WireGuard / AmneziaWG</string>
     <string name="action_tuic" translatable="false">TUIC</string>
     <string name="action_juicity" translatable="false">Juicity</string>
     <string name="proxy_chain">Proxy chain</string>

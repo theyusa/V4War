@@ -1,5 +1,7 @@
 package io.nekohasekai.sagernet.ui.profile
 
+import android.content.Intent
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.preference.EditTextPreference
 import androidx.preference.Preference
 import androidx.preference.PreferenceFragmentCompat
@@ -12,6 +14,7 @@ import io.nekohasekai.sagernet.outbound.types.Masque
 import io.nekohasekai.sagernet.outbound.types.MasqueClient
 import io.nekohasekai.sagernet.outbound.types.MasqueClientChecks
 import io.nekohasekai.sagernet.ui.ValidationForm
+import io.nekohasekai.sagernet.ui.WarpEndpointFinderActivity
 import io.nekohasekai.sagernet.ui.warp.WarpClient
 import io.nekohasekai.sagernet.ui.warp.WarpGenerate
 import io.nekohasekai.sagernet.ui.warp.setFieldText
@@ -21,6 +24,16 @@ class MasqueClientSettingsActivity : BindingSettingsActivity<MasqueClient>() {
 
     override fun createEntity() = MasqueClient()
     override val preferencesResource = R.xml.masque_client_preferences
+
+    private val pickEndpoint = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+        if (result.resultCode != RESULT_OK) return@registerForActivityResult
+        val data = result.data ?: return@registerForActivityResult
+        val ip = data.getStringExtra(WarpEndpointFinderActivity.EXTRA_RESULT_IP).orEmpty().trim()
+        val port = data.getIntExtra(WarpEndpointFinderActivity.EXTRA_RESULT_PORT, 0)
+        val screen = supportFragmentManager.findFragmentById(R.id.settings) as? PreferenceFragmentCompat ?: return@registerForActivityResult
+        if (ip.isNotEmpty()) screen.setFieldText("server", ip)
+        if (port > 0) screen.setFieldText("serverPort", port.toString())
+    }
 
     init {
         pbm.text("name")
@@ -82,6 +95,19 @@ class MasqueClientSettingsActivity : BindingSettingsActivity<MasqueClient>() {
         }
         TlsBlock.setup(this, mustTls = true)
         QuicBlock.setup(this)
+
+        findPreference<Preference>("warpEndpointFinder")?.setOnPreferenceClickListener {
+            val host = findPreference<EditTextPreference>("server")?.text.orEmpty().trim()
+            val port = findPreference<EditTextPreference>("serverPort")?.text.orEmpty().trim()
+            val current = if (host.isNotEmpty() && port.isNotEmpty()) "$host:$port" else host
+            pickEndpoint.launch(
+                Intent(this@MasqueClientSettingsActivity, WarpEndpointFinderActivity::class.java)
+                    .putExtra(WarpEndpointFinderActivity.EXTRA_PICK_MODE, true)
+                    .putExtra(WarpEndpointFinderActivity.EXTRA_SCAN_MODE, "masque")
+                    .putExtra(WarpEndpointFinderActivity.EXTRA_CURRENT_ENDPOINT, current),
+            )
+            true
+        }
 
         var selectedProfile = findPreference<androidx.preference.ListPreference>("profile")?.value.orEmpty()
         var selectedVersion = findPreference<androidx.preference.ListPreference>("version")?.value ?: "0"
