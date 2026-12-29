@@ -1,3 +1,13 @@
+#### 3.1.1
+
+* Bump release version to `3.1.1` (`VERSION_CODE=138`) and align `V4WAR_CORE_REF` to `0c8e990` (native Go scanner, pure-Go WireGuard WARP endpoint prober, non-blocking `SetScreenOff` wake-refresh, and Wireshark-compatible RFC `.pcap` capture).
+* Redesign home screen widgets (`1×1`, `3×1`, `4×1`, `4×2`) with Material 3 Expressive shapes, direct foreground connect/disconnect without opening the app, live speed & latency cards, and 900 ms `renderKey` throttling.
+* Complete native localization across all 20 supported languages (`ar`, `be`, `de`, `en`, `es`, `fa`, `fr`, `id`, `it`, `ja`, `ko`, `nb-NO`, `nl`, `pt-BR`, `ru`, `tr`, `uk`, `zh-CN`, `zh-HK`, `zh-TW`), including 59 Material theme palette names and automated `UiResourcesTest` format-argument coverage checks.
+* Reorganize Settings for clarity: group App Behavior, Language, Notifications, Battery, and Network Actions under **General**, rename **Appearance & Personalization**, expose **VPN / TUN** and **Proxy** directly, add in-app **Settings Search**, and restore alternating `Primary ↔ Tertiary` icon accent rhythm for multi-hue palettes (Fruit Salad, Rainbow, Expressive).
+* Polish UI transitions and layouts: eliminate the cold-load dark flash on first-time language switching, remove duplicate `Activity.recreate()` flashes on theme/color switches, fix instant icon recoloring on Theme Studio and Color Picker cards, add smooth Settings sub-screen fade transitions, move the About slogan to the top-right hero header, open Telegram/GitHub/Docs with one tap, and fix `ConcatAdapter` stable IDs and floating pill layout warnings.
+* Harden routing and rule-sets: split regional presets (IR/CN/RU/TR) into separate offline-TLD and geoip/geosite rules to fix sing-box AND-traps, add per-rule **Match any (`OR/AND`)** logic (Room DB v21 → v22), enable 6-mirror offline rule-set prefetching when VPN is off, add **Cached & custom rule-sets (`.srs`) Manager** (local import, size/date inspection, single-set mirror update, delete), add **Block QUIC (UDP 443)** covering both default and explicit proxy rules, and add configurable rule-set update intervals.
+* Add profile **History & quality** tracking (`ServerQualityHistory` + `ProfileVersionStore`), **Show Security status / Core engine (Xray / sing-box)** toggles in Profiles menu, **Subscription User-Agent** presets, **Enable PCAP capture** under Core settings, and prioritize Wi-Fi/Ethernet default routes over standby cellular `rmnet` on the Home network card while VPN is active.
+
 #### 3.1.0
 
 * Upgrade the native networking core to `sing-box` 1.15 (`v1.15.0-lx.1-rc.14` / beta.6) and aligned `xray-core` with Android-only CI workflows and `GOWORK=off` reproducible builds.
