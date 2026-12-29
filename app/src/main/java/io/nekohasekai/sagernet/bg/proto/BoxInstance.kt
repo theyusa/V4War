@@ -133,6 +133,16 @@ abstract class BoxInstance(
         val involvedPlugins = collectInvolvedOutbounds()
         Logs.i("Starting profile '${profile.displayName()}' (id=${profile.id}, type=${profile.type}, plugins=${involvedPlugins.size})")
         pluginLease = PluginProcessGuard.acquireForOutbounds(SagerNet.application, involvedPlugins)
+        if (DataStore.enablePcap) {
+            val dir = java.io.File(SagerNet.application.getExternalFilesDir(null) ?: SagerNet.application.filesDir, "pcap")
+            dir.mkdirs()
+            val stamp = java.text.SimpleDateFormat("yyyyMMdd_HHmmss", java.util.Locale.US).format(java.util.Date())
+            val pcapFile = java.io.File(dir, "v4war_$stamp.pcap").absolutePath
+            io.v4war.mobile.Mobile.setPcapPath(pcapFile)
+            Logs.i("PCAP capture enabled: $pcapFile")
+        } else {
+            io.v4war.mobile.Mobile.setPcapPath("")
+        }
         try {
             box.start()
         } catch (error: Throwable) {

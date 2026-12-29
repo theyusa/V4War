@@ -1230,6 +1230,10 @@
     <string name="profiles_show">Göster</string>
     <string name="profiles_show_out_ip">Çıkış IP</string>
     <string name="profiles_show_speed">Hız</string>
+    <string name="profiles_show_security">Güvenlik durumu</string>
+    <string name="profiles_show_core">Çekirdek adı (Xray / sing-box)</string>
+    <string name="enable_pcap">PCAP kaydını etkinleştir</string>
+    <string name="enable_pcap_sum">VPN trafiğini Wireshark uyumlu .pcap dosyasına kaydeder (files/pcap)</string>
     <string name="confirm_clear">Temizle</string>
     <string name="confirm_restore">Geri yükle</string>
     <string name="confirm_replace">Değiştir</string>

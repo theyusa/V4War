@@ -221,6 +221,14 @@
                                 android:id="@+id/action_show_speed"
                                 android:checkable="true"
                                 android:title="@string/profiles_show_speed" />
+                            <item
+                                android:id="@+id/action_show_security"
+                                android:checkable="true"
+                                android:title="@string/profiles_show_security" />
+                            <item
+                                android:id="@+id/action_show_core"
+                                android:checkable="true"
+                                android:title="@string/profiles_show_core" />
                         </menu>
                     </item>
                 </group>

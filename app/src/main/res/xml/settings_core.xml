@@ -67,6 +67,11 @@
             app:key="disable_traffic_stats"
             app:summary="@string/disable_traffic_stats_sum"
             app:title="@string/disable_traffic_stats" />
+        <SwitchPreference
+            app:icon="@drawable/ic_action_description"
+            app:key="enable_pcap"
+            app:summary="@string/enable_pcap_sum"
+            app:title="@string/enable_pcap" />
     </PreferenceCategory>
 
     <PreferenceCategory app:title="@string/cag_api_dashboard">

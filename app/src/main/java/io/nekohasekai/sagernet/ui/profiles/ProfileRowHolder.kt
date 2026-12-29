@@ -227,7 +227,12 @@ internal class RowContent(
  * show_config_security is on, e.g. "HTTP (TLS)". Both settings it reads are cached until either is written.
  */
 private object TypeLabel : OnPreferenceDataStoreChangeListener {
-    private class Flags(val showSecurity: Boolean, val skipCert: Boolean)
+    private class Flags(
+        val showSecurity: Boolean,
+        val showCore: Boolean,
+        val skipCert: Boolean,
+        val defaultCore: String,
+    )
 
     @Volatile
     private var flags: Flags? = null
@@ -237,18 +242,37 @@ private object TypeLabel : OnPreferenceDataStoreChangeListener {
     }
 
     override fun onPreferenceDataStoreChanged(store: PreferenceDataStore, key: String) {
-        if (key == SettingsRegistry.SHOW_CONFIG_SECURITY.key || key == SettingsRegistry.SKIP_CERT.key) flags = null
+        if (key == SettingsRegistry.SHOW_CONFIG_SECURITY.key ||
+            key == SettingsRegistry.SHOW_CONFIG_CORE.key ||
+            key == SettingsRegistry.SKIP_CERT.key ||
+            key == SettingsRegistry.DEFAULT_CORE.key
+        ) flags = null
     }
 
     fun of(profile: ProxyEntity): String {
         val current = flags ?: Flags(
-            SettingsRegistry.SHOW_CONFIG_SECURITY.read(DataStore.configurationStore),
+            DataStore.showConfigSecurity,
+            DataStore.showConfigCore,
             DataStore.skipCert,
+            DataStore.defaultCore,
         ).also { flags = it }
-        val type = profile.displayType()
-        if (!current.showSecurity) return type
+        var label = profile.displayType()
+        if (current.showCore && profile.type != "autoselector" && profile.type != "chain") {
+            val core = io.nekohasekai.sagernet.outbound.common.DualCoreBuilder.resolveCore(
+                profile.outbound,
+                io.nekohasekai.sagernet.outbound.BuildContext(
+                    skipCert = current.skipCert,
+                    defaultCore = current.defaultCore,
+                ),
+            )
+            val coreName = if (core == io.nekohasekai.sagernet.outbound.CoreType.XRAY) "Xray" else "sing-box"
+            if (!label.contains(coreName, ignoreCase = true)) {
+                label = "$label ($coreName)"
+            }
+        }
+        if (!current.showSecurity) return label
         val security = profile.outbound.displaySecurity(current.skipCert)
-        return if (security.isEmpty()) type else "$type ($security)"
+        return if (security.isEmpty()) label else "$label ($security)"
     }
 }
 
@@ -345,6 +369,18 @@ internal class ProfileRowHolder(view: View, private val adapter: ProfileListAdap
         val content = RowContent.of(itemView.context, profile, adapter)
         address.text = content.address
         address.isVisible = content.address.isNotEmpty()
+        val stalled = !content.testing && profile.latency == ProxyEntity.LATENCY_STALLED
+        result.background = if (stalled) {
+            val tint = adapter.latencyColors(itemView.context).of(profile.latency)
+            GradientDrawable().apply {
+                cornerRadius = dp2px(18).toFloat()
+                setColor(ColorUtils.setAlphaComponent(tint, 28))
+                setStroke(dp2px(1), ColorUtils.setAlphaComponent(tint, 90))
+            }
+        } else null
+        val horizontal = if (stalled) dp2px(9) else 0
+        val vertical = if (stalled) dp2px(3) else 0
+        result.setPaddingRelative(horizontal, vertical, horizontal, vertical)
         result.text = content.result
         result.contentDescription = content.resultDescription
         result.alpha = if (content.resultDimmed) 0.5f else 1f

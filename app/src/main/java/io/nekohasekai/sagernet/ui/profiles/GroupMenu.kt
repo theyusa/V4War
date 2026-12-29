@@ -21,6 +21,18 @@ class GroupMenu(private val host: ConfigurationFragment) {
             R.id.action_sort_ascending -> setDirection(item, false)
             R.id.action_sort_descending -> setDirection(item, true)
             R.id.action_show_out_ip, R.id.action_show_speed -> toggleShown(menu, item)
+            R.id.action_show_security -> {
+                val next = !item.isChecked
+                item.isChecked = next
+                io.nekohasekai.sagernet.database.DataStore.showConfigSecurity = next
+                host.refreshProfileState()
+            }
+            R.id.action_show_core -> {
+                val next = !item.isChecked
+                item.isChecked = next
+                io.nekohasekai.sagernet.database.DataStore.showConfigCore = next
+                host.refreshProfileState()
+            }
             else -> return false
         }
         return true
@@ -91,6 +103,8 @@ class GroupMenu(private val host: ConfigurationFragment) {
             menu.findItem(R.id.action_show_out_ip)?.isChecked = shown.showIp
             menu.findItem(R.id.action_show_speed)?.isChecked = shown.showSpeed
         }
+        menu.findItem(R.id.action_show_security)?.isChecked = io.nekohasekai.sagernet.database.DataStore.showConfigSecurity
+        menu.findItem(R.id.action_show_core)?.isChecked = io.nekohasekai.sagernet.database.DataStore.showConfigCore
     }
 
     fun onMenuItemClick(item: MenuItem): Boolean {

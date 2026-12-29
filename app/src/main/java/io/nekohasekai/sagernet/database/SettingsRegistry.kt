@@ -154,6 +154,7 @@ object SettingsRegistry {
     /** The selected group tab; resolved through GroupRepo (0 or a missing group = the first group). */
     @JvmField val CURRENT_GROUP = long("current_group", 0L) { it >= 0 }
     @JvmField val SHOW_CONFIG_SECURITY = bool("show_config_security", false)
+    @JvmField val SHOW_CONFIG_CORE = bool("show_config_core", false)
     @JvmField val ALLOW_BETA_UPDATE = bool("allow_beta_update", false)
 
     // ------------------------------------------------------------------------------------------------ inbound
@@ -441,6 +442,7 @@ object SettingsRegistry {
     @JvmField val XRAY_GEOSITE_URL = string("xray_geosite_url", "https://github.com/Loyalsoldier/v2ray-rules-dat/raw/release/geosite.dat")
     @JvmField val SKIP_CERT = bool("skip_cert", false)
     @JvmField val USE_MOZILLA_CERTS = bool("use_mozilla_certs", false)
+    @JvmField val ENABLE_PCAP = bool("enable_pcap", false)
     /** Xray otherwise trusts only its built-in root certificates (SettingsRepo.h). */
     @JvmField val XRAY_USE_SYSTEM_CA = bool("xray_use_system_ca", false)
     @JvmField val ENABLE_NTP = bool("enable_ntp", false)
