@@ -1,174 +1,18 @@
 <?xml version="1.0" encoding="utf-8"?>
 <PreferenceScreen xmlns:app="http://schemas.android.com/apk/res-auto">
-    <PreferenceCategory app:title="@string/cag_connection">
-        <moe.matsuri.nb4a.ui.SimpleMenuPreference
-            app:defaultValue="vpn"
-            app:entries="@array/service_modes"
-            app:entryValues="@array/service_mode_values"
-            app:icon="@drawable/ic_device_developer_mode"
-            app:key="serviceMode"
-            app:title="@string/service_mode"
-            app:useSimpleSummaryProvider="true" />
-        <Preference
-            app:fragment="io.nekohasekai.sagernet.ui.settings.RootSettingsFragment"
-            app:icon="@drawable/baseline_developer_board_24"
-            app:isPreferenceVisible="false"
-            app:key="rootSettings"
-            app:title="@string/root_settings" />
+    <PreferenceCategory app:title="@string/ui_app_behavior">
         <SwitchPreference
-            app:icon="@drawable/ic_baseline_cast_connected_24"
-            app:key="remember_enable"
-            app:summary="@string/auto_connect_summary"
-            app:title="@string/auto_connect" />
-        <Preference
-            app:icon="@drawable/ic_baseline_vpn_key_24"
-            app:key="alwaysOnVpn"
-            app:persistent="false"
-            app:title="@string/always_on_vpn" />
+            app:icon="@drawable/ic_baseline_visibility_off_24"
+            app:key="hideFromRecentApps"
+            app:summary="@string/hide_from_recent_apps_summary"
+            app:title="@string/hide_from_recent_apps" />
         <SwitchPreference
-            app:icon="@drawable/ic_baseline_block_24"
-            app:key="kill_switch"
-            app:summary="@string/kill_switch_summary"
-            app:title="@string/kill_switch" />
+            app:icon="@drawable/ic_baseline_delete_24"
+            app:key="skip_delete_confirmation"
+            app:summary="@string/skip_delete_confirmation_sum"
+            app:title="@string/skip_delete_confirmation" />
     </PreferenceCategory>
-
-    <PreferenceCategory app:title="@string/settings_tun">
-        <EditTextPreference
-            app:icon="@drawable/baseline_public_24"
-            app:key="vpn_mtu"
-            app:title="@string/mtu"
-            app:useSimpleSummaryProvider="true" />
-        <moe.matsuri.nb4a.ui.SimpleMenuPreference
-            app:defaultValue=""
-            app:entries="@array/tun_stack_entries"
-            app:entryValues="@array/tun_stack_values"
-            app:icon="@drawable/ic_baseline_layers_24"
-            app:key="vpn_tun_stack"
-            app:title="@string/tun_stack"
-            app:useSimpleSummaryProvider="true" />
-        <SwitchPreference
-            app:icon="@drawable/ic_image_looks_6"
-            app:key="vpn_ipv6"
-            app:summary="@string/vpn_ipv6_sum"
-            app:title="@string/vpn_ipv6" />
-        <SwitchPreference
-            app:icon="@drawable/ic_baseline_legend_toggle_24"
-            app:key="enable_tun_routing"
-            app:summary="@string/enable_tun_routing_sum"
-            app:title="@string/enable_tun_routing" />
-        <io.nekohasekai.sagernet.ui.settings.SplitSwitchPreference
-            app:icon="@drawable/ic_navigation_apps"
-            app:key="proxyApps"
-            app:summary="@string/proxied_apps_summary"
-            app:title="@string/proxied_apps" />
-        <SwitchPreference
-            app:icon="@drawable/ic_baseline_alt_route_24"
-            app:key="tunBypassPrivateRanges"
-            app:persistent="false"
-            app:summary="@string/bypass_private_ranges_sum"
-            app:title="@string/bypass_private_ranges" />
-        <io.nekohasekai.sagernet.ui.settings.StringListPreference
-            app:dialogMessage="@string/private_ranges_dialog_message"
-            app:icon="@drawable/ic_baseline_rule_folder_24"
-            app:key="vpn_private_ranges"
-            app:title="@string/private_ranges" />
-        <Preference
-            app:icon="@drawable/ic_baseline_refresh_24"
-            app:key="tunRestoreRanges"
-            app:persistent="false"
-            app:title="@string/restore_default_ranges" />
-    </PreferenceCategory>
-
-    <PreferenceCategory app:title="@string/cag_tun_address">
-        <EditTextPreference
-            app:icon="@drawable/ic_baseline_input_24"
-            app:key="vpn_tun_ipv4_cidr"
-            app:title="@string/tun_ipv4_cidr"
-            app:useSimpleSummaryProvider="true" />
-        <EditTextPreference
-            app:icon="@drawable/ic_image_looks_6"
-            app:key="vpn_tun_ipv6_cidr"
-            app:title="@string/tun_ipv6_cidr"
-            app:useSimpleSummaryProvider="true" />
-        <Preference
-            app:icon="@drawable/ic_baseline_refresh_24"
-            app:key="tunRestoreAddresses"
-            app:persistent="false"
-            app:title="@string/restore_default_addresses" />
-    </PreferenceCategory>
-
-    <PreferenceCategory app:title="@string/cag_mixed_inbound">
-        <SwitchPreference
-            app:icon="@drawable/ic_baseline_block_24"
-            app:key="disable_mixed_inbound"
-            app:summary="@string/disable_mixed_inbound_sum"
-            app:title="@string/disable_mixed_inbound" />
-        <EditTextPreference
-            app:icon="@drawable/ic_hardware_router"
-            app:key="inbound_socks_port"
-            app:title="@string/port_proxy"
-            app:useSimpleSummaryProvider="true" />
-        <SwitchPreference
-            app:icon="@drawable/ic_baseline_shuffle_24"
-            app:key="random_inbound_port"
-            app:summary="@string/random_inbound_port_sum"
-            app:title="@string/random_inbound_port" />
-        <SwitchPreference
-            app:icon="@drawable/ic_baseline_nat_24"
-            app:key="inboundAllowLan"
-            app:persistent="false"
-            app:summary="@string/allow_access_sum"
-            app:title="@string/allow_access" />
-        <SwitchPreference
-            app:icon="@drawable/ic_settings_password"
-            app:key="inbound_auth"
-            app:summary="@string/inbound_auth_sum"
-            app:title="@string/inbound_auth" />
-        <EditTextPreference
-            app:icon="@drawable/ic_baseline_person_24"
-            app:key="inbound_user"
-            app:title="@string/username"
-            app:useSimpleSummaryProvider="true" />
-        <EditTextPreference
-            app:icon="@drawable/ic_action_lock"
-            app:key="inbound_pass"
-            app:title="@string/password" />
-        <SwitchPreference
-            app:icon="@drawable/ic_baseline_http_24"
-            app:key="appendHttpProxy"
-            app:summary="@string/append_http_proxy_sum"
-            app:title="@string/append_http_proxy" />
-        <EditTextPreference
-            app:dialogMessage="@string/http_proxy_bypass_dialog_message"
-            app:icon="@drawable/ic_baseline_domain_24"
-            app:key="httpProxyBypass"
-            app:title="@string/http_proxy_bypass" />
-        <moe.matsuri.nb4a.ui.EditConfigPreference
-            app:icon="@drawable/ic_baseline_layers_24"
-            app:jsonAllowEmpty="true"
-            app:jsonSchema="#"
-            app:key="custom_inbound"
-            app:title="@string/custom_inbound" />
-    </PreferenceCategory>
-
-    <PreferenceCategory app:title="@string/cag_behaviour">
-        <Preference
-            app:fragment="io.nekohasekai.sagernet.ui.settings.NetworkActionsFragment"
-            app:icon="@drawable/ic_baseline_wifi_24"
-            app:key="networkActionsScreen"
-            app:persistent="false"
-            app:summary="@string/network_actions_sum"
-            app:title="@string/network_actions" />
-        <SwitchPreference
-            app:defaultValue="true"
-            app:icon="@drawable/ic_baseline_compare_arrows_24"
-            app:key="networkChangeResetConnections"
-            app:title="@string/network_change_reset_connections" />
-        <SwitchPreference
-            app:defaultValue="true"
-            app:icon="@drawable/ic_baseline_timelapse_24"
-            app:key="wakeResetConnections"
-            app:title="@string/wake_reset_connections" />
+    <PreferenceCategory app:title="@string/ui_battery">
         <Preference
             app:icon="@drawable/ic_baseline_running_with_errors_24"
             app:key="batteryOptimization"
@@ -180,30 +24,5 @@
             app:persistent="false"
             app:summary="@string/oem_background_summary"
             app:title="@string/oem_background" />
-        <SwitchPreference
-            app:icon="@drawable/ic_device_data_usage"
-            app:key="meteredNetwork"
-            app:summary="@string/metered_summary"
-            app:title="@string/metered" />
-        <SwitchPreference
-            app:icon="@drawable/ic_maps_directions"
-            app:key="allowBypass"
-            app:summary="@string/allow_bypass_summary"
-            app:title="@string/allow_bypass" />
-        <SwitchPreference
-            app:icon="@drawable/ic_baseline_visibility_off_24"
-            app:key="hideFromRecentApps"
-            app:summary="@string/hide_from_recent_apps_summary"
-            app:title="@string/hide_from_recent_apps" />
-        <SwitchPreference
-            app:icon="@drawable/ic_baseline_delete_24"
-            app:key="skip_delete_confirmation"
-            app:summary="@string/skip_delete_confirmation_sum"
-            app:title="@string/skip_delete_confirmation" />
-        <SwitchPreference
-            app:icon="@drawable/baseline_developer_board_24"
-            app:key="show_root_options"
-            app:summary="@string/show_root_options_sum"
-            app:title="@string/show_root_options" />
     </PreferenceCategory>
 </PreferenceScreen>

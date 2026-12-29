@@ -161,7 +161,7 @@
                         android:layout_width="42dp"
                         android:layout_height="42dp"
                         android:layout_marginTop="6dp"
-                        android:contentDescription="Recenter pin"
+                        android:contentDescription="@string/gps_ui_recenter"
                         android:insetTop="0dp"
                         android:insetBottom="0dp"
                         android:padding="0dp"
@@ -177,7 +177,7 @@
                         android:layout_width="42dp"
                         android:layout_height="42dp"
                         android:layout_marginTop="6dp"
-                        android:contentDescription="Toggle night map"
+                        android:contentDescription="@string/gps_ui_toggle_night"
                         android:insetTop="0dp"
                         android:insetBottom="0dp"
                         android:padding="0dp"
@@ -267,9 +267,7 @@
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
                             android:layout_weight="1"
-                            android:ellipsize="end"
                             android:fontFamily="sans-serif-medium"
-                            android:maxLines="1"
                             android:text="@string/gps_pinned_location"
                             android:textColor="?android:attr/textColorPrimary"
                             android:textSize="13.5sp" />
@@ -303,8 +301,8 @@
                     android:layout_width="38dp"
                     android:layout_height="38dp"
                     android:layout_marginStart="6dp"
-                    android:background="?attr/selectableItemBackgroundBorderless"
-                    android:contentDescription="Edit WGS84 coordinates"
+                    android:background="@drawable/expressive_pill_ripple"
+                    android:contentDescription="@string/gps_ui_edit_wgs"
                     android:src="@drawable/ic_image_edit"
                     app:tint="?android:attr/textColorSecondary" />
             </LinearLayout>
@@ -331,10 +329,8 @@
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
-                        android:ellipsize="end"
                         android:fontFamily="sans-serif-medium"
-                        android:maxLines="1"
-                        android:text="Route · 0 waypoints"
+                        android:text="@string/gps_ui_route_empty"
                         android:textColor="?android:attr/textColorPrimary"
                         android:textSize="12.5sp" />
 
@@ -361,7 +357,7 @@
                         android:fontFamily="sans-serif-medium"
                         android:paddingHorizontal="9dp"
                         android:paddingVertical="3dp"
-                        android:text="Loop"
+                        android:text="@string/gps_ui_loop_label"
                         android:textSize="11.5sp" />
 
                     <ImageButton
@@ -369,16 +365,16 @@
                         android:layout_width="32dp"
                         android:layout_height="32dp"
                         android:layout_marginStart="6dp"
-                        android:background="?attr/selectableItemBackgroundBorderless"
-                        android:contentDescription="Play or pause route"
+                        android:background="@drawable/expressive_pill_ripple"
+                        android:contentDescription="@string/gps_ui_play_pause"
                         android:src="@drawable/ic_notification_next" />
 
                     <ImageButton
                         android:id="@+id/btn_route_stop"
                         android:layout_width="32dp"
                         android:layout_height="32dp"
-                        android:background="?attr/selectableItemBackgroundBorderless"
-                        android:contentDescription="Stop route"
+                        android:background="@drawable/expressive_pill_ripple"
+                        android:contentDescription="@string/gps_ui_stop_route"
                         android:src="@drawable/ic_notification_stop" />
                 </LinearLayout>
 

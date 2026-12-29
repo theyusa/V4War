@@ -52,7 +52,7 @@
             android:layout_width="40dp"
             android:layout_height="40dp"
             android:layout_marginStart="6dp"
-            android:background="?attr/selectableItemBackgroundBorderless"
+            android:background="@drawable/expressive_pill_ripple"
             android:contentDescription="@string/show_system_apps"
             android:src="@drawable/ic_baseline_filter_list_24" />
     </LinearLayout>

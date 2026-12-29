@@ -6,6 +6,8 @@
 
 **Android VPN and proxy client powered by sing-box and Xray**
 
+*“Bans exist only for those who have yet to find the courage to defy them.”*
+
 [English](README.md) · [Türkçe](README.tr.md)
 
 <p>

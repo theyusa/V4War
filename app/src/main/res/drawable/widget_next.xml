@@ -1,0 +1,8 @@
+<ripple xmlns:android="http://schemas.android.com/apk/res/android" android:autoMirrored="true" android:color="@color/widget_ripple">
+    <item>
+        <shape>
+            <solid android:color="@color/widget_tonal" />
+            <corners android:radius="8dp" android:topRightRadius="24dp" android:bottomRightRadius="24dp" />
+        </shape>
+    </item>
+</ripple>

@@ -123,9 +123,7 @@ internal class HomeCardEditor(
         setImageResource(icon)
         contentDescription = label
         setColorFilter(ink)
-        val value = android.util.TypedValue()
-        context.theme.resolveAttribute(android.R.attr.selectableItemBackgroundBorderless, value, true)
-        setBackgroundResource(value.resourceId)
+        setBackgroundResource(R.drawable.expressive_pill_ripple)
         setHapticClickListener { action() }
     }
 

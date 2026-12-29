@@ -71,7 +71,7 @@
                             android:id="@+id/clear_host"
                             android:layout_width="48dp"
                             android:layout_height="48dp"
-                            android:background="?attr/selectableItemBackgroundBorderless"
+                            android:background="@drawable/expressive_pill_ripple"
                             android:contentDescription="@string/sni_clear_host"
                             android:padding="14dp"
                             android:scaleType="fitCenter"

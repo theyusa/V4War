@@ -416,7 +416,7 @@
                             android:background="@drawable/bg_ping_pill_track"
                             android:clickable="true"
                             android:focusable="true"
-                            android:foreground="?attr/selectableItemBackgroundBorderless"
+                            android:foreground="@drawable/expressive_pill_ripple"
                             android:gravity="center"
                             android:orientation="horizontal"
                             android:paddingHorizontal="12dp">
@@ -434,8 +434,6 @@
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:layout_marginStart="6dp"
-                                android:ellipsize="end"
-                                android:maxLines="1"
                                 android:text="@string/ping_bypass_vpn"
                                 android:textColor="?android:attr/textColorSecondary"
                                 android:textSize="13sp" />

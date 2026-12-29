@@ -20,7 +20,7 @@
             android:id="@+id/test_panel_header"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:background="?attr/selectableItemBackground"
+            android:background="@drawable/expressive_row_ripple"
             android:clickable="true"
             android:focusable="true"
             android:orientation="vertical"

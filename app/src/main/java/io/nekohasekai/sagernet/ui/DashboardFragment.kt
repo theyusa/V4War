@@ -84,6 +84,7 @@ class DashboardFragment : ToolbarFragment(R.layout.layout_dashboard), Toolbar.On
         super.onViewCreated(view, savedInstanceState)
         toolbar?.setTitle(R.string.menu_dashboard)
         toolbar?.inflateMenu(R.menu.dashboard_menu)
+        toolbar?.stylePillActions()
         toolbar?.setOnMenuItemClickListener(this)
         val binding = LayoutDashboardBinding.bind(view)
         this.binding = binding

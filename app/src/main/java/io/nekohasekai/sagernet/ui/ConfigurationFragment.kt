@@ -535,6 +535,7 @@ class ConfigurationFragment : ToolbarFragment(R.layout.layout_group_list),
                 if (!hasFocus && query.isEmpty()) clearSearch()
             }
         }
+        if (!select) toolbar.stylePillActions()
         // a tap on the toolbar brings the selected profile into view (or goes back to the top)
         toolbar.setHapticClickListener { currentList()?.scrollToProfile(pickedOrSelectedId()) }
         toolbar.setOnLongClickListener {

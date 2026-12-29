@@ -32,7 +32,7 @@
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
                 android:fontFamily="sans-serif-medium"
-                android:text="GPS Pad"
+                android:text="@string/gps_ui_pad"
                 android:textColor="#FFFFFFFF"
                 android:textSize="12sp" />
 
@@ -53,8 +53,8 @@
                 android:id="@+id/btn_joystick_close"
                 android:layout_width="26dp"
                 android:layout_height="26dp"
-                android:background="?attr/selectableItemBackgroundBorderless"
-                android:contentDescription="Close"
+                android:background="@drawable/expressive_pill_ripple"
+                android:contentDescription="@string/navigation_close"
                 android:padding="4dp"
                 android:src="@drawable/ic_navigation_close"
                 app:tint="#CCF8FAFC" />
@@ -75,6 +75,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:gravity="center"
+            android:layoutDirection="ltr"
             android:orientation="vertical">
 
             <!-- North -->
@@ -83,7 +84,7 @@
                 android:layout_width="44dp"
                 android:layout_height="38dp"
                 android:background="@drawable/bg_badge_soft"
-                android:contentDescription="North"
+                android:contentDescription="@string/gps_ui_north"
                 android:src="@drawable/ic_baseline_expand_less_24"
                 app:tint="#FFFFFFFF" />
 
@@ -100,7 +101,7 @@
                     android:layout_width="44dp"
                     android:layout_height="38dp"
                     android:background="@drawable/bg_badge_soft"
-                    android:contentDescription="West"
+                    android:contentDescription="@string/gps_ui_west"
                     android:rotation="180"
                     android:src="@drawable/ic_chevron_right_24"
                     app:tint="#FFFFFFFF" />
@@ -116,7 +117,7 @@
                     android:layout_width="44dp"
                     android:layout_height="38dp"
                     android:background="@drawable/bg_badge_soft"
-                    android:contentDescription="East"
+                    android:contentDescription="@string/gps_ui_east"
                     android:src="@drawable/ic_chevron_right_24"
                     app:tint="#FFFFFFFF" />
             </LinearLayout>
@@ -127,7 +128,7 @@
                 android:layout_width="44dp"
                 android:layout_height="38dp"
                 android:background="@drawable/bg_badge_soft"
-                android:contentDescription="South"
+                android:contentDescription="@string/gps_ui_south"
                 android:src="@drawable/ic_baseline_expand_more_24"
                 app:tint="#FFFFFFFF" />
         </LinearLayout>

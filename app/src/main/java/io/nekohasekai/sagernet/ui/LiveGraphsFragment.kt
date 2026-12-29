@@ -88,6 +88,7 @@ class LiveGraphsFragment : ToolbarFragment(R.layout.layout_live_graphs), Toolbar
         binding = LayoutLiveGraphsBinding.bind(view)
         toolbar?.setTitle(R.string.live_graphs)
         toolbar?.inflateMenu(R.menu.live_graphs_menu)
+        toolbar?.stylePillActions()
         toolbar?.setOnMenuItemClickListener(this)
         binding.liveScroll.applyListInsets()
 

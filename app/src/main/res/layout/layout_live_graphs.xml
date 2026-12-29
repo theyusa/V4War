@@ -42,12 +42,12 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:gravity="center_vertical"
-                        android:orientation="horizontal">
+                        android:orientation="vertical">
 
                         <TextView
-                            android:layout_width="0dp"
+                            android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:layout_weight="1"
+                            android:layout_marginBottom="4dp"
                             android:ellipsize="end"
                             android:singleLine="true"
                             android:text="@string/live_graph_traffic"
@@ -58,7 +58,7 @@
                         <com.google.android.material.button.MaterialButtonToggleGroup
                             android:id="@+id/live_range"
                             style="@style/Widget.Material3Expressive.MaterialButtonToggleGroup"
-                            android:layout_width="wrap_content"
+                            android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             app:selectionRequired="true"
                             app:singleSelection="true">
@@ -66,50 +66,50 @@
                             <com.google.android.material.button.MaterialButton
                                 android:id="@+id/live_range_1m"
                                 style="?attr/materialButtonOutlinedStyle"
-                                android:layout_width="wrap_content"
+                                android:layout_width="0dp"
+                                android:layout_weight="1"
                                 android:layout_height="wrap_content"
-                                android:minWidth="44dp"
+                                android:minWidth="0dp"
                                 android:paddingStart="4dp"
                                 android:paddingEnd="4dp"
-                                android:text="1m"
-                                android:textAllCaps="false"
-                                tools:ignore="HardcodedText" />
+                                android:text="@string/live_range_1min"
+                                android:textAllCaps="false" />
 
                             <com.google.android.material.button.MaterialButton
                                 android:id="@+id/live_range_2m"
                                 style="?attr/materialButtonOutlinedStyle"
-                                android:layout_width="wrap_content"
+                                android:layout_width="0dp"
+                                android:layout_weight="1"
                                 android:layout_height="wrap_content"
-                                android:minWidth="44dp"
+                                android:minWidth="0dp"
                                 android:paddingStart="4dp"
                                 android:paddingEnd="4dp"
-                                android:text="2m"
-                                android:textAllCaps="false"
-                                tools:ignore="HardcodedText" />
+                                android:text="@string/live_range_2min"
+                                android:textAllCaps="false" />
 
                             <com.google.android.material.button.MaterialButton
                                 android:id="@+id/live_range_5m"
                                 style="?attr/materialButtonOutlinedStyle"
-                                android:layout_width="wrap_content"
+                                android:layout_width="0dp"
+                                android:layout_weight="1"
                                 android:layout_height="wrap_content"
-                                android:minWidth="44dp"
+                                android:minWidth="0dp"
                                 android:paddingStart="4dp"
                                 android:paddingEnd="4dp"
-                                android:text="5m"
-                                android:textAllCaps="false"
-                                tools:ignore="HardcodedText" />
+                                android:text="@string/live_range_5min"
+                                android:textAllCaps="false" />
 
                             <com.google.android.material.button.MaterialButton
                                 android:id="@+id/live_range_10m"
                                 style="?attr/materialButtonOutlinedStyle"
-                                android:layout_width="wrap_content"
+                                android:layout_width="0dp"
+                                android:layout_weight="1"
                                 android:layout_height="wrap_content"
-                                android:minWidth="44dp"
+                                android:minWidth="0dp"
                                 android:paddingStart="4dp"
                                 android:paddingEnd="4dp"
-                                android:text="10m"
-                                android:textAllCaps="false"
-                                tools:ignore="HardcodedText" />
+                                android:text="@string/live_range_10min"
+                                android:textAllCaps="false" />
 
                         </com.google.android.material.button.MaterialButtonToggleGroup>
 
@@ -131,13 +131,16 @@
                         <TextView
                             android:id="@+id/live_column_down"
                             android:layout_width="88dp"
-                            android:layout_height="32dp"
-                            android:background="?attr/selectableItemBackground"
+                            android:layout_height="wrap_content"
+                            android:minHeight="48dp"
+                            android:paddingStart="5dp"
+                            android:textSize="12sp"
+                            android:background="@drawable/expressive_row_ripple"
                             android:clickable="true"
-                            android:drawablePadding="6dp"
+                            android:drawablePadding="3dp"
                             android:focusable="true"
                             android:gravity="center_vertical|end"
-                            android:singleLine="true"
+                            android:breakStrategy="balanced"
                             android:textAppearance="?android:attr/textAppearanceSmall"
                             android:textColor="?android:attr/textColorSecondary"
                             tools:text="↓ Down" />
@@ -145,13 +148,16 @@
                         <TextView
                             android:id="@+id/live_column_up"
                             android:layout_width="88dp"
-                            android:layout_height="32dp"
-                            android:background="?attr/selectableItemBackground"
+                            android:layout_height="wrap_content"
+                            android:minHeight="48dp"
+                            android:paddingStart="5dp"
+                            android:textSize="12sp"
+                            android:background="@drawable/expressive_row_ripple"
                             android:clickable="true"
-                            android:drawablePadding="6dp"
+                            android:drawablePadding="3dp"
                             android:focusable="true"
                             android:gravity="center_vertical|end"
-                            android:singleLine="true"
+                            android:breakStrategy="balanced"
                             android:textAppearance="?android:attr/textAppearanceSmall"
                             android:textColor="?android:attr/textColorSecondary"
                             tools:text="↑ Up" />

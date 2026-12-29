@@ -19,8 +19,8 @@
     <string name="dns_check_partial">Kısmi · %1$d/3</string>
     <string name="dns_check_last">Son test %1$s</string>
     <string name="dns_check_enable">Aç</string>
-    <string name="dns_check_hint">Fake-IP�yi a� ve ba�lant�y� yenile</string>
-    <string name="dns_check_next">Sonraki ba�lant�da Fake-IP kullan</string>
+    <string name="dns_check_hint">Fake-IP’yi aç ve bağlantıyı yenile</string>
+    <string name="dns_check_next">Sonraki bağlantıda Fake-IP kullan</string>
     <string name="dns_check_dns">Etkin DNS</string>
     <string name="dns_check_private">Özel DNS (DoT)</string>
     <string name="dns_check_changed">Ağ değişti. Testi tekrarla.</string>

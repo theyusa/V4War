@@ -6,6 +6,8 @@
 
 **Android için sing-box ve Xray tabanlı VPN ve proxy istemcisi**
 
+*“Yasaklar, yalnızca onları aşacak cesareti henüz bulamayanlar için vardır.”*
+
 [English](README.md) · [Türkçe](README.tr.md)
 
 <p>

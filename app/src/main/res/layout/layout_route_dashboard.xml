@@ -22,69 +22,52 @@
         android:layout_marginBottom="4dp"
         app:cardCornerRadius="16dp">
 
-        <LinearLayout
+        <io.nekohasekai.sagernet.ui.route.RouteActionGrid
             android:id="@+id/route_actions_grid"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:orientation="vertical"
-            android:paddingHorizontal="2dp"
-            android:paddingVertical="3dp">
+            android:padding="5dp">
 
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="horizontal">
+            <include
+                android:id="@+id/tile_route_new"
+                layout="@layout/item_route_action_tile" />
 
-                <include
-                    android:id="@+id/tile_route_new"
-                    layout="@layout/item_route_action_tile" />
+            <include
+                android:id="@+id/tile_route_warp"
+                layout="@layout/item_route_action_tile" />
 
-                <include
-                    android:id="@+id/tile_route_warp"
-                    layout="@layout/item_route_action_tile" />
+            <include
+                android:id="@+id/tile_route_tester"
+                layout="@layout/item_route_action_tile" />
 
-                <include
-                    android:id="@+id/tile_route_tester"
-                    layout="@layout/item_route_action_tile" />
+            <include
+                android:id="@+id/tile_route_import"
+                layout="@layout/item_route_action_tile" />
 
-                <include
-                    android:id="@+id/tile_route_import"
-                    layout="@layout/item_route_action_tile" />
+            <include
+                android:id="@+id/tile_route_scan"
+                layout="@layout/item_route_action_tile" />
 
-                <include
-                    android:id="@+id/tile_route_scan"
-                    layout="@layout/item_route_action_tile" />
-            </LinearLayout>
+            <include
+                android:id="@+id/tile_route_download"
+                layout="@layout/item_route_action_tile" />
 
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="1dp"
-                android:orientation="horizontal">
+            <include
+                android:id="@+id/tile_route_update_all"
+                layout="@layout/item_route_action_tile" />
 
-                <include
-                    android:id="@+id/tile_route_download"
-                    layout="@layout/item_route_action_tile" />
+            <include
+                android:id="@+id/tile_route_update_rule_sets"
+                layout="@layout/item_route_action_tile" />
 
-                <include
-                    android:id="@+id/tile_route_update_all"
-                    layout="@layout/item_route_action_tile" />
+            <include
+                android:id="@+id/tile_route_refresh_repo"
+                layout="@layout/item_route_action_tile" />
 
-                <include
-                    android:id="@+id/tile_route_update_rule_sets"
-                    layout="@layout/item_route_action_tile" />
-
-                <include
-                    android:id="@+id/tile_route_refresh_repo"
-                    layout="@layout/item_route_action_tile" />
-
-                <include
-                    android:id="@+id/tile_routing_settings"
-                    layout="@layout/item_route_action_tile" />
-            </LinearLayout>
-
-        </LinearLayout>
-
+            <include
+                android:id="@+id/tile_routing_settings"
+                layout="@layout/item_route_action_tile" />
+        </io.nekohasekai.sagernet.ui.route.RouteActionGrid>
     </com.google.android.material.card.MaterialCardView>
 
     <LinearLayout
@@ -96,12 +79,24 @@
 
         <TextView
             android:id="@+id/route_profiles_header"
-            android:layout_width="0dp"
-            android:layout_weight="1"
+            android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:textSize="16sp"
             android:textStyle="bold"
             android:textColor="?android:attr/textColorPrimary"
             android:text="@string/route_profiles" />
+
+        <TextView
+            android:id="@+id/route_profile_count"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="8dp"
+            android:minWidth="26dp"
+            android:gravity="center"
+            android:paddingHorizontal="8dp"
+            android:paddingVertical="3dp"
+            android:textSize="12sp"
+            android:fontFamily="sans-serif-medium"
+            android:textColor="?android:attr/textColorPrimary" />
     </LinearLayout>
 </LinearLayout>

@@ -122,9 +122,9 @@ internal class DpiSheet(private val host: Activity, title: String) {
                         background = round(color(if (selected) attr.colorSecondaryContainer else attr.colorSurfaceContainerHigh), 0).apply {
                             cornerRadii = floatArrayOf(top, top, top, top, bottom, bottom, bottom, bottom)
                         }
-                        val attrs = host.obtainStyledAttributes(intArrayOf(android.R.attr.selectableItemBackground))
-                        foreground = attrs.getDrawable(0)
-                        attrs.recycle()
+                        foreground = io.nekohasekai.sagernet.ktx.shapeRipple(
+                            color(android.R.attr.colorControlHighlight), top, bottom,
+                        )
                         addView(ImageView(host).apply {
                             setImageResource(icons.getOrNull(i) ?: when {
                                 heading.startsWith("-") -> R.drawable.ic_baseline_code_24

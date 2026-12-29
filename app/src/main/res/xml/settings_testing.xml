@@ -12,7 +12,9 @@
             app:key="direct_test_url"
             app:title="@string/direct_test_url" />
         <SwitchPreference
-            app:icon="@drawable/ic_baseline_speed_24"
+            app:icon="@drawable/ic_baseline_hourglass_empty_24"
+            app:widgetLayout="@layout/preference_widget_expressive_switch"
+            app:singleLineTitle="false"
             app:key="url_test_check_stall"
             app:summary="@string/url_test_check_stall_sum"
             app:title="@string/url_test_check_stall" />

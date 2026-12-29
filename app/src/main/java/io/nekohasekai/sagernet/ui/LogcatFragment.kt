@@ -173,6 +173,7 @@ class LogcatFragment : ToolbarFragment(R.layout.layout_logcat),
         binding = LayoutLogcatBinding.bind(view)
         toolbar?.setTitle(R.string.menu_log)
         toolbar?.inflateMenu(R.menu.logcat_menu)
+        toolbar?.stylePillActions()
         toolbar?.menu?.let(::enableLogMenuIcons)
         toolbar?.setOnMenuItemClickListener(this)
         toolbar?.menu?.findItem(R.id.action_hide_sensitive)?.isChecked = DataStore.logExportRedact

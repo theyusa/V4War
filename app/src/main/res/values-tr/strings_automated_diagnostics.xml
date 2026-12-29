@@ -69,7 +69,7 @@
     <string name="automated_live_scope">Bu plan gerçek ağ testleri içerir. Canlı testler açık onay gerektirir; VPN profili ve ayarlar değiştirilmez.</string>
     <string name="automated_live_confirm_title">Canlı test başlatılsın mı?</string>
     <string name="automated_live_confirm">Seçilen canlı testler %1$s adresine bağlanır. Profil ve VPN ayarları değişmez. Direct ile aktif VPN testlerinin önkoşulları farklıdır; ayrı çalıştırın.</string>
-    <string name="automated_direct_https">Direct HTTPS</string>
+    <string name="automated_direct_https">Doğrudan HTTPS</string>
     <string name="automated_current_outbound_https">Aktif çıkış HTTPS</string>
     <string name="automated_live_vpn_note">Aktif VPN: Android bu uygulamanın V4War VPN bağlantısını kullandığını doğrulamalı. Yalnızca bu uygulama kimliği için HTTP 204 kontrol edilir.</string>
     <string name="automated_live_direct_note">Direct: proxy kullanmayan geçici çekirdek çalışır. Test hedefi genel IP adresinizi görebilir. VPN ve kill switch engeli aktif olmamalı. Test sırasında VPN başlatmayın; devam eden istek tamamlanabilir.</string>
@@ -99,7 +99,7 @@
     <string name="automated_dns_dot">VPN DNS (DoT)</string>
     <string name="automated_dns_doh">VPN DNS (DoH)</string>
     <string name="automated_live_dns_transport_note">DNS aktarım testleri doğrulanmış VPN ağı üzerinden Google Public DNS sunucusuna sabit bir A sorgusu gönderir. Şifreli aktarımda sertifika doğrulanır. DNS ayarlarını değiştirmez ve DNS sızıntısı olmadığını kanıtlamaz.</string>
-    <string name="automated_direct_doq">Direct DNS (DoQ)</string>
+    <string name="automated_direct_doq">Doğrudan DNS (DoQ)</string>
     <string name="automated_live_doq_note">Direct DoQ, yalnızca sabit QUIC çözümleyicisi olan izole bir core ile gerçek DNS sorgusu yapar. VPN bağlantısını kesin ve test sırasında başka bağlantı başlatmayın. VPN DNS veya sızıntı kaniti değildir. İptalde native sorgunun bitmesi beklenir.</string>
     <string name="automated_profile_matrix">Çoklu profil HTTPS</string>
     <string name="automated_profile_alias">Profil takma adı %1$d</string>

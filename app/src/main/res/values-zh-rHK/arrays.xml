@@ -1,29 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
 
-    <string-array name="language_entries">
-        <item>@string/follow_system</item>
-        <item>English</item>
-        <item>Türkçe</item>
-        <item>日本語</item>
-        <item>한국어</item>
-        <item>فارسی</item>
-        <item>Русский</item>
-        <item>簡體中文</item>
-        <item>繁體中文</item>
-    </string-array>
-    <string-array name="language_values">
-        <item></item>
-        <item>en</item>
-        <item>tr</item>
-        <item>ja</item>
-        <item>ko</item>
-        <item>fa</item>
-        <item>ru</item>
-        <item>zh-CN</item>
-        <item>zh-TW</item>
-    </string-array>
-
     <string-array name="int_array_2">
         <item>0</item>
         <item>1</item>
@@ -120,13 +97,6 @@
     <string-array name="mtu_select">
         <item>1500</item>
         <item>9000</item>
-    </string-array>
-
-    <string-array name="night_mode">
-        <item>@string/follow_system</item>
-        <item>@string/enable</item>
-        <item>@string/disable</item>
-        <item>@string/follow_battery_saver</item>
     </string-array>
 
     <string-array name="notification_action_entries">

@@ -2,7 +2,7 @@
 <resources>
     <string name="app_name" translatable="false">V4War</string>
     <string name="app_name_long" translatable="false">V4War for Android</string>
-    <string name="app_desc">The universal proxy toolchain for Android, written in Kotlin.</string>
+    <string name="app_desc">VPN and proxy client for Android.</string>
     <string name="project">Project</string>
     <string name="github">Source code</string>
     <string name="app_version">Version</string>
@@ -776,20 +776,20 @@
     <string name="mux_state_custom">Custom</string>
 
     <!-- settings screens (V4War reorganized) -->
-    <string name="settings_general">General &amp; Connection</string>
+    <string name="settings_general">General</string>
     <string name="settings_search_hint">Search settings…</string>
     <string name="settings_search_examples">Try searching: password, DNS, MTU, hotspot, WARP, language…</string>
     <string name="settings_search_empty">No settings found for \"%1$s\"</string>
     <string name="settings_search_clear">Clear search</string>
-    <string name="settings_general_sum">Service mode, VPN/TUN, local proxy, battery &amp; behaviour</string>
+    <string name="settings_general_sum">App behavior, battery and background activity</string>
     <string name="settings_appearance">Appearance &amp; Notifications</string>
-    <string name="settings_appearance_sum">Theme Studio, colors, haptics, profile list &amp; notifications</string>
+    <string name="settings_appearance_sum">Theme, language, haptics and notifications</string>
     <string name="settings_inbound">Inbound</string>
     <string name="settings_inbound_sum">Local proxy port, LAN access, authentication</string>
-    <string name="settings_tun">TUN / VPN</string>
+    <string name="settings_tun">Tunnel settings</string>
     <string name="settings_tun_sum">Stack, MTU, IPv6, private ranges, per-app proxy</string>
     <string name="settings_routing">Routing</string>
-    <string name="settings_routing_sum">Route profiles, domain strategies &amp; rulesets</string>
+    <string name="settings_routing_sum">Route profiles, rules and network actions</string>
     <string name="settings_dns">DNS</string>
     <string name="settings_dns_sum">Remote &amp; direct DNS, FakeIP, hosts, cache &amp; timeouts</string>
     <string name="settings_presets">Presets</string>
@@ -835,7 +835,7 @@
     <string name="cag_behaviour">Behaviour</string>
     <string name="cag_profile_list">Profile list</string>
     <string name="cag_notification">Notification</string>
-    <string name="cag_mixed_inbound">Mixed inbound (SOCKS + HTTP)</string>
+    <string name="cag_mixed_inbound">Local proxy (SOCKS and HTTP)</string>
     <string name="cag_authentication">Authentication</string>
     <string name="cag_advanced">Advanced</string>
     <string name="cag_interface">Interface</string>
@@ -1025,7 +1025,7 @@
     <string name="app_not_installed">%s (not installed)</string>
     <string name="block_excluded_apps">Keep excluded apps out</string>
     <string name="route_new">New</string>
-    <string name="route_new_structured">Structured profile</string>
+    <string name="route_new_structured">Configure profile</string>
     <string name="route_new_remote">Remote profile</string>
     <string name="route_import">Import</string>
     <string name="route_download_profiles">Download profiles</string>
@@ -1439,15 +1439,15 @@
     <string name="profiles_sort_address">Address</string>
     <string name="profiles_sort_name">Name</string>
     <string name="profiles_sort_country">Country</string>
-    <string name="route_tile_new">New</string>
+    <string name="route_tile_new">New profile</string>
     <string name="route_tile_warp">WARP</string>
-    <string name="route_tile_tester">Lookup</string>
-    <string name="route_tile_import">Import</string>
+    <string name="route_tile_tester">Test route</string>
+    <string name="route_tile_import">Paste</string>
     <string name="route_tile_scan">Scan QR</string>
-    <string name="route_tile_download">Download</string>
-    <string name="route_tile_update_all">Update</string>
-    <string name="route_tile_update_rule_sets">Rule-sets</string>
-    <string name="route_tile_refresh_repo">Repo</string>
+    <string name="route_tile_download">Get profiles</string>
+    <string name="route_tile_update_all">Update all</string>
+    <string name="route_tile_update_rule_sets">Update rules</string>
+    <string name="route_tile_refresh_repo">Sync list</string>
     <string name="route_tile_settings">Settings</string>
     <string name="route_quick_actions">Quick actions</string>
     <string name="profiles_sort_test_result">Test result</string>
@@ -3640,8 +3640,8 @@
     <string name="smart_connect_tile_hint">Fastest server</string>
     <string name="smart_connect_tile_alive">%1$d/%2$d ok</string>
     <string name="home_route_rules_short">%1$d rules</string>
-    <string name="about_protocols_title">Supported protocols &amp; cores</string>
-    <string name="about_protocols_summary">sing-box · Xray · Transports &amp; DNS</string>
+    <string name="about_protocols_title">Supported protocols</string>
+    <string name="about_protocols_summary">Built-in protocols, plugins and DNS</string>
     <string name="about_protocols_core_versions">Active cores: %1$s</string>
     <string name="about_protocols_singbox_section">sing-box Engine</string>
     <string name="about_protocols_singbox_items">• Protocols: VLESS, VMess, Trojan, Shadowsocks (incl. 2022), SOCKS5, HTTP, Direct, Proxy Chain\n• Features: Smart Connect (urltest), Routing &amp; .srs Rule-Sets, DoH / DoT / DoQ / DoH3 / FakeIP DNS, DNS AdBlock</string>
@@ -4150,4 +4150,12 @@
     <string name="choose_file">Choose file</string>
     <string name="pem_no_certificate">No PEM or DER certificate found in the selected file.</string>
     <string name="pem_no_private_key">No PEM, DER, or OpenSSH private key found in the selected file.</string>
+    <string name="about_copy_all">Copy all</string>
+    <string name="about_proxies">Built-in proxies</string>
+    <string name="about_quic">QUIC and tunnels</string>
+    <string name="about_vpn">VPN and mesh</string>
+    <string name="about_plugins">Requires a plugin</string>
+    <string name="about_transport">Transport and security</string>
+    <string name="about_routing">DNS and routing</string>
+    <string name="about_routes">Direct routing, proxy chains, Smart Connect, DNS ad blocking, GeoIP and GeoSite</string>
 </resources>

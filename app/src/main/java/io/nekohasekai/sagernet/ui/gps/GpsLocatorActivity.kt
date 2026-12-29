@@ -90,7 +90,7 @@ class GpsLocatorActivity : ThemedActivity() {
 
     private var currentPin: GpsPoint = GpsPoint(41.0082, 28.9784, 32.0, "Istanbul")
     private var draftRoutePoints = mutableListOf<GpsPoint>()
-    private var draftRouteName = "Custom Route"
+    private lateinit var draftRouteName: String
     private var draftSpeedMultiplier = 1f
     private var draftBaseSpeedMps = RouteSimulator.DEFAULT_BASE_SPEED_MPS
     private var draftWaypointPauseSec = 0.0
@@ -112,7 +112,7 @@ class GpsLocatorActivity : ThemedActivity() {
         if (locGranted) {
             pending?.invoke()
         } else {
-            snackbar("Location permission is required to run Mock GPS foreground service.").show()
+            snackbar(getString(R.string.gps_ui_location_needed)).show()
         }
     }
 
@@ -125,18 +125,18 @@ class GpsLocatorActivity : ThemedActivity() {
             val text = contentResolver.openInputStream(uri)?.bufferedReader()?.use { it.readText() }.orEmpty()
             val points = GpxKmlCodec.decodeAuto(text, nameHint)
             if (points.size < 2) {
-                snackbar("No valid route waypoints (>= 2) found in file.").show()
+                snackbar(getString(R.string.gps_ui_no_route)).show()
             } else {
                 draftRoutePoints.clear()
                 draftRoutePoints.addAll(points)
-                draftRouteName = nameHint.substringAfterLast('/').substringBeforeLast('.').ifBlank { "Imported Route" }
+                draftRouteName = nameHint.substringAfterLast('/').substringBeforeLast('.').ifBlank { getString(R.string.gps_ui_import_title) }
                 routeTapMode = false
                 renderRouteOnMap(centerOnRoute = true)
                 renderRoutePlaybackBar()
-                snackbar("Imported ${points.size} waypoints (${GeoMath.formatDistance(GeoMath.totalDistanceMeters(points))}).").show()
+                snackbar(getString(R.string.gps_ui_import_done, points.size, GeoMath.formatDistance(GeoMath.totalDistanceMeters(points)))).show()
             }
         }.onFailure { e ->
-            snackbar("Import failed: ${e.message ?: "invalid file"}").show()
+            snackbar(getString(R.string.gps_ui_import_fail, e.message.orEmpty())).show()
         }
     }
 
@@ -147,9 +147,9 @@ class GpsLocatorActivity : ThemedActivity() {
         runCatching {
             val gpx = GpxKmlCodec.encodeGpx(draftRouteName, draftRoutePoints)
             contentResolver.openOutputStream(uri)?.bufferedWriter()?.use { it.write(gpx) }
-            snackbar("Exported GPX route.").show()
+            snackbar(getString(R.string.gps_ui_export_gpx_ok)).show()
         }.onFailure { e ->
-            snackbar("Export failed: ${e.message}").show()
+            snackbar(getString(R.string.gps_ui_export_failed, e.message.orEmpty())).show()
         }
     }
 
@@ -160,14 +160,15 @@ class GpsLocatorActivity : ThemedActivity() {
         runCatching {
             val kml = GpxKmlCodec.encodeKml(draftRouteName, draftRoutePoints)
             contentResolver.openOutputStream(uri)?.bufferedWriter()?.use { it.write(kml) }
-            snackbar("Exported KML route.").show()
+            snackbar(getString(R.string.gps_ui_export_kml_ok)).show()
         }.onFailure { e ->
-            snackbar("Export failed: ${e.message}").show()
+            snackbar(getString(R.string.gps_ui_export_failed, e.message.orEmpty())).show()
         }
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        draftRouteName = getString(R.string.gps_ui_custom_route)
         configureOsmdroid()
 
         binding = ActivityGpsLocatorBinding.inflate(layoutInflater)
@@ -281,7 +282,7 @@ class GpsLocatorActivity : ThemedActivity() {
                             latitude = p.latitude,
                             longitude = p.longitude,
                             altitudeMeters = currentPin.altitudeMeters,
-                            name = "WP ${draftRoutePoints.size + 1}",
+                            name = getString(R.string.gps_ui_waypoint, draftRoutePoints.size + 1),
                         ),
                     )
                 } else {
@@ -290,7 +291,7 @@ class GpsLocatorActivity : ThemedActivity() {
                             latitude = p.latitude,
                             longitude = p.longitude,
                             altitudeMeters = currentPin.altitudeMeters,
-                            name = "Map Pin",
+                            name = getString(R.string.gps_ui_map_pin),
                         ),
                         zoomTo = null,
                         recordSource = "Map Tap",
@@ -305,10 +306,10 @@ class GpsLocatorActivity : ThemedActivity() {
                         latitude = p.latitude,
                         longitude = p.longitude,
                         altitudeMeters = currentPin.altitudeMeters,
-                        name = "Map Pin",
+                        name = getString(R.string.gps_ui_map_pin),
                     ),
                     zoomTo = null,
-                    recordSource = "Map Pin",
+                    recordSource = getString(R.string.gps_ui_map_pin),
                 )
                 return true
             }
@@ -318,7 +319,7 @@ class GpsLocatorActivity : ThemedActivity() {
         val marker = Marker(map).apply {
             position = GeoPoint(currentPin.latitude, currentPin.longitude)
             setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_BOTTOM)
-            title = currentPin.name.ifBlank { "Mock Pin" }
+            title = currentPin.name.ifBlank { getString(R.string.gps_ui_mock_pin) }
             isDraggable = true
             setOnMarkerDragListener(object : Marker.OnMarkerDragListener {
                 override fun onMarkerDrag(marker: Marker) {
@@ -333,7 +334,7 @@ class GpsLocatorActivity : ThemedActivity() {
                             latitude = pos.latitude,
                             longitude = pos.longitude,
                             altitudeMeters = currentPin.altitudeMeters,
-                            name = "Dragged Pin",
+                            name = getString(R.string.gps_ui_dragged),
                         ),
                         zoomTo = null,
                         recordSource = "Drag Pin",
@@ -548,9 +549,9 @@ class GpsLocatorActivity : ThemedActivity() {
         if (!MockLocationSetupHelper.isMockLocationAppSelected(this)) {
             refreshSetupBanner()
             val dlg = MaterialAlertDialogBuilder(this)
-                .setTitle("Enable Mock Location App")
-                .setMessage("To mock GPS without root, open Developer Options -> Select mock location app and choose V4War.")
-                .setPositiveButton("Open Developer Options") { _, _ ->
+                .setTitle(getString(R.string.gps_ui_setup_prompt))
+                .setMessage(getString(R.string.gps_ui_setup_steps))
+                .setPositiveButton(getString(R.string.gps_ui_developer)) { _, _ ->
                     MockLocationSetupHelper.openDeveloperSettings(this)
                 }
                 .setNegativeButton(android.R.string.cancel, null)
@@ -570,9 +571,9 @@ class GpsLocatorActivity : ThemedActivity() {
         if (!MockLocationSetupHelper.canDrawOverlays(this)) {
             binding.chipJoystick.isChecked = false
             val dlg = MaterialAlertDialogBuilder(this)
-                .setTitle("Overlay Permission Required")
-                .setMessage("Grant 'Display over other apps' so the floating GPS directional joystick stays visible over maps and other apps.")
-                .setPositiveButton("Open Settings") { _, _ ->
+                .setTitle(getString(R.string.gps_ui_overlay_needed))
+                .setMessage(getString(R.string.gps_ui_overlay_explain))
+                .setPositiveButton(getString(R.string.gps_ui_settings_open)) { _, _ ->
                     MockLocationSetupHelper.openOverlaySettings(this)
                 }
                 .setNegativeButton(android.R.string.cancel, null)
@@ -582,13 +583,13 @@ class GpsLocatorActivity : ThemedActivity() {
         }
         if (!FloatingJoystickService.start(this)) {
             binding.chipJoystick.isChecked = false
-            snackbar("Unable to start floating joystick overlay.").show()
+            snackbar(getString(R.string.gps_ui_overlay_fail)).show()
         }
     }
 
     private fun matchActiveVpnExitLocation() {
         if (!DataStore.serviceState.connected) {
-            snackbar("Connect a VPN profile first to match its exit location.").show()
+            snackbar(getString(R.string.gps_ui_connect_first)).show()
             return
         }
         vpnMatchJob?.cancel()
@@ -612,9 +613,9 @@ class GpsLocatorActivity : ThemedActivity() {
                     name = placeLabel,
                 )
                 movePinTo(target, zoomTo = 12.0, recordSource = "VPN Exit (${exit.ip})")
-                snackbar("Matched VPN exit: $placeLabel (${exit.ip}) via ${exit.source}").show()
+                snackbar(getString(R.string.gps_ui_matched, placeLabel, exit.ip, exit.source)).show()
             }.onFailure { e ->
-                snackbar(e.message ?: "Failed to resolve VPN exit location.").show()
+                snackbar(e.message ?: getString(R.string.gps_ui_exit_fail)).show()
             }
         }
     }
@@ -663,7 +664,7 @@ class GpsLocatorActivity : ThemedActivity() {
     private fun formatCoordsLine(lat: Double, lon: Double, alt: Double): String {
         return String.format(
             Locale.US,
-            "%s · Alt %.0fm",
+            "%s · %.0f m",
             GeoMath.formatWgs84(lat, lon, 6),
             alt,
         )
@@ -680,8 +681,8 @@ class GpsLocatorActivity : ThemedActivity() {
 
         binding.badgeMockStatus.text = when {
             !st.isMocking -> getString(R.string.gps_status_standby)
-            st.isRouteMode && st.isRoutePaused -> "Route Paused"
-            st.isRouteMode -> String.format(Locale.US, "Route %.0fx", st.routeSpeedMultiplier)
+            st.isRouteMode && st.isRoutePaused -> getString(R.string.gps_ui_paused)
+            st.isRouteMode -> getString(R.string.gps_ui_route_label) + String.format(Locale.US, " %.0fx", st.routeSpeedMultiplier)
             else -> getString(R.string.gps_status_mocking)
         }
         binding.btnToggleMock.text = if (st.isMocking) getString(R.string.gps_stop_mock) else getString(R.string.gps_start_mock)
@@ -720,14 +721,14 @@ class GpsLocatorActivity : ThemedActivity() {
         if (st.isRouteMode) {
             val pct = (st.routeProgress * 100f).toInt()
             val segInfo = if (st.routeTotalSegments > 0) "WP ${st.routeSegmentIndex + 1}/${st.routeTotalSegments + 1}" else ""
-            binding.textRouteStatus.text = "${st.routeName.ifBlank { "Route" }} · $segInfo ($pct%)"
+            binding.textRouteStatus.text = "${st.routeName.ifBlank { getString(R.string.gps_ui_route_label) }} · $segInfo ($pct%)"
             binding.progressRoute.progress = (st.routeProgress * 1000f).toInt().coerceIn(0, 1000)
             binding.btnRoutePlayPause.setImageResource(
                 if (st.isRoutePaused) R.drawable.ic_notification_next else R.drawable.ic_baseline_timelapse_24,
             )
         } else {
             val dist = GeoMath.formatDistance(GeoMath.totalDistanceMeters(draftRoutePoints))
-            binding.textRouteStatus.text = "$draftRouteName · ${draftRoutePoints.size} pts · $dist"
+            binding.textRouteStatus.text = getString(R.string.gps_ui_route_info, draftRouteName, draftRoutePoints.size, dist)
             binding.progressRoute.progress = 0
             binding.btnRoutePlayPause.setImageResource(R.drawable.ic_notification_next)
         }
@@ -763,7 +764,7 @@ class GpsLocatorActivity : ThemedActivity() {
                 val m = Marker(map).apply {
                     position = GeoPoint(wp.latitude, wp.longitude)
                     setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_CENTER)
-                    title = wp.name.ifBlank { "Waypoint ${idx + 1}" }
+                    title = wp.name.ifBlank { getString(R.string.gps_ui_waypoint, idx + 1) }
                 }
                 waypointMarkers.add(m)
                 map.overlays.add(m)
@@ -779,13 +780,13 @@ class GpsLocatorActivity : ThemedActivity() {
 
     private fun startDraftRoutePlayback() {
         if (draftRoutePoints.size < 2) {
-            snackbar("Add at least 2 waypoints to play a route.").show()
+            snackbar(getString(R.string.gps_ui_play_min)).show()
             return
         }
         ensureReadyAndRun {
             val route = SavedRoute(
                 id = UUID.randomUUID().toString(),
-                name = draftRouteName.ifBlank { "Route" },
+                name = draftRouteName.ifBlank { getString(R.string.gps_ui_route_label) },
                 points = draftRoutePoints.toList(),
                 loop = draftLoop,
                 speedMultiplier = draftSpeedMultiplier,
@@ -808,7 +809,7 @@ class GpsLocatorActivity : ThemedActivity() {
             setSingleLine(true)
         }
         val inputAlt = EditText(this).apply {
-            hint = "Altitude (meters)"
+            hint = getString(R.string.gps_ui_altitude_hint)
             setText(String.format(Locale.US, "%.1f", currentPin.altitudeMeters))
             inputType = InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_DECIMAL or InputType.TYPE_NUMBER_FLAG_SIGNED
             setSingleLine(true)
@@ -817,12 +818,12 @@ class GpsLocatorActivity : ThemedActivity() {
         container.addView(inputAlt)
 
         val dlg = MaterialAlertDialogBuilder(this)
-            .setTitle("Enter WGS84 Coordinates")
+            .setTitle(getString(R.string.gps_ui_wgs_title))
             .setView(container)
             .setPositiveButton(android.R.string.ok) { _, _ ->
                 val parsed = GeoMath.parseWgs84(inputCoords.text?.toString().orEmpty())
                 if (parsed == null) {
-                    snackbar("Invalid WGS84 coordinates. Use 'lat, lon' or DMS.").show()
+                    snackbar(getString(R.string.gps_ui_wgs_invalid)).show()
                     return@setPositiveButton
                 }
                 val alt = inputAlt.text?.toString()?.toDoubleOrNull()?.takeIf { it.isFinite() } ?: currentPin.altitudeMeters
@@ -844,14 +845,14 @@ class GpsLocatorActivity : ThemedActivity() {
         val primaryInk = getColorAttr(android.R.attr.textColorPrimary)
         val secondaryInk = getColorAttr(android.R.attr.textColorSecondary)
 
-        root.addView(createSheetHeader("Search Place or City"))
+        root.addView(createSheetHeader(getString(R.string.gps_ui_place_search)))
 
         val searchRow = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
         }
         val editSearch = EditText(this).apply {
-            hint = "City, country, address, or lat, lon"
+            hint = getString(R.string.gps_ui_place_hint)
             setTextColor(primaryInk)
             setHintTextColor(secondaryInk)
             imeOptions = EditorInfo.IME_ACTION_SEARCH
@@ -859,7 +860,7 @@ class GpsLocatorActivity : ThemedActivity() {
             layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
         }
         val btnOnline = MaterialButton(this).apply {
-            text = "Online"
+            text = getString(R.string.gps_ui_online)
             minHeight = dp2px(38)
             insetTop = 0
             insetBottom = 0
@@ -871,7 +872,7 @@ class GpsLocatorActivity : ThemedActivity() {
         root.addView(searchRow)
 
         val statusLabel = TextView(this).apply {
-            text = "Offline capitals & major cities index"
+            text = getString(R.string.gps_ui_index_label)
             textSize = 11.5f
             setTextColor(secondaryInk)
             setPadding(0, dp2px(6), 0, dp2px(8))
@@ -891,7 +892,7 @@ class GpsLocatorActivity : ThemedActivity() {
             resultsContainer.removeAllViews()
             if (items.isEmpty()) {
                 resultsContainer.addView(TextView(this).apply {
-                    text = "No matching places."
+                    text = getString(R.string.gps_ui_no_places)
                     setTextColor(secondaryInk)
                     setPadding(dp2px(4), dp2px(12), dp2px(4), dp2px(12))
                 })
@@ -901,7 +902,7 @@ class GpsLocatorActivity : ThemedActivity() {
                 val row = createSheetRowCard(
                     title = item.displayName,
                     subtitle = "${item.subtitle} · ${GeoMath.formatWgs84(item.latitude, item.longitude, 4)}",
-                    badgeText = if (item.isOffline) "Offline" else "OSM",
+                    badgeText = if (item.isOffline) getString(R.string.gps_ui_offline) else "OSM",
                     badgeColor = if (item.isOffline) accent else ExpressiveSettingsHelper.resolveSemanticColor(this, ExpressiveSettingsHelper.SemanticRole.INFO),
                 )
                 row.setOnClickListener {
@@ -920,20 +921,20 @@ class GpsLocatorActivity : ThemedActivity() {
             val q = editSearch.text?.toString().orEmpty().trim()
             if (q.isEmpty()) return
             GeoMath.parseWgs84(q)?.let { (lat, lon) ->
-                movePinTo(GpsPoint(lat, lon, currentPin.altitudeMeters, "Coordinates"), zoomTo = 14.0, recordSource = "WGS84 Search")
+                movePinTo(GpsPoint(lat, lon, currentPin.altitudeMeters, getString(R.string.gps_ui_coordinates)), zoomTo = 14.0, recordSource = "WGS84 Search")
                 dialog.dismiss()
                 return
             }
-            statusLabel.text = "Searching OpenStreetMap Nominatim..."
+            statusLabel.text = getString(R.string.gps_ui_searching)
             btnOnline.isEnabled = false
             lifecycleScope.launch {
                 val res = NominatimGeocoder.search(q)
                 btnOnline.isEnabled = true
                 res.onSuccess { list ->
-                    statusLabel.text = if (list.isEmpty()) "No online results." else "OpenStreetMap Nominatim results (${list.size})"
+                    statusLabel.text = if (list.isEmpty()) getString(R.string.gps_ui_no_results) else getString(R.string.gps_ui_results, list.size)
                     renderSearchList(list)
                 }.onFailure { e ->
-                    statusLabel.text = "Online search failed: ${e.message ?: "network error"}"
+                    statusLabel.text = getString(R.string.gps_ui_search_fail, e.message.orEmpty())
                 }
             }
         }
@@ -943,7 +944,7 @@ class GpsLocatorActivity : ThemedActivity() {
             override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) = Unit
             override fun afterTextChanged(s: Editable?) {
                 val q = s?.toString().orEmpty()
-                statusLabel.text = if (q.isBlank()) "Offline capitals & major cities" else "Offline quick index"
+                statusLabel.text = if (q.isBlank()) getString(R.string.gps_ui_local_cities) else getString(R.string.gps_ui_quick_index)
                 renderSearchList(CityQuickIndex.search(this@GpsLocatorActivity, q))
             }
         })
@@ -971,26 +972,26 @@ class GpsLocatorActivity : ThemedActivity() {
         val accent = ExpressiveSettingsHelper.resolveAccentColor(this)
         val secondaryInk = getColorAttr(android.R.attr.textColorSecondary)
 
-        root.addView(createSheetHeader("Favorites & History"))
+        root.addView(createSheetHeader(getString(R.string.gps_ui_saved_header)))
 
         val tabRow = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             setPadding(0, 0, 0, dp2px(8))
         }
         val chipFavs = Chip(this).apply {
-            text = "Favorites"
+            text = getString(R.string.gps_ui_favorites)
             isCheckable = true
             isChecked = true
             ExpressiveSettingsHelper.styleExpressiveChip(this)
         }
         val chipHist = Chip(this).apply {
-            text = "History"
+            text = getString(R.string.gps_ui_history)
             isCheckable = true
             isChecked = false
             ExpressiveSettingsHelper.styleExpressiveChip(this)
         }
         val btnClearOrAdd = MaterialButton(this).apply {
-            text = "+ Save Pin"
+            text = getString(R.string.gps_ui_save_pin)
             minHeight = dp2px(36)
             insetTop = 0
             insetBottom = 0
@@ -1032,14 +1033,14 @@ class GpsLocatorActivity : ThemedActivity() {
         fun refreshList() {
             listContainer.removeAllViews()
             groupStrip.visibility = if (showingHistory) View.GONE else View.VISIBLE
-            btnClearOrAdd.text = if (showingHistory) "Clear" else "+ Save Pin"
+            btnClearOrAdd.text = if (showingHistory) getString(R.string.gps_ui_clear) else getString(R.string.gps_ui_save_pin)
 
             if (!showingHistory) {
                 groupStrip.removeAllViews()
                 val groups = listOf<String?>(null) + repository.getFavoriteGroups()
                 for (grp in groups) {
                     val chip = Chip(this).apply {
-                        text = grp ?: "All"
+                        text = grp ?: getString(R.string.gps_ui_all)
                         isCheckable = true
                         isChecked = grp == selectedGroup
                         ExpressiveSettingsHelper.styleExpressiveChip(this)
@@ -1056,7 +1057,7 @@ class GpsLocatorActivity : ThemedActivity() {
                 val favs = repository.getFavorites().filter { selectedGroup == null || it.group == selectedGroup }
                 if (favs.isEmpty()) {
                     listContainer.addView(TextView(this).apply {
-                        text = "No favorites in this group yet."
+                        text = getString(R.string.gps_ui_no_favs)
                         setTextColor(secondaryInk)
                         setPadding(dp2px(4), dp2px(12), dp2px(4), dp2px(12))
                     })
@@ -1066,7 +1067,7 @@ class GpsLocatorActivity : ThemedActivity() {
                     val row = createSheetRowCard(
                         title = fav.name,
                         subtitle = "${fav.group} · ${GeoMath.formatWgs84(fav.latitude, fav.longitude, 5)}",
-                        badgeText = "Go",
+                        badgeText = getString(R.string.gps_ui_go),
                         badgeColor = accent,
                         onDelete = {
                             repository.deleteFavorite(fav.id)
@@ -1087,7 +1088,7 @@ class GpsLocatorActivity : ThemedActivity() {
                 val history = repository.getHistory()
                 if (history.isEmpty()) {
                     listContainer.addView(TextView(this).apply {
-                        text = "No location history yet."
+                        text = getString(R.string.gps_ui_no_history)
                         setTextColor(secondaryInk)
                         setPadding(dp2px(4), dp2px(12), dp2px(4), dp2px(12))
                     })
@@ -1097,7 +1098,7 @@ class GpsLocatorActivity : ThemedActivity() {
                     val row = createSheetRowCard(
                         title = entry.label,
                         subtitle = "${entry.source} · ${GeoMath.formatWgs84(entry.latitude, entry.longitude, 5)}",
-                        badgeText = "Use",
+                        badgeText = getString(R.string.gps_ui_use),
                         badgeColor = ExpressiveSettingsHelper.resolveSemanticColor(this, ExpressiveSettingsHelper.SemanticRole.INFO),
                     )
                     row.setOnClickListener {
@@ -1151,12 +1152,12 @@ class GpsLocatorActivity : ThemedActivity() {
             setPadding(dp2px(20), dp2px(10), dp2px(20), dp2px(4))
         }
         val editName = EditText(this).apply {
-            hint = "Favorite name"
+            hint = getString(R.string.gps_ui_favorite_name)
             setText(point.name.ifBlank { GeoMath.formatWgs84(point.latitude, point.longitude, 4) })
             setSingleLine(true)
         }
         val editGroup = EditText(this).apply {
-            hint = "Group (e.g. Default, VPN Exits, Work, Travel)"
+            hint = getString(R.string.gps_ui_group_hint)
             setText("Default")
             setSingleLine(true)
         }
@@ -1164,10 +1165,10 @@ class GpsLocatorActivity : ThemedActivity() {
         layout.addView(editGroup)
 
         val dlg = MaterialAlertDialogBuilder(this)
-            .setTitle("Bookmark Location")
+            .setTitle(getString(R.string.gps_ui_bookmark_title))
             .setView(layout)
-            .setPositiveButton("Save") { _, _ ->
-                val name = editName.text?.toString()?.trim().orEmpty().ifBlank { "Saved Pin" }
+            .setPositiveButton(getString(R.string.gps_ui_save)) { _, _ ->
+                val name = editName.text?.toString()?.trim().orEmpty().ifBlank { getString(R.string.gps_ui_saved_pin) }
                 val group = editGroup.text?.toString()?.trim().orEmpty().ifBlank { "Default" }
                 repository.saveFavorite(
                     FavoriteLocation(
@@ -1179,7 +1180,7 @@ class GpsLocatorActivity : ThemedActivity() {
                         altitudeMeters = point.altitudeMeters,
                     ),
                 )
-                snackbar("Saved '$name' to $group.").show()
+                snackbar(getString(R.string.gps_ui_location_saved, name, group)).show()
             }
             .setNegativeButton(android.R.string.cancel, null)
             .show()
@@ -1192,10 +1193,10 @@ class GpsLocatorActivity : ThemedActivity() {
         val accent = ExpressiveSettingsHelper.resolveAccentColor(this)
         val secondaryInk = getColorAttr(android.R.attr.textColorSecondary)
 
-        root.addView(createSheetHeader("Route Editor & GPX/KML"))
+        root.addView(createSheetHeader(getString(R.string.gps_ui_editor)))
 
         val nameInput = EditText(this).apply {
-            hint = "Route name"
+            hint = getString(R.string.gps_ui_route_hint)
             setText(draftRouteName)
             setSingleLine(true)
             setTextColor(getColorAttr(android.R.attr.textColorPrimary))
@@ -1203,14 +1204,15 @@ class GpsLocatorActivity : ThemedActivity() {
         }
         root.addView(nameInput)
 
-        // Editor action buttons row 1: Tap Map, Add Current Pin, Import, Export GPX, Export KML
-        val actionsScroll = android.widget.HorizontalScrollView(this).apply {
-            isHorizontalScrollBarEnabled = false
-            setPadding(0, dp2px(6), 0, dp2px(6))
+        fun chipRow() = com.google.android.material.chip.ChipGroup(this).apply {
+            isSingleLine = false
+            chipSpacingHorizontal = dp2px(5)
+            chipSpacingVertical = dp2px(4)
+            setPadding(0, dp2px(4), 0, dp2px(4))
         }
-        val actionsRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-        actionsScroll.addView(actionsRow)
-        root.addView(actionsScroll)
+
+        val actionsRow = chipRow()
+        root.addView(actionsRow)
 
         fun addChipAction(label: String, iconRes: Int, onClick: () -> Unit) {
             val c = Chip(this).apply {
@@ -1221,9 +1223,7 @@ class GpsLocatorActivity : ThemedActivity() {
                 ExpressiveSettingsHelper.styleExpressiveChip(this)
                 setOnClickListener { onClick() }
             }
-            actionsRow.addView(c, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
-                marginEnd = dp2px(6)
-            })
+            actionsRow.addView(c)
         }
 
         val summaryText = TextView(this).apply {
@@ -1233,22 +1233,19 @@ class GpsLocatorActivity : ThemedActivity() {
         }
 
         val waypointsContainer = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        val scroll = ScrollView(this).apply {
-            layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp2px(240))
-            addView(waypointsContainer)
-        }
+
 
         fun refreshSheet() {
             val dist = GeoMath.formatDistance(GeoMath.totalDistanceMeters(draftRoutePoints))
-            summaryText.text = "Waypoints: ${draftRoutePoints.size} · Distance: $dist · Speed: ${draftSpeedMultiplier.toInt()}x · Base: ${draftBaseSpeedMps.toInt()} m/s · Pause: ${draftWaypointPauseSec.toInt()}s"
+            summaryText.text = getString(R.string.gps_ui_summary, draftRoutePoints.size, dist, draftSpeedMultiplier.toInt(), draftBaseSpeedMps, draftWaypointPauseSec.toInt())
             waypointsContainer.removeAllViews()
 
             if (draftRoutePoints.isNotEmpty()) {
                 for ((idx, wp) in draftRoutePoints.withIndex()) {
                     val row = createSheetRowCard(
-                        title = "${idx + 1}. ${wp.name.ifBlank { "Waypoint ${idx + 1}" }}",
+                        title = "${idx + 1}. ${wp.name.ifBlank { getString(R.string.gps_ui_waypoint, idx + 1) }}",
                         subtitle = GeoMath.formatWgs84(wp.latitude, wp.longitude, 5),
-                        badgeText = "Pin",
+                        badgeText = getString(R.string.gps_ui_pin),
                         badgeColor = accent,
                         onDelete = {
                             draftRoutePoints.removeAt(idx)
@@ -1267,7 +1264,7 @@ class GpsLocatorActivity : ThemedActivity() {
             val saved = repository.getSavedRoutes()
             if (saved.isNotEmpty()) {
                 waypointsContainer.addView(TextView(this).apply {
-                    text = "Saved Routes"
+                    text = getString(R.string.gps_ui_saved_routes)
                     textSize = 12.5f
                     setTextColor(accent)
                     setPadding(dp2px(4), dp2px(10), dp2px(4), dp2px(4))
@@ -1276,8 +1273,8 @@ class GpsLocatorActivity : ThemedActivity() {
                     val d = GeoMath.formatDistance(GeoMath.totalDistanceMeters(sr.points))
                     val row = createSheetRowCard(
                         title = sr.name,
-                        subtitle = "${sr.points.size} pts · $d · ${sr.speedMultiplier.toInt()}x",
-                        badgeText = "Load",
+                        subtitle = getString(R.string.gps_ui_saved_summary, sr.points.size, d, sr.speedMultiplier.toInt()),
+                        badgeText = getString(R.string.gps_ui_load),
                         badgeColor = ExpressiveSettingsHelper.resolveSemanticColor(this, ExpressiveSettingsHelper.SemanticRole.INFO),
                         onDelete = {
                             repository.deleteRoute(sr.id)
@@ -1302,37 +1299,37 @@ class GpsLocatorActivity : ThemedActivity() {
             }
         }
 
-        addChipAction("+ Add Pin", R.drawable.ic_baseline_push_pin_24) {
-            appendRouteWaypoint(currentPin.copy(name = currentPin.name.ifBlank { "WP ${draftRoutePoints.size + 1}" }))
+        addChipAction(getString(R.string.gps_ui_add_pin), R.drawable.ic_baseline_push_pin_24) {
+            appendRouteWaypoint(currentPin.copy(name = currentPin.name.ifBlank { getString(R.string.gps_ui_waypoint, draftRoutePoints.size + 1) }))
             refreshSheet()
         }
-        addChipAction("Tap Map", R.drawable.ic_baseline_add_road_24) {
+        addChipAction(getString(R.string.gps_ui_tap_map), R.drawable.ic_baseline_add_road_24) {
             routeTapMode = true
             binding.badgeRouteTapMode.visibility = View.VISIBLE
             dialog.dismiss()
-            snackbar("Tap anywhere on the map to append route waypoints.").show()
+            snackbar(getString(R.string.gps_ui_tap_hint)).show()
         }
-        addChipAction("Import GPX/KML", R.drawable.ic_baseline_upload_24) {
+        addChipAction(getString(R.string.gps_ui_import_file), R.drawable.ic_baseline_upload_24) {
             dialog.dismiss()
             startFilesForResult(importRouteLauncher, "*/*")
         }
-        addChipAction("Export GPX", R.drawable.ic_baseline_download_24) {
+        addChipAction(getString(R.string.gps_ui_export_gpx), R.drawable.ic_baseline_download_24) {
             if (draftRoutePoints.size < 2) {
-                snackbar("Need at least 2 waypoints to export.").show()
+                snackbar(getString(R.string.gps_ui_export_min)).show()
             } else {
                 draftRouteName = nameInput.text?.toString()?.trim().orEmpty().ifBlank { "route" }
                 exportGpxLauncher.launch("${draftRouteName.replace(' ', '_')}.gpx")
             }
         }
-        addChipAction("Export KML", R.drawable.ic_baseline_download_24) {
+        addChipAction(getString(R.string.gps_ui_export_kml), R.drawable.ic_baseline_download_24) {
             if (draftRoutePoints.size < 2) {
-                snackbar("Need at least 2 waypoints to export.").show()
+                snackbar(getString(R.string.gps_ui_export_min)).show()
             } else {
                 draftRouteName = nameInput.text?.toString()?.trim().orEmpty().ifBlank { "route" }
                 exportKmlLauncher.launch("${draftRouteName.replace(' ', '_')}.kml")
             }
         }
-        addChipAction("Clear", R.drawable.ic_baseline_delete_24) {
+        addChipAction(getString(R.string.gps_ui_clear), R.drawable.ic_baseline_delete_24) {
             draftRoutePoints.clear()
             renderRouteOnMap(centerOnRoute = false)
             renderRoutePlaybackBar()
@@ -1340,10 +1337,7 @@ class GpsLocatorActivity : ThemedActivity() {
         }
 
         // Speed 1x–5x + Base speed + Pause + Loop controls
-        val speedRow = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            setPadding(0, dp2px(4), 0, dp2px(4))
-        }
+        val speedRow = chipRow()
         val speedChips = mutableListOf<Pair<Float, Chip>>()
         for (mult in 1..5) {
             val mFloat = mult.toFloat()
@@ -1361,12 +1355,10 @@ class GpsLocatorActivity : ThemedActivity() {
                 }
             }
             speedChips.add(mFloat to c)
-            speedRow.addView(c, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
-                marginEnd = dp2px(5)
-            })
+            speedRow.addView(c)
         }
         val loopChip = Chip(this).apply {
-            text = "Loop"
+            text = getString(R.string.gps_ui_loop_label)
             isCheckable = true
             isChecked = draftLoop
             ExpressiveSettingsHelper.styleExpressiveChip(this)
@@ -1379,11 +1371,8 @@ class GpsLocatorActivity : ThemedActivity() {
         speedRow.addView(loopChip)
         root.addView(speedRow)
 
-        val modeRow = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            setPadding(0, 0, 0, dp2px(4))
-        }
-        listOf("Walk (1.5m/s)" to 1.5, "Bike (5m/s)" to 5.0, "Drive (14m/s)" to 14.0).forEach { (label, mps) ->
+        val modeRow = chipRow()
+        listOf(getString(R.string.gps_ui_walk) to 1.5, getString(R.string.gps_ui_bike) to 5.0, getString(R.string.gps_ui_drive) to 14.0).forEach { (label, mps) ->
             val c = Chip(this).apply {
                 text = label
                 isCheckable = false
@@ -1393,12 +1382,10 @@ class GpsLocatorActivity : ThemedActivity() {
                     refreshSheet()
                 }
             }
-            modeRow.addView(c, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
-                marginEnd = dp2px(6)
-            })
+            modeRow.addView(c)
         }
         val pauseChip = Chip(this).apply {
-            text = "Pause: ${draftWaypointPauseSec.toInt()}s"
+            text = getString(R.string.gps_ui_pause, draftWaypointPauseSec.toInt())
             isCheckable = false
             ExpressiveSettingsHelper.styleExpressiveChip(this)
             setOnClickListener {
@@ -1408,18 +1395,15 @@ class GpsLocatorActivity : ThemedActivity() {
                     5 -> 10.0
                     else -> 0.0
                 }
-                text = "Pause: ${draftWaypointPauseSec.toInt()}s"
+                text = getString(R.string.gps_ui_pause, draftWaypointPauseSec.toInt())
                 refreshSheet()
             }
         }
         modeRow.addView(pauseChip)
-        root.addView(android.widget.HorizontalScrollView(this).apply {
-            isHorizontalScrollBarEnabled = false
-            addView(modeRow)
-        })
+        root.addView(modeRow)
 
         root.addView(summaryText)
-        root.addView(scroll)
+        root.addView(waypointsContainer)
 
         // Bottom Save + Play buttons
         val footer = LinearLayout(this).apply {
@@ -1427,7 +1411,7 @@ class GpsLocatorActivity : ThemedActivity() {
             setPadding(0, dp2px(10), 0, 0)
         }
         val btnSave = MaterialButton(this).apply {
-            text = "Save Route"
+            text = getString(R.string.gps_ui_save_route)
             minHeight = dp2px(42)
             insetTop = 0
             insetBottom = 0
@@ -1435,10 +1419,10 @@ class GpsLocatorActivity : ThemedActivity() {
             ExpressiveSettingsHelper.styleOutlinedButton(this)
             setOnClickListener {
                 if (draftRoutePoints.size < 2) {
-                    snackbar("Add at least 2 waypoints to save.").show()
+                    snackbar(getString(R.string.gps_ui_save_min)).show()
                     return@setOnClickListener
                 }
-                draftRouteName = nameInput.text?.toString()?.trim().orEmpty().ifBlank { "Custom Route" }
+                draftRouteName = nameInput.text?.toString()?.trim().orEmpty().ifBlank { getString(R.string.gps_ui_custom_route) }
                 repository.saveRoute(
                     SavedRoute(
                         id = UUID.randomUUID().toString(),
@@ -1452,18 +1436,18 @@ class GpsLocatorActivity : ThemedActivity() {
                 )
                 renderRoutePlaybackBar()
                 refreshSheet()
-                snackbar("Saved route '$draftRouteName'.").show()
+                snackbar(getString(R.string.gps_ui_route_saved, draftRouteName)).show()
             }
         }
         val btnPlay = MaterialButton(this).apply {
-            text = "Start Playback"
+            text = getString(R.string.gps_ui_play)
             minHeight = dp2px(42)
             insetTop = 0
             insetBottom = 0
             cornerRadius = dp2px(14)
             ExpressiveSettingsHelper.stylePrimaryButton(this)
             setOnClickListener {
-                draftRouteName = nameInput.text?.toString()?.trim().orEmpty().ifBlank { "Custom Route" }
+                draftRouteName = nameInput.text?.toString()?.trim().orEmpty().ifBlank { getString(R.string.gps_ui_custom_route) }
                 dialog.dismiss()
                 startDraftRoutePlayback()
             }
@@ -1477,11 +1461,16 @@ class GpsLocatorActivity : ThemedActivity() {
         refreshSheet()
         dialog.setContentView(
             io.nekohasekai.sagernet.widget.LiveBackgroundView.wrapBottomSheetContent(
-                root,
+                androidx.core.widget.NestedScrollView(this).apply {
+                    background = root.background
+                    root.background = null
+                    addView(root)
+                },
                 dp2px(28).toFloat(),
             ),
         )
         dialog.show()
+        dialog.behavior.state = com.google.android.material.bottomsheet.BottomSheetBehavior.STATE_EXPANDED
     }
 
     private fun createThemedBottomSheet(): BottomSheetDialog = BottomSheetDialog(this)

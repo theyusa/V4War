@@ -607,9 +607,7 @@ class AutomatedDiagnosticsPanel(private val host: Fragment) {
                     gravity = Gravity.CENTER_VERTICAL
                     minimumHeight = dp(44)
                     setPadding(dp(2), dp(4), dp(4), dp(4))
-                    val out = TypedValue()
-                    context.theme.resolveAttribute(android.R.attr.selectableItemBackground, out, true)
-                    setBackgroundResource(out.resourceId)
+                    setBackgroundResource(R.drawable.expressive_row_ripple)
                     alpha = if (exclusion == null) 1f else 0.62f
                 }
                 val box = CheckBox(context).apply {

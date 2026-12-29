@@ -116,54 +116,53 @@ constructor(
         }
     }
 
-    private fun getThemeName(themeId: Int, isTr: Boolean): String {
+    private fun getThemeName(themeId: Int): String {
         return when (themeId) {
             Theme.BLACK -> context.getString(R.string.theme_special_black)
             Theme.WHITE -> context.getString(R.string.theme_special_white)
             Theme.LIGHT_GRAY -> context.getString(R.string.theme_special_light_gray)
             Theme.MONET -> "Material You"
-            Theme.MATERIAL_BASELINE -> if (isTr) "Material Menekşe" else "Material Violet"
-            Theme.MATERIAL_BLUE -> if (isTr) "Material Okyanus" else "Material Ocean"
-            Theme.MATERIAL_TEAL -> if (isTr) "Material Deniz" else "Material Teal"
-            Theme.MATERIAL_GREEN -> if (isTr) "Material Adaçayı" else "Material Sage"
-            Theme.MATERIAL_ROSE -> if (isTr) "Material Gül" else "Material Rose"
-            Theme.MATERIAL_CORAL -> if (isTr) "Material Terakota" else "Material Terracotta"
-            Theme.MATERIAL_INDIGO -> if (isTr) "Material İndigo" else "Material Indigo"
-            Theme.MATERIAL_AMBER -> if (isTr) "Material Kehribar" else "Material Amber"
-            Theme.MATERIAL_DYNAMIC -> "${MaterialSchemeEngine.findSeedName(Theme.materialSeedColor(), isTr)} · ${Theme.materialPaletteStyle().label(isTr)}"
-            Theme.VERDANT_MINT -> if (isTr) "Nane Yeşili" else "Verdant Mint"
-            Theme.BLUE -> if (isTr) "Klasik Mavi" else "Classic Blue"
-            Theme.RED -> if (isTr) "Alev Kırmızısı" else "Flame Red"
-            Theme.DEEP_PURPLE -> if (isTr) "Koyu Mor" else "Deep Purple"
-            Theme.PURPLE -> if (isTr) "Lavanta Moru" else "Purple"
-            Theme.DEEP_ORANGE -> if (isTr) "Mercan" else "Coral Orange"
-            Theme.ORANGE -> if (isTr) "Canlı Turuncu" else "Vivid Orange"
-            Theme.AMBER -> if (isTr) "Kehribar" else "Amber"
-            Theme.CYAN -> if (isTr) "Turkuaz" else "Cyan"
-            Theme.TEAL -> if (isTr) "Su Yeşili" else "Teal"
-            Theme.GREEN -> if (isTr) "Orman Yeşili" else "Forest Green"
-            Theme.INDIGO -> if (isTr) "İndigo" else "Indigo"
-            Theme.LIGHT_BLUE -> if (isTr) "Gök Mavisi" else "Sky Blue"
-            Theme.LIGHT_GREEN -> if (isTr) "Açık Yeşil" else "Light Green"
-            Theme.LIME -> if (isTr) "Limon Yeşili" else "Lime"
-            Theme.YELLOW -> if (isTr) "Sarı" else "Yellow"
-            Theme.PINK_SSR -> if (isTr) "Kiraz Çiçeği" else "Sakura Pink"
-            Theme.PINK -> if (isTr) "Neon Pembe" else "Neon Pink"
-            Theme.BROWN -> if (isTr) "Mocha Kahve" else "Mocha Brown"
-            Theme.BLUE_GREY -> if (isTr) "Mavi Gri" else "Blue Grey"
-            Theme.GREY -> if (isTr) "Antrasit Gri" else "Graphite Grey"
+            Theme.MATERIAL_BASELINE -> context.getString(R.string.palette_material_violet)
+            Theme.MATERIAL_BLUE -> context.getString(R.string.palette_material_ocean)
+            Theme.MATERIAL_TEAL -> context.getString(R.string.palette_material_teal)
+            Theme.MATERIAL_GREEN -> context.getString(R.string.palette_material_sage)
+            Theme.MATERIAL_ROSE -> context.getString(R.string.palette_material_rose)
+            Theme.MATERIAL_CORAL -> context.getString(R.string.palette_material_terracotta)
+            Theme.MATERIAL_INDIGO -> context.getString(R.string.palette_material_indigo)
+            Theme.MATERIAL_AMBER -> context.getString(R.string.palette_material_amber)
+            Theme.MATERIAL_DYNAMIC -> "${MaterialSchemeEngine.findSeedName(Theme.materialSeedColor(), context)} · ${Theme.materialPaletteStyle().label(context)}"
+            Theme.VERDANT_MINT -> context.getString(R.string.palette_verdant_mint)
+            Theme.BLUE -> context.getString(R.string.palette_classic_blue)
+            Theme.RED -> context.getString(R.string.palette_flame_red)
+            Theme.DEEP_PURPLE -> context.getString(R.string.palette_deep_purple)
+            Theme.PURPLE -> context.getString(R.string.palette_purple)
+            Theme.DEEP_ORANGE -> context.getString(R.string.palette_coral_orange)
+            Theme.ORANGE -> context.getString(R.string.palette_vivid_orange)
+            Theme.AMBER -> context.getString(R.string.palette_amber)
+            Theme.CYAN -> context.getString(R.string.palette_cyan)
+            Theme.TEAL -> context.getString(R.string.palette_teal)
+            Theme.GREEN -> context.getString(R.string.palette_forest_green)
+            Theme.INDIGO -> context.getString(R.string.palette_indigo)
+            Theme.LIGHT_BLUE -> context.getString(R.string.palette_sky_blue)
+            Theme.LIGHT_GREEN -> context.getString(R.string.palette_light_green)
+            Theme.LIME -> context.getString(R.string.palette_lime)
+            Theme.YELLOW -> context.getString(R.string.palette_yellow)
+            Theme.PINK_SSR -> context.getString(R.string.palette_sakura_pink)
+            Theme.PINK -> context.getString(R.string.palette_neon_pink)
+            Theme.BROWN -> context.getString(R.string.palette_mocha_brown)
+            Theme.BLUE_GREY -> context.getString(R.string.palette_blue_grey)
+            Theme.GREY -> context.getString(R.string.palette_graphite_grey)
             Theme.CUSTOM -> String.format("#%06X", 0xFFFFFF and DataStore.customThemeColor)
-            else -> if (isTr) "Özel" else "Custom"
+            else -> context.getString(R.string.theme_custom_color)
         }
     }
 
     override fun getSummary(): CharSequence {
         val activeThemeId = Theme.activeThemeId()
-        val isTr = context.resources.configuration.locales[0].language == "tr"
-        return getThemeName(activeThemeId, isTr)
+        return getThemeName(activeThemeId)
     }
 
-    private fun buildCustomPresets(isTr: Boolean): List<PresetTheme> {
+    private fun buildCustomPresets(): List<PresetTheme> {
         val list = mutableListOf<PresetTheme>()
         val seedIds = listOf(
             Theme.VERDANT_MINT,
@@ -189,7 +188,7 @@ constructor(
             Theme.GREY,
         )
         for (id in seedIds) {
-            list.add(PresetTheme(id, getThemeName(id, isTr), resolveSwatchColor(id)))
+            list.add(PresetTheme(id, getThemeName(id), resolveSwatchColor(id)))
         }
         list.add(
             PresetTheme(
@@ -201,7 +200,7 @@ constructor(
         return list
     }
 
-    private fun buildMaterialPresets(isTr: Boolean): List<PresetTheme> {
+    private fun buildMaterialPresets(): List<PresetTheme> {
         val list = mutableListOf<PresetTheme>()
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             list.add(PresetTheme(Theme.MONET, "Material You", resolveSwatchColor(Theme.MONET)))
@@ -217,7 +216,7 @@ constructor(
             Theme.MATERIAL_AMBER,
         )
         for (id in materialIds) {
-            list.add(PresetTheme(id, getThemeName(id, isTr), resolveSwatchColor(id)))
+            list.add(PresetTheme(id, getThemeName(id), resolveSwatchColor(id)))
         }
         return list
     }
@@ -279,7 +278,7 @@ constructor(
         scheduleRecreate()
     }
 
-    private fun showPaletteStyleDialog(isTr: Boolean, currentSeed: Int, currentStyle: MaterialPaletteStyle) {
+    private fun showPaletteStyleDialog(currentSeed: Int, currentStyle: MaterialPaletteStyle) {
         val dialogContext = context
         val isDark = Theme.usingNightMode(dialogContext)
         val scroll = android.widget.ScrollView(dialogContext)
@@ -333,7 +332,7 @@ constructor(
                 }
             }
             val title = TextView(dialogContext).apply {
-                text = style.label(isTr)
+                text = style.label(context)
                 setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f)
                 typeface = Typeface.create(if (selected) "sans-serif-medium" else "sans-serif", Typeface.NORMAL)
                 setTextColor(if (selected) styleTonal.onPrimaryContainer else activeTonal.onSurface)
@@ -352,7 +351,7 @@ constructor(
         }
 
         val createdDialog = MaterialAlertDialogBuilder(dialogContext)
-            .setTitle(if (isTr) "Palet Stili" else "Palette Style")
+            .setTitle(context.getString(R.string.palette_palette_style))
             .setView(scroll)
             .setNegativeButton(android.R.string.cancel, null)
             .create()
@@ -369,7 +368,6 @@ constructor(
         root.removeAllViews()
 
         val activeThemeId = Theme.activeThemeId()
-        val isTr = context.resources.configuration.locales[0].language == "tr"
         val isNight = Theme.usingNightMode(context)
         val isAmoled = Theme.isBlackTheme(context)
         val isAmoledBorder = Theme.isAnyAmoled(context) || Theme.isMonochromeBlack(context)
@@ -436,7 +434,7 @@ constructor(
                 }
                 setOnClickListener {
                     HapticHelper.perform(context, this, HapticHelper.HapticKind.TAP)
-                    showPaletteStyleDialog(isTr, activeSeed, currentStyle)
+                    showPaletteStyleDialog(activeSeed, currentStyle)
                 }
             }
             val miniWheel = PaletteWheelView(context).apply {
@@ -452,14 +450,14 @@ constructor(
             }
             styleTextCol.addView(
                 TextView(context).apply {
-                    text = if (isTr) "Palet Stili" else "Palette Style"
+                    text = context.getString(R.string.palette_palette_style)
                     setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.5f)
                     setTextColor(textSecondary)
                 },
             )
             styleTextCol.addView(
                 TextView(context).apply {
-                    text = currentStyle.label(isTr)
+                    text = currentStyle.label(context)
                     setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
                     typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
                     setTextColor(textPrimary)
@@ -499,7 +497,7 @@ constructor(
             for (preset: MaterialSeedPreset in MaterialSchemeEngine.SEED_COLORS) {
                 entries.add(
                     WheelEntry(
-                        label = preset.label(isTr),
+                        label = preset.label(context),
                         seedArgb = preset.seedArgb,
                         isMonet = false,
                         isSelected = activeThemeId == Theme.MATERIAL_DYNAMIC && activeSeed == preset.seedArgb,
@@ -590,7 +588,7 @@ constructor(
             if (showingMaterialFamily) {
                 renderMaterialWheelGrid()
             } else {
-                renderSwatchRows(buildCustomPresets(isTr))
+                renderSwatchRows(buildCustomPresets())
             }
         }
 
@@ -785,10 +783,8 @@ constructor(
             }
         })
         activeRow.addView(TextView(context).apply {
-            text = getThemeName(activeThemeId, isTr)
+            text = getThemeName(activeThemeId)
             setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f)
-            maxLines = 1
-            ellipsize = TextUtils.TruncateAt.END
             setTextColor(textSecondary)
         })
         titleCol.addView(activeRow)
@@ -837,6 +833,8 @@ constructor(
         }
         customPill.addView(TextView(context).apply {
             text = context.getString(R.string.theme_custom_color)
+            maxWidth = dp2px(96)
+            gravity = Gravity.CENTER
             setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
             typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
             letterSpacing = 0f

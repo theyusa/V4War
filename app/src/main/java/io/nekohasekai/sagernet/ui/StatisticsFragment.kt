@@ -219,6 +219,7 @@ class StatisticsFragment : ToolbarFragment(R.layout.layout_statistics) {
         super.onViewCreated(view, savedInstanceState)
         binding = LayoutStatisticsBinding.bind(view)
         toolbar?.setTitle(R.string.menu_statistics)
+        toolbar?.stylePillActions()
         sessionStartedTimeStr = hmFmt.format(Date())
 
         listAdapter = StatRowAdapter(
@@ -715,7 +716,8 @@ class StatisticsFragment : ToolbarFragment(R.layout.layout_statistics) {
             binding.statsTrafficDown.text = bytesAxis.format(totalDown)
             binding.statsTrafficUp.text = bytesAxis.format(totalUp)
 
-            // 0. Real-time Download / Upload speed chart (last 60s)
+            // Empty-state text and chart axes must never occupy the same space.
+            binding.statsSpeedChart.visibility = if (running && series.size > 0) View.VISIBLE else View.INVISIBLE
             if (!running) {
                 binding.statsSpeedChart.clear()
                 binding.statsChartEmptyHint.setText(R.string.stats_chart_empty_disconnected)

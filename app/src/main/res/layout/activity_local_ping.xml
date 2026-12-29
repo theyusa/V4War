@@ -153,7 +153,7 @@
                         android:text="@string/ping_targets"
                         android:textSize="15sp"
                         android:textColor="?android:attr/textColorPrimary"
-                        android:background="?attr/selectableItemBackground"
+                        android:background="@drawable/expressive_row_ripple"
                         android:drawablePadding="12dp"
                         app:drawableStartCompat="@drawable/ic_action_dns"
                         app:drawableEndCompat="@drawable/ic_chevron_right_24"
@@ -163,7 +163,7 @@
                         android:id="@+id/options"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:background="?attr/selectableItemBackground"
+                        android:background="@drawable/expressive_row_ripple"
                         android:gravity="center_vertical"
                         android:minHeight="56dp"
                         android:paddingVertical="6dp">
@@ -357,7 +357,7 @@
                             <TextView
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:text="Jitter"
+                                android:text="@string/stun_metric_jitter"
                                 android:textSize="12sp" />
                             <TextView
                                 android:id="@+id/text_stat_jitter"

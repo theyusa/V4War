@@ -1,0 +1,118 @@
+<resources>
+    <string name="ui_search_results">Results · %1$d</string>
+    <string name="ui_more_services">%1$s and %2$d more</string>
+    <string name="ui_app">Application</string>
+    <string name="ui_app_behavior">App behavior</string>
+    <string name="ui_battery">Battery and background activity</string>
+    <string name="ui_vpn">VPN / TUN</string>
+    <string name="ui_vpn_sum">Service mode, automatic connection, MTU and per-app VPN</string>
+    <string name="ui_proxy">Proxy server</string>
+    <string name="ui_proxy_sum">SOCKS and HTTP ports, LAN access and authentication</string>
+    <string name="ui_proxy_auth">Authentication</string>
+    <string name="ui_http_proxy">HTTP proxy</string>
+    <string name="ui_advanced">Advanced</string>
+    <string name="ui_maintenance">Backup and updates</string>
+    <string name="ui_local_traffic">Private networks</string>
+    <string name="ui_network_changes">Network changes</string>
+    <string name="ui_quick_search">Quick searches</string>
+    <string name="ui_search_hint">Search settings</string>
+    <string name="ui_share_short">Sharing</string>
+    <string name="adblock_vpn_connected">VPN connected</string>
+    <string name="adblock_vpn_idle">VPN idle</string>
+    <string name="adblock_vpn_guard">DNS protection active</string>
+    <string-array name="log_level_labels">
+        <item>Trace</item>
+        <item>Debug</item>
+        <item>Information</item>
+        <item>Warning</item>
+        <item>Error</item>
+        <item>Fatal</item>
+        <item>Panic</item>
+    </string-array>
+    <string-array name="xray_log_level_labels">
+        <item>Debug</item>
+        <item>Information</item>
+        <item>Warning</item>
+        <item>Error</item>
+        <item>Off</item>
+    </string-array>
+    <string name="live_range_1min">1 min</string>
+    <string name="live_range_2min">2 min</string>
+    <string name="live_range_5min">5 min</string>
+    <string name="live_range_10min">10 min</string>
+    <string name="about_telegram" translatable="false">Telegram</string>
+    <string name="about_open">Open</string>
+    <string name="about_close">Close</string>
+    <string name="about_releases">Releases</string>
+    <string name="about_copy_ref">Copy reference</string>
+    <string name="about_copy_license">Copy license</string>
+    <string name="about_copy_error">Could not copy the text.</string>
+    <string name="about_open_error">No app can open this link.</string>
+    <string name="about_support_hint">Star the project on GitHub or submit feedback there.</string>
+    <string name="about_update_settings">Settings</string>
+    <string name="about_ref">Build reference</string>
+    <string name="about_details">App details</string>
+    <string name="about_cores">Core versions</string>
+    <string name="about_slogan">“Bans exist only for those who have yet to find the courage to defy them.”</string>
+
+    <!-- Theme palette names -->
+    <string name="palette_tonal_spot">Tonal Spot</string>
+    <string name="palette_expressive">Expressive</string>
+    <string name="palette_vibrant">Vibrant</string>
+    <string name="palette_rainbow">Rainbow</string>
+    <string name="palette_fruit_salad">Fruit Salad</string>
+    <string name="palette_fidelity">Fidelity</string>
+    <string name="palette_content">Content</string>
+    <string name="palette_neutral">Neutral</string>
+    <string name="palette_monochrome">Monochrome</string>
+    <string name="palette_crimson">Crimson</string>
+    <string name="palette_tangerine">Tangerine</string>
+    <string name="palette_sunset_orange">Sunset Orange</string>
+    <string name="palette_honey_amber">Honey Amber</string>
+    <string name="palette_ochre_gold">Ochre Gold</string>
+    <string name="palette_olive_citron">Olive Citron</string>
+    <string name="palette_moss_green">Moss Green</string>
+    <string name="palette_sage_meadow">Sage Meadow</string>
+    <string name="palette_emerald_bamboo">Emerald Bamboo</string>
+    <string name="palette_jade_teal">Jade Teal</string>
+    <string name="palette_lagoon_cyan">Lagoon Cyan</string>
+    <string name="palette_cerulean">Cerulean</string>
+    <string name="palette_azure_sky">Azure Sky</string>
+    <string name="palette_ocean_blue">Ocean Blue</string>
+    <string name="palette_periwinkle">Periwinkle</string>
+    <string name="palette_lavender_indigo">Lavender Indigo</string>
+    <string name="palette_amethyst_violet">Amethyst Violet</string>
+    <string name="palette_orchid_lilac">Orchid Lilac</string>
+    <string name="palette_blossom_rose">Blossom Rose</string>
+    <string name="palette_berry_magenta">Berry Magenta</string>
+    <string name="palette_material_violet">Material Violet</string>
+    <string name="palette_material_ocean">Material Ocean</string>
+    <string name="palette_material_teal">Material Teal</string>
+    <string name="palette_material_sage">Material Sage</string>
+    <string name="palette_material_rose">Material Rose</string>
+    <string name="palette_material_terracotta">Material Terracotta</string>
+    <string name="palette_material_indigo">Material Indigo</string>
+    <string name="palette_material_amber">Material Amber</string>
+    <string name="palette_verdant_mint">Verdant Mint</string>
+    <string name="palette_classic_blue">Classic Blue</string>
+    <string name="palette_flame_red">Flame Red</string>
+    <string name="palette_deep_purple">Deep Purple</string>
+    <string name="palette_purple">Purple</string>
+    <string name="palette_coral_orange">Coral Orange</string>
+    <string name="palette_vivid_orange">Vivid Orange</string>
+    <string name="palette_amber">Amber</string>
+    <string name="palette_cyan">Cyan</string>
+    <string name="palette_teal">Teal</string>
+    <string name="palette_forest_green">Forest Green</string>
+    <string name="palette_indigo">Indigo</string>
+    <string name="palette_sky_blue">Sky Blue</string>
+    <string name="palette_light_green">Light Green</string>
+    <string name="palette_lime">Lime</string>
+    <string name="palette_yellow">Yellow</string>
+    <string name="palette_sakura_pink">Sakura Pink</string>
+    <string name="palette_neon_pink">Neon Pink</string>
+    <string name="palette_mocha_brown">Mocha Brown</string>
+    <string name="palette_blue_grey">Blue Grey</string>
+    <string name="palette_graphite_grey">Graphite Grey</string>
+    <string name="palette_palette_style">Palette Style</string>
+</resources>

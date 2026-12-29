@@ -14,10 +14,8 @@ import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
-import android.content.res.ColorStateList
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
-import android.graphics.drawable.RippleDrawable
 import android.view.Gravity
 import android.view.View
 import android.widget.*
@@ -75,7 +73,8 @@ internal class GroupAtlas(
     private fun View.action(block: () -> Unit) {
         isFocusable = true
         setOnClickListener { block() }
-        foreground = RippleDrawable(ColorStateList.valueOf(ColorUtils.setAlphaComponent(primary, 45)), null, shape(-1))
+        val radius = (background as? GradientDrawable)?.cornerRadius ?: dp(18).toFloat()
+        foreground = io.nekohasekai.sagernet.ktx.shapeRipple(ColorUtils.setAlphaComponent(primary, 45), radius)
     }
     private fun box(vertical: Boolean = true, pad: Int = 0) = LinearLayout(context).apply {
         orientation = if (vertical) LinearLayout.VERTICAL else LinearLayout.HORIZONTAL

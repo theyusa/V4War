@@ -99,8 +99,8 @@ class SettingsFragment : ToolbarFragment(R.layout.layout_config_settings),
         floatingHeader = ExpressiveSettingsHelper.attachFloatingPillHeader(appbar, ctx)?.also { header ->
             header.addActionButton(
                 context = ctx,
-                iconRes = R.drawable.ic_baseline_manage_search_24,
-                contentDescription = getString(R.string.settings_search_hint),
+                iconRes = R.drawable.ic_toolbar_search,
+                contentDescription = getString(R.string.ui_search_hint),
             ) {
                 openSearch()
             }
@@ -275,6 +275,8 @@ class SettingsFragment : ToolbarFragment(R.layout.layout_config_settings),
     private fun localizedTitle(fragment: Fragment?): CharSequence? {
         val res = when (fragment?.javaClass?.simpleName) {
             "GeneralSettingsFragment" -> R.string.settings_general
+            "VpnSettingsFragment" -> R.string.ui_vpn
+            "ProxySettingsFragment" -> R.string.ui_proxy
             "DnsSettingsFragment" -> R.string.settings_dns
             "RoutingSettingsFragment" -> R.string.settings_routing
             "WarpSettingsFragment" -> R.string.cag_warp

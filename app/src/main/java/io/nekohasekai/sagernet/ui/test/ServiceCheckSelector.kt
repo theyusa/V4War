@@ -19,6 +19,7 @@ import io.nekohasekai.sagernet.database.DataStore
 import io.nekohasekai.sagernet.database.SettingsRegistry
 import io.nekohasekai.sagernet.ktx.Logs
 import io.nekohasekai.sagernet.ktx.dp2px
+import io.nekohasekai.sagernet.ktx.getColorAttr
 import io.nekohasekai.sagernet.ktx.runOnMainDispatcher
 import io.nekohasekai.sagernet.ktx.showExpressive
 import io.nekohasekai.sagernet.outbound.json.JsonInput
@@ -131,6 +132,7 @@ internal object ServiceCheckSelector {
             orientation = LinearLayout.VERTICAL
             setPadding(dp2px(24), dp2px(8), dp2px(24), dp2px(8))
         }
+        val accent = context.getColorAttr(androidx.appcompat.R.attr.colorPrimary)
         val listed = catalog.categories.mapTo(HashSet()) { it.id }
         // A check whose category the definitions do not list still gets a section, the last one.
         val sections = catalog.categories.map { it.id to ServiceResults.categoryName(context, it.id, it.name) } +
@@ -142,7 +144,8 @@ internal object ServiceCheckSelector {
             layout.addView(TextView(context).apply {
                 TextViewCompat.setTextAppearance(this, HEADING)
                 text = title
-                setPadding(0, dp2px(12), 0, dp2px(2))
+                setTextColor(accent)
+                setPaddingRelative(dp2px(8), dp2px(14), 0, dp2px(6))
             })
             for (check in members) {
                 if (check.id in boxes) continue
@@ -153,12 +156,15 @@ internal object ServiceCheckSelector {
                     append(check.name)
                 }
                 val box = MaterialCheckBox(context).apply {
+                    minimumHeight = dp2px(48)
+                    setPaddingRelative(dp2px(8), dp2px(6), dp2px(8), dp2px(6))
+                    background = androidx.appcompat.content.res.AppCompatResources.getDrawable(context, R.drawable.expressive_service_row)
                     text = label
                     contentDescription = check.name
                     isChecked = checked(check.id)
                 }
                 boxes[check.id] = box
-                layout.addView(box)
+                layout.addView(box, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp2px(3) })
             }
         }
         return NestedScrollView(context).apply { addView(layout) } to boxes

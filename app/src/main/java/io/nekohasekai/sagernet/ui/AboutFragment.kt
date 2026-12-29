@@ -1,16 +1,20 @@
 package io.nekohasekai.sagernet.ui
 
+import android.content.ActivityNotFoundException
+import android.content.Intent
 import android.graphics.Color
+import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.text.util.Linkify
 import android.view.View
+import android.widget.LinearLayout
+import androidx.core.view.updateLayoutParams
+import io.nekohasekai.sagernet.ktx.dp2px
 import androidx.core.view.GravityCompat
 import androidx.core.view.doOnPreDraw
 import androidx.lifecycle.lifecycleScope
 import com.google.android.material.appbar.AppBarLayout
-import com.google.android.material.dialog.MaterialAlertDialogBuilder
-import io.nekohasekai.sagernet.ktx.showExpressive
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -22,12 +26,10 @@ import io.nekohasekai.sagernet.bg.CoreServiceClient
 import io.nekohasekai.sagernet.database.DataStore
 import io.nekohasekai.sagernet.databinding.LayoutAboutBinding
 import io.nekohasekai.sagernet.ktx.getColorAttr
-import io.nekohasekai.sagernet.ktx.launchCustomTab
-import io.nekohasekai.sagernet.ktx.onMainDispatcher
-import io.nekohasekai.sagernet.ktx.runOnDefaultDispatcher
 import io.nekohasekai.sagernet.ktx.snackbar
 import io.nekohasekai.sagernet.ui.settings.AppUpdateSettingsFragment
 import io.nekohasekai.sagernet.ui.settings.ExpressiveSettingsHelper
+import io.nekohasekai.sagernet.plugin.PluginManager
 import io.nekohasekai.sagernet.update.UpdateChecker
 import io.nekohasekai.sagernet.utils.Theme
 import io.nekohasekai.sagernet.widget.applyListInsets
@@ -67,7 +69,22 @@ class AboutFragment : ToolbarFragment(R.layout.layout_about) {
 
         ExpressiveSettingsHelper.styleExpressiveBadge(binding.aboutVersionBadge)
         binding.aboutVersionBadge.text = SagerNet.appVersionNameForDisplay
-        binding.textAboutProjectHeader.setTextColor(ExpressiveSettingsHelper.resolveAccentColor(ctx))
+        val accent = ExpressiveSettingsHelper.resolveAccentColor(ctx)
+        binding.textAboutProjectHeader.setTextColor(accent)
+        binding.aboutSlogan.setTextColor(accent)
+        binding.aboutDivider.setBackgroundColor(accent)
+        val config = resources.configuration
+        if (config.screenWidthDp / config.fontScale < 320f) {
+            binding.aboutIntro.orientation = LinearLayout.VERTICAL
+            binding.aboutDivider.visibility = View.GONE
+            for (index in listOf(0, 2)) {
+                binding.aboutIntro.getChildAt(index).updateLayoutParams<LinearLayout.LayoutParams> {
+                    width = LinearLayout.LayoutParams.MATCH_PARENT
+                    weight = 0f
+                    if (index == 2) topMargin = dp2px(8)
+                }
+            }
+        }
 
         ExpressiveSettingsHelper.applySquircleIcon(binding.iconAboutVersion, R.drawable.ic_baseline_update_24, sizeDp = 36, iconSizeDp = 19)
         ExpressiveSettingsHelper.applySquircleIcon(binding.iconAboutUpdate, R.drawable.ic_baseline_download_24, sizeDp = 36, iconSizeDp = 19)
@@ -75,6 +92,7 @@ class AboutFragment : ToolbarFragment(R.layout.layout_about) {
         ExpressiveSettingsHelper.applySquircleIcon(binding.iconAboutProtocols, R.drawable.ic_baseline_security_24, sizeDp = 36, iconSizeDp = 19)
         ExpressiveSettingsHelper.applySquircleIcon(binding.iconAboutGithub, R.drawable.ic_baseline_code_24, sizeDp = 36, iconSizeDp = 19)
         ExpressiveSettingsHelper.applySquircleIcon(binding.iconAboutWebsite, R.drawable.baseline_public_24, sizeDp = 36, iconSizeDp = 19)
+        ExpressiveSettingsHelper.applySquircleIcon(binding.iconAboutTelegram, R.drawable.ic_about_telegram, sizeDp = 36, iconSizeDp = 19)
         ExpressiveSettingsHelper.applySquircleIcon(binding.iconAboutSupport, R.drawable.ic_baseline_favorite_24, sizeDp = 36, iconSizeDp = 19)
         ExpressiveSettingsHelper.applySquircleIcon(binding.iconAboutLicense, R.drawable.ic_baseline_menu_book_24, sizeDp = 36, iconSizeDp = 19)
         ExpressiveSettingsHelper.styleExpressiveNestedBox(binding.boxLicense, cornerRadiusDp = 14f)
@@ -82,8 +100,16 @@ class AboutFragment : ToolbarFragment(R.layout.layout_about) {
         val abi = Build.SUPPORTED_ABIS.firstOrNull() ?: "universal"
         binding.textAboutVersionValue.text =
             "${SagerNet.appVersionNameForDisplay} (${BuildConfig.VERSION_CODE}) · $abi · Android ${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT})"
+        val appDetails = "V4War\n" + getString(
+            R.string.about_protocols_env_line,
+            SagerNet.appVersionNameForDisplay, BuildConfig.VERSION_CODE, BuildConfig.APPLICATION_ID,
+            abi, Build.VERSION.RELEASE, Build.VERSION.SDK_INT,
+        )
+        binding.aboutVersionRow.copyOnHold { appDetails }
         binding.aboutVersionRow.setOnClickListener {
-            requireContext().launchCustomTab(UpdateChecker.RELEASES_PAGE)
+            showDetails(R.string.about_details, appDetails, action = R.string.about_releases) {
+                openLink(UpdateChecker.RELEASES_PAGE)
+            }
         }
 
         if (BuildConfig.IN_APP_UPDATER) {
@@ -92,36 +118,87 @@ class AboutFragment : ToolbarFragment(R.layout.layout_about) {
                 if (DataStore.allowBetaUpdate) R.string.update_channel_beta
                 else R.string.update_channel_stable,
             )
+            fun updateDetails() = "${binding.textAboutUpdateChannel.text}\n${UpdateChecker.RELEASES_PAGE}"
+            binding.aboutUpdateRow.copyOnHold { updateDetails() }
             binding.aboutUpdateRow.setOnClickListener {
-                (activity as? MainActivity)?.openSettingsScreen(
-                    AppUpdateSettingsFragment::class.java.name,
-                    getString(R.string.settings_app_update),
-                )
+                showDetails(R.string.settings_app_update, updateDetails(), action = R.string.about_update_settings) {
+                    (activity as? MainActivity)?.openSettingsScreen(
+                        AppUpdateSettingsFragment::class.java.name,
+                        getString(R.string.settings_app_update),
+                    )
+                }
             }
         } else {
             binding.aboutUpdateRow.visibility = View.GONE
         }
 
-        var resolvedCoreVersions = "Sing-box & Xray"
-        binding.textAboutCoreTitle.text = getString(R.string.version_x, "V4War Core")
-        binding.textAboutCoreValue.text = "Sing-box & Xray · Ref ${shortRef(BuildConfig.V4WAR_CORE_REF)}"
-        binding.aboutCoreRow.setOnClickListener { copyCoreRef() }
-        binding.aboutCoreRow.setOnLongClickListener {
-            copyCoreRef()
-            true
-        }
-        binding.aboutProtocolsRow.setOnClickListener {
-            showCoreCompatibilityDialog(resolvedCoreVersions, abi)
+        var resolvedCoreVersions = "sing-box · Xray"
+        binding.textAboutCoreTitle.setText(R.string.about_cores)
+        val ref = BuildConfig.V4WAR_CORE_REF
+        fun coreDetails() = "$resolvedCoreVersions\n${getString(R.string.about_ref)} · $ref"
+        binding.textAboutCoreValue.text = resolvedCoreVersions
+        binding.aboutCoreRow.copyOnHold { ref }
+        binding.aboutCoreRow.setOnClickListener {
+            val sections = resolvedCoreVersions.split(" · ").map { part ->
+                val item = part.trim()
+                when {
+                    item.startsWith("sing-box ", true) -> AboutSection("sing-box", item.substringAfter(' '), R.drawable.ic_baseline_layers_24)
+                    item.startsWith("xray ", true) -> AboutSection("Xray", item.substringAfter(' '), R.drawable.ic_baseline_alt_route_24)
+                    item.startsWith("go", true) -> AboutSection("Go", item.drop(2), R.drawable.ic_baseline_code_24)
+                    else -> AboutSection("", item, R.drawable.ic_baseline_layers_24)
+                }
+            } + AboutSection(getString(R.string.about_ref), shortRef(ref), 0, reference = true)
+            showAboutDialog(ctx, R.string.about_cores, sections,
+                onCopy = { copyText(coreDetails()) }, onReference = { copyText(ref) })
         }
 
-        binding.aboutGithubRow.setOnClickListener {
-            requireContext().launchCustomTab("https://github.com/theyusa/V4War")
+        fun protocols() = listOf(
+            AboutSection(getString(R.string.about_proxies),
+                "VLESS, VMess, Trojan, Shadowsocks (2022), AnyTLS, Snell 4/6, ShadowTLS, SOCKS4/4a/5, HTTP(S)",
+                R.drawable.ic_baseline_layers_24),
+            AboutSection(getString(R.string.about_quic),
+                "Hysteria 1/2, TUIC, MASQUE, TrustTunnel, WARP", R.drawable.ic_baseline_speed_24),
+            AboutSection(getString(R.string.about_vpn),
+                "WireGuard, AmneziaWG, Tailscale (Headscale), OpenVPN, OpenConnect, SSH",
+                R.drawable.ic_baseline_security_24),
+            AboutSection(getString(R.string.about_plugins),
+                PluginManager.SUPPORTED_CATALOG.joinToString(", ") { it.displayName }, R.drawable.ic_baseline_extension_24),
+            AboutSection(getString(R.string.about_transport),
+                "TCP, WebSocket, gRPC, HTTPUpgrade, XHTTP, mKCP, TLS, uTLS, REALITY, ECH, XTLS Vision, FinalMask",
+                R.drawable.ic_baseline_code_24),
+            AboutSection(getString(R.string.about_routing),
+                "DoH, DoT, DoQ, DoH3, Fake-IP\n" + getString(R.string.about_routes), R.drawable.ic_action_dns),
+        )
+        fun report(sections: List<AboutSection>) = sections.joinToString("\n\n") {
+            it.title + "\n" + it.value
+        } + "\n\n" + coreDetails() + "\n\n" + appDetails
+        binding.aboutProtocolsRow.copyOnHold { report(protocols()) }
+        binding.aboutProtocolsRow.setOnClickListener {
+            val sections = protocols()
+            showAboutDialog(ctx, R.string.about_protocols_title, sections, onCopy = { copyText(report(sections)) })
         }
-        binding.aboutWebsiteRow.setOnClickListener {
-            requireContext().launchCustomTab("https://v4war.theyusa.tr")
+
+        fun directLink(row: View, url: String) {
+            row.copyOnHold { url }
+            row.setOnClickListener { openLink(url) }
         }
+        directLink(binding.aboutGithubRow, REPOSITORY)
+        directLink(binding.aboutWebsiteRow, "https://v4war.theyusa.tr")
+        binding.aboutTelegramHandle.text = TELEGRAM.removePrefix("https://")
+        binding.aboutTelegramRow.copyOnHold { TELEGRAM }
+        binding.aboutTelegramRow.setOnClickListener {
+            try {
+                startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("tg://resolve?domain=${TELEGRAM.substringAfterLast('/')}")))
+            } catch (_: ActivityNotFoundException) {
+                openLink(TELEGRAM)
+            }
+        }
+        binding.aboutSupportRow.copyOnHold { REPOSITORY }
         binding.aboutSupportRow.setOnClickListener {
-            requireContext().launchCustomTab("https://github.com/theyusa/V4War")
+            val message = "${getString(R.string.about_support_hint)}\n\n$REPOSITORY"
+            showDetails(R.string.support_throne, message, REPOSITORY, R.string.about_open) {
+                openLink(REPOSITORY)
+            }
         }
 
         binding.license.maxLines = LICENSE_COLLAPSED_MAX_LINES
@@ -152,12 +229,17 @@ class AboutFragment : ToolbarFragment(R.layout.layout_about) {
                     cached.ifEmpty {
                         runCatching {
                             CoreServiceClient.call { it.coreVersions() }.trim()
-                        }.getOrDefault("").ifEmpty { "Sing-box & Xray" }
+                        }.getOrDefault("").ifEmpty { "sing-box · Xray" }
                     }
                 }
             )
             resolvedCoreVersions = coreVersions
-            binding.textAboutCoreValue.text = "$coreVersions\nRef ${shortRef(BuildConfig.V4WAR_CORE_REF)}"
+            binding.textAboutCoreValue.text = coreVersions.split(" · ")
+                .filter { it.startsWith("sing-box ", true) || it.startsWith("xray ", true) }
+                .joinToString("\n") { part ->
+                    val name = if (part.startsWith("xray ", true)) "Xray" else "sing-box"
+                    "$name ${part.substringAfter(' ').substringBefore(" (")}"
+                }.ifEmpty { coreVersions }
 
             val license = withContext(Dispatchers.IO) {
                 runCatching {
@@ -166,61 +248,54 @@ class AboutFragment : ToolbarFragment(R.layout.layout_about) {
             }
             if (license.isNotEmpty()) {
                 binding.license.text = license
+                binding.copyLicense.visibility = View.VISIBLE
+                binding.copyLicense.setOnClickListener { copyText(license) }
+                binding.licenseToggle.copyOnHold { license }
                 Linkify.addLinks(binding.license, Linkify.EMAIL_ADDRESSES or Linkify.WEB_URLS)
             }
         }
     }
 
-    private fun showCoreCompatibilityDialog(coreVersions: String, abi: String) {
-        val ctx = context ?: return
-        val report = buildString {
-            appendLine(getString(R.string.about_protocols_core_versions, coreVersions))
-            appendLine()
-            appendLine(getString(R.string.about_protocols_singbox_section))
-            appendLine(getString(R.string.about_protocols_singbox_items))
-            appendLine()
-            appendLine(getString(R.string.about_protocols_xray_section))
-            appendLine(getString(R.string.about_protocols_xray_items))
-            appendLine()
-            appendLine(getString(R.string.about_protocols_transports_section))
-            appendLine(getString(R.string.about_protocols_transports_items))
-            appendLine()
-            append(
-                getString(
-                    R.string.about_protocols_env_line,
-                    SagerNet.appVersionNameForDisplay,
-                    BuildConfig.VERSION_CODE,
-                    BuildConfig.APPLICATION_ID,
-                    abi,
-                    Build.VERSION.RELEASE,
-                    Build.VERSION.SDK_INT,
-                )
-            )
+    private fun showDetails(
+        title: Int,
+        message: String,
+        clipboard: String = message,
+        action: Int? = null,
+        onAction: () -> Unit = {},
+    ) {
+        showAboutDialog(requireContext(), title, listOf(AboutSection("", message, 0)),
+            onCopy = { copyText(clipboard) }, action = action, onAction = onAction)
+    }
+
+    private fun View.copyOnHold(value: () -> String) {
+        setOnLongClickListener {
+            copyText(value())
+            true
         }
-        MaterialAlertDialogBuilder(ctx)
-            .setTitle(R.string.about_protocols_title)
-            .setMessage(report)
-            .setNegativeButton(android.R.string.ok, null)
-            .setPositiveButton(R.string.action_copy) { _, _ ->
-                val copied = SagerNet.trySetPrimaryClip(report)
-                if (copied && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) return@setPositiveButton
-                snackbar(if (copied) R.string.grp_copied else R.string.action_export_err).show()
-            }
-            .showExpressive()
+    }
+
+    private fun openLink(url: String) {
+        try {
+            startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+        } catch (_: ActivityNotFoundException) {
+            snackbar(R.string.about_open_error).show()
+        }
     }
 
     /** A commit hash is shortened to 8 characters, a branch or tag name stays as it is. */
     private fun shortRef(ref: String): String =
         if (ref.length == 40 && ref.all { it in '0'..'9' || it in 'a'..'f' }) ref.take(8) else ref
 
-    private fun copyCoreRef() {
-        val copied = SagerNet.trySetPrimaryClip(BuildConfig.V4WAR_CORE_REF)
+    private fun copyText(text: String) {
+        val copied = SagerNet.trySetPrimaryClip(text)
         // Android 13+ confirms a clipboard copy itself
         if (copied && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) return
-        snackbar(if (copied) R.string.grp_copied else R.string.action_export_err).show()
+        snackbar(if (copied) R.string.grp_copied else R.string.about_copy_error).show()
     }
 
     companion object {
+        private const val REPOSITORY = "https://github.com/theyusa/V4War"
+        private const val TELEGRAM = "https://t.me/v4war"
         private const val LICENSE_COLLAPSED_MAX_LINES = 8
     }
 }

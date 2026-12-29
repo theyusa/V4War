@@ -121,7 +121,6 @@
             android:layout_marginTop="10dp"
             android:clickable="true"
             android:focusable="true"
-            android:foreground="?attr/selectableItemBackground"
             app:cardBackgroundColor="?attr/cardElevatedSurfaceColor"
             app:cardCornerRadius="20dp"
             app:cardElevation="0dp"

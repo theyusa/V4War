@@ -70,7 +70,7 @@
                         android:id="@+id/clearHost"
                         android:layout_width="46dp"
                         android:layout_height="48dp"
-                        android:background="?attr/selectableItemBackgroundBorderless"
+                        android:background="@drawable/expressive_pill_ripple"
                         android:contentDescription="@string/sni_clear_host"
                         android:padding="13dp"
                         android:src="@drawable/ic_navigation_close"

@@ -3,7 +3,7 @@
     android:id="@+id/switch_area"
     android:layout_width="wrap_content"
     android:layout_height="match_parent"
-    android:background="?attr/selectableItemBackgroundBorderless"
+    android:background="@drawable/expressive_pill_ripple"
     android:clickable="true"
     android:focusable="true"
     android:gravity="center_vertical"

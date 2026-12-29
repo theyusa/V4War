@@ -65,15 +65,53 @@ import moe.matsuri.nb4a.ui.ColorPickerPreference
 import moe.matsuri.nb4a.ui.EditConfigPreference
 import moe.matsuri.nb4a.ui.SimpleMenuPreference
 
-/**
- * Screen 1: General & Connection (service mode, auto connect, always-on VPN, MTU, IPv6,
- * per-app proxy, LAN bypass, local proxy port / allow LAN / append HTTP proxy, and behaviour switches).
- */
 class GeneralSettingsFragment : SettingsScreenFragment(R.xml.settings_general) {
+    private lateinit var battery: Preference
+
+    override fun beforeInflate() = DataStore.initGlobal()
+
+    override fun bind() {
+        pref<SwitchPreference>(Key.HIDE_FROM_RECENT_APPS).setOnPreferenceChangeListener { _, newValue ->
+            (activity as? MainActivity)?.applyHideFromRecentApps(newValue as Boolean)
+            true
+        }
+        battery = pref(KEY_BATTERY_OPTIMIZATION)
+        battery.setOnPreferenceClickListener {
+            val context = requireContext()
+            if (!BatteryOptimizations.launch(context, BatteryOptimizations.actionIntent(context))) {
+                toast(R.string.battery_settings_missing)
+            }
+            true
+        }
+        pref<Preference>(KEY_BACKGROUND_RESTRICTIONS).setOnPreferenceClickListener {
+            OemBackground.open(requireContext())
+            true
+        }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        if (!::battery.isInitialized) return
+        val context = requireContext()
+        battery.setSummary(
+            when (BatteryOptimizations.state(context)) {
+                BatteryOptimizations.State.UNRESTRICTED -> R.string.battery_state_unrestricted
+                BatteryOptimizations.State.OPTIMIZED -> R.string.battery_state_optimized
+                BatteryOptimizations.State.RESTRICTED -> R.string.battery_state_restricted
+            }
+        )
+    }
+
+    private companion object {
+        const val KEY_BATTERY_OPTIMIZATION = "batteryOptimization"
+        const val KEY_BACKGROUND_RESTRICTIONS = "backgroundRestrictions"
+    }
+}
+
+class VpnSettingsFragment : SettingsScreenFragment(R.xml.settings_vpn) {
 
     private lateinit var autoConnect: SwitchPreference
     private lateinit var alwaysOn: Preference
-    private lateinit var battery: Preference
     private lateinit var proxyApps: SwitchPreference
     private var appsBefore: Int? = null
 
@@ -150,12 +188,13 @@ class GeneralSettingsFragment : SettingsScreenFragment(R.xml.settings_general) {
             true
         }
 
-        bindVpnAndProxy()
-        bindBehaviour()
+        bindTunnel()
+        if (Build.VERSION.SDK_INT < 28) pref<Preference>(Key.METERED_NETWORK).remove()
+        reloadOn(Key.METERED_NETWORK, Key.ALLOW_BYPASS)
         showRootSettings()
     }
 
-    private fun bindVpnAndProxy() {
+    private fun bindTunnel() {
         val mtu = pref<EditTextPreference>(SettingsRegistry.VPN_MTU.key)
         val vpnIpv6 = pref<SwitchPreference>(SettingsRegistry.VPN_IPV6.key)
         mtu.setOnBindEditTextListener(EditTextPreferenceModifiers.Number)
@@ -217,6 +256,142 @@ class GeneralSettingsFragment : SettingsScreenFragment(R.xml.settings_general) {
             true
         }
 
+        reloadOn(
+            SettingsRegistry.VPN_MTU.key,
+            SettingsRegistry.VPN_TUN_STACK.key,
+            SettingsRegistry.VPN_IPV6.key,
+            SettingsRegistry.ENABLE_TUN_ROUTING.key,
+            ranges.key,
+        )
+    }
+
+    /** The root manager asks first; without root the mode stays. */
+    private fun enterRootMode(serviceMode: SimpleMenuPreference) = changeModeLater(serviceMode) {
+        if (!withContext(Dispatchers.IO) { runCatching { RootClient.requestRoot() }.getOrDefault(false) }) {
+            toast(R.string.root_no_access)
+            return@changeModeLater
+        }
+        if (DataStore.serviceState.started) SagerNet.stopService()
+        serviceMode.value = Key.MODE_ROOT
+        RootExtras.syncVpnServiceComponent(requireContext())
+        rootSettings.isVisible = true
+    }
+
+    /**
+     * The root service stops before the mode changes and the root rules go after it: rules a kill switch kept at that
+     * stop would block the apps they captured in the new mode.
+     */
+    private fun leaveRootMode(serviceMode: SimpleMenuPreference, mode: String) = changeModeLater(serviceMode) {
+        fun running() = DataStore.serviceState.canStop || DataStore.serviceState == BaseService.State.Stopping
+        if (running()) {
+            SagerNet.stopService()
+            withTimeoutOrNull(ROOT_STOP_TIMEOUT_MS) {
+                while (running()) delay(100L)
+            }
+        }
+        // The main activity binds the new mode's service as soon as the mode is written.
+        RootExtras.syncVpnServiceComponent(requireContext(), mode)
+        serviceMode.value = mode
+        showRootSettings(mode)
+        cleanUpRoot()
+    }
+
+    /** VPN mode keeps the entry for VPN + root. */
+    private fun showRootSettings(
+        mode: String = DataStore.serviceMode,
+        forceShow: Boolean = DataStore.showRootOptions,
+    ) {
+        val detected = RootClient.available || DataStore.rootMode
+        val available = detected || forceShow
+        if (::showRootOptions.isInitialized) {
+            showRootOptions.isVisible = !RootClient.available || forceShow
+        }
+        val manualTransparent = DataStore.tproxyInboundEnable || DataStore.redirectInboundEnable
+        rootSettings.isVisible = available || DataStore.rootVpnRedirect || manualTransparent
+        val menu = pref<SimpleMenuPreference>(Key.SERVICE_MODE)
+        val entries = resources.getStringArray(R.array.service_modes)
+        val values = resources.getStringArray(R.array.service_mode_values)
+        menu.entries = if (available) entries + getString(R.string.service_mode_root) else entries
+        menu.entryValues = if (available) values + Key.MODE_ROOT else values
+    }
+
+    /**
+     * The menu is off while [change] runs. Turning it back on rebinds it, which also drops the refused pick from its
+     * spinner: picking the same entry again would not reach the listener otherwise.
+     */
+    private fun changeModeLater(serviceMode: SimpleMenuPreference, change: suspend () -> Unit) {
+        serviceMode.isEnabled = false
+        lifecycleScope.launch {
+            try {
+                change()
+            } finally {
+                serviceMode.isEnabled = true
+            }
+        }
+    }
+
+    private fun cleanUpRoot() {
+        // granted is false in a fresh UI process; the bridge asks :bg, which has its own grant.
+        if (RootClient.notDenied) runOnDefaultDispatcher { runCatching { RootClient.cleanup() }.onFailure { Logs.w(it) } }
+    }
+
+    private fun openAppList() {
+        appsBefore = appsState()
+        startActivity(Intent(requireContext(), AppManagerActivity::class.java))
+    }
+
+    /** What that screen changes in a running service; a per-app mode without apps does nothing. */
+    private fun appsState(): Int {
+        val packages = if (DataStore.proxyApps) GeneratorSettings.splitLines(DataStore.individual).toSet() else emptySet()
+        val mode = if (packages.isEmpty()) null else listOf(DataStore.bypass, packages, DataStore.blockExcludedApps)
+        return listOf(mode, DataStore.inboundAuth).hashCode()
+    }
+
+    override fun onResume() {
+        super.onResume()
+        if (::proxyApps.isInitialized) proxyApps.isChecked = DataStore.proxyApps
+        val before = appsBefore
+        if (before != null) {
+            appsBefore = null
+            if (before != appsState()) needReload()
+        }
+        refreshStates()
+    }
+
+    private fun refreshStates() {
+        if (!::alwaysOn.isInitialized) return
+        showRootSettings()
+        val alwaysOnState = AlwaysOnVpn.state()
+        alwaysOn.setSummary(
+            when (alwaysOnState) {
+                AlwaysOnVpn.State.OFF -> R.string.always_on_vpn_off
+                AlwaysOnVpn.State.ON -> R.string.always_on_vpn_on
+                AlwaysOnVpn.State.LOCKDOWN -> R.string.always_on_vpn_lockdown
+                AlwaysOnVpn.State.UNKNOWN -> R.string.always_on_vpn_unknown
+            }
+        )
+        val superseded = alwaysOnState == AlwaysOnVpn.State.ON || alwaysOnState == AlwaysOnVpn.State.LOCKDOWN
+        autoConnect.setSummary(if (superseded) R.string.auto_connect_superseded else R.string.auto_connect_summary)
+    }
+
+    private companion object {
+        const val STATE_APPS_BEFORE = "apps_before"
+        const val MIN_MTU = 1000
+        const val MAX_MTU = 10000
+        const val MIN_IPV6_MTU = 1280
+        const val KEY_ALWAYS_ON_VPN = "alwaysOnVpn"
+        const val KEY_BYPASS_PRIVATE_RANGES = "tunBypassPrivateRanges"
+        const val KEY_RESTORE_RANGES = "tunRestoreRanges"
+        const val KEY_RESTORE_ADDRESSES = "tunRestoreAddresses"
+        const val KEY_ROOT_SETTINGS = "rootSettings"
+        const val ROOT_STOP_TIMEOUT_MS = 5000L
+    }
+}
+
+class ProxySettingsFragment : SettingsScreenFragment(R.xml.settings_proxy) {
+    override fun beforeInflate() = DataStore.initGlobal()
+
+    override fun bind() {
         val port = pref<EditTextPreference>(SettingsRegistry.INBOUND_SOCKS_PORT.key)
         gateText(
             port.key,
@@ -333,173 +508,14 @@ class GeneralSettingsFragment : SettingsScreenFragment(R.xml.settings_general) {
         }
 
         reloadOn(
-            SettingsRegistry.VPN_MTU.key,
-            SettingsRegistry.VPN_TUN_STACK.key,
-            SettingsRegistry.VPN_IPV6.key,
-            SettingsRegistry.ENABLE_TUN_ROUTING.key,
-            ranges.key,
             SettingsRegistry.INBOUND_USER.key,
             SettingsRegistry.INBOUND_PASS.key,
             Key.HTTP_PROXY_BYPASS,
         )
     }
 
-    private fun bindBehaviour() {
-        if (Build.VERSION.SDK_INT < 28) {
-            pref<Preference>(Key.METERED_NETWORK).remove()
-        }
-        pref<SwitchPreference>(Key.HIDE_FROM_RECENT_APPS).setOnPreferenceChangeListener { _, newValue ->
-            (activity as? MainActivity)?.applyHideFromRecentApps(newValue as Boolean)
-            true
-        }
-        reloadOn(Key.METERED_NETWORK, Key.ALLOW_BYPASS)
-
-        battery = pref(KEY_BATTERY_OPTIMIZATION)
-        battery.setOnPreferenceClickListener {
-            val context = requireContext()
-            if (!BatteryOptimizations.launch(context, BatteryOptimizations.actionIntent(context))) {
-                toast(R.string.battery_settings_missing)
-            }
-            true
-        }
-        pref<Preference>(KEY_BACKGROUND_RESTRICTIONS).setOnPreferenceClickListener {
-            OemBackground.open(requireContext())
-            true
-        }
-    }
-
-    /** The root manager asks first; without root the mode stays. */
-    private fun enterRootMode(serviceMode: SimpleMenuPreference) = changeModeLater(serviceMode) {
-        if (!withContext(Dispatchers.IO) { runCatching { RootClient.requestRoot() }.getOrDefault(false) }) {
-            toast(R.string.root_no_access)
-            return@changeModeLater
-        }
-        if (DataStore.serviceState.started) SagerNet.stopService()
-        serviceMode.value = Key.MODE_ROOT
-        RootExtras.syncVpnServiceComponent(requireContext())
-        rootSettings.isVisible = true
-    }
-
-    /**
-     * The root service stops before the mode changes and the root rules go after it: rules a kill switch kept at that
-     * stop would block the apps they captured in the new mode.
-     */
-    private fun leaveRootMode(serviceMode: SimpleMenuPreference, mode: String) = changeModeLater(serviceMode) {
-        fun running() = DataStore.serviceState.canStop || DataStore.serviceState == BaseService.State.Stopping
-        if (running()) {
-            SagerNet.stopService()
-            withTimeoutOrNull(ROOT_STOP_TIMEOUT_MS) {
-                while (running()) delay(100L)
-            }
-        }
-        // The main activity binds the new mode's service as soon as the mode is written.
-        RootExtras.syncVpnServiceComponent(requireContext(), mode)
-        serviceMode.value = mode
-        showRootSettings(mode)
-        cleanUpRoot()
-    }
-
-    /** VPN mode keeps the entry for VPN + root. */
-    private fun showRootSettings(
-        mode: String = DataStore.serviceMode,
-        forceShow: Boolean = DataStore.showRootOptions,
-    ) {
-        val detected = RootClient.available || DataStore.rootMode
-        val available = detected || forceShow
-        if (::showRootOptions.isInitialized) {
-            showRootOptions.isVisible = !RootClient.available || forceShow
-        }
-        val manualTransparent = DataStore.tproxyInboundEnable || DataStore.redirectInboundEnable
-        rootSettings.isVisible = available || DataStore.rootVpnRedirect || manualTransparent
-        val menu = pref<SimpleMenuPreference>(Key.SERVICE_MODE)
-        val entries = resources.getStringArray(R.array.service_modes)
-        val values = resources.getStringArray(R.array.service_mode_values)
-        menu.entries = if (available) entries + getString(R.string.service_mode_root) else entries
-        menu.entryValues = if (available) values + Key.MODE_ROOT else values
-    }
-
-    /**
-     * The menu is off while [change] runs. Turning it back on rebinds it, which also drops the refused pick from its
-     * spinner: picking the same entry again would not reach the listener otherwise.
-     */
-    private fun changeModeLater(serviceMode: SimpleMenuPreference, change: suspend () -> Unit) {
-        serviceMode.isEnabled = false
-        lifecycleScope.launch {
-            try {
-                change()
-            } finally {
-                serviceMode.isEnabled = true
-            }
-        }
-    }
-
-    private fun cleanUpRoot() {
-        // granted is false in a fresh UI process; the bridge asks :bg, which has its own grant.
-        if (RootClient.notDenied) runOnDefaultDispatcher { runCatching { RootClient.cleanup() }.onFailure { Logs.w(it) } }
-    }
-
-    private fun openAppList() {
-        appsBefore = appsState()
-        startActivity(Intent(requireContext(), AppManagerActivity::class.java))
-    }
-
-    /** What that screen changes in a running service; a per-app mode without apps does nothing. */
-    private fun appsState(): Int {
-        val packages = if (DataStore.proxyApps) GeneratorSettings.splitLines(DataStore.individual).toSet() else emptySet()
-        val mode = if (packages.isEmpty()) null else listOf(DataStore.bypass, packages, DataStore.blockExcludedApps)
-        return listOf(mode, DataStore.inboundAuth).hashCode()
-    }
-
-    override fun onResume() {
-        super.onResume()
-        if (::proxyApps.isInitialized) proxyApps.isChecked = DataStore.proxyApps
-        val before = appsBefore
-        if (before != null) {
-            appsBefore = null
-            if (before != appsState()) needReload()
-        }
-        refreshStates()
-    }
-
-    private fun refreshStates() {
-        if (!::battery.isInitialized) return
-        showRootSettings()
-        val context = requireContext()
-        battery.setSummary(
-            when (BatteryOptimizations.state(context)) {
-                BatteryOptimizations.State.UNRESTRICTED -> R.string.battery_state_unrestricted
-                BatteryOptimizations.State.OPTIMIZED -> R.string.battery_state_optimized
-                BatteryOptimizations.State.RESTRICTED -> R.string.battery_state_restricted
-            }
-        )
-        val alwaysOnState = AlwaysOnVpn.state()
-        alwaysOn.setSummary(
-            when (alwaysOnState) {
-                AlwaysOnVpn.State.OFF -> R.string.always_on_vpn_off
-                AlwaysOnVpn.State.ON -> R.string.always_on_vpn_on
-                AlwaysOnVpn.State.LOCKDOWN -> R.string.always_on_vpn_lockdown
-                AlwaysOnVpn.State.UNKNOWN -> R.string.always_on_vpn_unknown
-            }
-        )
-        val superseded = alwaysOnState == AlwaysOnVpn.State.ON || alwaysOnState == AlwaysOnVpn.State.LOCKDOWN
-        autoConnect.setSummary(if (superseded) R.string.auto_connect_superseded else R.string.auto_connect_summary)
-    }
-
     private companion object {
-        const val STATE_APPS_BEFORE = "apps_before"
-        const val MIN_MTU = 1000
-        const val MAX_MTU = 10000
-        const val MIN_IPV6_MTU = 1280
-        const val KEY_ALWAYS_ON_VPN = "alwaysOnVpn"
-        const val KEY_BATTERY_OPTIMIZATION = "batteryOptimization"
-        const val KEY_BACKGROUND_RESTRICTIONS = "backgroundRestrictions"
-        const val KEY_BYPASS_PRIVATE_RANGES = "tunBypassPrivateRanges"
-        const val KEY_RESTORE_RANGES = "tunRestoreRanges"
-        const val KEY_RESTORE_ADDRESSES = "tunRestoreAddresses"
         const val KEY_ALLOW_LAN = "inboundAllowLan"
-        const val KEY_UPDATES = "cag_updates"
-        const val KEY_ROOT_SETTINGS = "rootSettings"
-        const val ROOT_STOP_TIMEOUT_MS = 5000L
     }
 }
 
@@ -553,7 +569,16 @@ class AppearanceSettingsFragment : SettingsScreenFragment(R.xml.settings_appeara
             applyThemeInstantly()
             true
         }
-        pref<SimpleMenuPreference>(Key.APP_LANGUAGE).setOnPreferenceChangeListener { _, newValue ->
+        val language = pref<SimpleMenuPreference>(Key.APP_LANGUAGE)
+        if (Build.VERSION.SDK_INT >= 33) {
+            // Android also lets users change the app language outside this screen.
+            val current = androidx.appcompat.app.AppCompatDelegate.getApplicationLocales()[0]
+            val tags = language.entryValues.map { it.toString() }
+            language.value = tags.firstOrNull { it.equals(current?.toLanguageTag(), ignoreCase = true) }
+                ?: tags.firstOrNull { it == current?.language }
+                ?: ""
+        }
+        language.setOnPreferenceChangeListener { _, newValue ->
             val tag = newValue as String
             DataStore.appLanguage = tag
             val host = activity

@@ -38,7 +38,7 @@
             android:id="@+id/group_list_clear"
             android:layout_width="48dp"
             android:layout_height="48dp"
-            android:background="?attr/selectableItemBackgroundBorderless"
+            android:background="@drawable/expressive_pill_ripple"
             android:contentDescription="@string/abc_searchview_description_clear"
             android:scaleType="center"
             android:src="@drawable/ic_navigation_close"

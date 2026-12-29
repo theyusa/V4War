@@ -2,21 +2,21 @@
 <resources>
     <!-- Entry / Network Tools Fragment Cards -->
     <string name="network_tools_open">Aç</string>
-    <string name="tools_category_sharing">Paylaşım &amp; İzleme</string>
-    <string name="tools_category_diagnostics">Teşhis &amp; Test</string>
+    <string name="tools_category_sharing">Paylaşım ve izleme</string>
+    <string name="tools_category_diagnostics">Tanılama ve test</string>
     <string name="tools_category_lookup">Sorgulama</string>
-    <string name="tools_category_network_system">Ağ &amp; Sistem</string>
-    <string name="tools_row_lan_sharing_summary">Wi-Fi hotspot için SOCKS5 ve HTTP vekil sunucusu</string>
+    <string name="tools_category_network_system">Ağ ve sistem</string>
+    <string name="tools_row_lan_sharing_summary">Wi-Fi erişim noktası için SOCKS5 ve HTTP vekil sunucusu</string>
     <string name="tools_row_traffic_usage_summary">Canlı tünel hızı ve oturum trafik istatistikleri</string>
     <string name="tools_row_dns_leak_summary">Gerçek DNS çıkışını ve Fake-IP durumunu test et</string>
     <string name="tools_row_nat_discovery_summary">UDP eşleme ve NAT tipini (STUN) analiz et</string>
-    <string name="tools_row_local_ping_summary">Canlı RTT grafiği, titreşim ve paket kaybı testi</string>
-    <string name="tools_row_connectivity_test_summary">Yapay zeka, yayın ve web erişimini kontrol et</string>
+    <string name="tools_row_local_ping_summary">Gecikme, gecikme değişimi ve paket kaybı</string>
+    <string name="tools_row_connectivity_test_summary">Yapay zekâ hizmetlerine, yayın platformlarına ve web sitelerine erişimi kontrol et</string>
     <string name="tools_row_ip_lookup_summary">Çıkış IP\'leri, ASN, BGP öneki, WHOIS/RDAP ve risk analizi</string>
     <string name="tools_row_dns_lookup_summary">UDP, DoH ve DoT üzerinden DNS kayıtlarını sorgula</string>
     <string name="tools_row_cellular_network_summary">Android hücresel tanılama ve ağ türü ayarları</string>
     <string name="tools_row_network_interfaces_summary">Ağ arayüzü, IP ve alt ağ öneklerini görüntüle</string>
-    <string name="tools_row_gps_locator_summary">Root gerektirmeyen sahte GPS konum simülasyonu</string>
+    <string name="tools_row_gps_locator_summary">Root erişimi olmadan GPS konumunu simüle et</string>
     <string name="stun_test">NAT davranış keşfi</string>
     <string name="stun_test_summary">Mevcut ağın UDP eşlemelerini ve gelen yanıtları nasıl işlediğini denetler. Sesli/görüntülü aramaların, WebRTC ve eşler arası (P2P) oyunların doğrudan bağlanıp bağlanamayacağını açıklar.</string>
     <string name="cellular_network_title">Hücresel ağ menüsü</string>
@@ -183,7 +183,7 @@
     <string name="network_interfaces_underlying_dns_hint">Fiziksel Arayüz DNS</string>
 
     <!-- DNS Leak & Routing Check -->
-    <string name="tools_dns_leak">DNS Sızıntısı &amp; Fake-IP Kontrolü</string>
+    <string name="tools_dns_leak">DNS sızıntısı ve Fake-IP testi</string>
     <string name="tools_dns_leak_summary">Gerçek DNS çıkışını ve Fake-IP durumunu test ederek IP/DNS sızıntılarını tespit edin.</string>
     <string name="start_dns_leak_test">Sızıntı Testini Başlat</string>
     <string name="testing_dns">DNS yönlendirmesi ve sızıntı durumu test ediliyor…</string>
@@ -213,7 +213,7 @@
 
     <!-- STUN / NAT Merger -->
     <string name="stun_metric_rtt">Ortanca RTT</string>
-    <string name="stun_metric_jitter">Titreşim (Jitter)</string>
+    <string name="stun_metric_jitter">Gecikme değişimi</string>
     <string name="stun_metric_loss">Paket Kaybı</string>
     <string name="stun_metric_port_preserved">Port Korundu</string>
     <string name="stun_yes">Evet</string>
@@ -228,7 +228,7 @@
     <string name="toolbox_unavailable">Kullanılamıyor</string>
 
     <!-- IP Lookup -->
-    <string name="tools_ip_lookup">IP Sorgulama</string>
+    <string name="tools_ip_lookup">IP sorgulama</string>
     <string name="tools_ip_lookup_summary">Proxy ve doğrudan çıkış IP adreslerini kıyaslayın; ASN, ülke ve İSS bilgisini inceleyin.</string>
     <string name="ip_lookup_current_exits">Çıkış Karşılaştırması</string>
     <string name="ip_lookup_compare_summary">Aktif tünel çıkışı ile fiziksel ağ çıkışı</string>
@@ -248,7 +248,7 @@
     <string name="ip_lookup_category_format">Aralık: %1$s</string>
 
     <!-- DNS Lookup -->
-    <string name="tools_dns_lookup">DNS Sorgulama</string>
+    <string name="tools_dns_lookup">DNS sorgulama</string>
     <string name="tools_dns_lookup_summary">Çekirdek, Sistem, UDP, DoH ve DoT üzerinden A, AAAA, CNAME, HTTPS, TXT, MX, NS ve PTR kayıtlarını sorgulayın.</string>
     <string name="dns_lookup_domain_hint">Alan adı veya PTR için IP</string>
     <string name="dns_lookup_record_type">Kayıt Türü</string>
@@ -263,11 +263,11 @@
     <string name="dns_lookup_no_records">Kayıt döndürülmedi</string>
 
     <!-- Local Ping -->
-    <string name="tools_local_ping">Yerel Ping</string>
-    <string name="tools_local_ping_summary">Canlı RTT grafiği, titreşim ve paket kaybıyla TCP, UDP ve ICMP gecikmesini ölçün.</string>
+    <string name="tools_local_ping">Yerel ping</string>
+    <string name="tools_local_ping_summary">TCP, UDP ve ICMP için gecikmeyi, gecikme değişimini ve paket kaybını ölçün.</string>
     <string name="ping_target_hint">Sunucu veya IP</string>
     <string name="ping_port_hint">Port</string>
-    <string name="ping_bypass_vpn">Doğrudan fiziksel</string>
+    <string name="ping_bypass_vpn">VPN dışında</string>
     <string name="ping_start">Ping Başlat</string>
     <string name="ping_stop">Durdur</string>
     <string name="ping_clear">Temizle</string>
@@ -279,7 +279,7 @@
     <string name="ping_samples_log">Son Ölçümler</string>
 
     <!-- Connectivity Test -->
-    <string name="tools_connectivity_test">Erişilebilirlik Testi</string>
+    <string name="tools_connectivity_test">Erişim testi</string>
     <string name="tools_connectivity_test_summary">Yapay zeka, yayın, sosyal medya ve geliştirici servislerinin erişim ve bölge durumunu test edin.</string>
     <string name="connectivity_cat_all">Tümü</string>
     <string name="connectivity_cat_ai">Yapay Zeka</string>
@@ -296,7 +296,7 @@
     <string name="connectivity_status_error">HATA</string>
 
     <!-- Traffic Usage -->
-    <string name="tools_traffic_usage">Trafik Kullanımı</string>
+    <string name="tools_traffic_usage">Trafik kullanımı</string>
     <string name="tools_traffic_usage_summary">Canlı tünel hızı, oturum kullanımı ve profil/grup bazlı veri istatistiklerini inceleyin.</string>
     <string name="traffic_session_title">Canlı Tünel &amp; Cihaz Trafiği</string>
     <string name="traffic_proxy_rate">Proxy hızı</string>
@@ -387,12 +387,12 @@
     <string name="ping_empty_desc">Başlamak için yukarıdan hızlı bir hedef seçin veya adres girin.</string>
 
     <!-- DNS Benchmark -->
-    <string name="tools_dns_benchmark">DNS Gecikme Kıyaslayıcı</string>
-    <string name="tools_row_dns_benchmark_summary">DoH, DoT, DoQ, TCP &amp; UDP DNS sunucularını kıyasla ve uygula</string>
+    <string name="tools_dns_benchmark">DNS gecikme testi</string>
+    <string name="tools_row_dns_benchmark_summary">DoH, DoT, DoQ, TCP ve UDP sunucularını karşılaştırıp birini seç</string>
     <string name="dns_bench_all">Tümü</string>
     <string name="dns_bench_source">Kaynak</string>
-    <string name="dns_bench_remote">Remote</string>
-    <string name="dns_bench_direct">Direct</string>
+    <string name="dns_bench_remote">Uzak</string>
+    <string name="dns_bench_direct">Doğrudan</string>
     <string name="dns_bench_add_custom">DNS Ekle</string>
     <string name="dns_benchmark_start">DNS Testini Başlat</string>
     <string name="dns_bench_apply_remote">Remote DNS Yap</string>
@@ -430,7 +430,7 @@
     <string name="whois_empty_desc">IP/alan adı girin veya mevcut çıkış IP\'nizi görmek için boş bırakıp Sorgula\'ya dokunun</string>
 
     <!-- Port & Socket Scanner -->
-    <string name="tools_port_scanner">Port &amp; Soket Tarayıcı</string>
+    <string name="tools_port_scanner">Port ve soket taraması</string>
     <string name="tools_row_port_scanner_summary">Açık TCP/UDP portları ve QUIC/operatör kısıtlarını tara</string>
     <string name="port_scanner_ports_hint">Portlar veya aralıklar (örn. 80, 443, 8000-8010)</string>
     <string name="port_prof_common">Yaygın</string>
