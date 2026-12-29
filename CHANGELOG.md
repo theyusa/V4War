@@ -1,3 +1,9 @@
+#### 3.1.2
+
+* Bump release version to `3.1.2` (`VERSION_CODE=139`).
+* Expand **Hotspot & Tethering Sharing** across both Shizuku and Root: add **Ethernet** (`USB-to-Ethernet`) and improved **USB** tethering channel control with per-channel route badges, add a **Do Nothing (Allow Direct Internet)** option on VPN disconnect alongside Block Traffic and Turn Off Hotspot, and add structured diagnostic logging (`HotspotShareLogger`).
+* Harden CI build stability by configuring `kotlin.daemon.jvmargs=-Xmx4g` and running `oss` and `fdroid` flavor builds sequentially to prevent runner `OutOfMemoryError`.
+
 #### 3.1.1
 
 * Bump release version to `3.1.1` (`VERSION_CODE=138`) and align `V4WAR_CORE_REF` to `0c8e990` (native Go scanner, pure-Go WireGuard WARP endpoint prober, non-blocking `SetScreenOff` wake-refresh, and Wireshark-compatible RFC `.pcap` capture).
