@@ -1858,8 +1858,10 @@ class ConfigGenerator @JvmOverloads constructor(
             val tcpOnly = target in state.tcpOnlyRouteTags ||
                 (!state.proxySupportsUdp &&
                     (target == Tags.PROXY || target == Tags.WARP_BYPASS))
+            val forceBlockQuic = settings.blockQuic &&
+                (target == Tags.PROXY || target == Tags.WARP_BYPASS)
 
-            if (!state.forTest && rule is JsonObject && rule.string("action") == "route" && tcpOnly) {
+            if (!state.forTest && rule is JsonObject && rule.string("action") == "route" && (tcpOnly || forceBlockQuic)) {
                 val match = rule.copy()
                 for (key in listOf(
                     "action", "outbound", "method", "no_drop",
@@ -1871,7 +1873,11 @@ class ConfigGenerator @JvmOverloads constructor(
                     match.remove(key)
                 }
 
-                val quic = jsonObjectOf("protocol" to "quic")
+                val quic = if (forceBlockQuic) {
+                    jsonObjectOf("network" to "udp", "port" to 443)
+                } else {
+                    jsonObjectOf("protocol" to "quic")
+                }
                 val reject = if (match.isEmpty()) {
                     quic
                 } else {
