@@ -211,7 +211,12 @@ object ConnectivityChecker {
         return try {
             val req = Request.Builder()
                 .url(spec.url)
-                .header("User-Agent", "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Chrome/128.0 Mobile Safari/537.36")
+                .header(
+                    "User-Agent",
+                    "Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36",
+                )
+                .header("Accept", "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8")
+                .header("Accept-Language", "en-US,en;q=0.9")
                 .build()
             client.newCall(req).executeCancellable { resp ->
                 val rtt = ((System.nanoTime() - startNs) / 1_000_000L).coerceAtLeast(1)
@@ -260,7 +265,11 @@ object ConnectivityChecker {
         fun elapsed() = ((System.nanoTime() - startNs) / 1_000_000L).coerceAtLeast(1)
         suspend fun check(url: String): ServiceProbeResult {
             val request = Request.Builder().url(url)
-                .header("User-Agent", "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Chrome/128.0 Mobile Safari/537.36")
+                .header(
+                    "User-Agent",
+                    "Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36",
+                )
+                .header("Accept", "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8")
                 .build()
             return client.newCall(request).executeCancellable { response ->
                 val target = response.request.url

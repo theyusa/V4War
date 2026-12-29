@@ -80,9 +80,13 @@ internal class WebTraceListener(private val proxied: Boolean) : EventListener() 
         val cert = handshake?.peerCertificates?.firstOrNull() as? X509Certificate
         trace = trace.copy(host = host, http = elapsed(requestStart), code = response.code,
             security = handshake?.let { "${it.tlsVersion.javaName} · ${it.cipherSuite.javaName}" },
-            subject = cert?.subjectX500Principal?.name, issuer = cert?.issuerX500Principal?.name)
+            subject = cleanDn(cert?.subjectX500Principal?.name),
+            issuer = cleanDn(cert?.issuerX500Principal?.name))
         tcpStart = 0
     }
+
+    private fun cleanDn(raw: String?): String? =
+        raw?.replace("\\,", ",")?.replace("\\+", "+")?.replace("\\;", ";")
 
     private fun elapsed(start: Long) = if (start == 0L) null else elapsedMs(start)
 }
