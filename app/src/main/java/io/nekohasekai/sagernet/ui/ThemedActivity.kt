@@ -95,16 +95,21 @@ abstract class ThemedActivity : AppCompatActivity {
                             ViewGroup.LayoutParams.MATCH_PARENT,
                         ),
                     )
-                    overlay.post {
-                        overlay.animate()
-                            .alpha(0f)
-                            .setDuration(240L)
-                            .setInterpolator(DecelerateInterpolator())
-                            .withEndAction {
-                                decor.removeView(overlay)
-                                if (!snapshot.isRecycled) snapshot.recycle()
+                    decor.post {
+                        overlay.postOnAnimation {
+                            overlay.postOnAnimation {
+                                overlay.animate()
+                                    .withLayer()
+                                    .alpha(0f)
+                                    .setDuration(220L)
+                                    .setInterpolator(DecelerateInterpolator())
+                                    .withEndAction {
+                                        decor.removeView(overlay)
+                                        if (!snapshot.isRecycled) snapshot.recycle()
+                                    }
+                                    .start()
                             }
-                            .start()
+                        }
                     }
                 } else if (!snapshot.isRecycled) {
                     snapshot.recycle()

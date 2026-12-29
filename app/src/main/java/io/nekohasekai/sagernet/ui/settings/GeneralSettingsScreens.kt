@@ -102,7 +102,7 @@ class GeneralSettingsFragment : SettingsScreenFragment(R.xml.settings_general) {
                     AppLocale.captureTransitionSnapshot(host)
                 }
                 AppLocale.apply(tag)
-            }, 140L)
+            }, 220L)
             true
         }
 
@@ -659,14 +659,12 @@ class AppearanceSettingsFragment : SettingsScreenFragment(R.xml.settings_appeara
 
         findPreference<Preference>("themeStudio")?.setOnPreferenceChangeListener { _, _ ->
             applyPreferenceIconTint()
-            applyThemeInstantly()
             true
         }
 
         val appTheme = pref<ColorPickerPreference>(Key.APP_THEME)
         appTheme.setOnPreferenceChangeListener { _, _ ->
             applyPreferenceIconTint()
-            applyThemeInstantly()
             true
         }
         pref<Preference>(Key.DOCK_STYLE).setOnPreferenceClickListener {
@@ -728,15 +726,6 @@ class AppearanceSettingsFragment : SettingsScreenFragment(R.xml.settings_appeara
             getString(io.nekohasekai.sagernet.widget.LiveBackgroundView.nameResFor(DataStore.liveBackground))
         findPreference<moe.matsuri.nb4a.ui.ThemeStudioPreference>("themeStudio")?.let {
             listView?.adapter?.notifyItemChanged(0)
-        }
-    }
-
-    private fun applyThemeInstantly() {
-        val host = activity ?: return
-        host.window?.decorView?.post {
-            if (!host.isFinishing && !host.isDestroyed) {
-                ActivityCompat.recreate(host)
-            }
         }
     }
 }

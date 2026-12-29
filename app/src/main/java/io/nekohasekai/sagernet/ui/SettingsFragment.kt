@@ -252,6 +252,12 @@ class SettingsFragment : ToolbarFragment(R.layout.layout_config_settings),
         }
         childFragmentManager.beginTransaction()
             .setReorderingAllowed(true)
+            .setCustomAnimations(
+                androidx.appcompat.R.anim.abc_fade_in,
+                androidx.appcompat.R.anim.abc_fade_out,
+                androidx.appcompat.R.anim.abc_fade_in,
+                androidx.appcompat.R.anim.abc_fade_out,
+            )
             .replace(R.id.settings, fragment)
             .addToBackStack(null)
             .commitAllowingStateLoss()

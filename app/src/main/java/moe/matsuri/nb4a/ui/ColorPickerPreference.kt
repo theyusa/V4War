@@ -227,6 +227,7 @@ constructor(
         val host = context as? Activity ?: return
         host.window?.decorView?.post {
             if (!host.isFinishing && !host.isDestroyed) {
+                io.nekohasekai.sagernet.utils.AppLocale.captureTransitionSnapshot(host)
                 ActivityCompat.recreate(host)
             }
         }

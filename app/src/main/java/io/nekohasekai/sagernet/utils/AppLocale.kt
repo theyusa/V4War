@@ -45,8 +45,23 @@ object AppLocale {
         val targetW = (view.width * scale).roundToInt().coerceAtLeast(1)
         val targetH = (view.height * scale).roundToInt().coerceAtLeast(1)
         return runCatching {
-            val bitmap = Bitmap.createBitmap(targetW, targetH, Bitmap.Config.RGB_565)
+            val bitmap = Bitmap.createBitmap(targetW, targetH, Bitmap.Config.ARGB_8888)
             val canvas = Canvas(bitmap)
+            // Fill with the resolved window background so transparent pixels never turn black.
+            val ctx = view.context
+            val bg = if (io.nekohasekai.sagernet.utils.Theme.isBlackTheme(ctx)) {
+                android.graphics.Color.BLACK
+            } else {
+                val tv = android.util.TypedValue()
+                if (ctx.theme.resolveAttribute(android.R.attr.colorBackground, tv, true) &&
+                    tv.type in android.util.TypedValue.TYPE_FIRST_COLOR_INT..android.util.TypedValue.TYPE_LAST_COLOR_INT
+                ) {
+                    tv.data
+                } else {
+                    android.graphics.Color.BLACK
+                }
+            }
+            canvas.drawColor(bg)
             canvas.scale(scale, scale)
             view.draw(canvas)
             bitmap

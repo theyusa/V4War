@@ -485,17 +485,23 @@ class MainActivity : ThemedActivity(),
         }
 
         if (overlay != null && decor != null && snapshot != null) {
-            overlay.postOnAnimation {
-                overlay.animate()
-                    .withLayer()
-                    .alpha(0f)
-                    .setDuration(200L)
-                    .setInterpolator(DecelerateInterpolator())
-                    .withEndAction {
-                        decor.removeView(overlay)
-                        if (!snapshot.isRecycled) snapshot.recycle()
+            // Wait for the newly inflated locale content to complete layout + first draw pass
+            // before fading out the snapshot (eliminates the cold-load black flash on first switch).
+            decor.post {
+                overlay.postOnAnimation {
+                    overlay.postOnAnimation {
+                        overlay.animate()
+                            .withLayer()
+                            .alpha(0f)
+                            .setDuration(220L)
+                            .setInterpolator(DecelerateInterpolator())
+                            .withEndAction {
+                                decor.removeView(overlay)
+                                if (!snapshot.isRecycled) snapshot.recycle()
+                            }
+                            .start()
                     }
-                    .start()
+                }
             }
         } else if (snapshot != null && !snapshot.isRecycled) {
             snapshot.recycle()
