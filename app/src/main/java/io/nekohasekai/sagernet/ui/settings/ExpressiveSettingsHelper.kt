@@ -423,8 +423,14 @@ object ExpressiveSettingsHelper {
             onNavClick: () -> Unit,
         ) {
             val textPrimary = context.getColorAttr(android.R.attr.textColorPrimary)
-            root.visibility = View.VISIBLE
-            titleView.text = title
+            if (root.visibility != View.VISIBLE) root.visibility = View.VISIBLE
+            if (titleView.text != title) {
+                if (titleView.isInLayout) {
+                    titleView.post { if (titleView.text != title) titleView.text = title }
+                } else {
+                    titleView.text = title
+                }
+            }
             navButton.contentDescription = contentDescription
             navButton.setOnClickListener {
                 HapticHelper.perform(context, navButton, HapticHelper.HapticKind.TAP)

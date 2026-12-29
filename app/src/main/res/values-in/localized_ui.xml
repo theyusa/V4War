@@ -1344,4 +1344,18 @@
         <item>3 hari</item>
         <item>7 hari</item>
     </string-array>
+
+    <!-- Local .srs rule-set manager -->
+    <string name="ruleset_manager_title">Set aturan tersimpan &amp; lokal (.srs)</string>
+    <string name="ruleset_manager_sum">Impor file .srs lokal, lihat ukuran, perbarui satu per satu, atau hapus</string>
+    <string name="ruleset_manager_count">%1$d set aturan · %2$s</string>
+    <string name="ruleset_manager_empty">Belum ada file .srs tersimpan atau diimpor. Ketuk Impor untuk menambah file lokal.</string>
+    <string name="ruleset_import_local">Impor .srs</string>
+    <string name="ruleset_action_update">Perbarui dari mirror</string>
+    <string name="ruleset_action_copy_tag">Salin tag set aturan</string>
+    <string name="ruleset_imported">%1$s.srs berhasil diimpor</string>
+    <string name="ruleset_import_failed">Gagal mengimpor .srs: %1$s</string>
+    <string name="ruleset_deleted">%1$s.srs dihapus</string>
+    <string name="ruleset_updated_single">%1$s.srs diperbarui</string>
+    <string name="ruleset_update_failed">Pembaruan gagal: %1$s</string>
 </resources>

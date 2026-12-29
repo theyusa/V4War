@@ -1344,4 +1344,18 @@
         <item>3 أيام</item>
         <item>7 أيام</item>
     </string-array>
+
+    <!-- Local .srs rule-set manager -->
+    <string name="ruleset_manager_title">مجموعات القواعد المخزنة والمخصصة (.srs)</string>
+    <string name="ruleset_manager_sum">استيراد ملفات .srs المحلية وعرض الحجم وتحديثها أو حذفها</string>
+    <string name="ruleset_manager_count">%1$d مجموعة قواعد · %2$s</string>
+    <string name="ruleset_manager_empty">لا توجد ملفات .srs مخزنة أو مستوردة بعد. اضغط استيراد لإضافة ملف محلي.</string>
+    <string name="ruleset_import_local">استيراد .srs</string>
+    <string name="ruleset_action_update">تحديث من المرايا</string>
+    <string name="ruleset_action_copy_tag">نسخ وسم مجموعة القواعد</string>
+    <string name="ruleset_imported">تم استيراد %1$s.srs</string>
+    <string name="ruleset_import_failed">تعذر استيراد .srs: %1$s</string>
+    <string name="ruleset_deleted">تم حذف %1$s.srs</string>
+    <string name="ruleset_updated_single">تم تحديث %1$s.srs</string>
+    <string name="ruleset_update_failed">فشل التحديث: %1$s</string>
 </resources>

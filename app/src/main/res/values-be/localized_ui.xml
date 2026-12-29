@@ -1344,4 +1344,18 @@
         <item>3 дн</item>
         <item>7 дн</item>
     </string-array>
+
+    <!-- Local .srs rule-set manager -->
+    <string name="ruleset_manager_title">Кэшаваныя і ўласныя наборы правілаў (.srs)</string>
+    <string name="ruleset_manager_sum">Імпарт лакальных файлаў .srs, прагляд памеру, абнаўленне або выдаленне</string>
+    <string name="ruleset_manager_count">%1$d набораў правілаў · %2$s</string>
+    <string name="ruleset_manager_empty">Кэшаваных або імпартаваных файлаў .srs пакуль няма. Націсніце Імпарт, каб дадаць лакальны файл.</string>
+    <string name="ruleset_import_local">Імпартаваць .srs</string>
+    <string name="ruleset_action_update">Абнавіць з люстэркаў</string>
+    <string name="ruleset_action_copy_tag">Скапіяваць тэг набору правілаў</string>
+    <string name="ruleset_imported">Імпартавана %1$s.srs</string>
+    <string name="ruleset_import_failed">Не ўдалося імпартаваць .srs: %1$s</string>
+    <string name="ruleset_deleted">Выдалена %1$s.srs</string>
+    <string name="ruleset_updated_single">Абноўлена %1$s.srs</string>
+    <string name="ruleset_update_failed">Памылка абнаўлення: %1$s</string>
 </resources>

@@ -143,7 +143,10 @@ class RouteFragment : ToolbarFragment(R.layout.layout_route), Toolbar.OnMenuItem
         list.applyListInsets()
         list.layoutManager = FixedLinearLayoutManager(list)
         list.itemAnimator = null
-        list.adapter = ConcatAdapter(dashboard, adapter)
+        val concatConfig = ConcatAdapter.Config.Builder()
+            .setStableIdMode(ConcatAdapter.Config.StableIdMode.ISOLATED_STABLE_IDS)
+            .build()
+        list.adapter = ConcatAdapter(concatConfig, dashboard, adapter)
         onServiceStateChanged()
         RouteManager.addListener(onRoutesChanged)
         reload()
@@ -170,6 +173,12 @@ class RouteFragment : ToolbarFragment(R.layout.layout_route), Toolbar.OnMenuItem
     }
 
     private val dashboard = object : RecyclerView.Adapter<RecyclerView.ViewHolder>() {
+        init {
+            setHasStableIds(true)
+        }
+
+        override fun getItemId(position: Int): Long = 1L
+
         override fun getItemCount() = 1
         override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): RecyclerView.ViewHolder {
             val root = layoutInflater.inflate(R.layout.layout_route_dashboard, parent, false)

@@ -52,6 +52,12 @@
             app:key="ruleset_mirror"
             app:title="@string/ruleset_mirror"
             app:useSimpleSummaryProvider="true" />
+        <Preference
+            app:icon="@drawable/ic_baseline_rule_folder_24"
+            app:key="manageLocalRuleSets"
+            app:persistent="false"
+            app:summary="@string/ruleset_manager_sum"
+            app:title="@string/ruleset_manager_title" />
         <SwitchPreference
             app:icon="@drawable/ic_baseline_update_24"
             app:key="routeAutoUpdateEnabled"

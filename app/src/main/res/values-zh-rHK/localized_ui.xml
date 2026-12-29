@@ -1344,4 +1344,18 @@
         <item>3 日</item>
         <item>7 日</item>
     </string-array>
+
+    <!-- Local .srs rule-set manager -->
+    <string name="ruleset_manager_title">快取與本地規則集 (.srs)</string>
+    <string name="ruleset_manager_sum">匯入本地 .srs 檔案、檢視大小、個別更新或刪除</string>
+    <string name="ruleset_manager_count">%1$d 個規則集 · %2$s</string>
+    <string name="ruleset_manager_empty">暫無快取或已匯入的 .srs 規則集。點按「匯入」以新增本地檔案。</string>
+    <string name="ruleset_import_local">匯入 .srs</string>
+    <string name="ruleset_action_update">從鏡像更新</string>
+    <string name="ruleset_action_copy_tag">複製規則集標籤</string>
+    <string name="ruleset_imported">已匯入 %1$s.srs</string>
+    <string name="ruleset_import_failed">無法匯入 .srs：%1$s</string>
+    <string name="ruleset_deleted">已刪除 %1$s.srs</string>
+    <string name="ruleset_updated_single">已更新 %1$s.srs</string>
+    <string name="ruleset_update_failed">更新失敗：%1$s</string>
 </resources>

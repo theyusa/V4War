@@ -1,19 +1,27 @@
 package io.nekohasekai.sagernet.ui.settings
 
+import android.net.Uri
+import android.provider.OpenableColumns
 import android.text.InputType
+import android.text.format.DateFormat
+import android.text.format.Formatter
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.lifecycle.lifecycleScope
 import androidx.preference.EditTextPreference
 import androidx.preference.Preference
 import androidx.preference.SwitchPreference
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import io.nekohasekai.sagernet.R
+import io.nekohasekai.sagernet.SagerNet
 import io.nekohasekai.sagernet.SpeedTestSettings
 import io.nekohasekai.sagernet.bg.XrayGeoAssets
+import io.nekohasekai.sagernet.bg.proto.RuleSetPrefetcher
 import io.nekohasekai.sagernet.database.DataStore
 import io.nekohasekai.sagernet.database.RouteManager
 import io.nekohasekai.sagernet.database.SettingsRegistry
 import io.nekohasekai.sagernet.database.preference.EditTextPreferenceModifiers
 import io.nekohasekai.sagernet.group.RemoteRouteUpdater
+import io.nekohasekai.sagernet.ktx.readableMessage
 import io.nekohasekai.sagernet.ktx.showExpressive
 import io.nekohasekai.sagernet.ui.MainActivity
 import io.nekohasekai.sagernet.ui.profile.keepUnlistedValue
@@ -36,6 +44,10 @@ import kotlin.math.abs
  */
 class RoutingSettingsFragment : SettingsScreenFragment(R.xml.settings_routing) {
 
+    private val importSrsLauncher = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) importLocalSrs(uri)
+    }
+
     override fun bind() {
         pref<Preference>(KEY_ROUTE_PROFILES).setOnPreferenceClickListener {
             (activity as? MainActivity)?.displayFragmentWithId(R.id.nav_route)
@@ -43,6 +55,10 @@ class RoutingSettingsFragment : SettingsScreenFragment(R.xml.settings_routing) {
         }
         pref<Preference>(KEY_CURRENT_ROUTE).setOnPreferenceClickListener {
             RouteQuickSwitch.show(this) { showCurrentRoute() }
+            true
+        }
+        pref<Preference>(KEY_MANAGE_LOCAL_RULESETS).setOnPreferenceClickListener {
+            showLocalRuleSetsDialog()
             true
         }
 
@@ -172,6 +188,7 @@ class RoutingSettingsFragment : SettingsScreenFragment(R.xml.settings_routing) {
     override fun onResume() {
         super.onResume()
         showCurrentRoute()
+        refreshLocalRuleSetSummary()
     }
 
     private fun showCurrentRoute() {
@@ -181,12 +198,129 @@ class RoutingSettingsFragment : SettingsScreenFragment(R.xml.settings_routing) {
         }
     }
 
+    private fun refreshLocalRuleSetSummary() {
+        lifecycleScope.launch {
+            val list = withContext(Dispatchers.IO) { RuleSetPrefetcher.listCached() }
+            val pref = findPreference<Preference>(KEY_MANAGE_LOCAL_RULESETS) ?: return@launch
+            if (list.isEmpty()) {
+                pref.setSummary(R.string.ruleset_manager_sum)
+            } else {
+                val totalBytes = list.sumOf { it.bytes }
+                pref.summary = getString(
+                    R.string.ruleset_manager_count,
+                    list.size,
+                    Formatter.formatShortFileSize(requireContext(), totalBytes),
+                )
+            }
+        }
+    }
+
+    private fun showLocalRuleSetsDialog() {
+        lifecycleScope.launch {
+            val items = withContext(Dispatchers.IO) { RuleSetPrefetcher.listCached() }
+            if (!isAdded) return@launch
+            val ctx = requireContext()
+            val builder = MaterialAlertDialogBuilder(ctx)
+                .setTitle(R.string.ruleset_manager_title)
+                .setNeutralButton(R.string.ruleset_import_local) { _, _ ->
+                    importSrsLauncher.launch(arrayOf("*/*"))
+                }
+                .setNegativeButton(android.R.string.cancel, null)
+
+            if (items.isEmpty()) {
+                builder.setMessage(R.string.ruleset_manager_empty)
+            } else {
+                val labels = items.map { entry ->
+                    val size = Formatter.formatShortFileSize(ctx, entry.bytes)
+                    val date = DateFormat.getMediumDateFormat(ctx).format(java.util.Date(entry.lastModified))
+                    "${entry.tag}  ·  $size  ·  $date"
+                }.toTypedArray()
+                builder.setItems(labels) { _, which ->
+                    showSingleRuleSetActions(items[which])
+                }
+            }
+            builder.showExpressive()
+        }
+    }
+
+    private fun showSingleRuleSetActions(entry: RuleSetPrefetcher.CachedSet) {
+        val ctx = requireContext()
+        val actions = arrayOf(
+            getString(R.string.ruleset_action_update),
+            getString(R.string.ruleset_action_copy_tag),
+            getString(R.string.delete),
+        )
+        MaterialAlertDialogBuilder(ctx)
+            .setTitle(entry.tag)
+            .setItems(actions) { _, which ->
+                when (which) {
+                    0 -> refreshSingleRuleSet(entry.tag)
+                    1 -> {
+                        SagerNet.trySetPrimaryClip(entry.tag)
+                        toast(R.string.action_export_msg)
+                    }
+                    2 -> {
+                        lifecycleScope.launch {
+                            withContext(Dispatchers.IO) { RuleSetPrefetcher.deleteCached(entry.tag) }
+                            refreshLocalRuleSetSummary()
+                            toast(R.string.ruleset_deleted, entry.tag)
+                        }
+                    }
+                }
+            }
+            .setNegativeButton(android.R.string.cancel, null)
+            .showExpressive()
+    }
+
+    private fun refreshSingleRuleSet(tag: String) {
+        lifecycleScope.launch {
+            val outcome = withContext(Dispatchers.IO) {
+                runCatching {
+                    val catalog = RouteManager.catalog()
+                    RuleSetPrefetcher.refreshSingle(tag, catalog)
+                }
+            }
+            if (!isAdded) return@launch
+            outcome.onSuccess {
+                refreshLocalRuleSetSummary()
+                toast(R.string.ruleset_updated_single, tag)
+            }.onFailure { err ->
+                toast(R.string.ruleset_update_failed, err.readableMessage)
+            }
+        }
+    }
+
+    private fun importLocalSrs(uri: Uri) {
+        lifecycleScope.launch {
+            val ctx = requireContext()
+            val outcome = withContext(Dispatchers.IO) {
+                runCatching {
+                    val displayName = ctx.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)
+                        ?.use { c -> if (c.moveToFirst()) c.getString(0) else null }
+                        ?: uri.lastPathSegment
+                        ?: "custom.srs"
+                    val bytes = ctx.contentResolver.openInputStream(uri)?.use { it.readBytes() }
+                        ?: throw java.io.IOException("cannot open file")
+                    RuleSetPrefetcher.importLocal(displayName, bytes)
+                }
+            }
+            if (!isAdded) return@launch
+            outcome.onSuccess { imported ->
+                refreshLocalRuleSetSummary()
+                toast(R.string.ruleset_imported, imported.tag)
+            }.onFailure { err ->
+                toast(R.string.ruleset_import_failed, err.readableMessage)
+            }
+        }
+    }
+
     private companion object {
         const val KEY_ROUTE_AUTO_UPDATE = "routeAutoUpdateEnabled"
         const val KEY_ROUTE_AUTO_UPDATE_INTERVAL = "routeAutoUpdateInterval"
         const val KEY_ROUTE_PROFILES = "routeProfiles"
         const val KEY_CURRENT_ROUTE = "currentRouteProfile"
         const val KEY_XRAY_GEO_SOURCE = "xrayGeoSource"
+        const val KEY_MANAGE_LOCAL_RULESETS = "manageLocalRuleSets"
     }
 }
 

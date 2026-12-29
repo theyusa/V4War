@@ -1346,4 +1346,18 @@
         <item>3 dager</item>
         <item>7 dager</item>
     </string-array>
+
+    <!-- Local .srs rule-set manager -->
+    <string name="ruleset_manager_title">Bufrede og egendefinerte regelsett (.srs)</string>
+    <string name="ruleset_manager_sum">Importer lokale .srs-filer, se størrelse, oppdater eller slett</string>
+    <string name="ruleset_manager_count">%1$d regelsett · %2$s</string>
+    <string name="ruleset_manager_empty">Ingen bufrede eller importerte .srs-filer ennå. Bruk Importer for å legge til en lokal fil.</string>
+    <string name="ruleset_import_local">Importer .srs</string>
+    <string name="ruleset_action_update">Oppdater fra speil</string>
+    <string name="ruleset_action_copy_tag">Kopier regelsett-tagg</string>
+    <string name="ruleset_imported">Importerte %1$s.srs</string>
+    <string name="ruleset_import_failed">Kunne ikke importere .srs: %1$s</string>
+    <string name="ruleset_deleted">Slettet %1$s.srs</string>
+    <string name="ruleset_updated_single">Oppdaterte %1$s.srs</string>
+    <string name="ruleset_update_failed">Oppdatering feilet: %1$s</string>
 </resources>

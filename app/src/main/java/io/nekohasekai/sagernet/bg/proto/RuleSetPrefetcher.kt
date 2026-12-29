@@ -30,10 +30,59 @@ object RuleSetPrefetcher {
     data class DownloadedSet(val tag: String, val label: String, val bytes: Int)
     data class FailedSet(val tag: String, val label: String, val error: String)
     data class Result(val downloaded: List<DownloadedSet>, val failed: List<FailedSet>)
+    data class CachedSet(val tag: String, val file: File, val bytes: Long, val lastModified: Long)
 
     fun cacheDir(): File = File(File(app.filesDir, CoreRuntime.WORKING_DIR), DIR_NAME)
 
     fun relativePath(tag: String): String = "$DIR_NAME/${safeFileName(tag)}.srs"
+
+    /** Lists all valid `.srs` files currently stored in the prefetch/custom folder. */
+    fun listCached(dir: File = cacheDir()): List<CachedSet> {
+        val files = dir.listFiles() ?: return emptyList()
+        return files.asSequence()
+            .filter { it.isFile && it.name.endsWith(".srs") && it.length() > 4L && hasSrsMagic(it) }
+            .map { file ->
+                CachedSet(
+                    tag = file.name.removeSuffix(".srs"),
+                    file = file,
+                    bytes = file.length(),
+                    lastModified = file.lastModified(),
+                )
+            }
+            .sortedBy { it.tag.lowercase() }
+            .toList()
+    }
+
+    /** Validates SRS binary header and stores a user-supplied `.srs` file under [tag]. */
+    fun importLocal(tag: String, bytes: ByteArray, dir: File = cacheDir()): CachedSet {
+        if (bytes.size > MAX_SRS_BYTES) throw IOException("file too large")
+        if (!isValidSrsBytes(bytes)) throw IOException("invalid SRS binary payload")
+        val clean = safeFileName(tag.removeSuffix(".srs").trim()).ifBlank { "custom" }
+        val dest = File(dir, "$clean.srs")
+        writeAtomically(dest, bytes)
+        return CachedSet(clean, dest, dest.length(), dest.lastModified())
+    }
+
+    /** Removes a cached or locally imported `.srs` file by [tag]. */
+    fun deleteCached(tag: String, dir: File = cacheDir()): Boolean {
+        val dest = File(dir, "${safeFileName(tag)}.srs")
+        return dest.isFile && dest.delete()
+    }
+
+    /** Refreshes a single remote catalog `.srs` rule-set by [tag] using multi-mirror fallback. */
+    fun refreshSingle(
+        tag: String,
+        catalog: RuleSetCatalog,
+        mirror: Int = DataStore.rulesetMirror,
+        dir: File = cacheDir(),
+    ): DownloadedSet {
+        val url = catalog.urlOf(tag)
+            ?: throw IOException("not in remote catalog")
+        val bytes = downloadWithMirrors(url, mirror)
+        val dest = File(dir, "${safeFileName(tag)}.srs")
+        writeAtomically(dest, bytes)
+        return DownloadedSet(tag, tag, bytes.size)
+    }
 
     /** Scans the prefetch folder for valid `.srs` files and returns `tag -> relativePath`. */
     fun availablePaths(dir: File = cacheDir()): Map<String, String> {

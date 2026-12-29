@@ -1346,4 +1346,18 @@
         <item>3 j</item>
         <item>7 j</item>
     </string-array>
+
+    <!-- Local .srs rule-set manager -->
+    <string name="ruleset_manager_title">Ensembles de règles en cache et locaux (.srs)</string>
+    <string name="ruleset_manager_sum">Importer des fichiers .srs locaux, voir la taille, mettre à jour ou supprimer</string>
+    <string name="ruleset_manager_count">%1$d ensembles de règles · %2$s</string>
+    <string name="ruleset_manager_empty">Aucun fichier .srs en cache ou importé pour le moment. Utilisez Importer pour ajouter un fichier local.</string>
+    <string name="ruleset_import_local">Importer .srs</string>
+    <string name="ruleset_action_update">Mettre à jour depuis les miroirs</string>
+    <string name="ruleset_action_copy_tag">Copier l’étiquette</string>
+    <string name="ruleset_imported">%1$s.srs importé</string>
+    <string name="ruleset_import_failed">Échec de l’import .srs : %1$s</string>
+    <string name="ruleset_deleted">%1$s.srs supprimé</string>
+    <string name="ruleset_updated_single">%1$s.srs mis à jour</string>
+    <string name="ruleset_update_failed">Échec de la mise à jour : %1$s</string>
 </resources>

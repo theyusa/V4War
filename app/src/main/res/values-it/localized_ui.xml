@@ -1346,4 +1346,18 @@
         <item>3 giorni</item>
         <item>7 giorni</item>
     </string-array>
+
+    <!-- Local .srs rule-set manager -->
+    <string name="ruleset_manager_title">Set di regole in cache e locali (.srs)</string>
+    <string name="ruleset_manager_sum">Importa file .srs locali, controlla dimensioni, aggiorna o rimuovi</string>
+    <string name="ruleset_manager_count">%1$d set di regole · %2$s</string>
+    <string name="ruleset_manager_empty">Nessun file .srs in cache o importato. Usa Importa per aggiungere un file locale.</string>
+    <string name="ruleset_import_local">Importa .srs</string>
+    <string name="ruleset_action_update">Aggiorna dai mirror</string>
+    <string name="ruleset_action_copy_tag">Copia tag set di regole</string>
+    <string name="ruleset_imported">%1$s.srs importato</string>
+    <string name="ruleset_import_failed">Impossibile importare .srs: %1$s</string>
+    <string name="ruleset_deleted">%1$s.srs rimosso</string>
+    <string name="ruleset_updated_single">%1$s.srs aggiornato</string>
+    <string name="ruleset_update_failed">Aggiornamento non riuscito: %1$s</string>
 </resources>
