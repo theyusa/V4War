@@ -1,6 +1,7 @@
 package io.nekohasekai.sagernet.utils.toolbox
 
 import android.net.Network
+import androidx.annotation.DrawableRes
 import io.nekohasekai.sagernet.R
 import io.nekohasekai.sagernet.database.DataStore
 import io.nekohasekai.sagernet.ktx.app
@@ -20,41 +21,50 @@ data class ProbeSample(val target: String, val ok: Boolean, val ms: Long, val in
 internal object NetworkChecks {
     private val sites = listOf("google.com", "www.cloudflare.com", "wikipedia.org", "github.com")
     private val permits = Semaphore(6)
-    private fun web(name: String, host: String, group: ConnectivityCategory = WEB) =
+    private fun web(name: String, host: String, @DrawableRes icon: Int,
+                    group: ConnectivityCategory = WEB, adaptDarkTint: Boolean = false) =
         ServiceProbeSpec(host, name, group, ProbeKind.HTTP_GET, "https://$host/",
-            iconRes = if (group == SOCIAL) R.drawable.ic_baseline_chat_bubble_outline_24 else R.drawable.ic_file_cloud_queue)
+            iconRes = icon, adaptDarkTint = adaptDarkTint)
 
-    private fun diagnostic(id: String, name: String, group: ConnectivityCategory, host: String = id) =
-        ServiceProbeSpec(id, name, group, ProbeKind.DIAGNOSTIC, host, iconRes = when (group) {
-            DNS -> R.drawable.ic_action_dns
-            CDN -> R.drawable.ic_file_cloud_queue
-            else -> R.drawable.ic_baseline_speed_24
-        })
+    private fun diagnostic(id: String, name: String, group: ConnectivityCategory,
+                           @DrawableRes icon: Int, host: String = id) =
+        ServiceProbeSpec(id, name, group, ProbeKind.DIAGNOSTIC, host, iconRes = icon)
 
     // These checks belong only to the interactive screen.
     val extras = listOf(
-        web("WhatsApp", "web.whatsapp.com", SOCIAL), web("WeChat", "www.wechat.com", SOCIAL),
-        web("Instagram", "www.instagram.com", SOCIAL), web("Facebook", "www.facebook.com", SOCIAL),
-        web("Snapchat", "www.snapchat.com", SOCIAL), web("Signal", "signal.org", SOCIAL),
-        web("Binance", "www.binance.com"), web("Bing", "www.bing.com"),
-        web("Yahoo", "www.yahoo.com"), web("DuckDuckGo", "duckduckgo.com"),
-        web("Microsoft", "www.microsoft.com"), web("Apple", "www.apple.com"),
-        web("Amazon", "www.amazon.com"), web("BBC", "www.bbc.com"), web("Google News", "news.google.com"),
-        diagnostic("cf-edge", "Cloudflare", CDN, "www.cloudflare.com"),
-        diagnostic("akamai", "Akamai", CDN, "www.akamai.com"),
-        diagnostic("fastly", "Fastly", CDN, "www.fastly.com"),
-        diagnostic("aws", "AWS CloudFront", CDN, "aws.amazon.com"),
-        diagnostic("azure", "Azure Front Door", CDN, "azure.microsoft.com"),
-        diagnostic("gstatic", "Google Edge", CDN, "www.gstatic.com"),
-        diagnostic("system", "System DNS", DNS), diagnostic("google-dns", "Google", DNS, "8.8.8.8"),
-        diagnostic("cf-dns", "Cloudflare", DNS, "1.1.1.1"), diagnostic("quad9", "Quad9", DNS, "9.9.9.9"),
-        diagnostic("opendns", "OpenDNS", DNS, "208.67.222.222"),
-        diagnostic("http", "HTTP", PROTOCOL, "TCP 80"), diagnostic("https", "HTTPS", PROTOCOL, "TCP 443"),
-        diagnostic("udp", "UDP", PROTOCOL, "DNS 53 · NTP 123"),
-        diagnostic("quic", "HTTP/3 (QUIC)", PROTOCOL, "UDP 443"),
-        diagnostic("doh", "DNS-over-HTTPS", PROTOCOL, "HTTPS 443"),
-        diagnostic("dot", "DNS-over-TLS", PROTOCOL, "TLS 853"),
-        diagnostic("icmp", "ICMP Ping", PROTOCOL, "Echo")
+        web("WhatsApp", "web.whatsapp.com", R.drawable.ic_platform_whatsapp, SOCIAL),
+        web("WeChat", "www.wechat.com", R.drawable.ic_platform_wechat, SOCIAL),
+        web("Instagram", "www.instagram.com", R.drawable.ic_platform_instagram, SOCIAL),
+        web("Facebook", "www.facebook.com", R.drawable.ic_platform_facebook, SOCIAL),
+        web("Snapchat", "www.snapchat.com", R.drawable.ic_platform_snapchat, SOCIAL),
+        web("Signal", "signal.org", R.drawable.ic_platform_signal, SOCIAL),
+        web("Binance", "www.binance.com", R.drawable.ic_platform_binance),
+        web("Bing", "www.bing.com", R.drawable.ic_platform_microsoftbing),
+        web("Yahoo", "www.yahoo.com", R.drawable.ic_platform_yahoo),
+        web("DuckDuckGo", "duckduckgo.com", R.drawable.ic_platform_duckduckgo),
+        web("Microsoft", "www.microsoft.com", R.drawable.ic_platform_microsoft),
+        web("Apple", "www.apple.com", R.drawable.ic_platform_apple, adaptDarkTint = true),
+        web("Amazon", "www.amazon.com", R.drawable.ic_platform_amazon),
+        web("BBC", "www.bbc.com", R.drawable.ic_platform_bbc),
+        web("Google News", "news.google.com", R.drawable.ic_platform_googlenews),
+        diagnostic("cf-edge", "Cloudflare", CDN, R.drawable.ic_platform_cloudflare, "www.cloudflare.com"),
+        diagnostic("akamai", "Akamai", CDN, R.drawable.ic_platform_akamai, "www.akamai.com"),
+        diagnostic("fastly", "Fastly", CDN, R.drawable.ic_platform_fastly, "www.fastly.com"),
+        diagnostic("aws", "AWS CloudFront", CDN, R.drawable.ic_platform_amazonaws, "aws.amazon.com"),
+        diagnostic("azure", "Azure Front Door", CDN, R.drawable.ic_platform_microsoftazure, "azure.microsoft.com"),
+        diagnostic("gstatic", "Google Edge", CDN, R.drawable.ic_platform_google, "www.gstatic.com"),
+        diagnostic("system", "System DNS", DNS, R.drawable.ic_platform_system_dns),
+        diagnostic("google-dns", "Google", DNS, R.drawable.ic_platform_google, "8.8.8.8"),
+        diagnostic("cf-dns", "Cloudflare", DNS, R.drawable.ic_platform_cloudflare, "1.1.1.1"),
+        diagnostic("quad9", "Quad9", DNS, R.drawable.ic_platform_quad9, "9.9.9.9"),
+        diagnostic("opendns", "OpenDNS", DNS, R.drawable.ic_platform_opendns, "208.67.222.222"),
+        diagnostic("http", "HTTP", PROTOCOL, R.drawable.ic_platform_http, "TCP 80"),
+        diagnostic("https", "HTTPS", PROTOCOL, R.drawable.ic_platform_https, "TCP 443"),
+        diagnostic("udp", "UDP", PROTOCOL, R.drawable.ic_platform_udp, "DNS 53 · NTP 123"),
+        diagnostic("quic", "HTTP/3 (QUIC)", PROTOCOL, R.drawable.ic_platform_quic, "UDP 443"),
+        diagnostic("doh", "DNS-over-HTTPS", PROTOCOL, R.drawable.ic_platform_doh, "HTTPS 443"),
+        diagnostic("dot", "DNS-over-TLS", PROTOCOL, R.drawable.ic_platform_dot, "TLS 853"),
+        diagnostic("icmp", "ICMP Ping", PROTOCOL, R.drawable.ic_platform_icmp, "Echo"),
     )
 
     fun directOnly(spec: ServiceProbeSpec) = spec.category == DNS ||

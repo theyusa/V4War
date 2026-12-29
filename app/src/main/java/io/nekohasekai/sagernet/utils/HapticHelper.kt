@@ -17,11 +17,13 @@ import io.nekohasekai.sagernet.database.DataStore
 object HapticHelper {
 
     enum class HapticKind(private val pulses: Array<Pair<Long, Int>>) {
-        TAP(arrayOf(10L to 58, 17L to 115, 26L to 190)),
+        TAP(arrayOf(8L to 40, 12L to 75, 18L to 122)),
         TOGGLE(arrayOf(14L to 75, 24L to 145, 36L to 225)),
         TOGGLE_OFF(arrayOf(9L to 52, 15L to 98, 21L to 155)),
         CONFIRM(arrayOf(12L to 82, 20L to 155, 30L to 230)),
-        SELECTION(arrayOf(8L to 48, 14L to 96, 22L to 165)),
+        SELECTION(arrayOf(6L to 30, 9L to 52, 13L to 86)),
+        HEADER(arrayOf(13L to 70, 21L to 130, 30L to 196)),
+        NAVIGATION(arrayOf(17L to 92, 28L to 166, 42L to 238)),
         HEAVY(arrayOf(20L to 105, 34L to 185, 52L to 255));
 
         internal fun pulse(strength: Int) = pulses[strength.coerceIn(STRENGTH_LIGHT, STRENGTH_STRONG) - 1]
@@ -61,7 +63,10 @@ object HapticHelper {
                     } else {
                         VibrationEffect.DEFAULT_AMPLITUDE
                     }
-                    val effect = if (kind == HapticKind.CONFIRM) {
+                    val native = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                        nativeEffect(vibrator, kind, amplitude)
+                    } else null
+                    val effect = native ?: if (kind == HapticKind.CONFIRM) {
                         // A short lead-in and a stronger landing for primary actions.
                         VibrationEffect.createWaveform(
                             longArrayOf(0, durationMs / 2, 32, durationMs),
@@ -103,6 +108,20 @@ object HapticHelper {
         }
     }
 
+    // Use the actuator's own shapes when available. Older motors use the timed pulses above.
+    @androidx.annotation.RequiresApi(Build.VERSION_CODES.S)
+    private fun nativeEffect(vibrator: Vibrator, kind: HapticKind, amplitude: Int): VibrationEffect? {
+        val primitive = when (kind) {
+            HapticKind.SELECTION, HapticKind.TAP -> VibrationEffect.Composition.PRIMITIVE_TICK
+            HapticKind.TOGGLE_OFF -> VibrationEffect.Composition.PRIMITIVE_LOW_TICK
+            HapticKind.TOGGLE, HapticKind.HEADER -> VibrationEffect.Composition.PRIMITIVE_CLICK
+            HapticKind.NAVIGATION, HapticKind.HEAVY -> VibrationEffect.Composition.PRIMITIVE_THUD
+            HapticKind.CONFIRM -> return null
+        }
+        if (!vibrator.areAllPrimitivesSupported(primitive)) return null
+        return VibrationEffect.startComposition().addPrimitive(primitive, amplitude / 255f).compose()
+    }
+
     private fun resolveVibrator(context: Context): Vibrator? {
         return try {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
@@ -133,7 +152,8 @@ object HapticHelper {
             } else {
                 HapticFeedbackConstants.VIRTUAL_KEY
             }
-            HapticKind.HEAVY -> HapticFeedbackConstants.LONG_PRESS
+            HapticKind.HEADER -> HapticFeedbackConstants.VIRTUAL_KEY
+            HapticKind.NAVIGATION, HapticKind.HEAVY -> HapticFeedbackConstants.LONG_PRESS
         }
         view.performHapticFeedback(constant)
     }

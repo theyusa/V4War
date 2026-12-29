@@ -1069,7 +1069,7 @@ class HomeFragment : ToolbarFragment(R.layout.layout_home) {
         }
 
         val openLiveGraphs = View.OnClickListener { v ->
-            context?.let { c -> HapticHelper.perform(c, v, HapticHelper.HapticKind.TAP) }
+            context?.let { c -> HapticHelper.perform(c, v, HapticHelper.HapticKind.HEADER) }
             (activity as? MainActivity)?.displayFragmentWithId(R.id.nav_live_graphs)
         }
         cardNetworkSpeed?.setOnClickListener(openLiveGraphs)
@@ -1108,7 +1108,7 @@ class HomeFragment : ToolbarFragment(R.layout.layout_home) {
         cardHotspotShare?.setOnClickListener { v -> launchActivity(v, LanSharingActivity::class.java) }
 
         val openProfiles = View.OnClickListener { v ->
-            context?.let { c -> HapticHelper.perform(c, v, HapticHelper.HapticKind.TAP) }
+            context?.let { c -> HapticHelper.perform(c, v, HapticHelper.HapticKind.NAVIGATION) }
             val mainActivity = activity as? MainActivity ?: return@OnClickListener
             mainActivity.displayFragmentWithId(R.id.nav_configuration)
             val groupId = currentSubGroupId
@@ -1154,7 +1154,7 @@ class HomeFragment : ToolbarFragment(R.layout.layout_home) {
 
     private fun launchActivity(view: View, destination: Class<*>) {
         val ctx = context ?: return
-        HapticHelper.perform(ctx, view, HapticHelper.HapticKind.TAP)
+        HapticHelper.perform(ctx, view, HapticHelper.HapticKind.HEADER)
         startActivity(Intent(ctx, destination))
     }
 
@@ -2396,7 +2396,7 @@ class HomeFragment : ToolbarFragment(R.layout.layout_home) {
             marginStartPx = 0,
         ).apply {
             setOnClickListener { v ->
-                context?.let { HapticHelper.perform(it, v, HapticHelper.HapticKind.TAP) }
+                context?.let { HapticHelper.perform(it, v, HapticHelper.HapticKind.HEADER) }
                 showAddConfigMenu(v)
             }
         }
@@ -2415,7 +2415,7 @@ class HomeFragment : ToolbarFragment(R.layout.layout_home) {
             marginStartPx = dp2px(8),
         ).apply {
             setOnClickListener { v ->
-                context?.let { HapticHelper.perform(it, v, HapticHelper.HapticKind.TAP) }
+                context?.let { HapticHelper.perform(it, v, HapticHelper.HapticKind.HEADER) }
                 showHomeMoreMenu(v)
             }
         }

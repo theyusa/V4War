@@ -10,6 +10,14 @@ import java.net.Proxy
 import java.nio.ByteBuffer
 
 class NetworkChecksTest {
+    @Test fun eachServiceHasADistinctIconWithinItsCategory() {
+        val services = NetworkChecks.extras + ConnectivityChecker.SERVICES
+        for ((group, entries) in services.groupBy { it.category }) {
+            assertTrue(group.name, entries.all { it.iconRes != 0 })
+            assertEquals(group.name, entries.size, entries.distinctBy { it.iconRes }.size)
+        }
+    }
+
     @Test fun catalogAndProxyBoundary() {
         val specs = NetworkChecks.extras + ConnectivityChecker.SERVICES
         assertEquals(specs.size, specs.distinctBy { it.id }.size)

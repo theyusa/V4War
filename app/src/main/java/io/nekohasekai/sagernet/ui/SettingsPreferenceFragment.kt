@@ -35,6 +35,7 @@ class SettingsPreferenceFragment : PreferenceFragmentCompat() {
 
         pluginsPref = findPreference<Preference>(KEY_PLUGINS)?.apply {
             setOnPreferenceClickListener {
+                HapticHelper.perform(context, view, HapticHelper.HapticKind.HEADER)
                 startActivity(Intent(requireContext(), PluginManagerActivity::class.java))
                 true
             }
@@ -42,11 +43,13 @@ class SettingsPreferenceFragment : PreferenceFragmentCompat() {
         refreshPluginSummary()
 
         findPreference<Preference>(KEY_BACKUP)?.setOnPreferenceClickListener {
+            HapticHelper.perform(context, view, HapticHelper.HapticKind.HEADER)
             (activity as? MainActivity)?.displayTools(ToolsFragment.TAB_BACKUP)
             true
         }
 
         findPreference<Preference>(KEY_RESET_SETTINGS)?.setOnPreferenceClickListener {
+            HapticHelper.perform(context, view, HapticHelper.HapticKind.HEADER)
             requireContext().confirmAction(
                 getString(R.string.confirm_reset_settings),
                 getString(R.string.reset_settings_message),
@@ -79,7 +82,7 @@ class SettingsPreferenceFragment : PreferenceFragmentCompat() {
     }
 
     override fun onPreferenceTreeClick(preference: Preference): Boolean {
-        HapticHelper.perform(context, view, HapticHelper.HapticKind.TAP)
+        HapticHelper.perform(context, view, HapticHelper.HapticKind.HEADER)
         return super.onPreferenceTreeClick(preference)
     }
 

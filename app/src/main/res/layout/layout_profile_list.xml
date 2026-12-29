@@ -40,7 +40,7 @@
             android:paddingEnd="32dp"
             android:paddingBottom="24dp">
 
-            <androidx.appcompat.widget.AppCompatImageView
+            <io.nekohasekai.sagernet.widget.EmptyStateIcon
                 android:id="@+id/profiles_empty_icon"
                 android:layout_width="64dp"
                 android:layout_height="64dp"

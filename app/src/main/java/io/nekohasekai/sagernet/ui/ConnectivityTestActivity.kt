@@ -33,12 +33,16 @@ import io.nekohasekai.sagernet.bg.BaseService
 import io.nekohasekai.sagernet.bg.SagerConnection
 import io.nekohasekai.sagernet.database.DataStore
 import io.nekohasekai.sagernet.databinding.ActivityConnectivityTestBinding
+import io.nekohasekai.sagernet.ktx.animationsEnabled
 import io.nekohasekai.sagernet.ktx.dp2px
 import io.nekohasekai.sagernet.ktx.getColorAttr
 import io.nekohasekai.sagernet.ui.settings.ExpressiveSettingsHelper
 import io.nekohasekai.sagernet.ui.settings.ExpressiveSettingsHelper.SemanticRole
 import io.nekohasekai.sagernet.ui.test.ReadableColors
+import io.nekohasekai.sagernet.utils.HapticHelper
+import io.nekohasekai.sagernet.utils.HapticHelper.HapticKind
 import io.nekohasekai.sagernet.utils.Theme
+import io.nekohasekai.sagernet.utils.setHapticClickListener
 import io.nekohasekai.sagernet.utils.toolbox.ConnectivityCategory
 import io.nekohasekai.sagernet.utils.toolbox.ConnectivityChecker
 import io.nekohasekai.sagernet.utils.toolbox.ConnectivityStatus
@@ -104,11 +108,11 @@ class ConnectivityTestActivity : ThemedActivity(), SagerConnection.Callback {
         }
         binding.back.background = box(surface, 22)
         binding.back.setColorFilter(accent)
-        binding.back.setOnClickListener { finish() }
+        binding.back.setHapticClickListener { finish() }
         binding.btnCopyReport.setColorFilter(accent)
-        binding.btnCopyReport.setOnClickListener { copyReport() }
+        binding.btnCopyReport.setHapticClickListener { copyReport() }
         binding.btnShareReport.setColorFilter(accent)
-        binding.btnShareReport.setOnClickListener {
+        binding.btnShareReport.setHapticClickListener {
             val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, report())
             startActivity(Intent.createChooser(send, getString(R.string.share)))
         }
@@ -219,6 +223,7 @@ class ConnectivityTestActivity : ThemedActivity(), SagerConnection.Callback {
                 setPadding(dp2px(9), dp2px(9), dp2px(9), dp2px(9))
                 setOnClickListener {
                     if (category != item) {
+                        HapticHelper.perform(context, this, HapticKind.HEADER)
                         category = item
                         resetScope()
                     }
@@ -229,6 +234,8 @@ class ConnectivityTestActivity : ThemedActivity(), SagerConnection.Callback {
             })
         }
         binding.summary.background = box(surface, 18)
+        binding.testWave.setIndicatorColor(accent)
+        binding.testWave.trackColor = border
         binding.meter.background = box(border, 2)
         binding.meter.clipToOutline = true
         buckets.forEach { bucket ->
@@ -242,7 +249,7 @@ class ConnectivityTestActivity : ThemedActivity(), SagerConnection.Callback {
                     text = statusName(bucket)
                     setPaddingRelative(dp2px(6), 0, 0, 0)
                 })
-                setOnClickListener {
+                setHapticClickListener(HapticKind.SELECTION) {
                     filter = if (filter == bucket) null else bucket
                     binding.scrollConnectivity.scrollTo(0, 0)
                     render()
@@ -260,6 +267,7 @@ class ConnectivityTestActivity : ThemedActivity(), SagerConnection.Callback {
                 setPadding(dp2px(8), 0, dp2px(8), 0)
                 setOnClickListener {
                     if (route != proxy) {
+                        HapticHelper.perform(context, this, HapticKind.SELECTION)
                         proxy = route
                         resetScope()
                     }
@@ -267,6 +275,7 @@ class ConnectivityTestActivity : ThemedActivity(), SagerConnection.Callback {
             }, LinearLayout.LayoutParams(-2, -2, 1f))
         }
         binding.btnRun.setOnClickListener {
+            HapticHelper.perform(this, it, if (jobs.isEmpty()) HapticKind.CONFIRM else HapticKind.TAP)
             if (jobs.isEmpty()) startTests(scope(), listOf(proxy)) else stopTests()
         }
     }
@@ -281,8 +290,7 @@ class ConnectivityTestActivity : ThemedActivity(), SagerConnection.Callback {
         background = box(nested, 14)
         setPadding(dp2px(7), dp2px(7), dp2px(7), dp2px(7))
         setImageResource(spec.iconRes)
-        if (spec in NetworkChecks.extras) setColorFilter(accent)
-        else if (dark && spec.adaptDarkTint) setColorFilter(ink)
+        if (dark && spec.adaptDarkTint) setColorFilter(ink)
     }
 
     private fun buildGroup(group: ConnectivityCategory) {
@@ -299,7 +307,7 @@ class ConnectivityTestActivity : ThemedActivity(), SagerConnection.Callback {
                 setColorFilter(accent)
                 setBackgroundResource(R.drawable.expressive_pill_ripple)
                 contentDescription = getString(R.string.reach_refresh, categoryName(group))
-                setOnClickListener {
+                setHapticClickListener {
                     filter = null
                     startTests(scope().filter { it.category == group }, listOf(proxy))
                 }
@@ -318,7 +326,7 @@ class ConnectivityTestActivity : ThemedActivity(), SagerConnection.Callback {
         services.filter { it.category == group }.forEach { spec ->
             val row = ResultRow(spec.title(), spec)
             rows[spec.id] = row
-            row.root.setOnClickListener { showService(spec) }
+            row.root.setHapticClickListener { showService(spec) }
             card.addView(row.root)
         }
         section.addView(card)
@@ -412,6 +420,15 @@ class ConnectivityTestActivity : ThemedActivity(), SagerConnection.Callback {
         dnsSummary.text = dnsReport()
         dnsSummary.isVisible = dnsSummary.text.isNotBlank()
         if (filter !in counts) filter = null
+        val testing = jobs.isNotEmpty()
+        binding.meter.isVisible = !testing
+        binding.testWave.apply {
+            isVisible = testing
+            if (testing) {
+                val percent = done * 100 / scope.size.coerceAtLeast(1)
+                setProgressCompat(percent, percent > this.progress && animationsEnabled())
+            }
+        }
         binding.meter.weightSum = scope.size.toFloat()
         buckets.forEachIndexed { i, bucket ->
             val count = counts[bucket] ?: 0
@@ -539,7 +556,7 @@ class ConnectivityTestActivity : ThemedActivity(), SagerConnection.Callback {
                 setImageResource(R.drawable.ic_navigation_close)
                 setColorFilter(ink)
                 contentDescription = getString(R.string.navigation_close)
-                setOnClickListener { dialog.dismiss() }
+                setHapticClickListener { dialog.dismiss() }
             }, dp2px(42), dp2px(42))
         })
         val card = column().apply { background = box(surface, 20) }
@@ -566,13 +583,13 @@ class ConnectivityTestActivity : ThemedActivity(), SagerConnection.Callback {
             setText(R.string.action_copy)
             backgroundTintList = ColorStateList.valueOf(selected)
             setTextColor(ink)
-            setOnClickListener { copyReport(paths.joinToString("\n") { report(it, listOf(spec)) }.trim()) }
+            setHapticClickListener { copyReport(paths.joinToString("\n") { report(it, listOf(spec)) }.trim()) }
         }
         content.addView(copy, -1, -2)
         val test = MaterialButton(this).apply {
             backgroundTintList = ColorStateList.valueOf(accent)
             setTextColor(onAccent)
-            setOnClickListener {
+            setHapticClickListener {
                 if (directOnly && proxy) {
                     dialog.dismiss()
                     proxy = false
@@ -587,7 +604,7 @@ class ConnectivityTestActivity : ThemedActivity(), SagerConnection.Callback {
             setText(R.string.reach_compare)
             backgroundTintList = ColorStateList.valueOf(nested)
             setTextColor(ink)
-            setOnClickListener { startTests(listOf(spec), routes) }
+            setHapticClickListener { startTests(listOf(spec), routes) }
         }
         content.addView(compare, -1, -2)
         updateSheet = {

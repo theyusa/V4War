@@ -3,6 +3,8 @@ package io.nekohasekai.sagernet.widget
 import android.animation.ValueAnimator
 import android.content.Context
 import android.content.res.ColorStateList
+import android.graphics.Canvas
+import android.graphics.drawable.Drawable
 import android.graphics.Color
 import android.graphics.drawable.GradientDrawable
 import android.graphics.drawable.LayerDrawable
@@ -205,7 +207,13 @@ class DockController(
             button.textSize = 11.5f
             button.text = null
             button.iconPadding = 0
-            if (classic) button.icon = originalIcons[index] else button.setIconResource(expressiveIcons[index])
+            if (classic) {
+                button.icon = originalIcons[index]
+            } else {
+                button.icon = ContextCompat.getDrawable(button.context, expressiveIcons[index])?.let {
+                    DockIcon(it, index)
+                }
+            }
             button.iconSize = dp(19)
             val height = if (classic) 38 else if (vibrant) 40 else 44
             rail.addView(button, LayoutParams(0, dp(height), 1f).apply {
@@ -254,6 +262,7 @@ class DockController(
             else -> tertiary
         }
         tabs.forEachIndexed { i, button ->
+            (button.icon as? DockIcon)?.setMoving(moving && i == index)
             if (!moving || i == previous) {
                 springs[i].forEach { it.cancel() }
                 button.scaleX = 1f
@@ -389,5 +398,37 @@ class DockController(
             power.scaleX = 1f
             power.scaleY = 1f
         }
+    }
+}
+
+
+/** Animate only the glyph so the tab's label and touch target stay in place. */
+private class DockIcon(icon: Drawable, private val tab: Int) : LayerDrawable(arrayOf(icon)) {
+    private var amount = 0f
+    private val motion = ValueAnimator.ofFloat(0f, 1f, -0.25f, 0f).apply {
+        duration = 380L
+        addUpdateListener {
+            amount = it.animatedValue as Float
+            invalidateSelf()
+        }
+    }
+
+    fun setMoving(selected: Boolean) {
+        motion.cancel()
+        amount = 0f
+        invalidateSelf()
+        if (selected) motion.start()
+    }
+
+    override fun draw(canvas: Canvas) {
+        val save = canvas.save()
+        when (tab) {
+            0 -> canvas.translate(0f, -bounds.height() * 0.16f * amount)
+            1 -> canvas.rotate(-14f * amount, bounds.exactCenterX(), bounds.exactCenterY())
+            2 -> canvas.translate(bounds.width() * 0.15f * amount, 0f)
+            3 -> canvas.rotate(30f * amount, bounds.exactCenterX(), bounds.exactCenterY())
+        }
+        super.draw(canvas)
+        canvas.restoreToCount(save)
     }
 }

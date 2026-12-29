@@ -24,6 +24,8 @@ import io.nekohasekai.sagernet.databinding.LayoutNetworkBinding
 import io.nekohasekai.sagernet.ktx.dp2px
 import io.nekohasekai.sagernet.ktx.getColorAttr
 import io.nekohasekai.sagernet.ui.settings.ExpressiveSettingsHelper
+import io.nekohasekai.sagernet.utils.HapticHelper
+import io.nekohasekai.sagernet.utils.setHapticClickListener
 import io.nekohasekai.sagernet.utils.Theme
 
 class NetworkFragment : Fragment(R.layout.layout_network) {
@@ -319,15 +321,15 @@ class NetworkFragment : Fragment(R.layout.layout_network) {
                 spec.row.toolChevron.setImageDrawable(d)
             }
             spec.row.toolInfo.contentDescription = getString(R.string.tool_about, getString(spec.titleRes))
-            spec.row.toolInfo.setOnClickListener {
+            spec.row.toolInfo.setHapticClickListener {
                 com.google.android.material.dialog.MaterialAlertDialogBuilder(ctx)
                     .setTitle(spec.titleRes)
                     .setMessage(spec.helpRes)
                     .setPositiveButton(android.R.string.ok, null)
                     .showExpressive()
             }
-            spec.row.root.setOnClickListener {
-                val clickCtx = context ?: return@setOnClickListener
+            spec.row.root.setHapticClickListener(HapticHelper.HapticKind.HEADER) {
+                val clickCtx = context ?: return@setHapticClickListener
                 startActivity(Intent().setClassName(clickCtx, spec.destinationClassName))
             }
         }

@@ -23,6 +23,7 @@ import io.nekohasekai.sagernet.databinding.ActivityNetworkInterfacesBinding
 import io.nekohasekai.sagernet.databinding.ItemNetworkInterfaceBinding
 import io.nekohasekai.sagernet.ktx.getColorAttr
 import io.nekohasekai.sagernet.ui.settings.ExpressiveSettingsHelper
+import io.nekohasekai.sagernet.utils.HapticHelper
 import io.nekohasekai.sagernet.utils.HotspotKind
 import io.nekohasekai.sagernet.utils.InterfaceKind
 import io.nekohasekai.sagernet.utils.InterfaceRoute
@@ -91,6 +92,17 @@ class NetworkInterfacesActivity : ThemedActivity() {
         ExpressiveSettingsHelper.styleExpressiveBadge(binding.badgeActiveMode)
 
         val accent = ExpressiveSettingsHelper.resolveAccentColor(this)
+        binding.swipeRefresh.apply {
+            setColorSchemeColors(accent)
+            setProgressBackgroundColorSchemeColor(
+                com.google.android.material.color.MaterialColors.getColor(this, com.google.android.material.R.attr.colorSurface)
+            )
+            setOnRefreshListener {
+                HapticHelper.perform(context, this, HapticHelper.HapticKind.HEADER)
+                isRefreshing = false
+                refresh()
+            }
+        }
         binding.progressBarLoading.setIndicatorColor(accent)
         binding.progressBarLoading.trackColor = ColorUtils.setAlphaComponent(accent, 45)
     }

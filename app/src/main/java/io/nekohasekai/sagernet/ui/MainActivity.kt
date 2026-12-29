@@ -218,24 +218,24 @@ class MainActivity : ThemedActivity(),
         TooltipCompat.setTooltipText(controls.toolbarNavRoute, getString(R.string.menu_route))
         TooltipCompat.setTooltipText(controls.toolbarNavTools, getString(R.string.menu_tools))
         controls.toolbarNavHome.setOnClickListener {
-            HapticHelper.perform(this, controls.toolbarNavHome, HapticHelper.HapticKind.SELECTION)
-            val current = visibleScreen()
-            if (current !is HomeFragment) displayFragmentWithId(R.id.nav_home)
+            if (visibleScreen() is HomeFragment) return@setOnClickListener
+            HapticHelper.perform(this, controls.toolbarNavHome, HapticHelper.HapticKind.NAVIGATION)
+            displayFragmentWithId(R.id.nav_home)
         }
         controls.toolbarNavProfiles.setOnClickListener {
-            HapticHelper.perform(this, controls.toolbarNavProfiles, HapticHelper.HapticKind.SELECTION)
-            val current = visibleScreen()
-            if (current !is ConfigurationFragment) displayFragmentWithId(R.id.nav_configuration)
+            if (visibleScreen() is ConfigurationFragment) return@setOnClickListener
+            HapticHelper.perform(this, controls.toolbarNavProfiles, HapticHelper.HapticKind.NAVIGATION)
+            displayFragmentWithId(R.id.nav_configuration)
         }
         controls.toolbarNavRoute.setOnClickListener {
-            HapticHelper.perform(this, controls.toolbarNavRoute, HapticHelper.HapticKind.SELECTION)
-            val current = visibleScreen()
-            if (current !is RouteFragment) displayFragmentWithId(R.id.nav_route)
+            if (visibleScreen() is RouteFragment) return@setOnClickListener
+            HapticHelper.perform(this, controls.toolbarNavRoute, HapticHelper.HapticKind.NAVIGATION)
+            displayFragmentWithId(R.id.nav_route)
         }
         controls.toolbarNavTools.setOnClickListener {
-            HapticHelper.perform(this, controls.toolbarNavTools, HapticHelper.HapticKind.SELECTION)
-            val current = visibleScreen()
-            if (current !is ToolsFragment) displayFragmentWithId(R.id.nav_tools)
+            if (visibleScreen() is ToolsFragment) return@setOnClickListener
+            HapticHelper.perform(this, controls.toolbarNavTools, HapticHelper.HapticKind.NAVIGATION)
+            displayFragmentWithId(R.id.nav_tools)
         }
         controls.fab.setOnClickListener {
             HapticHelper.perform(this, controls.fab, HapticHelper.HapticKind.HEAVY)
@@ -668,8 +668,8 @@ class MainActivity : ThemedActivity(),
     }
 
     override fun onNavigationItemSelected(item: MenuItem): Boolean {
-        HapticHelper.perform(this, binding.navView, HapticHelper.HapticKind.SELECTION)
         if (item.isChecked) binding.drawerLayout.closeNavigation() else {
+            HapticHelper.perform(this, binding.navView, HapticHelper.HapticKind.NAVIGATION)
             return displayFragmentWithId(item.itemId)
         }
         return true

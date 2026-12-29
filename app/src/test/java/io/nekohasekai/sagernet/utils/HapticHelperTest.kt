@@ -7,6 +7,17 @@ import org.junit.Test
 
 class HapticHelperTest {
     @Test
+    fun commonActionsStayLighterThanHeadingsAndNavigation() {
+        val order = listOf(HapticKind.SELECTION, HapticKind.TAP, HapticKind.HEADER,
+            HapticKind.NAVIGATION, HapticKind.HEAVY)
+        for (strength in 1..3) {
+            assertTrue(order.map { it.pulse(strength) }.zipWithNext().all { (a, b) ->
+                a.first < b.first && a.second < b.second
+            })
+        }
+    }
+
+    @Test
     fun switchOffIsShorterAndLighterThanSwitchOnAtEveryStrength() {
         for (strength in 1..3) {
             val on = HapticHelper.switchKind(true).pulse(strength)
