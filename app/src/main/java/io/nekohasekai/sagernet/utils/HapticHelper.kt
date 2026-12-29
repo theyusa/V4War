@@ -2,6 +2,7 @@ package io.nekohasekai.sagernet.utils
 
 import android.content.Context
 import android.os.Build
+import android.os.VibrationAttributes
 import android.os.VibrationEffect
 import android.os.Vibrator
 import android.os.VibratorManager
@@ -66,7 +67,10 @@ object HapticHelper {
                     val native = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
                         nativeEffect(vibrator, kind, amplitude)
                     } else null
-                    val effect = native ?: if (kind == HapticKind.CONFIRM) {
+                    val predefined = if (native == null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                        predefinedEffect(vibrator, kind, strength)
+                    } else null
+                    val effect = native ?: predefined ?: if (kind == HapticKind.CONFIRM) {
                         // A short lead-in and a stronger landing for primary actions.
                         VibrationEffect.createWaveform(
                             longArrayOf(0, durationMs / 2, 32, durationMs),
@@ -74,7 +78,14 @@ object HapticHelper {
                             -1,
                         )
                     } else VibrationEffect.createOneShot(durationMs, amp)
-                    vibrator.vibrate(effect)
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                        vibrator.vibrate(
+                            effect,
+                            VibrationAttributes.createForUsage(VibrationAttributes.USAGE_TOUCH),
+                        )
+                    } else {
+                        vibrator.vibrate(effect)
+                    }
                 } else {
                     @Suppress("DEPRECATION")
                     if (kind == HapticKind.CONFIRM) {
@@ -120,6 +131,32 @@ object HapticHelper {
         }
         if (!vibrator.areAllPrimitivesSupported(primitive)) return null
         return VibrationEffect.startComposition().addPrimitive(primitive, amplitude / 255f).compose()
+    }
+
+    // Hardware predefined effects for LRA motors that lack Composition primitives (e.g., Xiaomi/Poco).
+    @androidx.annotation.RequiresApi(Build.VERSION_CODES.R)
+    private fun predefinedEffect(vibrator: Vibrator, kind: HapticKind, strength: Int): VibrationEffect? {
+        val effectId = predefinedEffectId(kind, strength)
+        if (vibrator.areAllEffectsSupported(effectId) != Vibrator.VIBRATION_EFFECT_SUPPORT_YES) {
+            return null
+        }
+        return VibrationEffect.createPredefined(effectId)
+    }
+
+    internal fun predefinedEffectId(kind: HapticKind, strength: Int): Int {
+        val level = strength.coerceIn(STRENGTH_LIGHT, STRENGTH_STRONG)
+        return when (kind) {
+            HapticKind.CONFIRM -> VibrationEffect.EFFECT_DOUBLE_CLICK
+            HapticKind.SELECTION, HapticKind.TOGGLE_OFF ->
+                if (level >= STRENGTH_STRONG) VibrationEffect.EFFECT_CLICK else VibrationEffect.EFFECT_TICK
+            HapticKind.TAP ->
+                if (level >= STRENGTH_STRONG) VibrationEffect.EFFECT_CLICK else VibrationEffect.EFFECT_TICK
+            HapticKind.TOGGLE, HapticKind.HEADER ->
+                if (level >= STRENGTH_STRONG) VibrationEffect.EFFECT_HEAVY_CLICK else VibrationEffect.EFFECT_CLICK
+            HapticKind.NAVIGATION ->
+                if (level <= STRENGTH_LIGHT) VibrationEffect.EFFECT_CLICK else VibrationEffect.EFFECT_HEAVY_CLICK
+            HapticKind.HEAVY -> VibrationEffect.EFFECT_HEAVY_CLICK
+        }
     }
 
     private fun resolveVibrator(context: Context): Vibrator? {
