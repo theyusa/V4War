@@ -25,13 +25,13 @@ class GroupMenu(private val host: ConfigurationFragment) {
                 val next = !item.isChecked
                 item.isChecked = next
                 io.nekohasekai.sagernet.database.DataStore.showConfigSecurity = next
-                host.refreshProfileState()
+                host.refreshProfileLabels()
             }
             R.id.action_show_core -> {
                 val next = !item.isChecked
                 item.isChecked = next
                 io.nekohasekai.sagernet.database.DataStore.showConfigCore = next
-                host.refreshProfileState()
+                host.refreshProfileLabels()
             }
             else -> return false
         }

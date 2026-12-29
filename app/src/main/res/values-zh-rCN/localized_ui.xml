@@ -1394,4 +1394,13 @@
     <string name="route_inspector_header">%2$d 条规则共 %1$d 个活动连接</string>
     <string name="route_inspector_error">无法读取实时连接：%1$s</string>
     <string name="route_inspector_refresh">刷新</string>
+    <string name="hotspot_share_fail_closed_none">不执行操作（允许直连网络）</string>
+    <string name="hotspot_share_vpn_dropped_direct_warn">VPN 已断开 — 热点保持直连网络开放，直到 VPN 重新连接。</string>
+    <string name="hotspot_share_tile_channel_ethernet">以太网</string>
+    <string name="hotspot_share_tether_channel_ethernet">以太网</string>
+    <string name="hotspot_share_tether_ethernet_not_active">以太网网络共享未激活 — 请确认已连接 USB 转以太网适配器或在系统设置中开启</string>
+    <string name="lan_sharing_device_route_eth_shizuku">以太网共享 (Shizuku)</string>
+    <string name="lan_sharing_device_route_eth_root">以太网共享 (Root)</string>
+    <string name="lan_sharing_device_route_eth_proxy">以太网共享 (本地代理)</string>
+    <string name="lan_sharing_device_route_eth_idle">以太网共享</string>
 </resources>

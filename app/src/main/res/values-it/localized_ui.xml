@@ -1396,4 +1396,13 @@
     <string name="route_inspector_header">%1$d connessioni attive su %2$d regole</string>
     <string name="route_inspector_error">Impossibile leggere le connessioni live: %1$s</string>
     <string name="route_inspector_refresh">Aggiorna</string>
+    <string name="hotspot_share_fail_closed_none">Non fare nulla (Consenti Internet diretto)</string>
+    <string name="hotspot_share_vpn_dropped_direct_warn">VPN disconnessa — hotspot lasciato aperto su Internet diretto finché la VPN non si riconnette.</string>
+    <string name="hotspot_share_tile_channel_ethernet">Ethernet</string>
+    <string name="hotspot_share_tether_channel_ethernet">Ethernet</string>
+    <string name="hotspot_share_tether_ethernet_not_active">Il tethering Ethernet non si è attivato — verifica l\'adattatore USB-Ethernet o attivalo nelle Impostazioni di sistema</string>
+    <string name="lan_sharing_device_route_eth_shizuku">Tethering Ethernet (Shizuku)</string>
+    <string name="lan_sharing_device_route_eth_root">Tethering Ethernet (Root)</string>
+    <string name="lan_sharing_device_route_eth_proxy">Tethering Ethernet (Proxy locale)</string>
+    <string name="lan_sharing_device_route_eth_idle">Tethering Ethernet</string>
 </resources>

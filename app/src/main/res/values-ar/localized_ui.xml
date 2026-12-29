@@ -1394,4 +1394,13 @@
     <string name="route_inspector_header">%1$d اتصال نشط عبر %2$d قاعدة</string>
     <string name="route_inspector_error">تعذرت قراءة الاتصالات المباشرة: %1$s</string>
     <string name="route_inspector_refresh">تحديث</string>
+    <string name="hotspot_share_fail_closed_none">عدم فعل شيء (السماح بالإنترنت المباشر)</string>
+    <string name="hotspot_share_vpn_dropped_direct_warn">انقطع اتصال VPN — تُركت نقطة الاتصال مفتوحة على الإنترنت المباشر حتى إعادة اتصال VPN.</string>
+    <string name="hotspot_share_tile_channel_ethernet">إيثرنت</string>
+    <string name="hotspot_share_tether_channel_ethernet">إيثرنت</string>
+    <string name="hotspot_share_tether_ethernet_not_active">لم يتم تفعيل الربط عبر إيثرنت — تأكد من توصيل محول USB إلى Ethernet أو فعّله في إعدادات النظام</string>
+    <string name="lan_sharing_device_route_eth_shizuku">ربط إيثرنت (Shizuku)</string>
+    <string name="lan_sharing_device_route_eth_root">ربط إيثرنت (Root)</string>
+    <string name="lan_sharing_device_route_eth_proxy">ربط إيثرنت (وكيل محلي)</string>
+    <string name="lan_sharing_device_route_eth_idle">ربط إيثرنت</string>
 </resources>

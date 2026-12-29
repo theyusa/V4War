@@ -86,7 +86,7 @@ class ToolsFragment : ToolbarFragment(R.layout.layout_tools) {
             when (position) {
                 TAB_NETWORK -> {
                     tab.text = getString(R.string.tools_tab_network)
-                    tab.setIcon(R.drawable.baseline_public_24)
+                    tab.setIcon(R.drawable.ic_ui_network)
                 }
 
                 TAB_BACKUP -> {
@@ -95,7 +95,10 @@ class ToolsFragment : ToolbarFragment(R.layout.layout_tools) {
                 }
             }
             tab.view.setOnLongClickListener { true }
-        }.also { it.attach() }
+        }.also {
+            it.attach()
+            ExpressiveSettingsHelper.applyTabTypography(binding.toolsTab)
+        }
 
         val initialTab = arguments?.getInt(ARG_TAB, -1) ?: -1
         if (hasPendingBackup || initialTab == TAB_BACKUP) {

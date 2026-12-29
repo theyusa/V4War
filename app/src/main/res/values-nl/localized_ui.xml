@@ -1396,4 +1396,13 @@
     <string name="route_inspector_header">%1$d actieve verbindingen over %2$d regels</string>
     <string name="route_inspector_error">Kan live verbindingen niet lezen: %1$s</string>
     <string name="route_inspector_refresh">Vernieuwen</string>
+    <string name="hotspot_share_fail_closed_none">Niets doen (Direct internet toestaan)</string>
+    <string name="hotspot_share_vpn_dropped_direct_warn">VPN verbroken — hotspot blijft open op direct internet totdat VPN opnieuw verbinding maakt.</string>
+    <string name="hotspot_share_tile_channel_ethernet">Ethernet</string>
+    <string name="hotspot_share_tether_channel_ethernet">Ethernet</string>
+    <string name="hotspot_share_tether_ethernet_not_active">Ethernet-tethering is niet geactiveerd — controleer de USB-naar-Ethernet-adapter of schakel in via Systeeminstellingen</string>
+    <string name="lan_sharing_device_route_eth_shizuku">Ethernet-tethering (Shizuku)</string>
+    <string name="lan_sharing_device_route_eth_root">Ethernet-tethering (Root)</string>
+    <string name="lan_sharing_device_route_eth_proxy">Ethernet-tethering (Lokale proxy)</string>
+    <string name="lan_sharing_device_route_eth_idle">Ethernet-tethering</string>
 </resources>

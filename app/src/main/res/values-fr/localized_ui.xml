@@ -1396,4 +1396,13 @@
     <string name="route_inspector_header">%1$d connexions actives sur %2$d règles</string>
     <string name="route_inspector_error">Impossible de lire les connexions en direct : %1$s</string>
     <string name="route_inspector_refresh">Actualiser</string>
+    <string name="hotspot_share_fail_closed_none">Ne rien faire (Autoriser l\'Internet direct)</string>
+    <string name="hotspot_share_vpn_dropped_direct_warn">VPN déconnecté — le point d\'accès reste ouvert sur Internet direct jusqu\'à la reconnexion du VPN.</string>
+    <string name="hotspot_share_tile_channel_ethernet">Ethernet</string>
+    <string name="hotspot_share_tether_channel_ethernet">Ethernet</string>
+    <string name="hotspot_share_tether_ethernet_not_active">Le partage Ethernet ne s\'est pas activé — vérifiez l\'adaptateur USB-Ethernet ou activez-le dans les paramètres système</string>
+    <string name="lan_sharing_device_route_eth_shizuku">Partage Ethernet (Shizuku)</string>
+    <string name="lan_sharing_device_route_eth_root">Partage Ethernet (Root)</string>
+    <string name="lan_sharing_device_route_eth_proxy">Partage Ethernet (Proxy local)</string>
+    <string name="lan_sharing_device_route_eth_idle">Partage Ethernet</string>
 </resources>

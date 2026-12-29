@@ -30,6 +30,7 @@ import io.nekohasekai.sagernet.ktx.snackbar
 import io.nekohasekai.sagernet.ktx.startFilesForResult
 import io.nekohasekai.sagernet.ui.ConfigurationFragment
 import io.nekohasekai.sagernet.ui.MainActivity
+import io.nekohasekai.sagernet.ui.profileOverflow
 import io.nekohasekai.sagernet.ui.profile.ProfileConfigExport
 import io.nekohasekai.sagernet.ui.profile.ProfileSettingsActivity
 import io.nekohasekai.sagernet.ui.profile.profileSettingsIntent
@@ -98,7 +99,7 @@ class ProfileItemMenu(private val host: ConfigurationFragment) {
         menu.findItem(R.id.action_clear_test_results).isVisible = profile.hasTestResults()
         menu.findItem(R.id.action_service_results).isVisible = profile.serviceChecks.isNotEmpty()
         menu.findItem(R.id.action_clear_traffic_statistics).isVisible = profile.tx != 0L || profile.rx != 0L
-        popup.setOnMenuItemClickListener { item ->
+        anchor.profileOverflow(menu) { item ->
             when (item.itemId) {
                 R.id.action_edit -> edit(profile, adapter.group)
                 R.id.action_share -> showShare(anchor, profile)
@@ -111,18 +112,15 @@ class ProfileItemMenu(private val host: ConfigurationFragment) {
                     val ids = store.favoriteProfiles
                     store.favoriteProfiles = if (favorite) ids - favoriteId else (ids + favoriteId).distinct()
                 }
-                R.id.action_pin ->setPinned(host, profile.groupId, listOf(profile.id), !pinned)
+                R.id.action_pin -> setPinned(host, profile.groupId, listOf(profile.id), !pinned)
                 R.id.action_resolve_domain -> resolve(profile)
                 R.id.action_clear_test_results -> clearTestResults(profile)
                 R.id.action_clear_traffic_statistics -> clearTraffic(profile, adapter)
                 R.id.action_move_up -> move(profile, -1)
                 R.id.action_move_down -> move(profile, 1)
                 R.id.action_delete -> delete(profile, adapter)
-                else -> return@setOnMenuItemClickListener false
             }
-            true
         }
-        popup.show()
     }
 
     private fun test(profile: ProxyEntity, kind: Int) {
@@ -210,7 +208,7 @@ class ProfileItemMenu(private val host: ConfigurationFragment) {
             popup.menu.findItem(R.id.action_group_qr).subMenu?.removeItem(R.id.action_standard_qr)
             popup.menu.removeItem(R.id.action_standard_clipboard)
         }
-        popup.setOnMenuItemClickListener { item ->
+        anchor.profileOverflow(popup.menu) { item ->
             try {
                 when (item.itemId) {
                     R.id.action_standard_qr -> showCode(profile.exportLink(), profile.displayName())
@@ -221,15 +219,12 @@ class ProfileItemMenu(private val host: ConfigurationFragment) {
                     R.id.action_encrypted_clipboard -> shareEncrypted(profile, asQr = false)
                     R.id.action_config_export_clipboard -> exportConfiguration(profile, toFile = false)
                     R.id.action_config_export_file -> exportConfiguration(profile, toFile = true)
-                    else -> return@setOnMenuItemClickListener false
                 }
             } catch (e: Exception) {
                 Logs.w(e)
                 host.snackbar(e.readableMessage).show()
             }
-            true
         }
-        popup.show()
     }
 
     /**

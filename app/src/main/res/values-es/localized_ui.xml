@@ -1396,4 +1396,13 @@
     <string name="route_inspector_header">%1$d conexiones activas en %2$d reglas</string>
     <string name="route_inspector_error">No se pudieron leer las conexiones en vivo: %1$s</string>
     <string name="route_inspector_refresh">Actualizar</string>
+    <string name="hotspot_share_fail_closed_none">No hacer nada (Permitir Internet directo)</string>
+    <string name="hotspot_share_vpn_dropped_direct_warn">VPN desconectada — el punto de acceso queda abierto con Internet directo hasta que la VPN se reconecte.</string>
+    <string name="hotspot_share_tile_channel_ethernet">Ethernet</string>
+    <string name="hotspot_share_tether_channel_ethernet">Ethernet</string>
+    <string name="hotspot_share_tether_ethernet_not_active">No se activó el anclaje Ethernet — comprueba el adaptador USB a Ethernet o actívalo en Ajustes del sistema</string>
+    <string name="lan_sharing_device_route_eth_shizuku">Anclaje Ethernet (Shizuku)</string>
+    <string name="lan_sharing_device_route_eth_root">Anclaje Ethernet (Root)</string>
+    <string name="lan_sharing_device_route_eth_proxy">Anclaje Ethernet (Proxy local)</string>
+    <string name="lan_sharing_device_route_eth_idle">Anclaje Ethernet</string>
 </resources>

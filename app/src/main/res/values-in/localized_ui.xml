@@ -1394,4 +1394,13 @@
     <string name="route_inspector_header">%1$d koneksi aktif pada %2$d aturan</string>
     <string name="route_inspector_error">Gagal membaca koneksi langsung: %1$s</string>
     <string name="route_inspector_refresh">Segarkan</string>
+    <string name="hotspot_share_fail_closed_none">Jangan lakukan apa pun (Izinkan Internet langsung)</string>
+    <string name="hotspot_share_vpn_dropped_direct_warn">VPN terputus — hotspot dibiarkan terbuka dengan Internet langsung hingga VPN terhubung kembali.</string>
+    <string name="hotspot_share_tile_channel_ethernet">Ethernet</string>
+    <string name="hotspot_share_tether_channel_ethernet">Ethernet</string>
+    <string name="hotspot_share_tether_ethernet_not_active">Penambatan Ethernet tidak aktif — pastikan adaptor USB-ke-Ethernet terhubung atau aktifkan di Pengaturan Sistem</string>
+    <string name="lan_sharing_device_route_eth_shizuku">Tethering Ethernet (Shizuku)</string>
+    <string name="lan_sharing_device_route_eth_root">Tethering Ethernet (Root)</string>
+    <string name="lan_sharing_device_route_eth_proxy">Tethering Ethernet (Proxy Lokal)</string>
+    <string name="lan_sharing_device_route_eth_idle">Tethering Ethernet</string>
 </resources>

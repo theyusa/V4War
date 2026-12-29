@@ -651,6 +651,8 @@ object ExpressiveSettingsHelper {
     fun applyTabTypography(tabLayout: TabLayout) {
         val mediumFace = mediumTypeface
         val tabStrip = tabLayout.getChildAt(0) as? ViewGroup ?: return
+        val inlineIconSize = dp2px(18)
+        val inlineIconGap = dp2px(6)
         for (i in 0 until tabStrip.childCount) {
             val tabView = tabStrip.getChildAt(i) as? ViewGroup ?: continue
             for (j in 0 until tabView.childCount) {
@@ -660,6 +662,14 @@ object ExpressiveSettingsHelper {
                     if (child.letterSpacing != 0f) child.letterSpacing = 0f
                     if (child.includeFontPadding) child.includeFontPadding = false
                     if (child.transformationMethod != null) child.isAllCaps = false
+                } else if (child is android.widget.ImageView && tabLayout.isInlineLabel) {
+                    val lp = child.layoutParams as? ViewGroup.MarginLayoutParams
+                    if (lp != null && (lp.width != inlineIconSize || lp.height != inlineIconSize)) {
+                        lp.width = inlineIconSize
+                        lp.height = inlineIconSize
+                        lp.marginEnd = inlineIconGap
+                        child.layoutParams = lp
+                    }
                 }
             }
         }

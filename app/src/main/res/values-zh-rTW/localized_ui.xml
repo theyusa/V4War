@@ -1394,4 +1394,13 @@
     <string name="route_inspector_header">%2$d 條規則共 %1$d 個作用中連線</string>
     <string name="route_inspector_error">無法讀取即時連線：%1$s</string>
     <string name="route_inspector_refresh">重新整理</string>
+    <string name="hotspot_share_fail_closed_none">不執行操作（允許直連網路）</string>
+    <string name="hotspot_share_vpn_dropped_direct_warn">VPN 已斷線 — 熱點保持直連網路開放，直到 VPN 重新連線。</string>
+    <string name="hotspot_share_tile_channel_ethernet">乙太網路</string>
+    <string name="hotspot_share_tether_channel_ethernet">乙太網路</string>
+    <string name="hotspot_share_tether_ethernet_not_active">乙太網路共用未啟用 — 請確認已連接 USB 轉乙太網路轉接器或在系統設定中開啟</string>
+    <string name="lan_sharing_device_route_eth_shizuku">乙太網路共用 (Shizuku)</string>
+    <string name="lan_sharing_device_route_eth_root">乙太網路共用 (Root)</string>
+    <string name="lan_sharing_device_route_eth_proxy">乙太網路共用 (本機代理)</string>
+    <string name="lan_sharing_device_route_eth_idle">乙太網路共用</string>
 </resources>

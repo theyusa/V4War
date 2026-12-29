@@ -1394,4 +1394,13 @@
     <string name="route_inspector_header">%2$d개 규칙에 활성 연결 %1$d개</string>
     <string name="route_inspector_error">실시간 연결을 읽을 수 없습니다: %1$s</string>
     <string name="route_inspector_refresh">새로고침</string>
+    <string name="hotspot_share_fail_closed_none">아무 작업 안 함 (직접 인터넷 허용)</string>
+    <string name="hotspot_share_vpn_dropped_direct_warn">VPN 연결이 끊어졌습니다 — VPN이 다시 연결될 때까지 핫스팟이 직접 인터넷으로 유지됩니다.</string>
+    <string name="hotspot_share_tile_channel_ethernet">이더넷</string>
+    <string name="hotspot_share_tether_channel_ethernet">이더넷</string>
+    <string name="hotspot_share_tether_ethernet_not_active">이더넷 테더링이 활성화되지 않았습니다 — USB-이더넷 어댑터 연결을 확인하거나 시스템 설정에서 활성화하세요</string>
+    <string name="lan_sharing_device_route_eth_shizuku">이더넷 테더링 (Shizuku)</string>
+    <string name="lan_sharing_device_route_eth_root">이더넷 테더링 (Root)</string>
+    <string name="lan_sharing_device_route_eth_proxy">이더넷 테더링 (로컬 프록시)</string>
+    <string name="lan_sharing_device_route_eth_idle">이더넷 테더링</string>
 </resources>

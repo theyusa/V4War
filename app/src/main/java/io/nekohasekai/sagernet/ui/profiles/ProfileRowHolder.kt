@@ -342,7 +342,6 @@ internal class ProfileRowHolder(view: View, private val adapter: ProfileListAdap
             }
         }
         result.isFocusable = false
-        view.findViewById<ImageView>(R.id.shareIcon).setColorFilter(Color.GRAY)
     }
 
     fun bind(profile: ProxyEntity) {

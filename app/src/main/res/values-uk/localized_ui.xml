@@ -1394,4 +1394,13 @@
     <string name="route_inspector_header">%1$d активних з’єднань у %2$d правилах</string>
     <string name="route_inspector_error">Не вдалося прочитати з’єднання: %1$s</string>
     <string name="route_inspector_refresh">Оновити</string>
+    <string name="hotspot_share_fail_closed_none">Нічого не робити (Дозволити прямий інтернет)</string>
+    <string name="hotspot_share_vpn_dropped_direct_warn">VPN відключено — точку доступу залишено відкритою на прямому інтернеті до повторного підключення VPN.</string>
+    <string name="hotspot_share_tile_channel_ethernet">Ethernet</string>
+    <string name="hotspot_share_tether_channel_ethernet">Ethernet</string>
+    <string name="hotspot_share_tether_ethernet_not_active">Ethernet-модем не активувався — перевірте адаптер USB-Ethernet або увімкніть його в налаштуваннях системи</string>
+    <string name="lan_sharing_device_route_eth_shizuku">Ethernet-модем (Shizuku)</string>
+    <string name="lan_sharing_device_route_eth_root">Ethernet-модем (Root)</string>
+    <string name="lan_sharing_device_route_eth_proxy">Ethernet-модем (Локальний проксі)</string>
+    <string name="lan_sharing_device_route_eth_idle">Ethernet-модем</string>
 </resources>

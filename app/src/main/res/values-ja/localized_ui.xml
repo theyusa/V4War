@@ -1394,4 +1394,13 @@
     <string name="route_inspector_header">%2$d 件のルールに %1$d 件のアクティブ接続</string>
     <string name="route_inspector_error">接続情報を取得できませんでした: %1$s</string>
     <string name="route_inspector_refresh">更新</string>
+    <string name="hotspot_share_fail_closed_none">何もしない（直接接続を許可）</string>
+    <string name="hotspot_share_vpn_dropped_direct_warn">VPNが切断されました — VPNが再接続するまでホットスポットは直接インターネット接続のまま維持されます。</string>
+    <string name="hotspot_share_tile_channel_ethernet">イーサネット</string>
+    <string name="hotspot_share_tether_channel_ethernet">イーサネット</string>
+    <string name="hotspot_share_tether_ethernet_not_active">イーサネットテザリングが有効になりませんでした — USB-Ethernetアダプターを確認するか、システム設定で有効にしてください</string>
+    <string name="lan_sharing_device_route_eth_shizuku">イーサネットテザリング (Shizuku)</string>
+    <string name="lan_sharing_device_route_eth_root">イーサネットテザリング (Root)</string>
+    <string name="lan_sharing_device_route_eth_proxy">イーサネットテザリング (ローカルプロキシ)</string>
+    <string name="lan_sharing_device_route_eth_idle">イーサネットテザリング</string>
 </resources>

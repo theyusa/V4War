@@ -1043,6 +1043,14 @@ class ConfigurationFragment : ToolbarFragment(R.layout.layout_group_list),
         stateRequests.trySend(Unit)
     }
 
+    /** Rebinds visible profile cards immediately when type/security/core label display toggles change. */
+    fun refreshProfileLabels() {
+        lists.forEach { listFragment ->
+            val count = listFragment.adapter.itemCount
+            if (count > 0) listFragment.adapter.notifyItemRangeChanged(0, count)
+        }
+    }
+
     private fun profileStateSnapshot() =
         Triple(DataStore.selectedProxy, DataStore.currentProfile, DataStore.serviceState.started)
 

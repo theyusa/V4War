@@ -7,39 +7,49 @@
         <menu>
             <item
                 android:id="@+id/action_standard_qr"
+                android:icon="@drawable/ic_route_tile_scan"
                 android:title="@string/standard" />
             <item
                 android:id="@+id/action_universal_qr"
+                android:icon="@drawable/ic_route_tile_scan"
                 android:title="@string/deep_link" />
         </menu>
     </item>
     <item
         android:id="@+id/action_standard_clipboard"
+        android:icon="@drawable/ic_content_copy"
         android:title="@string/copy_link" />
     <item
         android:id="@+id/action_universal_clipboard"
+        android:icon="@drawable/ic_content_copy"
         android:title="@string/copy_deep_link" />
     <item
         android:id="@+id/action_group_encrypted"
+        android:icon="@drawable/ic_baseline_lock_24"
         android:title="@string/share_encrypted">
         <menu>
             <item
                 android:id="@+id/action_encrypted_qr"
+                android:icon="@drawable/ic_route_tile_scan"
                 android:title="@string/share_encrypted_qr" />
             <item
                 android:id="@+id/action_encrypted_clipboard"
+                android:icon="@drawable/ic_content_copy"
                 android:title="@string/share_encrypted_clipboard" />
         </menu>
     </item>
     <item
         android:id="@+id/action_group_configuration"
+        android:icon="@drawable/ic_action_note_add"
         android:title="@string/export_config">
         <menu>
             <item
                 android:id="@+id/action_config_export_clipboard"
+                android:icon="@drawable/ic_content_copy"
                 android:title="@string/action_export_clipboard" />
             <item
                 android:id="@+id/action_config_export_file"
+                android:icon="@drawable/ic_ui_backup"
                 android:title="@string/action_export_file" />
         </menu>
     </item>

@@ -1396,4 +1396,13 @@
     <string name="route_inspector_header">%1$d aktive tilkoblinger på tvers av %2$d regler</string>
     <string name="route_inspector_error">Kunne ikke lese aktive tilkoblinger: %1$s</string>
     <string name="route_inspector_refresh">Oppdater</string>
+    <string name="hotspot_share_fail_closed_none">Ikke gjør noe (Tillat direkte internett)</string>
+    <string name="hotspot_share_vpn_dropped_direct_warn">VPN frakoblet — delt nettverk holdes åpent med direkte internett til VPN kobler til igjen.</string>
+    <string name="hotspot_share_tile_channel_ethernet">Ethernet</string>
+    <string name="hotspot_share_tether_channel_ethernet">Ethernet</string>
+    <string name="hotspot_share_tether_ethernet_not_active">Ethernet-deling ble ikke aktivert — kontroller USB-til-Ethernet-adapteren eller aktiver i Systeminnstillinger</string>
+    <string name="lan_sharing_device_route_eth_shizuku">Ethernet-deling (Shizuku)</string>
+    <string name="lan_sharing_device_route_eth_root">Ethernet-deling (Root)</string>
+    <string name="lan_sharing_device_route_eth_proxy">Ethernet-deling (Lokal proxy)</string>
+    <string name="lan_sharing_device_route_eth_idle">Ethernet-deling</string>
 </resources>

@@ -1394,4 +1394,13 @@
     <string name="route_inspector_header">%1$d اتصال فعال در %2$d قانون</string>
     <string name="route_inspector_error">خواندن اتصالات زنده ناموفق بود: %1$s</string>
     <string name="route_inspector_refresh">بازخوانی</string>
+    <string name="hotspot_share_fail_closed_none">انجام ندادن هیچ کاری (اجازه اینترنت مستقیم)</string>
+    <string name="hotspot_share_vpn_dropped_direct_warn">اتصال VPN قطع شد — هات‌اسپات تا اتصال مجدد VPN روی اینترنت مستقیم باز ماند.</string>
+    <string name="hotspot_share_tile_channel_ethernet">اترنت</string>
+    <string name="hotspot_share_tether_channel_ethernet">اترنت</string>
+    <string name="hotspot_share_tether_ethernet_not_active">اشتراک‌گذاری اترنت فعال نشد — از اتصال مبدل USB به اترنت مطمئن شوید یا آن را در تنظیمات سیستم فعال کنید</string>
+    <string name="lan_sharing_device_route_eth_shizuku">اشتراک اترنت (Shizuku)</string>
+    <string name="lan_sharing_device_route_eth_root">اشتراک اترنت (Root)</string>
+    <string name="lan_sharing_device_route_eth_proxy">اشتراک اترنت (پروکسی محلی)</string>
+    <string name="lan_sharing_device_route_eth_idle">اشتراک اترنت</string>
 </resources>
