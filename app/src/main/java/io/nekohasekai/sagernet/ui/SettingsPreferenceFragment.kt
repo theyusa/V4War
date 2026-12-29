@@ -62,6 +62,7 @@ class SettingsPreferenceFragment : PreferenceFragmentCompat() {
     override fun onResume() {
         super.onResume()
         refreshPluginSummary()
+        applyExpressiveSettingsStyle()
     }
 
     private fun refreshPluginSummary() {

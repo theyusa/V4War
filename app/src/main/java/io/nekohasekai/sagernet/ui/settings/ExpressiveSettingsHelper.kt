@@ -250,27 +250,6 @@ object ExpressiveSettingsHelper {
         val iconSize = dp2px(iconSizeDp)
         val inset = (size - iconSize) / 2
 
-        // Fast-path: update existing LayerDrawable badge in place without re-wrapping
-        if (originalDrawable is LayerDrawable && originalDrawable.numberOfLayers == 2) {
-            val bg = originalDrawable.getDrawable(0)
-            val icon = originalDrawable.getDrawable(1)
-            if (icon != null) {
-                when (bg) {
-                    is ExpressiveShapeDrawable -> {
-                        bg.shapeType = shape
-                        bg.setFillColor(containerColor)
-                    }
-                    is GradientDrawable -> {
-                        bg.setColor(containerColor)
-                    }
-                }
-                val iconMut = icon.mutate()
-                iconMut.clearColorFilter()
-                DrawableCompat.setTint(iconMut, iconColor)
-                return originalDrawable
-            }
-        }
-
         val rawIcon = unwrapOriginalIcon(originalDrawable)
         val background = ExpressiveShapeDrawable(shape, containerColor, size)
 
@@ -1579,27 +1558,24 @@ private fun PreferenceFragmentCompat.resolveSettingsIconAccent(
 ): ExpressiveSettingsHelper.PreferenceAccent {
     val screenName = javaClass.simpleName
     if (screenName == "SettingsPreferenceFragment") {
+        // Alternate PRIMARY and TERTIARY per section so Material 3 multi-hue palettes
+        // (e.g. Fruit Salad: green/blue) always contrast cleanly on adjacent rows.
         return when (preference.key) {
-            // Alternating rhythm per section so adjacent rows never repeat the same accent.
-            "settingsAppearance", "settingsProxy", "settingsSubscriptions", "settingsPresets",
-            "settingsAppUpdate", "settingsWarp" ->
-                ExpressiveSettingsHelper.PreferenceAccent.SECONDARY
-            "settingsDns", "settingsTesting", "settingsPlugins" ->
+            "settingsAppearance", "settingsProxy", "settingsRouting",
+            "settingsTesting", "settingsPresets", "settingsAppUpdate", "settingsWarp" ->
                 ExpressiveSettingsHelper.PreferenceAccent.TERTIARY
             else -> ExpressiveSettingsHelper.PreferenceAccent.PRIMARY
         }
     }
     return when {
-        screenName.contains("Dns", ignoreCase = true) ||
-            screenName.contains("Testing", ignoreCase = true) ->
-            ExpressiveSettingsHelper.PreferenceAccent.TERTIARY
         screenName.contains("Appearance", ignoreCase = true) ||
             screenName.contains("Proxy", ignoreCase = true) ||
-            screenName.contains("Warp", ignoreCase = true) ||
-            screenName.contains("Subscription", ignoreCase = true) ||
+            screenName.contains("Routing", ignoreCase = true) ||
+            screenName.contains("Testing", ignoreCase = true) ||
             screenName.contains("Preset", ignoreCase = true) ||
-            screenName.contains("AppUpdate", ignoreCase = true) ->
-            ExpressiveSettingsHelper.PreferenceAccent.SECONDARY
+            screenName.contains("AppUpdate", ignoreCase = true) ||
+            screenName.contains("Warp", ignoreCase = true) ->
+            ExpressiveSettingsHelper.PreferenceAccent.TERTIARY
         else -> ExpressiveSettingsHelper.PreferenceAccent.PRIMARY
     }
 }

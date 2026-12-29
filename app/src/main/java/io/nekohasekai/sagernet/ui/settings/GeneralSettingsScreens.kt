@@ -682,8 +682,13 @@ class AppearanceSettingsFragment : SettingsScreenFragment(R.xml.settings_appeara
         }
         pref<SwitchPreference>(Key.TINT_PREFERENCE_ICONS).setOnPreferenceChangeListener { _, newValue ->
             DataStore.tintPreferenceIcons = newValue as Boolean
-            applyPreferenceIconTint()
-            applyThemeInstantly()
+            listView?.post {
+                if (!isAdded) return@post
+                applyPreferenceIconTint()
+                (activity as? MainActivity)?.let { host ->
+                    ExpressiveSettingsHelper.applyDrawerMaskedIcons(host.binding.navView, host)
+                }
+            }
             true
         }
         pref<SwitchPreference>("haptic_enabled").setOnPreferenceChangeListener { _, newValue ->
