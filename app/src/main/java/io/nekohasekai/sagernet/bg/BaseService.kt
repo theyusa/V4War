@@ -379,7 +379,7 @@ class BaseService {
                             DataStore.testUrl,
                             DataStore.urlTestTimeoutMs,
                             exitsThroughVpn(proxy.profile),
-                            DataStore.urlTestCheckStall,
+                            DataStore.urlTestCheckStall && proxy.profile.type != "byedpi",
                         )
                     } catch (e: CancellationException) {
                         synchronized(urlTestLock) {

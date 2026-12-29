@@ -24,7 +24,7 @@ internal class UrlTestRunner(session: TestSession) : LatencySweep(session) {
             url = session.options.url
             timeoutMs = session.options.timeoutMs
             maxConcurrency = session.options.concurrency
-            checkStall = session.options.checkStall
+            checkStall = session.options.checkStall && batch.any { it.type != "byedpi" }
         }
         // The probe box closes with the test, so the verdict is asked for up front (TestRunner.cpp:171-176).
         probe.tagsOf(batch.filter { it.isVpnProfile() }.mapTo(HashSet()) { it.id }).forEach(request::addVPNEndpointTag)
@@ -57,13 +57,14 @@ internal class UrlTestRunner(session: TestSession) : LatencySweep(session) {
             session.reportCurrentUrl(ProbeResult(0L, error = ERROR_NOT_RUNNING))
             return
         }
+        val runningProfile = ProfileManager.getProfile(running.profileId)
         val request = TestRequest().apply {
             testCurrent = true
             url = session.options.url
             timeoutMs = session.options.timeoutMs
             maxConcurrency = 1
-            checkStall = session.options.checkStall
-            if (exitsThroughVpn(ProfileManager.getProfile(running.profileId))) addVPNEndpointTag(CoreConfig.TAG_PROXY)
+            checkStall = session.options.checkStall && runningProfile?.type != "byedpi"
+            if (exitsThroughVpn(runningProfile)) addVPNEndpointTag(CoreConfig.TAG_PROXY)
         }
         // The last emitted result wins: the verdict comes after the failure it replaces.
         val result = AtomicReference(ProbeResult(running.profileId, error = ERROR_NO_RESULT))
