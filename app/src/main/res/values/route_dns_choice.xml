@@ -1,0 +1,9 @@
+<resources>
+    <style name="RouteDnsChoice" parent="Widget.MaterialComponents.Chip.Choice.SagerNet">
+        <item name="textStartPadding">6dp</item>
+        <item name="textEndPadding">6dp</item>
+        <item name="chipCornerRadius">16dp</item>
+        <item name="ensureMinTouchTargetSize">true</item>
+        <item name="chipMinTouchTargetSize">48dp</item>
+    </style>
+</resources>

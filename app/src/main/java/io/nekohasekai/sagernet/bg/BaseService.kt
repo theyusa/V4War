@@ -411,7 +411,10 @@ class BaseService {
                         for (id in requestIds) {
                             broadcast { it.cbUrlTestResult(id, latencyMs, errorMsg) }
                         }
-                        if (latencyMs > 0) TileService.requestSync(SagerNet.application)
+                        if (latencyMs > 0) {
+                            TileService.requestSync(SagerNet.application)
+                            Widgets.onLatency(SagerNet.application, proxy.profile, latencyMs)
+                        }
                     }
                 }
             }

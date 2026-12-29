@@ -25,7 +25,6 @@ import io.nekohasekai.sagernet.ktx.dp2px
 import io.nekohasekai.sagernet.ktx.getColorAttr
 import io.nekohasekai.sagernet.ui.settings.ExpressiveSettingsHelper
 import io.nekohasekai.sagernet.utils.Theme
-import java.util.Locale
 
 class NetworkFragment : Fragment(R.layout.layout_network) {
 
@@ -304,14 +303,13 @@ class NetworkFragment : Fragment(R.layout.layout_network) {
             ),
         )
 
-        val locale = Locale.getDefault()
         for (spec in specs) {
             val (badgeBg, badgeIconTint) = categoryColors.getValue(spec.category)
-            spec.row.toolTitle.text = formatTitleCase(getString(spec.titleRes), locale)
+            spec.row.toolTitle.text = getString(spec.titleRes)
             spec.row.toolSummary.text = getString(spec.summaryRes)
             spec.row.toolSummary.setTextColor(onSurfaceVariant)
 
-            ResourcesCompat.getDrawable(ctx.resources, spec.iconRes, null)?.let { raw ->
+            ResourcesCompat.getDrawable(ctx.resources, spec.iconRes, ctx.theme)?.let { raw ->
                 spec.row.toolIcon.setImageDrawable(
                     createRoundedIconBadge(ctx, raw, badgeBg, badgeIconTint),
                 )
@@ -428,18 +426,6 @@ class NetworkFragment : Fragment(R.layout.layout_network) {
         return LayerDrawable(arrayOf(background, iconCopy)).apply {
             setLayerInset(1, inset, inset, inset, inset)
             setBounds(0, 0, size, size)
-        }
-    }
-
-    private fun formatTitleCase(text: String, locale: Locale): String {
-        return text.split(" ").joinToString(" ") { word ->
-            if (word.isEmpty() || word.all { !it.isLetter() || it.isUpperCase() }) {
-                word
-            } else {
-                word.replaceFirstChar { ch ->
-                    if (ch.isLowerCase()) ch.titlecase(locale) else ch.toString()
-                }
-            }
         }
     }
 }

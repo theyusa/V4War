@@ -776,7 +776,12 @@ class AutoSelectorSettingsActivity : BindingSettingsActivity<AutoSelector>() {
         val listed = catalog?.checks.orEmpty().filter { it.id in chosen }.distinctBy { it.id }
         val names = listed.map { it.name } + (chosen - listed.mapTo(HashSet()) { it.id })
         fragment?.findPreference<Preference>(KEY_SERVICES)?.summary =
-            names.joinToString(getString(R.string.autosel_list_separator)).ifEmpty { getString(R.string.autosel_service_filter_empty) }
+            when {
+                names.isEmpty() -> getString(R.string.autosel_service_filter_empty)
+                names.size <= 2 -> names.joinToString(getString(R.string.autosel_list_separator))
+                else -> getString(R.string.ui_more_services,
+                    names.take(2).joinToString(getString(R.string.autosel_list_separator)), names.size - 2)
+            }
     }
 
     private fun pickServices(catalog: ServiceCatalog) {
@@ -787,6 +792,7 @@ class AutoSelectorSettingsActivity : BindingSettingsActivity<AutoSelector>() {
             showServices(catalog)
         }
         val builder = MaterialAlertDialogBuilder(this)
+            .setIcon(R.drawable.ic_baseline_check_circle_24)
             .setTitle(R.string.autosel_service_filter)
             .setView(view)
             .setPositiveButton(android.R.string.ok) { _, _ ->

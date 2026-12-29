@@ -51,7 +51,7 @@
             android:layout_width="44dp"
             android:layout_height="match_parent"
             android:layout_gravity="end"
-            android:background="?attr/selectableItemBackgroundBorderless"
+            android:background="@drawable/expressive_pill_ripple"
             android:contentDescription="@string/group_list_filter"
             android:src="@drawable/ic_baseline_manage_search_24"
             app:tint="?attr/primaryOrTextPrimary" />
@@ -96,7 +96,7 @@
                 android:layout_weight="1"
                 android:clickable="true"
                 android:focusable="true"
-                android:foreground="?attr/selectableItemBackground"
+                android:foreground="@drawable/expressive_row_ripple"
                 android:gravity="center_vertical"
                 android:minHeight="50dp"
                 android:orientation="horizontal"
@@ -171,7 +171,7 @@
             android:paddingHorizontal="10dp"
             android:paddingVertical="6dp"
             android:focusable="true"
-            android:foreground="?attr/selectableItemBackground"
+            android:foreground="@drawable/expressive_row_ripple"
             android:visibility="gone">
 
             <ImageView

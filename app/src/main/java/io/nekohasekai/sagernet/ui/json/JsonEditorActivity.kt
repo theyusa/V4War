@@ -223,8 +223,6 @@ class JsonEditorActivity : ThemedActivity() {
     }
 
     private fun setupSymbols() {
-        val outValue = TypedValue()
-        theme.resolveAttribute(android.R.attr.selectableItemBackground, outValue, true)
         val color = MaterialColors.getColor(this, android.R.attr.textColorPrimary, 0xff808080.toInt())
         val density = resources.displayMetrics.density
         for (symbol in SYMBOLS) {
@@ -236,7 +234,7 @@ class JsonEditorActivity : ThemedActivity() {
                 setTextColor(color)
                 minWidth = (40 * density).toInt()
                 setPadding((10 * density).toInt(), 0, (10 * density).toInt(), 0)
-                setBackgroundResource(outValue.resourceId)
+                setBackgroundResource(R.drawable.expressive_row_ripple)
                 setOnClickListener { insertSymbol(symbol) }
             }
             binding.symbols.addView(

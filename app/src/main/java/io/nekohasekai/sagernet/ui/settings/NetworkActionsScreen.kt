@@ -22,11 +22,13 @@ import io.nekohasekai.sagernet.R
 import io.nekohasekai.sagernet.bg.NetworkActions
 import io.nekohasekai.sagernet.database.DataStore
 import io.nekohasekai.sagernet.database.ProfileManager
+import io.nekohasekai.sagernet.ktx.applyExpressiveStyle
 import io.nekohasekai.sagernet.ktx.dp2px
 import io.nekohasekai.sagernet.ktx.showAllowingStateLoss
 import io.nekohasekai.sagernet.ui.ProfileSelectActivity
 import io.nekohasekai.sagernet.ui.WifiPermissionFlow
 import io.nekohasekai.sagernet.utils.AlwaysOnVpn
+import io.nekohasekai.sagernet.utils.Theme
 import io.nekohasekai.sagernet.utils.WifiStateAccess
 import io.nekohasekai.sagernet.validation.Validation
 
@@ -113,6 +115,16 @@ class NetworkActionsFragment : SettingsScreenFragment(R.xml.settings_network_act
                 isPersistent = false
                 order = i
                 setIcon(R.drawable.ic_baseline_wifi_24)
+                // Refresh can recreate these rows after the screen's initial styling pass.
+                if (this@NetworkActionsFragment.view != null) {
+                    applyMaskedIconBadges(context) {
+                        ExpressiveSettingsHelper.resolvePreferenceBadgeColors(
+                            context, Theme.usingNightMode(context), Theme.isBlackTheme(context),
+                            ExpressiveSettingsHelper.PreferenceAccent.PRIMARY,
+                        )
+                    }
+                }
+                isSingleLineTitle = false
                 title = row.ssid
                 summary = describe(row)
                 asksForAction(this, row.key)
@@ -127,7 +139,9 @@ class NetworkActionsFragment : SettingsScreenFragment(R.xml.settings_network_act
     private fun describe(row: NetworkActions.Row?): String = when (row?.action) {
         NetworkActions.PAUSE -> getString(R.string.network_actions_pause)
         NetworkActions.PROFILE ->
-            ProfileManager.getProfile(row.profile)?.displayName() ?: getString(R.string.network_actions_profile_gone)
+            ProfileManager.getProfile(row.profile)?.displayName()?.let {
+                getString(R.string.network_actions_switch) + " · " + it
+            } ?: getString(R.string.network_actions_profile_gone)
         else -> getString(R.string.network_actions_none)
     }
 
@@ -185,6 +199,7 @@ class NetworkActionsFragment : SettingsScreenFragment(R.xml.settings_network_act
                 R.string.network_actions_none, R.string.network_actions_pause, R.string.network_actions_switch,
             )
             val builder = MaterialAlertDialogBuilder(requireContext())
+                .setIcon(if (key == NetworkActions.CELLULAR) R.drawable.ic_baseline_signal_cellular_alt_24 else R.drawable.ic_baseline_wifi_24)
                 .setTitle(
                     when (key) {
                         NetworkActions.CELLULAR -> getString(R.string.route_rule_network_type_cellular)
@@ -201,6 +216,11 @@ class NetworkActionsFragment : SettingsScreenFragment(R.xml.settings_network_act
             return builder.create()
         }
 
+        override fun onStart() {
+            super.onStart()
+            (dialog as AlertDialog).applyExpressiveStyle()
+        }
+
         companion object {
             fun of(key: String) = ActionDialog().apply { arguments = bundleOf(ARG to key) }
         }
@@ -213,7 +233,13 @@ class NetworkActionsFragment : SettingsScreenFragment(R.xml.settings_network_act
 
         override fun onCreateDialog(savedInstanceState: Bundle?): Dialog {
             val builder = MaterialAlertDialogBuilder(requireContext())
-            layout = TextInputLayout(builder.context).apply { hint = getString(R.string.network_actions_name) }
+            layout = TextInputLayout(builder.context).apply {
+                hint = getString(R.string.network_actions_name)
+                boxBackgroundMode = TextInputLayout.BOX_BACKGROUND_OUTLINE
+                val radius = dp2px(16).toFloat()
+                setBoxCornerRadii(radius, radius, radius, radius)
+                endIconMode = TextInputLayout.END_ICON_CLEAR_TEXT
+            }
             input = TextInputEditText(layout.context).apply {
                 id = android.R.id.edit
                 inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
@@ -221,7 +247,7 @@ class NetworkActionsFragment : SettingsScreenFragment(R.xml.settings_network_act
                 if (savedInstanceState == null) setText(requireArguments().getString(ARG))
             }
             layout.addView(input)
-            return builder.setTitle(R.string.network_actions_add)
+            return builder.setIcon(R.drawable.ic_baseline_wifi_24).setTitle(R.string.network_actions_add)
                 .setView(FrameLayout(builder.context).apply {
                     setPadding(dp2px(20), dp2px(12), dp2px(20), 0)
                     addView(layout)
@@ -233,7 +259,7 @@ class NetworkActionsFragment : SettingsScreenFragment(R.xml.settings_network_act
 
         override fun onStart() {
             super.onStart()
-            val dialog = dialog as AlertDialog
+            val dialog = (dialog as AlertDialog).applyExpressiveStyle()
             dialog.window?.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_VISIBLE)
             dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener { accept() }
         }

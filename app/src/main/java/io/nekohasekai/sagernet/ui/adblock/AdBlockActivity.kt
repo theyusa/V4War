@@ -1107,12 +1107,12 @@ class AdBlockActivity : ThemedActivity() {
         ov.textBlockRate.text = getString(R.string.adblock_stat_block_rate, stats.blockRatePercent)
         ov.progressBlockRate.progress = stats.blockRatePercent.coerceIn(0, 100)
         ov.textTotalQueries.text = numFmt.format(stats.totalQueries)
-        ov.textCoreEngineStatus.text = if (stats.coreBound && vpnConnected) {
-            "sing-box & Xray DNS Guard"
+        ov.textCoreEngineStatus.text = if (stats.enabled && stats.coreBound && vpnConnected) {
+            getString(R.string.adblock_vpn_guard)
         } else if (vpnConnected) {
-            "VPN Connected"
+            getString(R.string.adblock_vpn_connected)
         } else {
-            "VPN Standby"
+            getString(R.string.adblock_vpn_idle)
         }
         ov.textActiveRules.text = numFmt.format(stats.activeBlockRuleCount)
         ov.textWhitelistCount.text = numFmt.format(stats.whitelistCount + stats.customAllowCount)

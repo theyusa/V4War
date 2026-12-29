@@ -69,22 +69,24 @@
                                 android:layout_width="match_parent"
                                 android:layout_height="wrap_content"
                                 android:gravity="center_vertical"
-                                android:orientation="horizontal">
+                                android:orientation="vertical">
 
                                 <TextView
+                                    android:textAlignment="viewStart"
                                     android:layout_width="wrap_content"
                                     android:layout_height="wrap_content"
                                     android:fontFamily="sans-serif-medium"
                                     android:includeFontPadding="false"
-                                    android:text="@string/app_name_long"
+                                    android:text="@string/app_name"
                                     android:textColor="?android:attr/textColorPrimary"
                                     android:textSize="18sp" />
 
                                 <TextView
+                                    android:textAlignment="viewStart"
                                     android:id="@+id/about_version_badge"
                                     android:layout_width="wrap_content"
                                     android:layout_height="wrap_content"
-                                    android:layout_marginStart="8dp"
+                                    android:layout_marginTop="6dp"
                                     android:fontFamily="sans-serif-medium"
                                     android:fontFeatureSettings="tnum"
                                     android:includeFontPadding="false"
@@ -95,23 +97,56 @@
                             </LinearLayout>
 
                             <TextView
+                                android:textAlignment="viewStart"
                                 android:layout_width="match_parent"
                                 android:layout_height="wrap_content"
                                 android:layout_marginTop="4dp"
-                                android:text="Sing-box &amp; Xray Core"
+                                android:text="sing-box · Xray"
                                 android:textColor="?android:attr/textColorSecondary"
                                 android:textSize="12.5sp" />
                         </LinearLayout>
                     </LinearLayout>
 
-                    <TextView
+                    <LinearLayout
+                        android:id="@+id/about_intro"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="14dp"
-                        android:lineSpacingMultiplier="1.2"
-                        android:text="@string/app_desc"
-                        android:textColor="?android:attr/textColorSecondary"
-                        android:textSize="13.5sp" />
+                        android:layout_marginTop="16dp"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
+
+                        <TextView
+                            android:textAlignment="viewStart"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="2"
+                            android:breakStrategy="balanced"
+                            android:lineSpacingExtra="2dp"
+                            android:text="@string/app_desc"
+                            android:textColor="?android:attr/textColorSecondary"
+                            android:textSize="13sp" />
+
+                        <View
+                            android:id="@+id/about_divider"
+                            android:layout_width="2dp"
+                            android:layout_height="match_parent"
+                            android:layout_marginHorizontal="12dp"
+                            android:alpha="0.45"
+                            android:importantForAccessibility="no" />
+
+                        <TextView
+                            android:textAlignment="viewStart"
+                            android:id="@+id/about_slogan"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="3"
+                            android:breakStrategy="balanced"
+                            android:fontFamily="sans-serif-medium"
+                            android:lineSpacingExtra="2dp"
+                            android:text="@string/about_slogan"
+                            android:textSize="13sp"
+                            android:textStyle="italic" />
+                    </LinearLayout>
 
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
@@ -139,7 +174,7 @@
                         android:id="@+id/about_version_row"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:background="?attr/selectableItemBackground"
+                        android:background="@drawable/expressive_row_ripple"
                         android:clickable="true"
                         android:focusable="true"
                         android:gravity="center_vertical"
@@ -161,6 +196,7 @@
                             android:orientation="vertical">
 
                             <TextView
+                                android:textAlignment="viewStart"
                                 android:layout_width="match_parent"
                                 android:layout_height="wrap_content"
                                 android:fontFamily="sans-serif-medium"
@@ -169,6 +205,7 @@
                                 android:textSize="15sp" />
 
                             <TextView
+                                android:textAlignment="viewStart"
                                 android:id="@+id/text_about_version_value"
                                 android:layout_width="match_parent"
                                 android:layout_height="wrap_content"
@@ -178,6 +215,14 @@
                                 android:textSize="13sp"
                                 tools:text="2.0.21" />
                         </LinearLayout>
+
+                        <ImageView
+                            android:layout_width="18dp"
+                            android:layout_height="18dp"
+                            android:layout_marginStart="8dp"
+                            android:importantForAccessibility="no"
+                            android:src="@drawable/ic_chevron_right_24"
+                            app:tint="?android:attr/textColorSecondary" />
                     </LinearLayout>
 
                     <!-- Check updates row -->
@@ -185,7 +230,7 @@
                         android:id="@+id/about_update_row"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:background="?attr/selectableItemBackground"
+                        android:background="@drawable/expressive_row_ripple"
                         android:clickable="true"
                         android:focusable="true"
                         android:gravity="center_vertical"
@@ -207,14 +252,16 @@
                             android:orientation="vertical">
 
                             <TextView
+                                android:textAlignment="viewStart"
                                 android:layout_width="match_parent"
                                 android:layout_height="wrap_content"
                                 android:fontFamily="sans-serif-medium"
-                                android:text="@string/update_check"
+                                android:text="@string/settings_app_update"
                                 android:textColor="?android:attr/textColorPrimary"
                                 android:textSize="15sp" />
 
                             <TextView
+                                android:textAlignment="viewStart"
                                 android:id="@+id/text_about_update_channel"
                                 android:layout_width="match_parent"
                                 android:layout_height="wrap_content"
@@ -238,7 +285,7 @@
                         android:id="@+id/about_core_row"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:background="?attr/selectableItemBackground"
+                        android:background="@drawable/expressive_row_ripple"
                         android:clickable="true"
                         android:focusable="true"
                         android:gravity="center_vertical"
@@ -260,6 +307,7 @@
                             android:orientation="vertical">
 
                             <TextView
+                                android:textAlignment="viewStart"
                                 android:id="@+id/text_about_core_title"
                                 android:layout_width="match_parent"
                                 android:layout_height="wrap_content"
@@ -269,6 +317,7 @@
                                 tools:text="Version (V4War Core)" />
 
                             <TextView
+                                android:textAlignment="viewStart"
                                 android:id="@+id/text_about_core_value"
                                 android:layout_width="match_parent"
                                 android:layout_height="wrap_content"
@@ -284,7 +333,7 @@
                             android:layout_height="20dp"
                             android:layout_marginStart="8dp"
                             android:importantForAccessibility="no"
-                            android:src="@drawable/ic_content_copy"
+                            android:src="@drawable/ic_chevron_right_24"
                             app:tint="?android:attr/textColorSecondary" />
                     </LinearLayout>
 
@@ -293,7 +342,7 @@
                         android:id="@+id/about_protocols_row"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:background="?attr/selectableItemBackground"
+                        android:background="@drawable/expressive_row_ripple"
                         android:clickable="true"
                         android:focusable="true"
                         android:gravity="center_vertical"
@@ -315,6 +364,7 @@
                             android:orientation="vertical">
 
                             <TextView
+                                android:textAlignment="viewStart"
                                 android:layout_width="match_parent"
                                 android:layout_height="wrap_content"
                                 android:fontFamily="sans-serif-medium"
@@ -323,6 +373,7 @@
                                 android:textSize="15sp" />
 
                             <TextView
+                                android:textAlignment="viewStart"
                                 android:layout_width="match_parent"
                                 android:layout_height="wrap_content"
                                 android:layout_marginTop="2dp"
@@ -363,6 +414,7 @@
                     android:paddingBottom="6dp">
 
                     <TextView
+                        android:textAlignment="viewStart"
                         android:id="@+id/text_about_project_header"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
@@ -377,7 +429,7 @@
                         android:id="@+id/about_github_row"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:background="?attr/selectableItemBackground"
+                        android:background="@drawable/expressive_row_ripple"
                         android:clickable="true"
                         android:focusable="true"
                         android:gravity="center_vertical"
@@ -399,6 +451,7 @@
                             android:orientation="vertical">
 
                             <TextView
+                                android:textAlignment="viewStart"
                                 android:layout_width="match_parent"
                                 android:layout_height="wrap_content"
                                 android:fontFamily="sans-serif-medium"
@@ -407,6 +460,7 @@
                                 android:textSize="15sp" />
 
                             <TextView
+                                android:textAlignment="viewStart"
                                 android:layout_width="match_parent"
                                 android:layout_height="wrap_content"
                                 android:layout_marginTop="2dp"
@@ -414,13 +468,21 @@
                                 android:textColor="?android:attr/textColorSecondary"
                                 android:textSize="13sp" />
                         </LinearLayout>
+
+                        <ImageView
+                            android:layout_width="18dp"
+                            android:layout_height="18dp"
+                            android:layout_marginStart="8dp"
+                            android:importantForAccessibility="no"
+                            android:src="@drawable/ic_chevron_right_24"
+                            app:tint="?android:attr/textColorSecondary" />
                     </LinearLayout>
 
                     <LinearLayout
                         android:id="@+id/about_website_row"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:background="?attr/selectableItemBackground"
+                        android:background="@drawable/expressive_row_ripple"
                         android:clickable="true"
                         android:focusable="true"
                         android:gravity="center_vertical"
@@ -442,6 +504,7 @@
                             android:orientation="vertical">
 
                             <TextView
+                                android:textAlignment="viewStart"
                                 android:layout_width="match_parent"
                                 android:layout_height="wrap_content"
                                 android:fontFamily="sans-serif-medium"
@@ -450,6 +513,7 @@
                                 android:textSize="15sp" />
 
                             <TextView
+                                android:textAlignment="viewStart"
                                 android:layout_width="match_parent"
                                 android:layout_height="wrap_content"
                                 android:layout_marginTop="2dp"
@@ -457,13 +521,75 @@
                                 android:textColor="?android:attr/textColorSecondary"
                                 android:textSize="13sp" />
                         </LinearLayout>
+
+                        <ImageView
+                            android:layout_width="18dp"
+                            android:layout_height="18dp"
+                            android:layout_marginStart="8dp"
+                            android:importantForAccessibility="no"
+                            android:src="@drawable/ic_chevron_right_24"
+                            app:tint="?android:attr/textColorSecondary" />
+                    </LinearLayout>
+
+                    <LinearLayout
+                        android:id="@+id/about_telegram_row"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:background="@drawable/expressive_row_ripple"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal"
+                        android:paddingHorizontal="16dp"
+                        android:paddingVertical="10dp">
+
+                        <ImageView
+                            android:id="@+id/icon_about_telegram"
+                            android:layout_width="40dp"
+                            android:layout_height="40dp"
+                            android:layout_marginEnd="14dp"
+                            android:importantForAccessibility="no" />
+
+                        <LinearLayout
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:orientation="vertical">
+
+                            <TextView
+                                android:textAlignment="viewStart"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:fontFamily="sans-serif-medium"
+                                android:text="@string/about_telegram"
+                                android:textColor="?android:attr/textColorPrimary"
+                                android:textSize="15sp" />
+
+                            <TextView
+                                android:textAlignment="viewStart"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="2dp"
+                                android:id="@+id/about_telegram_handle"
+                                tools:text="t.me/v4war"
+                                android:textColor="?android:attr/textColorSecondary"
+                                android:textSize="13sp" />
+                        </LinearLayout>
+
+                        <ImageView
+                            android:layout_width="18dp"
+                            android:layout_height="18dp"
+                            android:layout_marginStart="8dp"
+                            android:importantForAccessibility="no"
+                            android:src="@drawable/ic_chevron_right_24"
+                            app:tint="?android:attr/textColorSecondary" />
                     </LinearLayout>
 
                     <LinearLayout
                         android:id="@+id/about_support_row"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:background="?attr/selectableItemBackground"
+                        android:background="@drawable/expressive_row_ripple"
                         android:clickable="true"
                         android:focusable="true"
                         android:gravity="center_vertical"
@@ -479,6 +605,7 @@
                             android:importantForAccessibility="no" />
 
                         <TextView
+                            android:textAlignment="viewStart"
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
                             android:layout_weight="1"
@@ -486,6 +613,14 @@
                             android:text="@string/support_throne"
                             android:textColor="?android:attr/textColorPrimary"
                             android:textSize="15sp" />
+
+                        <ImageView
+                            android:layout_width="18dp"
+                            android:layout_height="18dp"
+                            android:layout_marginStart="8dp"
+                            android:importantForAccessibility="no"
+                            android:src="@drawable/ic_chevron_right_24"
+                            app:tint="?android:attr/textColorSecondary" />
                     </LinearLayout>
 
                 </LinearLayout>
@@ -513,7 +648,7 @@
                         android:id="@+id/license_toggle"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:background="?attr/selectableItemBackground"
+                        android:background="@drawable/expressive_row_ripple"
                         android:clickable="true"
                         android:contentDescription="@string/license"
                         android:focusable="true"
@@ -528,6 +663,7 @@
                             android:importantForAccessibility="no" />
 
                         <TextView
+                            android:textAlignment="viewStart"
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
                             android:layout_weight="1"
@@ -535,6 +671,16 @@
                             android:text="@string/license"
                             android:textColor="?android:attr/textColorPrimary"
                             android:textSize="15.5sp" />
+
+                        <ImageButton
+                            android:id="@+id/copy_license"
+                            android:layout_width="48dp"
+                            android:layout_height="48dp"
+                            android:background="?attr/selectableItemBackgroundBorderless"
+                            android:contentDescription="@string/about_copy_license"
+                            android:src="@drawable/ic_content_copy"
+                            android:visibility="gone"
+                            app:tint="?android:attr/textColorSecondary" />
 
                         <ImageView
                             android:id="@+id/license_indicator"
@@ -554,6 +700,7 @@
                         android:padding="12dp">
 
                         <TextView
+                            android:textAlignment="viewStart"
                             android:id="@+id/license"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"

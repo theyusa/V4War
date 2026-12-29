@@ -36,8 +36,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="0dp"
                 android:clickable="true"
-                android:focusable="true"
-                android:foreground="?attr/selectableItemBackground">
+                android:focusable="true">
 
                 <LinearLayout
                     android:layout_width="match_parent"
@@ -167,8 +166,7 @@
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
                     android:clickable="true"
-                    android:focusable="true"
-                    android:foreground="?attr/selectableItemBackground">
+                    android:focusable="true">
 
                     <LinearLayout
                         android:layout_width="match_parent"
@@ -244,8 +242,7 @@
                     android:layout_marginStart="6dp"
                     android:layout_weight="1"
                     android:clickable="true"
-                    android:focusable="true"
-                    android:foreground="?attr/selectableItemBackground">
+                    android:focusable="true">
 
                     <LinearLayout
                         android:layout_width="match_parent"
@@ -321,8 +318,7 @@
                     android:layout_marginStart="6dp"
                     android:layout_weight="1"
                     android:clickable="true"
-                    android:focusable="true"
-                    android:foreground="?attr/selectableItemBackground">
+                    android:focusable="true">
 
                     <LinearLayout
                         android:layout_width="match_parent"
@@ -408,8 +404,7 @@
                     android:layout_height="match_parent"
                     android:layout_weight="1"
                     android:clickable="true"
-                    android:focusable="true"
-                    android:foreground="?attr/selectableItemBackground">
+                    android:focusable="true">
 
                     <LinearLayout
                         android:layout_width="match_parent"
@@ -602,8 +597,7 @@
                     android:layout_marginStart="6dp"
                     android:layout_weight="1"
                     android:clickable="true"
-                    android:focusable="true"
-                    android:foreground="?attr/selectableItemBackground">
+                    android:focusable="true">
 
                     <LinearLayout
                         android:layout_width="match_parent"
@@ -647,7 +641,7 @@
                                 android:clickable="true"
                                 android:contentDescription="@string/home_network_hide_ip"
                                 android:focusable="true"
-                                android:foreground="?attr/selectableItemBackgroundBorderless">
+                                android:foreground="@drawable/expressive_pill_ripple">
 
                                 <ImageView
                                     android:id="@+id/home_network_privacy_icon"
@@ -736,8 +730,7 @@
                     android:layout_height="match_parent"
                     android:layout_weight="1"
                     android:clickable="true"
-                    android:focusable="true"
-                    android:foreground="?attr/selectableItemBackground">
+                    android:focusable="true">
 
                     <LinearLayout
                         android:layout_width="match_parent"
@@ -876,8 +869,7 @@
                     android:layout_marginStart="6dp"
                     android:layout_weight="1"
                     android:clickable="true"
-                    android:focusable="true"
-                    android:foreground="?attr/selectableItemBackground">
+                    android:focusable="true">
 
                     <LinearLayout
                         android:layout_width="match_parent"
@@ -973,8 +965,7 @@
                     android:layout_marginStart="6dp"
                     android:layout_weight="1"
                     android:clickable="true"
-                    android:focusable="true"
-                    android:foreground="?attr/selectableItemBackground">
+                    android:focusable="true">
 
                     <LinearLayout
                         android:layout_width="match_parent"
@@ -1003,10 +994,8 @@
                                 android:layout_height="wrap_content"
                                 android:layout_marginStart="4dp"
                                 android:layout_weight="1"
-                                android:ellipsize="end"
                                 android:fontFamily="sans-serif-medium"
                                 android:includeFontPadding="false"
-                                android:maxLines="1"
                                 android:text="@string/smart_connect_short_title"
                                 android:textColor="?android:attr/textColorPrimary"
                                 android:textSize="11.5sp" />
@@ -1018,7 +1007,6 @@
                                 android:layout_marginStart="3dp"
                                 android:fontFamily="sans-serif-medium"
                                 android:includeFontPadding="false"
-                                android:maxLines="1"
                                 android:paddingHorizontal="4dp"
                                 android:paddingVertical="1.5dp"
                                 android:textColor="?android:attr/textColorSecondary"
@@ -1032,10 +1020,8 @@
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="5dp"
-                            android:ellipsize="end"
                             android:fontFamily="sans-serif-medium"
                             android:includeFontPadding="false"
-                            android:maxLines="1"
                             android:text="@string/smart_connect_tile_auto"
                             android:textColor="?android:attr/textColorPrimary"
                             android:textSize="12sp" />
@@ -1045,9 +1031,7 @@
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="2dp"
-                            android:ellipsize="end"
                             android:includeFontPadding="false"
-                            android:maxLines="1"
                             android:text="@string/smart_connect_tile_hint"
                             android:textColor="?android:attr/textColorSecondary"
                             android:textSize="10.5sp" />
@@ -1072,8 +1056,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="6dp"
                 android:clickable="true"
-                android:focusable="true"
-                android:foreground="?attr/selectableItemBackground">
+                android:focusable="true">
 
                 <LinearLayout
                     android:layout_width="match_parent"
@@ -1105,10 +1088,8 @@
                                 android:id="@+id/home_hotspot_title"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:ellipsize="end"
                                 android:fontFamily="sans-serif-medium"
                                 android:includeFontPadding="false"
-                                android:maxLines="1"
                                 android:text="@string/lan_sharing"
                                 android:textColor="?android:attr/textColorPrimary"
                                 android:textSize="13sp" />
@@ -1118,9 +1099,7 @@
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:layout_marginTop="2dp"
-                                android:ellipsize="end"
                                 android:includeFontPadding="false"
-                                android:maxLines="1"
                                 android:textColor="?android:attr/textColorSecondary"
                                 android:textSize="11sp"
                                 tools:text="Port 2080 · Auth: None" />
@@ -1285,8 +1264,7 @@
                     android:layout_height="match_parent"
                     android:layout_weight="1"
                     android:clickable="true"
-                    android:focusable="true"
-                    android:foreground="?attr/selectableItemBackground">
+                    android:focusable="true">
 
                     <LinearLayout
                         android:layout_width="match_parent"
@@ -1342,7 +1320,7 @@
                                 android:clickable="true"
                                 android:contentDescription="@string/home_diag_open_full"
                                 android:focusable="true"
-                                android:foreground="?attr/selectableItemBackgroundBorderless">
+                                android:foreground="@drawable/expressive_pill_ripple">
 
                                 <ImageView
                                     android:layout_width="13dp"
@@ -1401,8 +1379,7 @@
                     android:layout_marginStart="6dp"
                     android:layout_weight="1"
                     android:clickable="true"
-                    android:focusable="true"
-                    android:foreground="?attr/selectableItemBackground">
+                    android:focusable="true">
 
                     <LinearLayout
                         android:layout_width="match_parent"
@@ -1458,7 +1435,7 @@
                                 android:clickable="true"
                                 android:contentDescription="@string/home_diag_open_full"
                                 android:focusable="true"
-                                android:foreground="?attr/selectableItemBackgroundBorderless">
+                                android:foreground="@drawable/expressive_pill_ripple">
 
                                 <ImageView
                                     android:layout_width="13dp"
@@ -1517,8 +1494,7 @@
                     android:layout_marginStart="6dp"
                     android:layout_weight="1"
                     android:clickable="true"
-                    android:focusable="true"
-                    android:foreground="?attr/selectableItemBackground">
+                    android:focusable="true">
 
                     <LinearLayout
                         android:layout_width="match_parent"
@@ -1574,7 +1550,7 @@
                                 android:clickable="true"
                                 android:contentDescription="@string/home_diag_open_full"
                                 android:focusable="true"
-                                android:foreground="?attr/selectableItemBackgroundBorderless">
+                                android:foreground="@drawable/expressive_pill_ripple">
 
                                 <ImageView
                                     android:layout_width="13dp"
@@ -1668,7 +1644,7 @@
                             android:clickable="true"
                             android:contentDescription="@string/connect"
                             android:focusable="true"
-                            android:foreground="?attr/selectableItemBackgroundBorderless">
+                            android:foreground="@drawable/expressive_pill_ripple">
 
                             <FrameLayout
                                 android:id="@+id/home_status_icon_box"
@@ -1785,7 +1761,7 @@
                                     android:clickable="true"
                                     android:contentDescription="@string/home_menu_edit_active_profile"
                                     android:focusable="true"
-                                    android:foreground="?attr/selectableItemBackgroundBorderless">
+                                    android:foreground="@drawable/expressive_pill_ripple">
 
                                     <ImageView
                                         android:layout_width="14dp"
@@ -1838,7 +1814,7 @@
                                 android:layout_marginBottom="5dp"
                                 android:clickable="true"
                                 android:focusable="true"
-                                android:foreground="?attr/selectableItemBackground"
+                                android:foreground="@drawable/expressive_row_ripple"
                                 android:orientation="vertical"
                                 android:paddingHorizontal="9dp"
                                 android:paddingVertical="7dp">
@@ -1984,7 +1960,7 @@
                             android:layout_marginBottom="8dp"
                             android:clickable="true"
                             android:focusable="true"
-                            android:foreground="?attr/selectableItemBackground"
+                            android:foreground="@drawable/expressive_row_ripple"
                             android:gravity="center_vertical"
                             android:minHeight="40dp"
                             android:orientation="horizontal"

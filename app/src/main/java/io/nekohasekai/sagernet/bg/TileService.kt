@@ -61,7 +61,7 @@ class TileService : BaseTileService(), SagerConnection.Callback {
     override fun onStartListening() {
         super.onStartListening()
         // Immediately reflect current persisted state/profile before the binder connects.
-        updateTile(DataStore.serviceState, currentSelectedName())
+        updateTile(DataStore.serviceState, null)
         connection.connect(this, this)
     }
 
@@ -88,53 +88,32 @@ class TileService : BaseTileService(), SagerConnection.Callback {
 
     private fun updateTile(serviceState: BaseService.State, profileName: String?) {
         lastState = serviceState
-        if (!profileName.isNullOrBlank()) lastProfileName = profileName
+        // The binder returns "Idle" as a placeholder while there is no proxy.
+        lastProfileName = if (serviceState.connected) profileName?.takeIf { it.isNotBlank() } else null
         qsTile?.apply {
             icon = tileIcon
             val appName = getString(R.string.app_name)
-            val resolvedName = profileName?.takeIf { it.isNotBlank() } ?: currentSelectedName()
-            when (serviceState) {
-                BaseService.State.Idle, BaseService.State.Stopped -> {
-                    state = Tile.STATE_INACTIVE
-                    label = appName
-                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                        subtitle = resolvedName ?: getString(R.string.not_connected)
-                    }
-                }
-
-                BaseService.State.Connecting -> {
-                    state = Tile.STATE_ACTIVE
-                    label = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) appName else (resolvedName ?: appName)
-                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                        subtitle = getString(R.string.connecting)
-                    }
-                }
-
-                BaseService.State.Connected -> {
-                    state = Tile.STATE_ACTIVE
-                    val latency = lastLatencyMs.takeIf { it > 0 } ?: currentSelectedLatency()
-                    val detail = when {
-                        resolvedName != null && latency > 0 -> "$resolvedName · $latency ms"
-                        resolvedName != null -> resolvedName
-                        latency > 0 -> "$latency ms"
-                        else -> null
-                    }
-                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                        label = appName
-                        subtitle = detail
-                    } else {
-                        label = detail ?: appName
-                    }
-                }
-
-                BaseService.State.Stopping -> {
-                    state = Tile.STATE_UNAVAILABLE
-                    label = appName
-                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                        subtitle = getString(R.string.stopping)
-                    }
-                }
+            val name = (lastProfileName ?: if (serviceState.connected) currentSelectedName() else null)
+                ?.replace('\n', ' ')?.trim()?.takeIf { it.isNotEmpty() }
+            val status = getString(when (serviceState) {
+                BaseService.State.Connecting -> R.string.connecting
+                BaseService.State.Connected -> R.string.widget_connected
+                BaseService.State.Stopping -> R.string.stopping
+                else -> R.string.not_connected
+            })
+            state = when (serviceState) {
+                BaseService.State.Connected, BaseService.State.Connecting -> Tile.STATE_ACTIVE
+                BaseService.State.Stopping -> Tile.STATE_UNAVAILABLE
+                else -> Tile.STATE_INACTIVE
             }
+            val detail = if (serviceState.connected) {
+                val ms = lastLatencyMs.takeIf { it > 0 } ?: currentSelectedLatency()
+                listOfNotNull(ms.takeIf { it > 0 }?.let { "$it ms" }, name ?: status).joinToString(" · ")
+            } else status
+            label = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q || !serviceState.started) appName else detail
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) subtitle = detail
+            contentDescription = if (serviceState.connected && name != null) "$appName, $status, $detail" else "$appName, $status"
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) stateDescription = status
             updateTile()
         }
     }

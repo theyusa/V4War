@@ -82,6 +82,7 @@
 
         <Preference
             app:icon="@drawable/ic_baseline_check_circle_24"
+            app:singleLineTitle="false"
             app:key="serviceFilter"
             app:title="@string/autosel_service_filter" />
 

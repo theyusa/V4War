@@ -14,11 +14,13 @@
         app:summary="@string/wifi_rules_inactive_text" />
     <Preference
         app:icon="@drawable/ic_baseline_signal_cellular_alt_24"
+        app:singleLineTitle="false"
         app:key="networkActionsCellular"
         app:persistent="false"
         app:title="@string/route_rule_network_type_cellular" />
     <Preference
         app:icon="@drawable/ic_baseline_wifi_24"
+        app:singleLineTitle="false"
         app:key="networkActionsWifi"
         app:persistent="false"
         app:title="@string/network_actions_other_wifi" />
@@ -27,6 +29,7 @@
         app:title="@string/network_actions_wifi">
         <Preference
             app:icon="@drawable/ic_baseline_add_24"
+            app:singleLineTitle="false"
             app:key="networkActionsAdd"
             app:persistent="false"
             app:title="@string/network_actions_add" />

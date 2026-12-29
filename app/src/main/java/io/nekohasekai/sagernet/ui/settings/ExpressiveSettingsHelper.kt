@@ -451,7 +451,7 @@ object ExpressiveSettingsHelper {
                 HapticHelper.perform(context, navButton, HapticHelper.HapticKind.TAP)
                 onNavClick()
             }
-            val drawable = ResourcesCompat.getDrawable(context.resources, iconRes, null)?.mutate()
+            val drawable = ResourcesCompat.getDrawable(context.resources, iconRes, context.theme)?.mutate()
             if (drawable != null) {
                 DrawableCompat.setTint(drawable, textPrimary)
                 navIcon.setImageDrawable(drawable)
@@ -496,7 +496,7 @@ object ExpressiveSettingsHelper {
             }
             val icon = ImageView(context).apply {
                 layoutParams = FrameLayout.LayoutParams(dp2px(18), dp2px(18), Gravity.CENTER)
-                val drawable = ResourcesCompat.getDrawable(context.resources, iconRes, null)?.mutate()
+                val drawable = ResourcesCompat.getDrawable(context.resources, iconRes, context.theme)?.mutate()
                 if (drawable != null) {
                     DrawableCompat.setTint(drawable, textPrimary)
                     setImageDrawable(drawable)
@@ -558,7 +558,7 @@ object ExpressiveSettingsHelper {
             minimumHeight = pillHeight
             layoutParams = LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT,
-                pillHeight,
+                ViewGroup.LayoutParams.WRAP_CONTENT,
             )
             setPadding(dp2px(14), 0, dp2px(14), 0)
             background = GradientDrawable().apply {
@@ -574,10 +574,21 @@ object ExpressiveSettingsHelper {
             letterSpacing = 0f
             includeFontPadding = false
             setTextColor(textPrimary)
-            maxLines = 1
+            maxLines = 2
             ellipsize = TextUtils.TruncateAt.END
         }
         titlePill.addView(titleText)
+        // Reserve the trailing actions before measuring a translated title.
+        headerRow.addOnLayoutChangeListener { row, _, _, _, _, _, _, _, _ ->
+            val used = (0 until headerRow.childCount).sumOf { index ->
+                val child = headerRow.getChildAt(index)
+                val params = child.layoutParams as LinearLayout.LayoutParams
+                if (child.visibility == View.GONE || params.width <= 0) 0
+                else params.width + params.marginStart + params.marginEnd
+            }
+            val available = (row.width - row.paddingLeft - row.paddingRight - used - dp2px(28)).coerceAtLeast(dp2px(24))
+            if (titleText.maxWidth != available) titleText.maxWidth = available
+        }
         headerRow.addView(titlePill)
         headerRow.addView(android.widget.Space(context).apply {
             layoutParams = LinearLayout.LayoutParams(0, 1, 1f)
@@ -765,19 +776,25 @@ object ExpressiveSettingsHelper {
         val isNight = Theme.usingNightMode(ctx)
         val isAmoled = Theme.isBlackTheme(ctx)
         val (defaultContainer, defaultIcon) = resolveBadgeColors(ctx, isNight, isAmoled)
-        val raw = ResourcesCompat.getDrawable(ctx.resources, iconRes, null) ?: return
-        imageView.imageTintList = null
+        val raw = ResourcesCompat.getDrawable(ctx.resources, iconRes, ctx.theme) ?: return
+        val container = customContainerColor ?: defaultContainer
+        val surface = ColorUtils.setAlphaComponent(ctx.getColorAttr(android.R.attr.colorBackground), 255)
+        val background = ColorUtils.compositeColors(container, surface)
+        val ink = customIconColor ?: defaultIcon
+        val readableInk = when {
+            ColorUtils.calculateContrast(ink, background) >= 3.0 -> ink
+            ColorUtils.calculateLuminance(background) > 0.18 -> Color.BLACK
+            else -> Color.WHITE
+        }
+        if (imageView.imageTintList != null) imageView.imageTintList = null
         imageView.setImageDrawable(
-            createMaskedIcon(
-                ctx,
-                raw,
-                customContainerColor ?: defaultContainer,
-                customIconColor ?: defaultIcon,
-                sizeDp = sizeDp,
-                iconSizeDp = iconSizeDp,
-                shape = ExpressiveShape.SQUIRCLE,
-            ),
+            createMaskedIcon(ctx, raw, container, readableInk, sizeDp, iconSizeDp),
         )
+        // ImageView can propagate its own null tint to both layers during attachment.
+        // Apply the icon tint after attachment and leave the container untouched.
+        (imageView.drawable as? LayerDrawable)?.getDrawable(1)?.let {
+            DrawableCompat.setTint(it, readableInk)
+        }
     }
 
     fun styleExpressiveNestedBox(
@@ -994,7 +1011,7 @@ object ExpressiveSettingsHelper {
 
         val (containerColor, iconColor) = resolveBadgeColors(context, isNight, isAmoled)
         val rawIcon = iconDrawable?.let { unwrapOriginalIcon(it) }
-            ?: ResourcesCompat.getDrawable(context.resources, R.drawable.ic_baseline_help_outline_24, null)
+            ?: ResourcesCompat.getDrawable(context.resources, R.drawable.ic_baseline_help_outline_24, context.theme)
         val badgeIcon = rawIcon?.let {
             createMaskedIcon(
                 context = context,
@@ -1563,7 +1580,7 @@ private fun PreferenceFragmentCompat.resolveSettingsIconAccent(
     val screenName = javaClass.simpleName
     if (screenName == "SettingsPreferenceFragment") {
         return when (preference.key) {
-            "settingsDns", "settingsCore", "settingsTesting", "settingsPlugins" ->
+            "settingsVpn", "settingsProxy", "settingsDns", "settingsCore", "settingsTesting", "settingsPlugins" ->
                 ExpressiveSettingsHelper.PreferenceAccent.TERTIARY
             "settingsWarp", "settingsPresets", "settingsSubscriptions", "settingsAppUpdate", "settingsPluginsBackup" ->
                 ExpressiveSettingsHelper.PreferenceAccent.SECONDARY
@@ -1735,8 +1752,9 @@ private fun attachPreferenceInfoHelper(
         // Ensure long titles wrap cleanly without crowding the switch
         titleView?.apply {
             textSize = 15f
-            maxLines = if (expandText || groupForm) Int.MAX_VALUE else 2
-            ellipsize = android.text.TextUtils.TruncateAt.END
+            isSingleLine = false
+            maxLines = Int.MAX_VALUE
+            ellipsize = null
         }
 
         if (pref == null || pref is androidx.preference.PreferenceCategory || pref.key == "themeStudio" ||
@@ -1772,8 +1790,7 @@ private fun attachPreferenceInfoHelper(
         }
         val explicitHelp = pref.expressiveHelpText()?.toString()?.trim().orEmpty()
         val dialogHelp = (pref as? DialogPreference)?.dialogMessage?.toString()?.trim().orEmpty()
-        val inlineDescriptionIsLong = !expandText && !dynamicValue && (summary.length > 90 || summary.contains('\n'))
-        val helpMessage = explicitHelp.ifEmpty { dialogHelp.ifEmpty { if (inlineDescriptionIsLong) summary else "" } }
+        val helpMessage = explicitHelp.ifEmpty { dialogHelp }
 
         val isUrl = pref.key.orEmpty().contains("url", ignoreCase = true) ||
             pref.title?.toString()?.equals("URL", ignoreCase = true) == true
@@ -1782,9 +1799,10 @@ private fun attachPreferenceInfoHelper(
             val state = if (pref.isChecked) pref.summaryOn else pref.summaryOff
             summaryView.text = state ?: pref.summary ?: ""
         }
-        val multiline = expandText || (groupForm && !dynamicValue)
+        val multiline = expandText || !dynamicValue
         val empty = if (groupForm && pref is androidx.preference.TwoStatePreference) summaryView.text.isNullOrEmpty() else summary.isEmpty()
         summaryView.visibility = if (empty) View.GONE else View.VISIBLE
+        summaryView.isSingleLine = false
         summaryView.maxLines = if (multiline) Int.MAX_VALUE else if (isUrl) 1 else 2
         summaryView.ellipsize = if (multiline) {
             null
@@ -1808,9 +1826,7 @@ private fun attachPreferenceInfoHelper(
                 marginStart = dp2px(4)
                 marginEnd = dp2px(4)
             }
-            val outValue = android.util.TypedValue()
-            ctx.theme.resolveAttribute(android.R.attr.selectableItemBackgroundBorderless, outValue, true)
-            setBackgroundResource(outValue.resourceId)
+            setBackgroundResource(R.drawable.expressive_pill_ripple)
             scaleType = ImageView.ScaleType.CENTER_INSIDE
             setPadding(dp2px(6), dp2px(6), dp2px(6), dp2px(6))
             setImageResource(R.drawable.ic_baseline_help_outline_24)

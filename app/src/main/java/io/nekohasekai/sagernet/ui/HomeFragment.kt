@@ -1346,7 +1346,7 @@ class HomeFragment : ToolbarFragment(R.layout.layout_home) {
                 ColorUtils.setAlphaComponent(statusColor, if (active || transitional) 190 else 145),
             )
         }
-        val d = ResourcesCompat.getDrawable(resources, R.drawable.ic_power_settings_new_24, null)?.mutate()
+        val d = ResourcesCompat.getDrawable(resources, R.drawable.ic_power_settings_new_24, requireContext().theme)?.mutate()
         if (d != null) {
             DrawableCompat.setTint(d, iconInk)
             icon.setImageDrawable(d)
@@ -2040,7 +2040,7 @@ class HomeFragment : ToolbarFragment(R.layout.layout_home) {
                 else -> primaryInk
             }
 
-            ResourcesCompat.getDrawable(resources, R.drawable.ic_hardware_router, null)?.let { raw ->
+            ResourcesCompat.getDrawable(resources, R.drawable.ic_hardware_router, requireContext().theme)?.let { raw ->
                 iconView.setImageDrawable(
                     ExpressiveSettingsHelper.createMaskedIcon(
                         currentCtx,

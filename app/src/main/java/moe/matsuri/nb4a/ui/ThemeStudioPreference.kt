@@ -859,8 +859,7 @@ class ThemeStudioPreference @JvmOverloads constructor(
             card.addView(TextView(context).apply {
                 text = context.getString(spec.labelRes)
                 textSize = 11.5f
-                maxLines = 1
-                ellipsize = TextUtils.TruncateAt.END
+                minLines = 2
                 gravity = Gravity.CENTER
                 typeface = Typeface.create(if (isSelected) "sans-serif-medium" else "sans-serif", Typeface.NORMAL)
                 letterSpacing = 0f

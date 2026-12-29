@@ -24,14 +24,14 @@
             app:title="@string/dns_in_port"
             app:useSimpleSummaryProvider="true" />
         <moe.matsuri.nb4a.ui.LongClickListPreference
-            app:entries="@array/log_level"
+            app:entries="@array/log_level_labels"
             app:entryValues="@array/log_level"
             app:icon="@drawable/ic_baseline_bug_report_24"
             app:key="log_level"
             app:title="@string/log_level"
             app:useSimpleSummaryProvider="true" />
         <moe.matsuri.nb4a.ui.SimpleMenuPreference
-            app:entries="@array/xray_log_level"
+            app:entries="@array/xray_log_level_labels"
             app:entryValues="@array/xray_log_level"
             app:icon="@drawable/ic_action_description"
             app:key="xray_log_level"

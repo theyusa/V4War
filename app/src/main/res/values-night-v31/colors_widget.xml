@@ -6,4 +6,6 @@
     <color name="widget_accent">@android:color/system_accent1_200</color>
     <color name="widget_on_accent">@android:color/system_accent1_800</color>
     <color name="widget_off_fill">@android:color/system_neutral2_700</color>
+    <color name="widget_tonal">@android:color/system_accent1_700</color>
+    <color name="widget_subtle">@android:color/system_neutral2_800</color>
 </resources>

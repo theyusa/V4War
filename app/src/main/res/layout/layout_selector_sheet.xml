@@ -35,7 +35,7 @@
                 android:id="@+id/close_sheet"
                 android:layout_width="48dp"
                 android:layout_height="48dp"
-                android:background="?attr/selectableItemBackgroundBorderless"
+                android:background="@drawable/expressive_pill_ripple"
                 android:contentDescription="@string/navigation_close"
                 android:src="@drawable/ic_navigation_close"
                 app:tint="?attr/colorOnSurfaceVariant" />

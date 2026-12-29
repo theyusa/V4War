@@ -30,7 +30,6 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.widget.PopupMenu
 import androidx.appcompat.widget.SearchView
 import androidx.appcompat.widget.Toolbar
-import androidx.core.content.res.ResourcesCompat
 import androidx.core.view.isGone
 import androidx.core.view.isVisible
 import androidx.lifecycle.lifecycleScope
@@ -138,7 +137,9 @@ class RouteFragment : ToolbarFragment(R.layout.layout_route), Toolbar.OnMenuItem
                 }
             }
         }
+        toolbar?.stylePillActions()
         list = view.findViewById(R.id.route_list)
+        list.setPaddingRelative(list.paddingStart, list.paddingTop, list.paddingEnd, dp2px(88))
         list.applyListInsets()
         list.layoutManager = FixedLinearLayoutManager(list)
         list.itemAnimator = null
@@ -185,8 +186,13 @@ class RouteFragment : ToolbarFragment(R.layout.layout_route), Toolbar.OnMenuItem
             val flow = root.findViewById<RouteFlowView>(R.id.route_flow)
             flow.isVisible = selected != null
             flow.setMotion(flowPrefs.getBoolean("animate",true))
-            root.findViewById<TextView>(R.id.route_profiles_header).text =
-                getString(R.string.route_profiles) + "  " + adapter.itemCount
+            root.findViewById<TextView>(R.id.route_profile_count).apply {
+                text = adapter.itemCount.toString()
+                background = android.graphics.drawable.GradientDrawable().apply {
+                    cornerRadius = dp2px(16).toFloat()
+                    setColor(ColorUtils.setAlphaComponent(FlowExit.PROXY.color(context), 36))
+                }
+            }
             if (selected == null) return
             flow.bind(selected,
                 test = { startActivity(Intent(requireContext(), RouteTesterActivity::class.java)
@@ -244,7 +250,7 @@ class RouteFragment : ToolbarFragment(R.layout.layout_route), Toolbar.OnMenuItem
             TileSpec(R.id.tile_route_scan, R.drawable.ic_baseline_grid_view_24, R.string.route_tile_scan, R.id.action_route_scan),
             TileSpec(R.id.tile_route_download, R.drawable.ic_baseline_download_24, R.string.route_tile_download, R.id.action_route_download),
             TileSpec(R.id.tile_route_update_all, R.drawable.ic_baseline_update_24, R.string.route_tile_update_all, R.id.action_route_update_all),
-            TileSpec(R.id.tile_route_update_rule_sets, R.drawable.ic_baseline_refresh_24, R.string.route_flow_set, R.id.action_route_update_rule_sets),
+            TileSpec(R.id.tile_route_update_rule_sets, R.drawable.ic_baseline_rule_folder_24, R.string.route_tile_update_rule_sets, R.id.action_route_update_rule_sets),
             TileSpec(R.id.tile_route_refresh_repo, R.drawable.ic_file_cloud_queue, R.string.route_tile_refresh_repo, R.id.action_route_refresh_repo),
             TileSpec(R.id.tile_routing_settings, R.drawable.ic_action_settings, R.string.route_tile_settings, R.id.action_routing_settings),
         )
@@ -254,25 +260,14 @@ class RouteFragment : ToolbarFragment(R.layout.layout_route), Toolbar.OnMenuItem
             val tile = view.findViewById<View>(spec.tileId) ?: continue
             val hitTarget = tile.findViewById<View>(R.id.tile_hit) ?: tile
             if (hitTarget is MaterialCardView) {
-                hitTarget.setCardBackgroundColor(android.graphics.Color.TRANSPARENT)
+                hitTarget.setCardBackgroundColor(badgeContainer)
                 hitTarget.strokeWidth = 0
             }
             val iconView = tile.findViewById<ImageView>(R.id.tile_icon)
             val labelView = tile.findViewById<TextView>(R.id.tile_label)
             labelView.setText(spec.titleRes)
-            ResourcesCompat.getDrawable(ctx.resources, spec.iconRes, null)?.let { raw ->
-                iconView.setImageDrawable(
-                    io.nekohasekai.sagernet.ui.settings.ExpressiveSettingsHelper.createMaskedIcon(
-                        ctx,
-                        raw,
-                        badgeContainer,
-                        badgeIconColor,
-                        sizeDp = 50,
-                        iconSizeDp = 25,
-                        shape = io.nekohasekai.sagernet.ui.settings.ExpressiveShape.SQUIRCLE,
-                    ),
-                )
-            }
+            iconView.setImageResource(spec.iconRes)
+            iconView.setColorFilter(badgeIconColor)
             hitTarget.setHapticClickListener { handleAction(spec.actionId) }
         }
     }

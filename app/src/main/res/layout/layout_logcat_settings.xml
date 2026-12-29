@@ -161,7 +161,7 @@
                     android:id="@+id/row_log_level"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:background="?attr/selectableItemBackground"
+                    android:background="@drawable/expressive_row_ripple"
                     android:gravity="center_vertical"
                     android:orientation="horizontal"
                     android:paddingVertical="4dp">

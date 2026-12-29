@@ -8,7 +8,6 @@ import android.graphics.drawable.GradientDrawable
 import android.graphics.drawable.RippleDrawable
 import android.text.SpannableString
 import android.text.Spanned
-import android.text.TextUtils
 import android.text.style.ForegroundColorSpan
 import android.text.style.StyleSpan
 import android.util.TypedValue
@@ -51,6 +50,9 @@ internal class SettingsSearchOverlay(
     private val rootView: LinearLayout
     private val input: EditText
     private val clearButton: ImageView
+    private val suggestions: com.google.android.material.chip.ChipGroup
+    private val intro: android.widget.ScrollView
+    private val resultCount: TextView
     private val emptyView: TextView
     private val recyclerView: RecyclerView
     private val adapter: ResultsAdapter
@@ -100,19 +102,20 @@ internal class SettingsSearchOverlay(
             gravity = Gravity.CENTER_VERTICAL
             layoutParams = LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
-                dp2px(46),
+                ViewGroup.LayoutParams.WRAP_CONTENT,
             )
+            minimumHeight = dp2px(56)
             setPadding(dp2px(6), 0, dp2px(6), 0)
             background = GradientDrawable().apply {
                 shape = GradientDrawable.RECTANGLE
-                cornerRadius = dp2px(23).toFloat()
-                setColor(pillBg)
+                cornerRadius = dp2px(28).toFloat()
+                setColor(ColorUtils.blendARGB(pillBg, accent, .09f))
                 setStroke(strokePx, pillStroke)
             }
         }
 
         val backBtn = FrameLayout(context).apply {
-            layoutParams = LinearLayout.LayoutParams(dp2px(36), dp2px(36))
+            layoutParams = LinearLayout.LayoutParams(dp2px(48), dp2px(48))
             isClickable = true
             isFocusable = true
             contentDescription = context.getString(R.string.navigation_back)
@@ -125,7 +128,7 @@ internal class SettingsSearchOverlay(
         }
         val backIcon = ImageView(context).apply {
             layoutParams = FrameLayout.LayoutParams(dp2px(20), dp2px(20), Gravity.CENTER)
-            ResourcesCompat.getDrawable(context.resources, R.drawable.baseline_arrow_back_24, null)?.mutate()?.let {
+            ResourcesCompat.getDrawable(context.resources, R.drawable.baseline_arrow_back_24, context.theme)?.mutate()?.let {
                 DrawableCompat.setTint(it, textPrimary)
                 setImageDrawable(it)
             }
@@ -133,15 +136,15 @@ internal class SettingsSearchOverlay(
         backBtn.addView(backIcon)
 
         input = EditText(context).apply {
-            layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f).apply {
+            layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply {
                 marginStart = dp2px(6)
                 marginEnd = dp2px(4)
             }
             background = null
-            hint = context.getString(R.string.settings_search_hint)
+            hint = context.getString(R.string.ui_search_hint)
             setHintTextColor(textSecondary)
             setTextColor(textPrimary)
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f)
             isSingleLine = true
             imeOptions = EditorInfo.IME_ACTION_SEARCH
             setOnEditorActionListener { _, actionId, _ ->
@@ -155,15 +158,15 @@ internal class SettingsSearchOverlay(
         }
 
         clearButton = ImageView(context).apply {
-            layoutParams = LinearLayout.LayoutParams(dp2px(36), dp2px(36))
-            setPadding(dp2px(8), dp2px(8), dp2px(8), dp2px(8))
+            layoutParams = LinearLayout.LayoutParams(dp2px(48), dp2px(48))
+            setPadding(dp2px(13), dp2px(13), dp2px(13), dp2px(13))
             isClickable = true
             isFocusable = true
             isVisible = false
             contentDescription = context.getString(R.string.settings_search_clear)
             val mask = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(Color.WHITE) }
             background = RippleDrawable(ColorStateList.valueOf(rippleColor), null, mask)
-            ResourcesCompat.getDrawable(context.resources, R.drawable.ic_navigation_close, null)?.mutate()?.let {
+            ResourcesCompat.getDrawable(context.resources, R.drawable.ic_navigation_close, context.theme)?.mutate()?.let {
                 DrawableCompat.setTint(it, textSecondary)
                 setImageDrawable(it)
             }
@@ -183,11 +186,44 @@ internal class SettingsSearchOverlay(
                 ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT,
             )
-            gravity = Gravity.CENTER
-            setPadding(dp2px(28), dp2px(44), dp2px(28), dp2px(24))
+            gravity = Gravity.START
+            setPaddingRelative(dp2px(8), dp2px(6), dp2px(8), dp2px(12))
+            setTextColor(textPrimary)
+            textSize = 16f
+            typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+        }
+        suggestions = com.google.android.material.chip.ChipGroup(context).apply {
+            isSingleLine = false
+            setChipSpacingHorizontal(dp2px(8))
+            setChipSpacingVertical(dp2px(2))
+            val terms = listOf("DNS", "VPN", "MTU", "WARP", context.getString(R.string.battery_optimization),
+                context.getString(R.string.theme))
+            for (term in terms.distinct()) {
+                addView(com.google.android.material.chip.Chip(context).apply {
+                    text = term
+                    isCheckable = false
+                    ExpressiveSettingsHelper.styleExpressiveChip(this, 18f)
+                    setOnClickListener {
+                        input.setText(term)
+                        input.setSelection(term.length)
+                    }
+                })
+            }
+        }
+        intro = android.widget.ScrollView(context).apply {
+            layoutParams = LinearLayout.LayoutParams(-1, 0, 1f)
+            addView(LinearLayout(context).apply {
+                orientation = LinearLayout.VERTICAL
+                setPadding(dp2px(12), dp2px(12), dp2px(12), dp2px(12))
+                addView(emptyView)
+                addView(suggestions)
+            })
+        }
+        resultCount = TextView(context).apply {
             setTextColor(textSecondary)
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
-            text = context.getString(R.string.settings_search_examples)
+            textSize = 13f
+            setPaddingRelative(dp2px(22), dp2px(6), dp2px(18), dp2px(8))
+            accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE
         }
 
         adapter = ResultsAdapter(
@@ -221,12 +257,14 @@ internal class SettingsSearchOverlay(
         }
 
         rootView.addView(barRow)
-        rootView.addView(emptyView)
+        rootView.addView(intro)
+        rootView.addView(resultCount)
         rootView.addView(recyclerView)
 
         ViewCompat.setOnApplyWindowInsetsListener(rootView) { _, insets ->
             val sys = insets.getInsets(WindowInsetsCompat.Type.statusBars() or WindowInsetsCompat.Type.navigationBars() or WindowInsetsCompat.Type.ime())
             barRow.updatePadding(top = sys.top + dp2px(8))
+            intro.updatePadding(bottom = sys.bottom)
             recyclerView.updatePadding(bottom = sys.bottom + dp2px(24))
             insets
         }
@@ -270,17 +308,24 @@ internal class SettingsSearchOverlay(
 
     private fun updateResults(query: String) {
         val trimmed = query.trim()
+        intro.isVisible = trimmed.isEmpty()
+        suggestions.isVisible = trimmed.isEmpty()
+        resultCount.isVisible = false
         if (trimmed.isEmpty()) {
             adapter.submit(emptyList(), "")
             recyclerView.isVisible = false
             emptyView.isVisible = true
-            emptyView.text = context.getString(R.string.settings_search_examples)
+            emptyView.text = context.getString(R.string.ui_quick_search)
             return
         }
         val matches = SettingsSearchIndex.search(entries, trimmed)
         adapter.submit(matches, trimmed)
         val hasMatches = matches.isNotEmpty()
+        resultCount.isVisible = hasMatches
+        resultCount.text = context.getString(R.string.ui_search_results, matches.size)
+        recyclerView.scrollToPosition(0)
         recyclerView.isVisible = hasMatches
+        intro.isVisible = !hasMatches
         emptyView.isVisible = !hasMatches
         if (!hasMatches) {
             emptyView.text = context.getString(R.string.settings_search_empty, trimmed)
@@ -322,25 +367,25 @@ internal class SettingsSearchOverlay(
                 setPadding(dp2px(16), dp2px(12), dp2px(16), dp2px(12))
                 isClickable = true
                 isFocusable = true
-                val radius = dp2px(16).toFloat()
+                val radius = dp2px(22).toFloat()
                 val shape = GradientDrawable().apply {
                     setColor(cardBg)
                     cornerRadius = radius
                     setStroke(strokePx, cardStroke)
                 }
-                val mask = GradientDrawable().apply {
-                    setColor(Color.WHITE)
-                    cornerRadius = radius
-                }
-                background = RippleDrawable(ColorStateList.valueOf(rippleColor), shape, mask)
+                background = io.nekohasekai.sagernet.ktx.shapeRipple(rippleColor, radius, content = shape)
             }
 
             val breadcrumb = TextView(ctx).apply {
-                setTextColor(accent)
-                setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.5f)
+                layoutParams = LinearLayout.LayoutParams(-2, -2)
+                background = GradientDrawable().apply {
+                    cornerRadius = dp2px(14).toFloat()
+                    setColor(ColorUtils.blendARGB(cardBg, accent, .13f))
+                }
+                setPaddingRelative(dp2px(10), dp2px(4), dp2px(10), dp2px(4))
+                setTextColor(textPrimary)
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
                 setTypeface(null, Typeface.BOLD)
-                maxLines = 1
-                ellipsize = TextUtils.TruncateAt.END
             }
 
             val title = TextView(ctx).apply {
@@ -351,10 +396,8 @@ internal class SettingsSearchOverlay(
                     topMargin = dp2px(2)
                 }
                 setTextColor(textPrimary)
-                setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f)
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f)
                 setTypeface(null, Typeface.BOLD)
-                maxLines = 2
-                ellipsize = TextUtils.TruncateAt.END
             }
 
             val summary = TextView(ctx).apply {
@@ -365,12 +408,16 @@ internal class SettingsSearchOverlay(
                     topMargin = dp2px(2)
                 }
                 setTextColor(textSecondary)
-                setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f)
-                maxLines = 2
-                ellipsize = TextUtils.TruncateAt.END
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f)
             }
 
             card.addView(breadcrumb)
+            title.setCompoundDrawablesRelativeWithIntrinsicBounds(null, null,
+                ctx.getDrawable(R.drawable.ic_chevron_right_24)?.mutate()?.apply {
+                    isAutoMirrored = true
+                    setTint(textSecondary)
+                }, null)
+            title.compoundDrawablePadding = dp2px(8)
             card.addView(title)
             card.addView(summary)
             return Holder(card, breadcrumb, title, summary)

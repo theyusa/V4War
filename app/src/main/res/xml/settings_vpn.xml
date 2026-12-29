@@ -1,0 +1,116 @@
+<?xml version="1.0" encoding="utf-8"?>
+<PreferenceScreen xmlns:app="http://schemas.android.com/apk/res-auto">
+    <PreferenceCategory app:title="@string/cag_connection">
+        <moe.matsuri.nb4a.ui.SimpleMenuPreference
+            app:defaultValue="vpn"
+            app:entries="@array/service_modes"
+            app:entryValues="@array/service_mode_values"
+            app:icon="@drawable/ic_device_developer_mode"
+            app:key="serviceMode"
+            app:title="@string/service_mode"
+            app:useSimpleSummaryProvider="true" />
+        <SwitchPreference
+            app:icon="@drawable/ic_baseline_cast_connected_24"
+            app:key="remember_enable"
+            app:summary="@string/auto_connect_summary"
+            app:title="@string/auto_connect" />
+        <Preference
+            app:icon="@drawable/ic_baseline_vpn_key_24"
+            app:key="alwaysOnVpn"
+            app:persistent="false"
+            app:title="@string/always_on_vpn" />
+        <SwitchPreference
+            app:icon="@drawable/ic_baseline_block_24"
+            app:key="kill_switch"
+            app:summary="@string/kill_switch_summary"
+            app:title="@string/kill_switch" />
+    </PreferenceCategory>
+    <PreferenceCategory app:title="@string/settings_tun">
+        <EditTextPreference
+            app:icon="@drawable/baseline_public_24"
+            app:key="vpn_mtu"
+            app:title="@string/mtu"
+            app:useSimpleSummaryProvider="true" />
+        <moe.matsuri.nb4a.ui.SimpleMenuPreference
+            app:defaultValue=""
+            app:entries="@array/tun_stack_entries"
+            app:entryValues="@array/tun_stack_values"
+            app:icon="@drawable/ic_baseline_layers_24"
+            app:key="vpn_tun_stack"
+            app:title="@string/tun_stack"
+            app:useSimpleSummaryProvider="true" />
+        <SwitchPreference
+            app:icon="@drawable/ic_image_looks_6"
+            app:key="vpn_ipv6"
+            app:summary="@string/vpn_ipv6_sum"
+            app:title="@string/vpn_ipv6" />
+        <SwitchPreference
+            app:icon="@drawable/ic_baseline_legend_toggle_24"
+            app:key="enable_tun_routing"
+            app:summary="@string/enable_tun_routing_sum"
+            app:title="@string/enable_tun_routing" />
+        <io.nekohasekai.sagernet.ui.settings.SplitSwitchPreference
+            app:icon="@drawable/ic_navigation_apps"
+            app:key="proxyApps"
+            app:summary="@string/proxied_apps_summary"
+            app:title="@string/proxied_apps" />
+        <SwitchPreference
+            app:icon="@drawable/ic_device_data_usage"
+            app:key="meteredNetwork"
+            app:summary="@string/metered_summary"
+            app:title="@string/metered" />
+        <SwitchPreference
+            app:icon="@drawable/ic_maps_directions"
+            app:key="allowBypass"
+            app:summary="@string/allow_bypass_summary"
+            app:title="@string/allow_bypass" />
+    </PreferenceCategory>
+    <PreferenceCategory app:title="@string/ui_local_traffic">
+        <SwitchPreference
+            app:icon="@drawable/ic_baseline_alt_route_24"
+            app:key="tunBypassPrivateRanges"
+            app:persistent="false"
+            app:summary="@string/bypass_private_ranges_sum"
+            app:title="@string/bypass_private_ranges" />
+        <io.nekohasekai.sagernet.ui.settings.StringListPreference
+            app:dialogMessage="@string/private_ranges_dialog_message"
+            app:icon="@drawable/ic_baseline_rule_folder_24"
+            app:key="vpn_private_ranges"
+            app:title="@string/private_ranges" />
+        <Preference
+            app:icon="@drawable/ic_baseline_refresh_24"
+            app:key="tunRestoreRanges"
+            app:persistent="false"
+            app:title="@string/restore_default_ranges" />
+    </PreferenceCategory>
+    <PreferenceCategory app:title="@string/cag_tun_address">
+        <EditTextPreference
+            app:icon="@drawable/ic_baseline_input_24"
+            app:key="vpn_tun_ipv4_cidr"
+            app:title="@string/tun_ipv4_cidr"
+            app:useSimpleSummaryProvider="true" />
+        <EditTextPreference
+            app:icon="@drawable/ic_image_looks_6"
+            app:key="vpn_tun_ipv6_cidr"
+            app:title="@string/tun_ipv6_cidr"
+            app:useSimpleSummaryProvider="true" />
+        <Preference
+            app:icon="@drawable/ic_baseline_refresh_24"
+            app:key="tunRestoreAddresses"
+            app:persistent="false"
+            app:title="@string/restore_default_addresses" />
+    </PreferenceCategory>
+    <PreferenceCategory app:title="@string/root_settings">
+        <SwitchPreference
+            app:icon="@drawable/baseline_developer_board_24"
+            app:key="show_root_options"
+            app:summary="@string/show_root_options_sum"
+            app:title="@string/show_root_options" />
+        <Preference
+            app:fragment="io.nekohasekai.sagernet.ui.settings.RootSettingsFragment"
+            app:icon="@drawable/baseline_developer_board_24"
+            app:isPreferenceVisible="false"
+            app:key="rootSettings"
+            app:title="@string/root_settings" />
+    </PreferenceCategory>
+</PreferenceScreen>

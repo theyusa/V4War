@@ -1,9 +1,9 @@
 package io.nekohasekai.sagernet.diagnostics
 
 import io.nekohasekai.sagernet.SagerNet
-import io.nekohasekai.sagernet.bg.AlwaysOnVpn
 import io.nekohasekai.sagernet.bg.BaseService
 import io.nekohasekai.sagernet.database.DataStore
+import io.nekohasekai.sagernet.utils.AlwaysOnVpn
 import kotlinx.coroutines.delay
 
 /**
@@ -36,7 +36,7 @@ class AndroidDiagnosticSessionRuntime(
         override fun setSelectedProfileId(id: Long) {
             DataStore.selectedProxy = id
         }
-        override fun startedProfileId(): Long = DataStore.startedProfile
+        override fun startedProfileId(): Long = DataStore.currentProfile
         override fun startService() = SagerNet.startService()
         override fun reloadService() = SagerNet.reloadService()
         override fun stopService() = SagerNet.stopService()

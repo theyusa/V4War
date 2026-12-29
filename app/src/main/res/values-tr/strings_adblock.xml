@@ -1,34 +1,34 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="adblock_title">AdBlock &amp; DNS Koruması</string>
+    <string name="adblock_title">Reklam engelleme ve DNS</string>
     <string name="adblock_tab_overview">Genel</string>
     <string name="adblock_tab_lists">Filtreler</string>
     <string name="adblock_tab_rules">Kurallar</string>
     <string name="adblock_tab_apps">Uygulamalar</string>
     <string name="adblock_tab_logs">Kayıtlar</string>
     <string name="adblock_tab_settings">Ayarlar</string>
-    <string name="adblock_subtab_lists">Filtre Listeleri</string>
-    <string name="adblock_subtab_rules">Özel Kurallar</string>
-    <string name="adblock_hero_level_fmt">%1$s Koruma</string>
+    <string name="adblock_subtab_lists">Listeler</string>
+    <string name="adblock_subtab_rules">Özel kurallar</string>
+    <string name="adblock_hero_level_fmt">%1$s koruma</string>
 
-    <string name="adblock_protection_title">DNS Reklam Koruması</string>
+    <string name="adblock_protection_title">DNS koruması</string>
     <string name="adblock_protection_desc">VPN\'i yeniden başlatmadan hem sing-box hem Xray için reklam, izleyici ve zararlı alan adlarını engeller.</string>
     <string name="adblock_status_active">AKTİF</string>
     <string name="adblock_status_paused">DURAKLATILDI</string>
     <string name="adblock_status_standby">BEKLEMEDE</string>
 
     <string name="adblock_stat_blocked">Engellenen</string>
-    <string name="adblock_stat_queries">DNS Sorgusu</string>
-    <string name="adblock_stat_active_rules">Aktif Kural</string>
-    <string name="adblock_stat_whitelisted">Güvenli Liste</string>
+    <string name="adblock_stat_queries">DNS sorgusu</string>
+    <string name="adblock_stat_active_rules">Etkin kural</string>
+    <string name="adblock_stat_whitelisted">İzin listesi</string>
     <string name="adblock_stat_block_rate">Engelleme oranı: %%%1$d</string>
     <string name="adblock_stat_today_fmt">Bugün: %1$s engellendi / %2$s sorgu</string>
     <string name="adblock_last_updated_fmt">Son güncelleme: %1$s</string>
     <string name="adblock_never_updated">Henüz senkronize edilmedi</string>
-    <string name="adblock_update_now">Şimdi Güncelle</string>
-    <string name="adblock_reset_stats">İstatistikleri Sıfırla</string>
+    <string name="adblock_update_now">Şimdi güncelle</string>
+    <string name="adblock_reset_stats">İstatistikleri sıfırla</string>
 
-    <string name="adblock_chart_title">DNS Aktivitesi</string>
+    <string name="adblock_chart_title">DNS etkinliği</string>
     <string name="adblock_chart_24h">24 Saat</string>
     <string name="adblock_chart_7d">7 Gün</string>
     <string name="adblock_chart_30d">30 Gün</string>
@@ -41,8 +41,8 @@
     <string name="adblock_top_domains_title">En Çok Engellenen Alan Adları</string>
     <string name="adblock_top_domains_empty">Son 7 günde engellenen alan adı yok.</string>
 
-    <string name="adblock_categories_summary_title">Aktif Filtre Kapsamı</string>
-    <string name="adblock_categories_summary_desc">Kurallar tekilleştirilir ve çekirdek DNS hattına anında yüklenir.</string>
+    <string name="adblock_categories_summary_title">Etkin filtreler</string>
+    <string name="adblock_categories_summary_desc">Yinelenen kurallar kaldırılır. Değişiklikler hemen uygulanır.</string>
     <string name="adblock_list_search_hint">%1$d filtre listesinde ara…</string>
     <string name="adblock_list_count_fmt">%1$d liste (%2$d aktif)</string>
     <string name="adblock_cat_all">Tümü</string>
@@ -103,7 +103,7 @@
     <string name="adblock_log_empty">Henüz DNS sorgusu kaydedilmedi. Canlı izleme için VPN\'i başlatın.</string>
     <string name="adblock_domain_copied">Alan adı panoya kopyalandı</string>
 
-    <string name="adblock_settings_protection_title">Koruma Seviyesi</string>
+    <string name="adblock_settings_protection_title">Koruma düzeyi</string>
     <string name="adblock_settings_protection_basic">Temel</string>
     <string name="adblock_settings_protection_standard">Standart</string>
     <string name="adblock_settings_protection_strict">Sıkı</string>
@@ -130,7 +130,7 @@
     <string name="adblock_apps_back_to_settings">Ayarlara Dön</string>
 
     <string name="adblock_pause_btn">Duraklat…</string>
-    <string name="adblock_pause_dialog_title">Korumayı Geçici Duraklat</string>
+    <string name="adblock_pause_dialog_title">Korumayı duraklat</string>
     <string name="adblock_pause_5m">5 dakika duraklat</string>
     <string name="adblock_pause_15m">15 dakika duraklat</string>
     <string name="adblock_pause_30m">30 dakika duraklat</string>

@@ -345,6 +345,18 @@ internal class ProfileRowHolder(view: View, private val adapter: ProfileListAdap
         val content = RowContent.of(itemView.context, profile, adapter)
         address.text = content.address
         address.isVisible = content.address.isNotEmpty()
+        val stalled = !content.testing && profile.latency == ProxyEntity.LATENCY_STALLED
+        result.background = if (stalled) {
+            val tint = adapter.latencyColors(itemView.context).of(profile.latency)
+            GradientDrawable().apply {
+                cornerRadius = dp2px(18).toFloat()
+                setColor(ColorUtils.setAlphaComponent(tint, 28))
+                setStroke(dp2px(1), ColorUtils.setAlphaComponent(tint, 90))
+            }
+        } else null
+        val horizontal = if (stalled) dp2px(9) else 0
+        val vertical = if (stalled) dp2px(3) else 0
+        result.setPaddingRelative(horizontal, vertical, horizontal, vertical)
         result.text = content.result
         result.contentDescription = content.resultDescription
         result.alpha = if (content.resultDimmed) 0.5f else 1f

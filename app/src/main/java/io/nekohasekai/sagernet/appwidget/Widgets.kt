@@ -6,18 +6,20 @@ import android.content.BroadcastReceiver
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.net.VpnService
 import android.os.SystemClock
 import android.text.format.Formatter
 import android.view.View
 import android.widget.RemoteViews
 import androidx.preference.PreferenceDataStore
 import io.nekohasekai.sagernet.Key
-import io.nekohasekai.sagernet.QuickToggleShortcut
+import io.nekohasekai.sagernet.ui.VpnRequestActivity
 import io.nekohasekai.sagernet.R
 import io.nekohasekai.sagernet.bg.BaseService
 import io.nekohasekai.sagernet.database.DataStore
 import io.nekohasekai.sagernet.database.GroupRepo
 import io.nekohasekai.sagernet.database.ProfileOrder
+import io.nekohasekai.sagernet.database.ProxyEntity
 import io.nekohasekai.sagernet.database.SagerDatabase
 import io.nekohasekai.sagernet.database.preference.OnPreferenceDataStoreChangeListener
 import io.nekohasekai.sagernet.ktx.Logs
@@ -34,21 +36,34 @@ object Widgets {
     const val ACTION_NEXT = "io.nekohasekai.sagernet.appwidget.NEXT"
     const val ACTION_PREVIOUS = "io.nekohasekai.sagernet.appwidget.PREVIOUS"
 
-    private const val SPEED_INTERVAL_MS = 3000L
-    private const val SMALL_WIDTH_DP = 100
+    const val ACTION_TOGGLE = "io.nekohasekai.sagernet.appwidget.TOGGLE"
 
     private val lock = Mutex()
+    private val renderKeys = mutableMapOf<Int, RenderKey>()
+    private val speeds = WidgetSpeeds()
+    private var download = "—"
+    private var upload = "—"
 
-    @Volatile
-    private var statusIds: IntArray? = null
-    private var lastSpeedPush = 0L
-    private var lastGroupName: String? = null
+    private fun RemoteViews.bindRates(large: Boolean, compact: String?) {
+        if (large) {
+            setTextViewText(R.id.widget_download, if (compact == null) "—" else download)
+            setTextViewText(R.id.widget_upload, if (compact == null) "—" else upload)
+        } else if (compact != null) {
+            setTextViewText(R.id.widget_speed, compact)
+        }
+    }
+    @Volatile private var statusIds = intArrayOf()
+    private var activeProfile: ProxyEntity? = null
+    private var measuredMs = 0
 
-    private class Snapshot(
+    private data class RenderKey(
+        val layout: Int,
         val state: BaseService.State,
-        val profileName: String?,
-        val groupName: String?,
+        val title: String,
+        val group: String?,
+        val latency: String?,
         val canCycle: Boolean,
+        val needsConsent: Boolean,
     )
 
     /** Main process: the providers in :bg re-render; nothing happens without widgets. */
@@ -92,7 +107,7 @@ object Widgets {
         val app = context.applicationContext
         runOnDefaultDispatcher {
             try {
-                render(app)
+                render(app, force = true)
             } finally {
                 pending.finish()
             }
@@ -100,92 +115,133 @@ object Widgets {
     }
 
     fun forgetIds() {
-        statusIds = null
+        statusIds = intArrayOf()
     }
 
-    /** At most every few seconds and only onto existing status widgets; the looper calls it with the screen on only. */
+    suspend fun onLatency(context: Context, profile: ProxyEntity, ms: Int) = lock.withLock {
+        if (DataStore.baseService?.data?.proxy?.profile !== profile || !DataStore.serviceState.connected) return
+        syncProfile(profile)
+        measuredMs = ms
+        renderLocked(context, false)
+    }
+
+    private fun syncProfile(profile: ProxyEntity?) {
+        if (activeProfile !== profile) {
+            activeProfile = profile
+            measuredMs = 0
+            speeds.reset()
+        }
+    }
+
+    // TrafficLooper already sleeps with the screen off. Never poll or query the database here.
     suspend fun pushSpeed(context: Context, txRate: Long, rxRate: Long) {
-        val ids = statusIds ?: return
-        if (ids.isEmpty()) return
-        val now = SystemClock.elapsedRealtime()
-        if (now - lastSpeedPush < SPEED_INTERVAL_MS) return
-        lastSpeedPush = now
+        if (statusIds.isEmpty()) return
         lock.withLock {
-            if (DataStore.serviceState != BaseService.State.Connected) return
+            if (!DataStore.serviceState.connected || activeProfile == null ||
+                activeProfile !== DataStore.baseService?.data?.proxy?.profile) return
             try {
-                val speed = context.getString(
-                    R.string.traffic,
-                    context.getString(R.string.speed, Formatter.formatFileSize(context, txRate)),
-                    context.getString(R.string.speed, Formatter.formatFileSize(context, rxRate)),
-                )
-                val views = RemoteViews(context.packageName, R.layout.widget_status)
-                views.setTextViewText(R.id.widget_subtitle, subtitle(lastGroupName, speed))
-                AppWidgetManager.getInstance(context)?.partiallyUpdateAppWidget(ids, views)
-            } catch (e: Throwable) {
+                val now = SystemClock.elapsedRealtime()
+                if (!speeds.due(now, txRate, rxRate)) return
+                fun rate(bytes: Long) = context.getString(R.string.speed, Formatter.formatFileSize(context, bytes))
+                val down = rate(rxRate)
+                val up = rate(txRate)
+                val speed = "↓ $down   ↑ $up"
+                val manager = AppWidgetManager.getInstance(context) ?: return
+                if (speed != speeds.text) {
+                    download = down
+                    upload = up
+                    for (id in statusIds) {
+                        val layout = renderKeys[id]?.layout ?: continue
+                        val views = RemoteViews(context.packageName, layout)
+                        views.bindRates(layout == R.layout.widget_status_large, speed)
+                        manager.partiallyUpdateAppWidget(id, views)
+                    }
+                }
+                speeds.record(now, txRate, rxRate, speed)
+            } catch (e: RuntimeException) {
                 Logs.w(e)
             }
         }
     }
 
-    suspend fun render(context: Context) = lock.withLock {
+    suspend fun render(context: Context, force: Boolean = false) = lock.withLock {
+        renderLocked(context, force)
+    }
+
+    private fun renderLocked(context: Context, force: Boolean) {
         try {
-            val manager = AppWidgetManager.getInstance(context) ?: return@withLock
+            val manager = AppWidgetManager.getInstance(context) ?: return
             val toggle = manager.getAppWidgetIds(ComponentName(context, ToggleWidgetProvider::class.java))
             val status = manager.getAppWidgetIds(ComponentName(context, StatusWidgetProvider::class.java))
             statusIds = status
-            if (toggle.isEmpty() && status.isEmpty()) return@withLock
-            val snapshot = snapshot()
-            for (id in toggle) {
-                val width = manager.getAppWidgetOptions(id).getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH)
-                manager.updateAppWidget(id, toggleViews(context, snapshot, width < SMALL_WIDTH_DP))
+            renderKeys.keys.retainAll((toggle + status).toSet())
+            val state = DataStore.serviceState.takeUnless { it == BaseService.State.Idle } ?: BaseService.State.Stopped
+            val running = DataStore.baseService?.data?.proxy?.profile?.takeIf { state.started }
+            syncProfile(running?.takeIf { state.connected })
+            if (status.isEmpty()) speeds.reset()
+            if (toggle.isEmpty() && status.isEmpty()) return
+            val profile = running ?: SagerDatabase.proxyDao.getById(DataStore.selectedProxy)
+            val name = profile?.displayName() ?: context.getString(R.string.widget_no_profile)
+            val flag = profile?.testCountry?.takeIf { it.matches(Regex("[a-zA-Z]{2}")) }
+                ?.let(ProxyEntity::countryFlag).orEmpty()
+            val title = if (flag.isEmpty() || flag in name) name else "$flag  $name"
+            val latency = (measuredMs.takeIf { it > 0 } ?: profile?.latency)?.takeIf { it > 0 }?.let { "$it ms" }
+            val consent = state == BaseService.State.Stopped && DataStore.serviceMode == Key.MODE_VPN &&
+                VpnService.prepare(context) != null
+            val cycle = status.isNotEmpty() && profile != null && ProfileOrder.canCycle(profile.id)
+            val group = if (status.isEmpty() || profile == null) null else GroupRepo.get(profile.groupId)?.displayName()
+            val portrait = context.resources.configuration.orientation != android.content.res.Configuration.ORIENTATION_LANDSCAPE
+            for (id in toggle + status) {
+                val options = manager.getAppWidgetOptions(id)
+                val width = options.getInt(if (portrait) AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH else AppWidgetManager.OPTION_APPWIDGET_MAX_WIDTH)
+                val height = options.getInt(if (portrait) AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT else AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT)
+                val layout = when {
+                    id in toggle -> if (width < 110) R.layout.widget_toggle_small else R.layout.widget_toggle
+                    height >= 108 && width >= 230 -> R.layout.widget_status_large
+                    else -> R.layout.widget_status
+                }
+                val key = RenderKey(layout, state, title, group, latency, cycle, consent)
+                if (!force && renderKeys[id] == key) continue
+                manager.updateAppWidget(id, views(context, key))
+                renderKeys[id] = key
             }
-            if (status.isNotEmpty()) {
-                lastGroupName = snapshot.groupName
-                manager.updateAppWidget(status, statusViews(context, snapshot))
-            }
-        } catch (e: Throwable) {
+        } catch (e: Exception) {
             Logs.w(e)
         }
     }
 
-    private fun snapshot(): Snapshot {
-        val state = DataStore.serviceState.takeIf { it != BaseService.State.Idle } ?: BaseService.State.Stopped
-        val profile = DataStore.baseService?.data?.proxy?.profile
-            ?: SagerDatabase.proxyDao.getById(DataStore.selectedProxy)
-        return Snapshot(
-            state = state,
-            profileName = profile?.displayName(),
-            groupName = profile?.let { GroupRepo.get(it.groupId)?.displayName() },
-            canCycle = profile != null && ProfileOrder.canCycle(profile.id),
-        )
+    private fun views(context: Context, key: RenderKey) = RemoteViews(context.packageName, key.layout).apply {
+        val state = stateText(context, key.state)
+        val detail = listOfNotNull(state, key.latency).joinToString(" · ")
+        val toggle = if (key.needsConsent) PendingIntent.getActivity(
+            context, 0, Intent(context, VpnRequestActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+        ) else actionPendingIntent(context, ACTION_TOGGLE, 0)
+        val status = key.layout == R.layout.widget_status || key.layout == R.layout.widget_status_large
+        val target = if (status) R.id.widget_toggle else android.R.id.background
+        setOnClickPendingIntent(target, toggle)
+        setContentDescription(target, "${context.getString(R.string.widget_toggle)}, ${key.title}, $detail")
+        setImageViewResource(R.id.widget_icon, icon(key.state))
+        if (key.layout != R.layout.widget_toggle_small) setTextViewText(R.id.widget_title, key.title)
+        if (status) {
+            val large = key.layout == R.layout.widget_status_large
+            val cycle = if (key.canCycle) View.VISIBLE else View.GONE
+            setViewVisibility(R.id.widget_previous, cycle)
+            setViewVisibility(R.id.widget_next, cycle)
+            setOnClickPendingIntent(R.id.widget_previous, actionPendingIntent(context, ACTION_PREVIOUS, 1))
+            setOnClickPendingIntent(R.id.widget_next, actionPendingIntent(context, ACTION_NEXT, 2))
+            if (large) {
+                setTextViewText(R.id.widget_state, listOfNotNull(if (key.state.connected) "●  $state" else state, key.group).joinToString(" · "))
+                setTextViewText(R.id.widget_latency, key.latency ?: "— ms")
+            } else {
+                setTextViewText(R.id.widget_latency, key.latency.orEmpty())
+                setViewVisibility(R.id.widget_latency, if (key.latency == null) View.GONE else View.VISIBLE)
+            }
+            bindRates(large, speeds.text ?: if (large) null else state)
+        } else if (key.layout == R.layout.widget_toggle) {
+            setTextViewText(R.id.widget_state, if (key.state.connected) "●  $detail" else detail)
+        }
     }
-
-    private fun toggleViews(context: Context, s: Snapshot, small: Boolean): RemoteViews {
-        val views = RemoteViews(
-            context.packageName, if (small) R.layout.widget_toggle_small else R.layout.widget_toggle
-        )
-        views.setImageViewResource(R.id.widget_icon, icon(s.state))
-        views.setTextViewText(R.id.widget_state, stateText(context, s.state))
-        if (!small) views.setTextViewText(R.id.widget_title, s.profileName ?: context.getString(R.string.widget_no_profile))
-        views.setOnClickPendingIntent(android.R.id.background, togglePendingIntent(context))
-        return views
-    }
-
-    private fun statusViews(context: Context, s: Snapshot): RemoteViews {
-        val views = RemoteViews(context.packageName, R.layout.widget_status)
-        views.setImageViewResource(R.id.widget_icon, icon(s.state))
-        views.setTextViewText(R.id.widget_title, s.profileName ?: context.getString(R.string.widget_no_profile))
-        views.setTextViewText(R.id.widget_subtitle, subtitle(s.groupName, stateText(context, s.state)))
-        val cycle = if (s.canCycle) View.VISIBLE else View.INVISIBLE
-        views.setViewVisibility(R.id.widget_previous, cycle)
-        views.setViewVisibility(R.id.widget_next, cycle)
-        views.setOnClickPendingIntent(R.id.widget_toggle, togglePendingIntent(context))
-        views.setOnClickPendingIntent(R.id.widget_previous, actionPendingIntent(context, ACTION_PREVIOUS, 1))
-        views.setOnClickPendingIntent(R.id.widget_next, actionPendingIntent(context, ACTION_NEXT, 2))
-        return views
-    }
-
-    private fun subtitle(group: String?, text: String) = if (group.isNullOrBlank()) text else "$group · $text"
 
     private fun icon(state: BaseService.State) = when (state) {
         BaseService.State.Connected -> R.drawable.ic_widget_on
@@ -200,15 +256,6 @@ object Widgets {
             BaseService.State.Stopping -> R.string.stopping
             else -> R.string.widget_stopped
         }
-    )
-
-    // An activity start is allowed from a widget tap and binds, starts (asking for VPN consent) or stops.
-    private fun togglePendingIntent(context: Context) = PendingIntent.getActivity(
-        context, 0,
-        Intent(context, QuickToggleShortcut::class.java)
-            .setAction(Intent.ACTION_MAIN)
-            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
-        PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
     )
 
     private fun actionPendingIntent(context: Context, action: String, requestCode: Int) = PendingIntent.getBroadcast(

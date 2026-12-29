@@ -26,20 +26,19 @@ import io.nekohasekai.sagernet.R
  */
 enum class MaterialPaletteStyle(
     val id: Int,
-    val titleEn: String,
-    val titleTr: String,
+    @androidx.annotation.StringRes val labelRes: Int,
 ) {
-    TONAL_SPOT(0, "Tonal Spot", "Tonal Nokta"),
-    EXPRESSIVE(1, "Expressive", "Etkileyici"),
-    VIBRANT(2, "Vibrant", "Canlı"),
-    RAINBOW(3, "Rainbow", "Gökkuşağı"),
-    FRUIT_SALAD(4, "Fruit Salad", "Meyve Salatası"),
-    FIDELITY(5, "Fidelity", "Sadakat"),
-    CONTENT(6, "Content", "İçerik"),
-    NEUTRAL(7, "Neutral", "Nötr"),
-    MONOCHROME(8, "Monochrome", "Monokrom");
+    TONAL_SPOT(0, R.string.palette_tonal_spot),
+    EXPRESSIVE(1, R.string.palette_expressive),
+    VIBRANT(2, R.string.palette_vibrant),
+    RAINBOW(3, R.string.palette_rainbow),
+    FRUIT_SALAD(4, R.string.palette_fruit_salad),
+    FIDELITY(5, R.string.palette_fidelity),
+    CONTENT(6, R.string.palette_content),
+    NEUTRAL(7, R.string.palette_neutral),
+    MONOCHROME(8, R.string.palette_monochrome);
 
-    fun label(isTr: Boolean): String = if (isTr) titleTr else titleEn
+    fun label(context: Context): String = context.getString(labelRes)
 
     companion object {
         fun fromId(id: Int): MaterialPaletteStyle = entries.firstOrNull { it.id == id } ?: TONAL_SPOT
@@ -48,10 +47,9 @@ enum class MaterialPaletteStyle(
 
 data class MaterialSeedPreset(
     val seedArgb: Int,
-    val nameEn: String,
-    val nameTr: String,
+    @androidx.annotation.StringRes val labelRes: Int,
 ) {
-    fun label(isTr: Boolean): String = if (isTr) nameTr else nameEn
+    fun label(context: Context): String = context.getString(labelRes)
 }
 
 data class PaletteKeyColors(
@@ -140,26 +138,26 @@ object MaterialSchemeEngine {
      * Exact 20 curated HCT seed colors from aShellYou's AppSeedColors.
      */
     val SEED_COLORS: List<MaterialSeedPreset> = listOf(
-        MaterialSeedPreset(0xFFB5353F.toInt(), "Crimson", "Kızıl"),
-        MaterialSeedPreset(0xFFF06435.toInt(), "Tangerine", "Mandalina"),
-        MaterialSeedPreset(0xFFE07200.toInt(), "Sunset Orange", "Gün Batımı"),
-        MaterialSeedPreset(0xFFC78100.toInt(), "Honey Amber", "Bal Kehribar"),
-        MaterialSeedPreset(0xFFB28B00.toInt(), "Ochre Gold", "Altın Okra"),
-        MaterialSeedPreset(0xFF999419.toInt(), "Olive Citron", "Zeytin Limon"),
-        MaterialSeedPreset(0xFF7D9B36.toInt(), "Moss Green", "Yosun Yeşili"),
-        MaterialSeedPreset(0xFF5BA053.toInt(), "Sage Meadow", "Adaçayı"),
-        MaterialSeedPreset(0xFF30A370.toInt(), "Emerald Bamboo", "Zümrüt Bambu"),
-        MaterialSeedPreset(0xFF00A38C.toInt(), "Jade Teal", "Yeşim Turkuaz"),
-        MaterialSeedPreset(0xFF00A1A3.toInt(), "Lagoon Cyan", "Lagün Camgöbeği"),
-        MaterialSeedPreset(0xFF169EB7.toInt(), "Cerulean", "Gök Turkuaz"),
-        MaterialSeedPreset(0xFF389AC7.toInt(), "Azure Sky", "Açık Gök"),
-        MaterialSeedPreset(0xFF5695D2.toInt(), "Ocean Blue", "Okyanus Mavisi"),
-        MaterialSeedPreset(0xFF728FD8.toInt(), "Periwinkle", "Cezayir Menekşesi"),
-        MaterialSeedPreset(0xFF8C88D8.toInt(), "Lavender Indigo", "Lavanta İndigo"),
-        MaterialSeedPreset(0xFFA282D1.toInt(), "Amethyst Violet", "Ametist Menekşe"),
-        MaterialSeedPreset(0xFFB67CC2.toInt(), "Orchid Lilac", "Orkide Leylak"),
-        MaterialSeedPreset(0xFFC677AD.toInt(), "Blossom Rose", "Çiçek Gülü"),
-        MaterialSeedPreset(0xFFB23268.toInt(), "Berry Magenta", "Böğürtlen"),
+        MaterialSeedPreset(0xFFB5353F.toInt(), R.string.palette_crimson),
+        MaterialSeedPreset(0xFFF06435.toInt(), R.string.palette_tangerine),
+        MaterialSeedPreset(0xFFE07200.toInt(), R.string.palette_sunset_orange),
+        MaterialSeedPreset(0xFFC78100.toInt(), R.string.palette_honey_amber),
+        MaterialSeedPreset(0xFFB28B00.toInt(), R.string.palette_ochre_gold),
+        MaterialSeedPreset(0xFF999419.toInt(), R.string.palette_olive_citron),
+        MaterialSeedPreset(0xFF7D9B36.toInt(), R.string.palette_moss_green),
+        MaterialSeedPreset(0xFF5BA053.toInt(), R.string.palette_sage_meadow),
+        MaterialSeedPreset(0xFF30A370.toInt(), R.string.palette_emerald_bamboo),
+        MaterialSeedPreset(0xFF00A38C.toInt(), R.string.palette_jade_teal),
+        MaterialSeedPreset(0xFF00A1A3.toInt(), R.string.palette_lagoon_cyan),
+        MaterialSeedPreset(0xFF169EB7.toInt(), R.string.palette_cerulean),
+        MaterialSeedPreset(0xFF389AC7.toInt(), R.string.palette_azure_sky),
+        MaterialSeedPreset(0xFF5695D2.toInt(), R.string.palette_ocean_blue),
+        MaterialSeedPreset(0xFF728FD8.toInt(), R.string.palette_periwinkle),
+        MaterialSeedPreset(0xFF8C88D8.toInt(), R.string.palette_lavender_indigo),
+        MaterialSeedPreset(0xFFA282D1.toInt(), R.string.palette_amethyst_violet),
+        MaterialSeedPreset(0xFFB67CC2.toInt(), R.string.palette_orchid_lilac),
+        MaterialSeedPreset(0xFFC677AD.toInt(), R.string.palette_blossom_rose),
+        MaterialSeedPreset(0xFFB23268.toInt(), R.string.palette_berry_magenta),
     )
 
     fun createDynamicScheme(
@@ -301,10 +299,10 @@ object MaterialSchemeEngine {
         }.getOrDefault(false)
     }
 
-    fun findSeedName(seedArgb: Int, isTr: Boolean): String {
+    fun findSeedName(seedArgb: Int, context: Context): String {
         val masked = 0xFF000000.toInt() or seedArgb
         val match = SEED_COLORS.firstOrNull { it.seedArgb == masked }
-        return match?.label(isTr) ?: String.format("#%06X", 0xFFFFFF and seedArgb)
+        return match?.label(context) ?: String.format("#%06X", 0xFFFFFF and seedArgb)
     }
 
     private fun modifyColorForDisplay(

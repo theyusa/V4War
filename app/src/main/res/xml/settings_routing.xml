@@ -77,4 +77,23 @@
             app:persistent="false"
             app:title="@string/warp_settings" />
     </PreferenceCategory>
+    <PreferenceCategory app:title="@string/ui_network_changes">
+        <Preference
+            app:fragment="io.nekohasekai.sagernet.ui.settings.NetworkActionsFragment"
+            app:icon="@drawable/ic_baseline_wifi_24"
+            app:key="networkActionsScreen"
+            app:persistent="false"
+            app:summary="@string/network_actions_sum"
+            app:title="@string/network_actions" />
+        <SwitchPreference
+            app:defaultValue="true"
+            app:icon="@drawable/ic_baseline_compare_arrows_24"
+            app:key="networkChangeResetConnections"
+            app:title="@string/network_change_reset_connections" />
+        <SwitchPreference
+            app:defaultValue="true"
+            app:icon="@drawable/ic_baseline_timelapse_24"
+            app:key="wakeResetConnections"
+            app:title="@string/wake_reset_connections" />
+    </PreferenceCategory>
 </PreferenceScreen>

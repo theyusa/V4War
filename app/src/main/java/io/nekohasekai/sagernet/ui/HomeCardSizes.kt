@@ -361,7 +361,7 @@ internal class HomeCardSizes {
                     topMargin = if (split) dp2px(6) else 0
                 }
                 mode.apply {
-                    maxLines = if (split && !routing) 2 else 1
+                    maxLines = if (small || (split && !routing)) 2 else 1
                     gravity = if (tile.width == 3) Gravity.CENTER else Gravity.START
                     background = if (tile.width == 3) band(20) else null
                     textSize = if (small) 13f else 14f
@@ -405,7 +405,9 @@ internal class HomeCardSizes {
                 icon.isVisible = true
                 icon.updateLayoutParams { width = dp2px(26); height = width }
                 names.updateLayoutParams<LinearLayout.LayoutParams> { marginStart = dp2px(if (small) 3 else 6) }
-                title.setText(if (tile.width <= 3) R.string.home_hotspot_chip_hotspot else R.string.lan_sharing)
+                title.setText(if (tile.width <= 4 || card.resources.configuration.fontScale > 1.1f)
+                    R.string.ui_share_short else R.string.lan_sharing)
+                title.contentDescription = card.context.getString(R.string.lan_sharing)
                 title.fit(if (small) 11 else 12)
                 view(R.id.home_hotspot_chevron).isVisible = true
                 val badge = card.findViewById<TextView>(R.id.home_hotspot_badge)

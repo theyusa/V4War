@@ -1,7 +1,7 @@
 package io.nekohasekai.sagernet.diagnostics
 
-import io.nekohasekai.sagernet.bg.AlwaysOnVpn
 import io.nekohasekai.sagernet.bg.BaseService
+import io.nekohasekai.sagernet.utils.AlwaysOnVpn
 import io.nekohasekai.sagernet.database.ProfileVersionStore
 import io.nekohasekai.sagernet.database.ServerQualityHistory
 import kotlinx.coroutines.runBlocking

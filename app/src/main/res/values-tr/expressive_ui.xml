@@ -1,0 +1,117 @@
+<resources>
+    <string name="ui_search_results">Sonuçlar · %1$d</string>
+    <string name="ui_more_services">%1$s ve %2$d diğer servis</string>
+    <string name="ui_app">Uygulama</string>
+    <string name="ui_app_behavior">Uygulama davranışı</string>
+    <string name="ui_battery">Pil ve arka plan</string>
+    <string name="ui_vpn">VPN / TUN</string>
+    <string name="ui_vpn_sum">Servis modu, otomatik bağlantı, MTU ve uygulama bazlı VPN</string>
+    <string name="ui_proxy">Vekil Sunucu</string>
+    <string name="ui_proxy_sum">SOCKS ve HTTP portları, yerel ağ erişimi ve kimlik doğrulama</string>
+    <string name="ui_proxy_auth">Kimlik doğrulama</string>
+    <string name="ui_http_proxy">HTTP vekil sunucusu</string>
+    <string name="ui_advanced">Gelişmiş</string>
+    <string name="ui_maintenance">Yedekleme ve güncellemeler</string>
+    <string name="ui_local_traffic">Özel ağlar</string>
+    <string name="ui_network_changes">Ağ değişiklikleri</string>
+    <string name="ui_quick_search">Hızlı aramalar</string>
+    <string name="ui_search_hint">Ayarlarda ara</string>
+    <string name="ui_share_short">Paylaşım</string>
+    <string name="adblock_vpn_connected">VPN bağlı</string>
+    <string name="adblock_vpn_idle">VPN kapalı</string>
+    <string name="adblock_vpn_guard">DNS koruması etkin</string>
+    <string-array name="log_level_labels">
+        <item>Ayrıntılı izleme</item>
+        <item>Hata ayıklama</item>
+        <item>Bilgi</item>
+        <item>Uyarı</item>
+        <item>Hata</item>
+        <item>Kritik hata</item>
+        <item>Panik</item>
+    </string-array>
+    <string-array name="xray_log_level_labels">
+        <item>Hata ayıklama</item>
+        <item>Bilgi</item>
+        <item>Uyarı</item>
+        <item>Hata</item>
+        <item>Kapalı</item>
+    </string-array>
+    <string name="live_range_1min">1 dk</string>
+    <string name="live_range_2min">2 dk</string>
+    <string name="live_range_5min">5 dk</string>
+    <string name="live_range_10min">10 dk</string>
+    <string name="about_open">Aç</string>
+    <string name="about_close">Kapat</string>
+    <string name="about_releases">Sürümler</string>
+    <string name="about_copy_ref">Referansı kopyala</string>
+    <string name="about_copy_license">Lisansı kopyala</string>
+    <string name="about_copy_error">Metin kopyalanamadı.</string>
+    <string name="about_open_error">Bu bağlantıyı açabilecek uygulama bulunamadı.</string>
+    <string name="about_support_hint">Projeye GitHub’da yıldız verebilir veya geri bildirim gönderebilirsiniz.</string>
+    <string name="about_update_settings">Ayarlar</string>
+    <string name="about_ref">Derleme referansı</string>
+    <string name="about_details">Uygulama bilgileri</string>
+    <string name="about_cores">Çekirdek sürümleri</string>
+    <string name="about_slogan">“Yasaklar, yalnızca onları aşacak cesareti henüz bulamayanlar için vardır.”</string>
+
+    <!-- Theme palette names -->
+    <string name="palette_tonal_spot">Tonal Nokta</string>
+    <string name="palette_expressive">Etkileyici</string>
+    <string name="palette_vibrant">Canlı</string>
+    <string name="palette_rainbow">Gökkuşağı</string>
+    <string name="palette_fruit_salad">Meyve Salatası</string>
+    <string name="palette_fidelity">Sadakat</string>
+    <string name="palette_content">İçerik</string>
+    <string name="palette_neutral">Nötr</string>
+    <string name="palette_monochrome">Monokrom</string>
+    <string name="palette_crimson">Kızıl</string>
+    <string name="palette_tangerine">Mandalina</string>
+    <string name="palette_sunset_orange">Gün Batımı</string>
+    <string name="palette_honey_amber">Bal Kehribar</string>
+    <string name="palette_ochre_gold">Altın Okra</string>
+    <string name="palette_olive_citron">Zeytin Limon</string>
+    <string name="palette_moss_green">Yosun Yeşili</string>
+    <string name="palette_sage_meadow">Adaçayı</string>
+    <string name="palette_emerald_bamboo">Zümrüt Bambu</string>
+    <string name="palette_jade_teal">Yeşim Turkuaz</string>
+    <string name="palette_lagoon_cyan">Lagün Camgöbeği</string>
+    <string name="palette_cerulean">Gök Turkuaz</string>
+    <string name="palette_azure_sky">Açık Gök</string>
+    <string name="palette_ocean_blue">Okyanus Mavisi</string>
+    <string name="palette_periwinkle">Cezayir Menekşesi</string>
+    <string name="palette_lavender_indigo">Lavanta İndigo</string>
+    <string name="palette_amethyst_violet">Ametist Menekşe</string>
+    <string name="palette_orchid_lilac">Orkide Leylak</string>
+    <string name="palette_blossom_rose">Çiçek Gülü</string>
+    <string name="palette_berry_magenta">Böğürtlen</string>
+    <string name="palette_material_violet">Material Menekşe</string>
+    <string name="palette_material_ocean">Material Okyanus</string>
+    <string name="palette_material_teal">Material Deniz</string>
+    <string name="palette_material_sage">Material Adaçayı</string>
+    <string name="palette_material_rose">Material Gül</string>
+    <string name="palette_material_terracotta">Material Terakota</string>
+    <string name="palette_material_indigo">Material İndigo</string>
+    <string name="palette_material_amber">Material Kehribar</string>
+    <string name="palette_verdant_mint">Nane Yeşili</string>
+    <string name="palette_classic_blue">Klasik Mavi</string>
+    <string name="palette_flame_red">Alev Kırmızısı</string>
+    <string name="palette_deep_purple">Koyu Mor</string>
+    <string name="palette_purple">Lavanta Moru</string>
+    <string name="palette_coral_orange">Mercan</string>
+    <string name="palette_vivid_orange">Canlı Turuncu</string>
+    <string name="palette_amber">Kehribar</string>
+    <string name="palette_cyan">Turkuaz</string>
+    <string name="palette_teal">Su Yeşili</string>
+    <string name="palette_forest_green">Orman Yeşili</string>
+    <string name="palette_indigo">İndigo</string>
+    <string name="palette_sky_blue">Gök Mavisi</string>
+    <string name="palette_light_green">Açık Yeşil</string>
+    <string name="palette_lime">Limon Yeşili</string>
+    <string name="palette_yellow">Sarı</string>
+    <string name="palette_sakura_pink">Kiraz Çiçeği</string>
+    <string name="palette_neon_pink">Neon Pembe</string>
+    <string name="palette_mocha_brown">Mocha Kahve</string>
+    <string name="palette_blue_grey">Mavi Gri</string>
+    <string name="palette_graphite_grey">Antrasit Gri</string>
+    <string name="palette_palette_style">Palet Stili</string>
+</resources>

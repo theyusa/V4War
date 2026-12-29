@@ -164,11 +164,11 @@ class MainActivity : ThemedActivity(),
                 }
             }
         }
-        // NavigationView pads its header and menu itself (top/bottom); its side follows side bars and cutouts.
+        // Keep the status bar clear even when the drawer header scrolls off screen.
         ViewCompat.setOnApplyWindowInsetsListener(binding.drawerLayout) { _, insets ->
             val bars = insets.bars()
             val rtl = navigation.layoutDirection == View.LAYOUT_DIRECTION_RTL
-            navigation.updatePaddingRelative(start = if (rtl) bars.right else bars.left)
+            navigation.updatePaddingRelative(start = if (rtl) bars.right else bars.left, top = bars.top)
             insets
         }
         // The drawer's surface runs under the status bar: the icons follow it while the drawer is mostly open.

@@ -82,7 +82,7 @@
     <string name="panel_network_short">Ağ</string>
     <string name="home_connections_short">Bağ.</string>
     <string name="home_speed_short">Hız</string>
-    <string name="home_tool_benchmark">DNS Kıyaslama</string>
+    <string name="home_tool_benchmark">DNS testi</string>
     <string name="home_tool_benchmark_short">DNS Testi</string>
     <string name="home_tool_records">Kayıt</string>
     <string name="home_tool_replies">Yanıt</string>

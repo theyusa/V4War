@@ -52,6 +52,8 @@ internal object SettingsSearchIndex {
 
     private val SCREENS = listOf(
         ScreenSpec(GeneralSettingsFragment::class.java.name, R.xml.settings_general, R.string.settings_general),
+        ScreenSpec(VpnSettingsFragment::class.java.name, R.xml.settings_vpn, R.string.ui_vpn),
+        ScreenSpec(ProxySettingsFragment::class.java.name, R.xml.settings_proxy, R.string.ui_proxy),
         ScreenSpec(NetworkActionsFragment::class.java.name, R.xml.settings_network_actions, R.string.network_actions),
         ScreenSpec(DnsSettingsFragment::class.java.name, R.xml.settings_dns, R.string.settings_dns),
         ScreenSpec(DnsAdvancedSettingsFragment::class.java.name, R.xml.settings_dns_advanced, R.string.dns_advanced),
@@ -88,7 +90,7 @@ internal object SettingsSearchIndex {
                 summary = context.getString(R.string.plugins_summary_empty, 7),
                 screenClass = "",
                 screenTitle = rootTitle,
-                categoryTitle = context.getString(R.string.cag_common),
+                categoryTitle = context.getString(R.string.ui_advanced),
                 action = SettingsSearchAction.OPEN_PLUGINS,
             )
         )
@@ -99,7 +101,7 @@ internal object SettingsSearchIndex {
                 summary = context.getString(R.string.settings_backup_reset_sum),
                 screenClass = PluginsBackupSettingsFragment::class.java.name,
                 screenTitle = context.getString(R.string.settings_backup_reset),
-                categoryTitle = context.getString(R.string.cag_common),
+                categoryTitle = context.getString(R.string.ui_maintenance),
                 action = SettingsSearchAction.OPEN_BACKUP,
             )
         )
@@ -110,7 +112,7 @@ internal object SettingsSearchIndex {
                 summary = context.getString(R.string.reset_settings_message),
                 screenClass = "",
                 screenTitle = rootTitle,
-                categoryTitle = context.getString(R.string.cag_common),
+                categoryTitle = context.getString(R.string.ui_maintenance),
                 action = SettingsSearchAction.RESET_SETTINGS,
             )
         )
