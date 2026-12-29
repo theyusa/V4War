@@ -1218,8 +1218,8 @@
     <string name="scanner_no_camera">沒有攝像頭：請選擇一張含二維碼的圖片</string>
     <string name="setting_default">預設</string>
     <string name="setting_default_value">預設（%s）</string>
-    <string name="settings_appearance">外觀</string>
-    <string name="settings_appearance_sum">主題、語言、觸覺回饋與通知</string>
+    <string name="settings_appearance">外觀與個人化</string>
+    <string name="settings_appearance_sum">主題、配色、背景、底欄、觸覺回饋與清單樣式</string>
     <string name="settings_backup">備份與恢復</string>
     <string name="settings_backup_sum">與 V4War 桌面版共享的 .thrbackup 檔案、本地與 WebDAV</string>
     <string name="settings_core">核心</string>
@@ -1227,7 +1227,7 @@
     <string name="settings_dns">DNS</string>
     <string name="settings_dns_sum">DNS 伺服器、FakeIP、預定義應答、快取</string>
     <string name="settings_general">一般</string>
-    <string name="settings_general_sum">應用程式行為、電池與背景活動</string>
+    <string name="settings_general_sum">應用程式行為、語言、通知、電池與網路動作</string>
     <string name="settings_inbound">入站</string>
     <string name="settings_inbound_sum">本地代理埠、區域網訪問、認證</string>
     <string name="settings_presets">預設</string>

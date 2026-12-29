@@ -1201,8 +1201,8 @@
     <string name="scanner_no_camera">Нет камеры: выберите изображение с QR-кодом</string>
     <string name="setting_default">По умолчанию</string>
     <string name="setting_default_value">По умолчанию (%s)</string>
-    <string name="settings_appearance">Внешний вид</string>
-    <string name="settings_appearance_sum">Тема, язык, виброотклик и уведомления</string>
+    <string name="settings_appearance">Внешний вид и персонализация</string>
+    <string name="settings_appearance_sum">Тема, цвета, фон, панель, тактильный отклик и стиль списка</string>
     <string name="settings_backup">Резервное копирование и восстановление</string>
     <string name="settings_backup_sum">Файлы .thrbackup, общие с V4War desktop, локальные и WebDAV</string>
     <string name="settings_core">Ядро</string>
@@ -1210,7 +1210,7 @@
     <string name="settings_dns">DNS</string>
     <string name="settings_dns_sum">DNS-серверы, FakeIP, предопределённые ответы, кэш</string>
     <string name="settings_general">Общие</string>
-    <string name="settings_general_sum">Поведение приложения, батарея и фоновая активность</string>
+    <string name="settings_general_sum">Поведение, язык, уведомления, батарея и сетевые действия</string>
     <string name="settings_inbound">Входящие</string>
     <string name="settings_inbound_sum">Локальный порт прокси, доступ из LAN, аутентификация</string>
     <string name="settings_presets">Пресеты</string>

@@ -1198,8 +1198,8 @@
     <string name="scanner_no_camera">카메라 없음: QR 코드가 있는 그림을 선택하세요</string>
     <string name="setting_default">기본</string>
     <string name="setting_default_value">기본 (%s)</string>
-    <string name="settings_appearance">화면</string>
-    <string name="settings_appearance_sum">테마, 언어, 햅틱 및 알림</string>
+    <string name="settings_appearance">모양 및 개인 설정</string>
+    <string name="settings_appearance_sum">테마, 색상, 배경, 독, 햅틱 및 목록 스타일</string>
     <string name="settings_backup">백업 및 복원</string>
     <string name="settings_backup_sum">V4War 데스크톱과 공유하는 .thrbackup 파일, 로컬 및 WebDAV</string>
     <string name="settings_core">코어</string>
@@ -1207,7 +1207,7 @@
     <string name="settings_dns">DNS</string>
     <string name="settings_dns_sum">DNS 서버, FakeIP, 정의된 응답, 캐시</string>
     <string name="settings_general">일반</string>
-    <string name="settings_general_sum">앱 동작, 배터리 및 백그라운드 활동</string>
+    <string name="settings_general_sum">앱 동작, 언어, 알림, 배터리 및 네트워크 작업</string>
     <string name="settings_inbound">수신</string>
     <string name="settings_inbound_sum">로컬 프록시 포트, LAN 접근, 인증</string>
     <string name="settings_presets">프리셋</string>

@@ -67,6 +67,14 @@ import moe.matsuri.nb4a.ui.SimpleMenuPreference
 
 class GeneralSettingsFragment : SettingsScreenFragment(R.xml.settings_general) {
     private lateinit var battery: Preference
+    private lateinit var notificationPermission: Preference
+
+    // After the write, so the service reads the new value.
+    private val notificationListener = object : OnPreferenceDataStoreChangeListener {
+        override fun onPreferenceDataStoreChanged(store: PreferenceDataStore, key: String) {
+            if (key in NOTIFICATION_KEYS && DataStore.serviceState.started) SagerNet.refreshNotification()
+        }
+    }
 
     override fun beforeInflate() = DataStore.initGlobal()
 
@@ -75,6 +83,43 @@ class GeneralSettingsFragment : SettingsScreenFragment(R.xml.settings_general) {
             (activity as? MainActivity)?.applyHideFromRecentApps(newValue as Boolean)
             true
         }
+        val language = pref<SimpleMenuPreference>(Key.APP_LANGUAGE)
+        if (Build.VERSION.SDK_INT >= 33) {
+            // Android also lets users change the app language outside this screen.
+            val current = androidx.appcompat.app.AppCompatDelegate.getApplicationLocales()[0]
+            val tags = language.entryValues.map { it.toString() }
+            language.value = tags.firstOrNull { it.equals(current?.toLanguageTag(), ignoreCase = true) }
+                ?: tags.firstOrNull { it == current?.language }
+                ?: ""
+        }
+        language.setOnPreferenceChangeListener { _, newValue ->
+            val tag = newValue as String
+            DataStore.appLanguage = tag
+            val host = activity
+            view?.postDelayed({
+                if (!AppLocale.willChange(tag)) return@postDelayed
+                if (host != null && !host.isFinishing && !host.isDestroyed) {
+                    AppLocale.captureTransitionSnapshot(host)
+                }
+                AppLocale.apply(tag)
+            }, 140L)
+            true
+        }
+
+        DataStore.configurationStore.registerChangeListener(notificationListener)
+        pref<MultiSelectListPreference>(Key.NOTIFICATION_ACTIONS).summaryProvider =
+            Preference.SummaryProvider<MultiSelectListPreference> { p ->
+                val chosen = p.values
+                p.entryValues.indices.filter { p.entryValues[it].toString() in chosen }
+                    .joinToString(", ") { p.entries[it] }
+                    .ifEmpty { getString(androidx.preference.R.string.not_set) }
+            }
+        notificationPermission = pref(KEY_NOTIFICATION_PERMISSION)
+        notificationPermission.setOnPreferenceClickListener {
+            openNotificationSettings()
+            true
+        }
+
         battery = pref(KEY_BATTERY_OPTIMIZATION)
         battery.setOnPreferenceClickListener {
             val context = requireContext()
@@ -89,22 +134,103 @@ class GeneralSettingsFragment : SettingsScreenFragment(R.xml.settings_general) {
         }
     }
 
+    override fun onDestroy() {
+        DataStore.configurationStore.unregisterChangeListener(notificationListener)
+        super.onDestroy()
+    }
+
+    override fun onDisplayPreferenceDialog(preference: Preference) {
+        if (preference.key == Key.NOTIFICATION_ACTIONS) {
+            pickNotificationActions(preference as MultiSelectListPreference)
+        } else {
+            super.onDisplayPreferenceDialog(preference)
+        }
+    }
+
+    /** The template shows three buttons: once three are ticked the others are greyed out. */
+    private fun pickNotificationActions(preference: MultiSelectListPreference) {
+        val builder = MaterialAlertDialogBuilder(requireContext())
+        val view = LayoutInflater.from(builder.context).inflate(R.layout.layout_notification_actions, null)
+        val list = view.findViewById<LinearLayout>(R.id.actions)
+        val values = preference.entryValues.map { it.toString() }
+        val boxes = preference.entries.mapIndexed { i, entry ->
+            MaterialCheckBox(list.context).apply {
+                text = entry
+                isChecked = values[i] in preference.values
+                list.addView(this, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
+            }
+        }
+        fun sync() {
+            val full = boxes.count { it.isChecked } >= ServiceNotification.MAX_ACTIONS
+            for (box in boxes) box.isEnabled = box.isChecked || !full
+        }
+        for (box in boxes) {
+            box.setOnCheckedChangeListener { _, _ ->
+                HapticHelper.perform(requireContext(), box, HapticHelper.HapticKind.TOGGLE)
+                sync()
+            }
+        }
+        sync()
+        val dialog = builder.setTitle(preference.title)
+            .setView(view)
+            .setPositiveButton(android.R.string.ok) { _, _ ->
+                val chosen = values.filterIndexedTo(HashSet()) { i, _ -> boxes[i].isChecked }
+                if (preference.callChangeListener(chosen)) preference.values = chosen
+            }
+            .setNegativeButton(android.R.string.cancel, null)
+            .create()
+        dialog.setOnShowListener {
+            ExpressiveSettingsHelper.styleExpressiveAlertDialog(dialog)
+        }
+        dialog.show()
+    }
+
     override fun onResume() {
         super.onResume()
-        if (!::battery.isInitialized) return
         val context = requireContext()
-        battery.setSummary(
-            when (BatteryOptimizations.state(context)) {
-                BatteryOptimizations.State.UNRESTRICTED -> R.string.battery_state_unrestricted
-                BatteryOptimizations.State.OPTIMIZED -> R.string.battery_state_optimized
-                BatteryOptimizations.State.RESTRICTED -> R.string.battery_state_restricted
+        if (::battery.isInitialized) {
+            battery.setSummary(
+                when (BatteryOptimizations.state(context)) {
+                    BatteryOptimizations.State.UNRESTRICTED -> R.string.battery_state_unrestricted
+                    BatteryOptimizations.State.OPTIMIZED -> R.string.battery_state_optimized
+                    BatteryOptimizations.State.RESTRICTED -> R.string.battery_state_restricted
+                }
+            )
+        }
+        if (::notificationPermission.isInitialized) {
+            notificationPermission.setSummary(
+                if (NotificationManagerCompat.from(context).areNotificationsEnabled()) {
+                    R.string.notification_permission_allowed
+                } else {
+                    R.string.notification_permission_blocked
+                }
+            )
+        }
+    }
+
+    private fun openNotificationSettings() {
+        val context = requireContext()
+        val app = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", context.packageName, null))
+        val intent = if (Build.VERSION.SDK_INT >= 26) {
+            Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
+        } else {
+            app
+        }
+        for (candidate in listOf(intent, app)) {
+            try {
+                startActivity(candidate)
+                return
+            } catch (_: ActivityNotFoundException) {
+            } catch (_: SecurityException) {
             }
-        )
+        }
     }
 
     private companion object {
         const val KEY_BATTERY_OPTIMIZATION = "batteryOptimization"
         const val KEY_BACKGROUND_RESTRICTIONS = "backgroundRestrictions"
+        const val KEY_NOTIFICATION_PERMISSION = "notificationPermission"
+        val NOTIFICATION_KEYS = setOf(Key.NOTIFICATION_ACTIONS, Key.SHOW_DIRECT_SPEED, Key.SHOW_GROUP_IN_NOTIFICATION)
     }
 }
 
@@ -520,19 +646,10 @@ class ProxySettingsFragment : SettingsScreenFragment(R.xml.settings_proxy) {
 }
 
 /**
- * Appearance & Notifications (Theme Studio, colors, AMOLED/White, language, haptics,
- * profile/group list appearance, and notifications).
+ * Appearance & Personalization (Theme Studio, colors, AMOLED/White, haptics,
+ * and profile/group list appearance).
  */
 class AppearanceSettingsFragment : SettingsScreenFragment(R.xml.settings_appearance) {
-
-    private lateinit var notificationPermission: Preference
-
-    // After the write, so the service reads the new value.
-    private val notificationListener = object : OnPreferenceDataStoreChangeListener {
-        override fun onPreferenceDataStoreChanged(store: PreferenceDataStore, key: String) {
-            if (key in NOTIFICATION_KEYS && DataStore.serviceState.started) SagerNet.refreshNotification()
-        }
-    }
 
     override fun bind() {
         // Migrate legacy Dark + Amoled toggle to Normal AMOLED surface mode
@@ -569,28 +686,6 @@ class AppearanceSettingsFragment : SettingsScreenFragment(R.xml.settings_appeara
             applyThemeInstantly()
             true
         }
-        val language = pref<SimpleMenuPreference>(Key.APP_LANGUAGE)
-        if (Build.VERSION.SDK_INT >= 33) {
-            // Android also lets users change the app language outside this screen.
-            val current = androidx.appcompat.app.AppCompatDelegate.getApplicationLocales()[0]
-            val tags = language.entryValues.map { it.toString() }
-            language.value = tags.firstOrNull { it.equals(current?.toLanguageTag(), ignoreCase = true) }
-                ?: tags.firstOrNull { it == current?.language }
-                ?: ""
-        }
-        language.setOnPreferenceChangeListener { _, newValue ->
-            val tag = newValue as String
-            DataStore.appLanguage = tag
-            val host = activity
-            view?.postDelayed({
-                if (!AppLocale.willChange(tag)) return@postDelayed
-                if (host != null && !host.isFinishing && !host.isDestroyed) {
-                    AppLocale.captureTransitionSnapshot(host)
-                }
-                AppLocale.apply(tag)
-            }, 140L)
-            true
-        }
         pref<SwitchPreference>("haptic_enabled").setOnPreferenceChangeListener { _, newValue ->
             val enabled = newValue as Boolean
             DataStore.hapticEnabled = enabled
@@ -617,71 +712,6 @@ class AppearanceSettingsFragment : SettingsScreenFragment(R.xml.settings_appeara
             }
             true
         }
-        DataStore.configurationStore.registerChangeListener(notificationListener)
-
-        pref<MultiSelectListPreference>(Key.NOTIFICATION_ACTIONS).summaryProvider =
-            Preference.SummaryProvider<MultiSelectListPreference> { p ->
-                val chosen = p.values
-                p.entryValues.indices.filter { p.entryValues[it].toString() in chosen }
-                    .joinToString(", ") { p.entries[it] }
-                    .ifEmpty { getString(androidx.preference.R.string.not_set) }
-            }
-        notificationPermission = pref(KEY_NOTIFICATION_PERMISSION)
-        notificationPermission.setOnPreferenceClickListener {
-            openNotificationSettings()
-            true
-        }
-    }
-
-    override fun onDestroy() {
-        DataStore.configurationStore.unregisterChangeListener(notificationListener)
-        super.onDestroy()
-    }
-
-    override fun onDisplayPreferenceDialog(preference: Preference) {
-        if (preference.key == Key.NOTIFICATION_ACTIONS) {
-            pickNotificationActions(preference as MultiSelectListPreference)
-        } else {
-            super.onDisplayPreferenceDialog(preference)
-        }
-    }
-
-    /** The template shows three buttons: once three are ticked the others are greyed out. */
-    private fun pickNotificationActions(preference: MultiSelectListPreference) {
-        val builder = MaterialAlertDialogBuilder(requireContext())
-        val view = LayoutInflater.from(builder.context).inflate(R.layout.layout_notification_actions, null)
-        val list = view.findViewById<LinearLayout>(R.id.actions)
-        val values = preference.entryValues.map { it.toString() }
-        val boxes = preference.entries.mapIndexed { i, entry ->
-            MaterialCheckBox(list.context).apply {
-                text = entry
-                isChecked = values[i] in preference.values
-                list.addView(this, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
-            }
-        }
-        fun sync() {
-            val full = boxes.count { it.isChecked } >= ServiceNotification.MAX_ACTIONS
-            for (box in boxes) box.isEnabled = box.isChecked || !full
-        }
-        for (box in boxes) {
-            box.setOnCheckedChangeListener { _, _ ->
-                HapticHelper.perform(requireContext(), box, HapticHelper.HapticKind.TOGGLE)
-                sync()
-            }
-        }
-        sync()
-        val dialog = builder.setTitle(preference.title)
-            .setView(view)
-            .setPositiveButton(android.R.string.ok) { _, _ ->
-                val chosen = values.filterIndexedTo(HashSet()) { i, _ -> boxes[i].isChecked }
-                if (preference.callChangeListener(chosen)) preference.values = chosen
-            }
-            .setNegativeButton(android.R.string.cancel, null)
-            .create()
-        dialog.setOnShowListener {
-            ExpressiveSettingsHelper.styleExpressiveAlertDialog(dialog)
-        }
-        dialog.show()
     }
 
     override fun onResume() {
@@ -693,33 +723,6 @@ class AppearanceSettingsFragment : SettingsScreenFragment(R.xml.settings_appeara
         findPreference<moe.matsuri.nb4a.ui.ThemeStudioPreference>("themeStudio")?.let {
             listView?.adapter?.notifyItemChanged(0)
         }
-        if (::notificationPermission.isInitialized) {
-            notificationPermission.setSummary(
-                if (NotificationManagerCompat.from(requireContext()).areNotificationsEnabled()) {
-                    R.string.notification_permission_allowed
-                } else {
-                    R.string.notification_permission_blocked
-                }
-            )
-        }
-    }
-
-    private fun openNotificationSettings() {
-        val context = requireContext()
-        val app = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", context.packageName, null))
-        val intent = if (Build.VERSION.SDK_INT >= 26) {
-            Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
-        } else {
-            app
-        }
-        for (candidate in listOf(intent, app)) {
-            try {
-                startActivity(candidate)
-                return
-            } catch (_: ActivityNotFoundException) {
-            } catch (_: SecurityException) {
-            }
-        }
     }
 
     private fun applyThemeInstantly() {
@@ -729,10 +732,5 @@ class AppearanceSettingsFragment : SettingsScreenFragment(R.xml.settings_appeara
                 ActivityCompat.recreate(host)
             }
         }
-    }
-
-    private companion object {
-        const val KEY_NOTIFICATION_PERMISSION = "notificationPermission"
-        val NOTIFICATION_KEYS = setOf(Key.NOTIFICATION_ACTIONS, Key.SHOW_DIRECT_SPEED, Key.SHOW_GROUP_IN_NOTIFICATION)
     }
 }

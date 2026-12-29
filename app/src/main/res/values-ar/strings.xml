@@ -1171,8 +1171,8 @@
     <string name="scanner_no_camera">لا كاميرا: اختر صورة تحتوي على رمز QR</string>
     <string name="setting_default">افتراضي</string>
     <string name="setting_default_value">افتراضي (%s)</string>
-    <string name="settings_appearance">المظهر</string>
-    <string name="settings_appearance_sum">المظهر واللغة والاهتزاز والإشعارات</string>
+    <string name="settings_appearance">المظهر والتخصيص</string>
+    <string name="settings_appearance_sum">السمة والألوان والخلفية وشريط التنقل واللمس ونمط القائمة</string>
     <string name="settings_backup">النسخ الاحتياطي والاستعادة</string>
     <string name="settings_backup_sum">ملفات .thrbackup المشتركة مع V4War لسطح المكتب، المحلية وWebDAV</string>
     <string name="settings_core">النواة</string>
@@ -1180,7 +1180,7 @@
     <string name="settings_dns">DNS</string>
     <string name="settings_dns_sum">خوادم DNS وFakeIP والإجابات المحددة مسبقًا والذاكرة المؤقتة</string>
     <string name="settings_general">عام</string>
-    <string name="settings_general_sum">سلوك التطبيق والبطارية والنشاط في الخلفية</string>
+    <string name="settings_general_sum">سلوك التطبيق واللغة والإشعارات والبطارية وإجراءات الشبكة</string>
     <string name="settings_inbound">الوارد</string>
     <string name="settings_inbound_sum">منفذ البروكسي المحلي والوصول إلى الشبكة المحلية والمصادقة</string>
     <string name="settings_presets">الإعدادات المسبقة</string>

@@ -1199,8 +1199,8 @@
     <string name="scanner_no_camera">カメラがありません：QR コードを含む画像を選択してください</string>
     <string name="setting_default">既定</string>
     <string name="setting_default_value">既定（%s）</string>
-    <string name="settings_appearance">外観</string>
-    <string name="settings_appearance_sum">テーマ、言語、触覚フィードバック、通知</string>
+    <string name="settings_appearance">外観とカスタマイズ</string>
+    <string name="settings_appearance_sum">テーマ、配色、背景、ドック、触覚フィードバック、一覧スタイル</string>
     <string name="settings_backup">バックアップと復元</string>
     <string name="settings_backup_sum">V4War デスクトップと共有する .thrbackup ファイル、ローカルと WebDAV</string>
     <string name="settings_core">コア</string>
@@ -1208,7 +1208,7 @@
     <string name="settings_dns">DNS</string>
     <string name="settings_dns_sum">DNS サーバー、FakeIP、定義済み応答、キャッシュ</string>
     <string name="settings_general">一般</string>
-    <string name="settings_general_sum">アプリの動作、バッテリー、バックグラウンド動作</string>
+    <string name="settings_general_sum">アプリの動作、言語、通知、バッテリー、ネットワーク動作</string>
     <string name="settings_inbound">受信</string>
     <string name="settings_inbound_sum">ローカルプロキシポート、LAN アクセス、認証</string>
     <string name="settings_presets">プリセット</string>

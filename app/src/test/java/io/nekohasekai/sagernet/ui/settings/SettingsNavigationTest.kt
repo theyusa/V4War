@@ -25,15 +25,26 @@ class SettingsNavigationTest {
 
     @Test
     fun eachMovedPreferenceHasOneOwner() {
-        val pages = listOf("general", "vpn", "proxy", "routing").associateWith { keys("settings_$it") }
+        val pages = listOf("general", "appearance", "vpn", "proxy", "routing").associateWith { keys("settings_$it") }
         val all = pages.values.flatten()
         assertEquals(all.size, all.distinct().size)
         fun owns(page: String, vararg keys: String) {
             assertTrue(page, pages.getValue(page).containsAll(keys.toList()))
         }
-        owns("general", "batteryOptimization", "backgroundRestrictions", "skip_delete_confirmation")
+        owns(
+            "general",
+            "appLanguage",
+            "notificationActions",
+            "notificationPermission",
+            "batteryOptimization",
+            "backgroundRestrictions",
+            "skip_delete_confirmation",
+            "networkActionsScreen",
+            "networkChangeResetConnections",
+            "wakeResetConnections",
+        )
+        owns("appearance", "appTheme", "haptic_enabled", "dockStyle")
         owns("vpn", "vpn_mtu", "vpn_tun_stack", "serviceMode", "alwaysOnVpn", "proxyApps", "kill_switch")
         owns("proxy", "inbound_socks_port", "inboundAllowLan", "inbound_auth", "httpProxyBypass")
-        owns("routing", "networkActionsScreen", "networkChangeResetConnections", "wakeResetConnections")
     }
 }

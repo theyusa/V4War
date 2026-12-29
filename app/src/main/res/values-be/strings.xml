@@ -1127,8 +1127,8 @@
     <string name="setting_default">Прадвызначаны</string>
     <string name="setting_default_value">Прадвызначаны (%s)</string>
     <string name="settings">Налады</string>
-    <string name="settings_appearance">Знешні выгляд</string>
-    <string name="settings_appearance_sum">Тэма, мова, вібрацыя і апавяшчэнні</string>
+    <string name="settings_appearance">Выгляд і персаналізацыя</string>
+    <string name="settings_appearance_sum">Тэма, колеры, фон, панэль, вібраводгук і выгляд спіса</string>
     <string name="settings_backup">Рэзервовае капіяванне і аднаўленне</string>
     <string name="settings_backup_sum">Файлы .thrbackup, падзеленыя з V4War для працоўнага стала, лакальныя і WebDAV</string>
     <string name="settings_core">Ядро</string>
@@ -1136,7 +1136,7 @@
     <string name="settings_dns">DNS</string>
     <string name="settings_dns_sum">Серверы DNS, FakeIP, загадзя вызначаныя адказы, кэш</string>
     <string name="settings_general">Агульныя</string>
-    <string name="settings_general_sum">Паводзіны праграмы, батарэя і праца ў фоне</string>
+    <string name="settings_general_sum">Паводзіны праграмы, мова, апавяшчэнні, батарэя і дзеянні сеткі</string>
     <string name="settings_inbound">Уваход</string>
     <string name="settings_inbound_sum">Порт лакальнага проксі, доступ да LAN, аўтэнтыфікацыя</string>
     <string name="settings_presets">Прадусталёўкі</string>

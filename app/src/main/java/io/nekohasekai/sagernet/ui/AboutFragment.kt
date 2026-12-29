@@ -75,14 +75,12 @@ class AboutFragment : ToolbarFragment(R.layout.layout_about) {
         binding.aboutDivider.setBackgroundColor(accent)
         val config = resources.configuration
         if (config.screenWidthDp / config.fontScale < 320f) {
-            binding.aboutIntro.orientation = LinearLayout.VERTICAL
+            binding.aboutHeader.orientation = LinearLayout.VERTICAL
             binding.aboutDivider.visibility = View.GONE
-            for (index in listOf(0, 2)) {
-                binding.aboutIntro.getChildAt(index).updateLayoutParams<LinearLayout.LayoutParams> {
-                    width = LinearLayout.LayoutParams.MATCH_PARENT
-                    weight = 0f
-                    if (index == 2) topMargin = dp2px(8)
-                }
+            binding.aboutSlogan.updateLayoutParams<LinearLayout.LayoutParams> {
+                width = LinearLayout.LayoutParams.MATCH_PARENT
+                weight = 0f
+                topMargin = dp2px(10)
             }
         }
 

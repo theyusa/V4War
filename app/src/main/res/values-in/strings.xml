@@ -583,9 +583,9 @@
     <string name="tri_state_off">Nonaktif</string>
     <string name="mux_state_custom">Kustom</string>
     <string name="settings_general">Umum</string>
-    <string name="settings_general_sum">Perilaku aplikasi, baterai, dan aktivitas latar belakang</string>
-    <string name="settings_appearance">Tampilan</string>
-    <string name="settings_appearance_sum">Tema, bahasa, respons sentuhan, dan notifikasi</string>
+    <string name="settings_general_sum">Perilaku aplikasi, bahasa, notifikasi, baterai, dan aksi jaringan</string>
+    <string name="settings_appearance">Tampilan &amp; Personalisasi</string>
+    <string name="settings_appearance_sum">Tema, warna, latar belakang, dock, haptik, dan gaya daftar</string>
     <string name="settings_inbound">Inbound</string>
     <string name="settings_inbound_sum">Port proksi lokal, akses LAN, autentikasi</string>
     <string name="settings_tun">Pengaturan terowongan</string>

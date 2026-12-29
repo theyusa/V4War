@@ -661,9 +661,9 @@
     <string name="settings_search_examples">Örnek: parola, DNS, MTU, hotspot, WARP, dil…</string>
     <string name="settings_search_empty">\"%1$s\" için ayar bulunamadı</string>
     <string name="settings_search_clear">Aramayı temizle</string>
-    <string name="settings_general_sum">Uygulama davranışı, pil ve arka planda çalışma</string>
-    <string name="settings_appearance">Görünüm ve Bildirimler</string>
-    <string name="settings_appearance_sum">Tema, dil, dokunsal geri bildirim ve bildirimler</string>
+    <string name="settings_general_sum">Uygulama davranışı, dil, bildirimler, pil ve ağ eylemleri</string>
+    <string name="settings_appearance">Görünüm ve Kişiselleştirme</string>
+    <string name="settings_appearance_sum">Tema, renkler, arka plan, alt çubuk, titreşim ve liste görünümü</string>
     <string name="settings_inbound">Gelen</string>
     <string name="settings_inbound_sum">Yerel vekil sunucu portu, LAN erişimi, kimlik doğrulama</string>
     <string name="settings_tun">Tünel ayarları</string>

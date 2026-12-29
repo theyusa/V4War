@@ -1224,8 +1224,8 @@
     <string name="scanner_no_camera">没有摄像头：请选择一张含二维码的图片</string>
     <string name="setting_default">默认</string>
     <string name="setting_default_value">默认（%s）</string>
-    <string name="settings_appearance">外观</string>
-    <string name="settings_appearance_sum">主题、语言、触感反馈和通知</string>
+    <string name="settings_appearance">外观与个性化</string>
+    <string name="settings_appearance_sum">主题、配色、背景、底栏、触感反馈与列表样式</string>
     <string name="settings_backup">备份与恢复</string>
     <string name="settings_backup_sum">与 V4War 桌面版共享的 .thrbackup 文件、本地与 WebDAV</string>
     <string name="settings_core">核心</string>
@@ -1233,7 +1233,7 @@
     <string name="settings_dns">DNS</string>
     <string name="settings_dns_sum">DNS 服务器、FakeIP、预定义应答、缓存</string>
     <string name="settings_general">常规</string>
-    <string name="settings_general_sum">应用行为、电池和后台活动</string>
+    <string name="settings_general_sum">应用行为、语言、通知、电池与网络操作</string>
     <string name="settings_inbound">入站</string>
     <string name="settings_inbound_sum">本地代理端口、局域网访问、认证</string>
     <string name="settings_presets">预设</string>

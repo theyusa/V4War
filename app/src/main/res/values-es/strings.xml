@@ -579,9 +579,9 @@
     <string name="tri_state_off">Apagado</string>
     <string name="mux_state_custom">Personalizado</string>
     <string name="settings_general">General</string>
-    <string name="settings_general_sum">Comportamiento de la aplicación, batería y actividad en segundo plano</string>
-    <string name="settings_appearance">Apariencia</string>
-    <string name="settings_appearance_sum">Tema, idioma, vibración y notificaciones</string>
+    <string name="settings_general_sum">Comportamiento, idioma, notificaciones, batería y acciones de red</string>
+    <string name="settings_appearance">Apariencia y personalización</string>
+    <string name="settings_appearance_sum">Tema, colores, fondo, barra inferior, háptica y estilo de lista</string>
     <string name="settings_inbound">Entrada</string>
     <string name="settings_inbound_sum">Puerto proxy local, acceso LAN, autenticación</string>
     <string name="settings_tun">Configuración del túnel</string>

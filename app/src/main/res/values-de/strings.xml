@@ -579,9 +579,9 @@
     <string name="tri_state_off">Aus</string>
     <string name="mux_state_custom">Benutzerdefiniert</string>
     <string name="settings_general">Allgemein</string>
-    <string name="settings_general_sum">App-Verhalten, Akku und Hintergrundaktivität</string>
-    <string name="settings_appearance">Erscheinungsbild</string>
-    <string name="settings_appearance_sum">Design, Sprache, Haptik und Benachrichtigungen</string>
+    <string name="settings_general_sum">App-Verhalten, Sprache, Benachrichtigungen, Akku und Netzwerkaktionen</string>
+    <string name="settings_appearance">Darstellung &amp; Personalisierung</string>
+    <string name="settings_appearance_sum">Design, Farben, Hintergrund, Dock, Haptik und Listenstil</string>
     <string name="settings_inbound">Inbound</string>
     <string name="settings_inbound_sum">Lokaler Proxy-Port, LAN-Zugriff, Authentifizierung</string>
     <string name="settings_tun">Tunnel-Einstellungen</string>

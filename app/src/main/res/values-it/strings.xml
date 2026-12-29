@@ -579,9 +579,9 @@
     <string name="tri_state_off">Disattivo</string>
     <string name="mux_state_custom">Personalizzato</string>
     <string name="settings_general">Generali</string>
-    <string name="settings_general_sum">Comportamento dell’app, batteria e attività in background</string>
-    <string name="settings_appearance">Aspetto</string>
-    <string name="settings_appearance_sum">Tema, lingua, feedback aptico e notifiche</string>
+    <string name="settings_general_sum">Comportamento, lingua, notifiche, batteria e azioni di rete</string>
+    <string name="settings_appearance">Aspetto e personalizzazione</string>
+    <string name="settings_appearance_sum">Tema, colori, sfondo, barra, feedback aptico e stile elenco</string>
     <string name="settings_inbound">Inbound</string>
     <string name="settings_inbound_sum">Porta proxy locale, accesso LAN, autenticazione</string>
     <string name="settings_tun">Impostazioni tunnel</string>

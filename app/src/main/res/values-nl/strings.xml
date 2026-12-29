@@ -579,9 +579,9 @@
     <string name="tri_state_off">Uit</string>
     <string name="mux_state_custom">Aangepast</string>
     <string name="settings_general">Algemeen</string>
-    <string name="settings_general_sum">Appgedrag, batterij en achtergrondactiviteit</string>
-    <string name="settings_appearance">Uiterlijk</string>
-    <string name="settings_appearance_sum">Thema, taal, trillingen en meldingen</string>
+    <string name="settings_general_sum">App-gedrag, taal, meldingen, batterij en netwerkacties</string>
+    <string name="settings_appearance">Uiterlijk en personalisatie</string>
+    <string name="settings_appearance_sum">Thema, kleuren, achtergrond, dock, haptiek en lijststijl</string>
     <string name="settings_inbound">Inbound</string>
     <string name="settings_inbound_sum">Lokale proxypoort, LAN-toegang, authenticatie</string>
     <string name="settings_tun">Tunnelinstellingen</string>

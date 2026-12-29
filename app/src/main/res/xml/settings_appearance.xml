@@ -25,14 +25,6 @@
             app:summary="@string/tint_preference_icons_summary"
             app:title="@string/tint_preference_icons"
             app:widgetLayout="@layout/preference_widget_expressive_switch" />
-        <moe.matsuri.nb4a.ui.SimpleMenuPreference
-            app:defaultValue=""
-            app:entries="@array/language_entries"
-            app:entryValues="@array/language_values"
-            app:icon="@drawable/baseline_translate_24"
-            app:key="appLanguage"
-            app:title="@string/language"
-            app:useSimpleSummaryProvider="true" />
     </PreferenceCategory>
 
     <PreferenceCategory app:title="@string/cag_haptics">
@@ -78,32 +70,5 @@
             app:summary="@string/show_config_security_sum"
             app:title="@string/show_config_security"
             app:widgetLayout="@layout/preference_widget_expressive_switch" />
-    </PreferenceCategory>
-
-    <PreferenceCategory app:title="@string/cag_notification">
-        <SwitchPreference
-            app:defaultValue="true"
-            app:icon="@drawable/ic_baseline_speed_24"
-            app:key="showDirectSpeed"
-            app:summary="@string/show_direct_speed_sum"
-            app:title="@string/show_direct_speed"
-            app:widgetLayout="@layout/preference_widget_expressive_switch" />
-        <SwitchPreference
-            app:icon="@drawable/ic_baseline_layers_24"
-            app:key="showGroupInNotification"
-            app:title="@string/show_group_in_notification"
-            app:widgetLayout="@layout/preference_widget_expressive_switch" />
-        <MultiSelectListPreference
-            app:defaultValue="@array/notification_action_defaults"
-            app:entries="@array/notification_action_entries"
-            app:entryValues="@array/notification_action_values"
-            app:icon="@drawable/ic_baseline_compare_arrows_24"
-            app:key="notificationActions"
-            app:title="@string/notification_actions" />
-        <Preference
-            app:icon="@drawable/ic_baseline_info_24"
-            app:key="notificationPermission"
-            app:persistent="false"
-            app:title="@string/notification_permission" />
     </PreferenceCategory>
 </PreferenceScreen>

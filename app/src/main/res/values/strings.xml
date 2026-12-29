@@ -781,9 +781,9 @@
     <string name="settings_search_examples">Try searching: password, DNS, MTU, hotspot, WARP, language…</string>
     <string name="settings_search_empty">No settings found for \"%1$s\"</string>
     <string name="settings_search_clear">Clear search</string>
-    <string name="settings_general_sum">App behavior, battery and background activity</string>
-    <string name="settings_appearance">Appearance &amp; Notifications</string>
-    <string name="settings_appearance_sum">Theme, language, haptics and notifications</string>
+    <string name="settings_general_sum">Behavior, language, notifications, battery and network actions</string>
+    <string name="settings_appearance">Appearance &amp; Personalization</string>
+    <string name="settings_appearance_sum">Theme, colors, background, dock, haptics and list style</string>
     <string name="settings_inbound">Inbound</string>
     <string name="settings_inbound_sum">Local proxy port, LAN access, authentication</string>
     <string name="settings_tun">Tunnel settings</string>

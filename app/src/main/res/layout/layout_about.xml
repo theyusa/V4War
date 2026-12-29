@@ -44,31 +44,31 @@
                     android:padding="16dp">
 
                     <LinearLayout
+                        android:id="@+id/about_header"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:gravity="center_vertical"
                         android:orientation="horizontal">
 
-                        <com.google.android.material.imageview.ShapeableImageView
-                            android:id="@+id/about_app_icon"
-                            android:layout_width="48dp"
-                            android:layout_height="48dp"
-                            android:layout_marginEnd="14dp"
-                            android:contentDescription="@null"
-                            android:scaleType="centerCrop"
-                            android:src="@mipmap/ic_launcher"
-                            app:shapeAppearanceOverlay="@style/ShapeAppearanceOverlay.SagerNet.IconSquircle" />
-
                         <LinearLayout
-                            android:layout_width="0dp"
+                            android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:layout_weight="1"
-                            android:orientation="vertical">
+                            android:gravity="center_vertical"
+                            android:orientation="horizontal">
+
+                            <com.google.android.material.imageview.ShapeableImageView
+                                android:id="@+id/about_app_icon"
+                                android:layout_width="48dp"
+                                android:layout_height="48dp"
+                                android:layout_marginEnd="12dp"
+                                android:contentDescription="@null"
+                                android:scaleType="centerCrop"
+                                android:src="@mipmap/ic_launcher"
+                                app:shapeAppearanceOverlay="@style/ShapeAppearanceOverlay.SagerNet.IconSquircle" />
 
                             <LinearLayout
-                                android:layout_width="match_parent"
+                                android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:gravity="center_vertical"
                                 android:orientation="vertical">
 
                                 <TextView
@@ -94,59 +94,52 @@
                                     android:paddingVertical="3dp"
                                     android:textSize="12sp"
                                     tools:text="2.0.21" />
+
+                                <TextView
+                                    android:textAlignment="viewStart"
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:layout_marginTop="4dp"
+                                    android:text="sing-box · Xray"
+                                    android:textColor="?android:attr/textColorSecondary"
+                                    android:textSize="12.5sp" />
                             </LinearLayout>
-
-                            <TextView
-                                android:textAlignment="viewStart"
-                                android:layout_width="match_parent"
-                                android:layout_height="wrap_content"
-                                android:layout_marginTop="4dp"
-                                android:text="sing-box · Xray"
-                                android:textColor="?android:attr/textColorSecondary"
-                                android:textSize="12.5sp" />
                         </LinearLayout>
-                    </LinearLayout>
-
-                    <LinearLayout
-                        android:id="@+id/about_intro"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="16dp"
-                        android:gravity="center_vertical"
-                        android:orientation="horizontal">
-
-                        <TextView
-                            android:textAlignment="viewStart"
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:layout_weight="2"
-                            android:breakStrategy="balanced"
-                            android:lineSpacingExtra="2dp"
-                            android:text="@string/app_desc"
-                            android:textColor="?android:attr/textColorSecondary"
-                            android:textSize="13sp" />
 
                         <View
                             android:id="@+id/about_divider"
                             android:layout_width="2dp"
                             android:layout_height="match_parent"
                             android:layout_marginHorizontal="12dp"
+                            android:layout_marginVertical="4dp"
                             android:alpha="0.45"
                             android:importantForAccessibility="no" />
 
                         <TextView
-                            android:textAlignment="viewStart"
                             android:id="@+id/about_slogan"
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
-                            android:layout_weight="3"
+                            android:layout_weight="1"
                             android:breakStrategy="balanced"
                             android:fontFamily="sans-serif-medium"
                             android:lineSpacingExtra="2dp"
                             android:text="@string/about_slogan"
-                            android:textSize="13sp"
+                            android:textAlignment="viewStart"
+                            android:textSize="12.5sp"
                             android:textStyle="italic" />
                     </LinearLayout>
+
+                    <TextView
+                        android:id="@+id/about_desc"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="14dp"
+                        android:breakStrategy="balanced"
+                        android:lineSpacingExtra="2dp"
+                        android:text="@string/app_desc"
+                        android:textAlignment="viewStart"
+                        android:textColor="?android:attr/textColorSecondary"
+                        android:textSize="13sp" />
 
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>

@@ -583,9 +583,9 @@
     <string name="tri_state_off">Av</string>
     <string name="mux_state_custom">Egendefinert</string>
     <string name="settings_general">Generelt</string>
-    <string name="settings_general_sum">Appatferd, batteri og bakgrunnsaktivitet</string>
-    <string name="settings_appearance">Utseende</string>
-    <string name="settings_appearance_sum">Tema, språk, vibrasjon og varsler</string>
+    <string name="settings_general_sum">App-atferd, språk, varsler, batteri og nettverkshandlinger</string>
+    <string name="settings_appearance">Utseende og tilpasning</string>
+    <string name="settings_appearance_sum">Tema, farger, bakgrunn, dock, haptikk og listestil</string>
     <string name="settings_inbound">Inngående</string>
     <string name="settings_inbound_sum">Lokal mellomtjenerport, LAN-tilgang, autentisering</string>
     <string name="settings_tun">Tunnelinnstillinger</string>

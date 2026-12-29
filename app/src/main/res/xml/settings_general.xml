@@ -11,6 +11,40 @@
             app:key="skip_delete_confirmation"
             app:summary="@string/skip_delete_confirmation_sum"
             app:title="@string/skip_delete_confirmation" />
+        <moe.matsuri.nb4a.ui.SimpleMenuPreference
+            app:defaultValue=""
+            app:entries="@array/language_entries"
+            app:entryValues="@array/language_values"
+            app:icon="@drawable/baseline_translate_24"
+            app:key="appLanguage"
+            app:title="@string/language"
+            app:useSimpleSummaryProvider="true" />
+    </PreferenceCategory>
+    <PreferenceCategory app:title="@string/cag_notification">
+        <SwitchPreference
+            app:defaultValue="true"
+            app:icon="@drawable/ic_baseline_speed_24"
+            app:key="showDirectSpeed"
+            app:summary="@string/show_direct_speed_sum"
+            app:title="@string/show_direct_speed"
+            app:widgetLayout="@layout/preference_widget_expressive_switch" />
+        <SwitchPreference
+            app:icon="@drawable/ic_baseline_layers_24"
+            app:key="showGroupInNotification"
+            app:title="@string/show_group_in_notification"
+            app:widgetLayout="@layout/preference_widget_expressive_switch" />
+        <MultiSelectListPreference
+            app:defaultValue="@array/notification_action_defaults"
+            app:entries="@array/notification_action_entries"
+            app:entryValues="@array/notification_action_values"
+            app:icon="@drawable/ic_baseline_compare_arrows_24"
+            app:key="notificationActions"
+            app:title="@string/notification_actions" />
+        <Preference
+            app:icon="@drawable/ic_baseline_info_24"
+            app:key="notificationPermission"
+            app:persistent="false"
+            app:title="@string/notification_permission" />
     </PreferenceCategory>
     <PreferenceCategory app:title="@string/ui_battery">
         <Preference
@@ -24,5 +58,24 @@
             app:persistent="false"
             app:summary="@string/oem_background_summary"
             app:title="@string/oem_background" />
+    </PreferenceCategory>
+    <PreferenceCategory app:title="@string/ui_network_changes">
+        <Preference
+            app:fragment="io.nekohasekai.sagernet.ui.settings.NetworkActionsFragment"
+            app:icon="@drawable/ic_baseline_wifi_24"
+            app:key="networkActionsScreen"
+            app:persistent="false"
+            app:summary="@string/network_actions_sum"
+            app:title="@string/network_actions" />
+        <SwitchPreference
+            app:defaultValue="true"
+            app:icon="@drawable/ic_baseline_compare_arrows_24"
+            app:key="networkChangeResetConnections"
+            app:title="@string/network_change_reset_connections" />
+        <SwitchPreference
+            app:defaultValue="true"
+            app:icon="@drawable/ic_baseline_timelapse_24"
+            app:key="wakeResetConnections"
+            app:title="@string/wake_reset_connections" />
     </PreferenceCategory>
 </PreferenceScreen>

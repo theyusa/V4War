@@ -1227,8 +1227,8 @@
     <string name="scanner_no_camera">بدون دوربین: تصویری با کد QR انتخاب کنید</string>
     <string name="setting_default">پیش‌فرض</string>
     <string name="setting_default_value">پیش‌فرض (%s)</string>
-    <string name="settings_appearance">ظاهر</string>
-    <string name="settings_appearance_sum">طرح زمینه، زبان، بازخورد لمسی و اعلان‌ها</string>
+    <string name="settings_appearance">ظاهر و شخصی‌سازی</string>
+    <string name="settings_appearance_sum">پوسته، رنگ‌ها، پس‌زمینه، نوار پایین، بازخورد لمسی و ظاهر فهرست</string>
     <string name="settings_backup">پشتیبان‌گیری و بازیابی</string>
     <string name="settings_backup_sum">فایل‌های .thrbackup مشترک با دسکتاپ V4War، محلی و WebDAV</string>
     <string name="settings_core">هسته</string>
@@ -1236,7 +1236,7 @@
     <string name="settings_dns">DNS</string>
     <string name="settings_dns_sum">سرورهای DNS، FakeIP، پاسخ‌های از پیش تعریف‌شده، حافظه نهان</string>
     <string name="settings_general">عمومی</string>
-    <string name="settings_general_sum">رفتار برنامه، باتری و فعالیت در پس‌زمینه</string>
+    <string name="settings_general_sum">رفتار برنامه، زبان، اعلان‌ها، باتری و عملکردهای شبکه</string>
     <string name="settings_inbound">ورودی</string>
     <string name="settings_inbound_sum">پورت پراکسی محلی، دسترسی LAN، احراز هویت</string>
     <string name="settings_presets">از پیش‌تنظیم‌ها</string>

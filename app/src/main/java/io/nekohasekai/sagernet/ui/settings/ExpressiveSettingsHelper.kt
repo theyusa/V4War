@@ -1580,22 +1580,25 @@ private fun PreferenceFragmentCompat.resolveSettingsIconAccent(
     val screenName = javaClass.simpleName
     if (screenName == "SettingsPreferenceFragment") {
         return when (preference.key) {
-            "settingsVpn", "settingsProxy", "settingsDns", "settingsCore", "settingsTesting", "settingsPlugins" ->
-                ExpressiveSettingsHelper.PreferenceAccent.TERTIARY
-            "settingsWarp", "settingsPresets", "settingsSubscriptions", "settingsAppUpdate", "settingsPluginsBackup" ->
+            // Alternating rhythm per section so adjacent rows never repeat the same accent.
+            "settingsAppearance", "settingsProxy", "settingsSubscriptions", "settingsPresets",
+            "settingsAppUpdate", "settingsWarp" ->
                 ExpressiveSettingsHelper.PreferenceAccent.SECONDARY
+            "settingsDns", "settingsTesting", "settingsPlugins" ->
+                ExpressiveSettingsHelper.PreferenceAccent.TERTIARY
             else -> ExpressiveSettingsHelper.PreferenceAccent.PRIMARY
         }
     }
     return when {
         screenName.contains("Dns", ignoreCase = true) ||
-            screenName.contains("Core", ignoreCase = true) ||
             screenName.contains("Testing", ignoreCase = true) ->
             ExpressiveSettingsHelper.PreferenceAccent.TERTIARY
-        screenName.contains("Warp", ignoreCase = true) ||
+        screenName.contains("Appearance", ignoreCase = true) ||
+            screenName.contains("Proxy", ignoreCase = true) ||
+            screenName.contains("Warp", ignoreCase = true) ||
             screenName.contains("Subscription", ignoreCase = true) ||
-            screenName.contains("Plugin", ignoreCase = true) ||
-            screenName.contains("Preset", ignoreCase = true) ->
+            screenName.contains("Preset", ignoreCase = true) ||
+            screenName.contains("AppUpdate", ignoreCase = true) ->
             ExpressiveSettingsHelper.PreferenceAccent.SECONDARY
         else -> ExpressiveSettingsHelper.PreferenceAccent.PRIMARY
     }

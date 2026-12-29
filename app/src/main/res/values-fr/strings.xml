@@ -579,9 +579,9 @@
     <string name="tri_state_off">Désactivé</string>
     <string name="mux_state_custom">Personnalisé</string>
     <string name="settings_general">Général</string>
-    <string name="settings_general_sum">Comportement de l’application, batterie et activité en arrière-plan</string>
-    <string name="settings_appearance">Apparence</string>
-    <string name="settings_appearance_sum">Thème, langue, retour haptique et notifications</string>
+    <string name="settings_general_sum">Comportement, langue, notifications, batterie et actions réseau</string>
+    <string name="settings_appearance">Apparence et personnalisation</string>
+    <string name="settings_appearance_sum">Thème, couleurs, arrière-plan, barre, haptique et style de liste</string>
     <string name="settings_inbound">Entrée</string>
     <string name="settings_inbound_sum">Port proxy local, accès LAN, authentification</string>
     <string name="settings_tun">Paramètres du tunnel</string>
