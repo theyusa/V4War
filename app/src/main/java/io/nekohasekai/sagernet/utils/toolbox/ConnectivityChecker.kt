@@ -217,6 +217,10 @@ object ConnectivityChecker {
                 )
                 .header("Accept", "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8")
                 .header("Accept-Language", "en-US,en;q=0.9")
+                .header("Sec-Fetch-Dest", "document")
+                .header("Sec-Fetch-Mode", "navigate")
+                .header("Sec-Fetch-Site", "none")
+                .header("Upgrade-Insecure-Requests", "1")
                 .build()
             client.newCall(req).executeCancellable { resp ->
                 val rtt = ((System.nanoTime() - startNs) / 1_000_000L).coerceAtLeast(1)
