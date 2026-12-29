@@ -1847,6 +1847,7 @@ class LanSharingActivity : ThemedActivity(), SagerConnection.Callback {
             }
             binding.btnQuotaBypassTtl.visibility = if (enabled) View.VISIBLE else View.GONE
             binding.btnQuotaBypassTtl.text = getString(R.string.hotspot_quota_bypass_ttl_badge, ttl)
+            dashboard.updateOptions()
         }
 
         val initialEnabled = DataStore.hotspotQuotaBypass

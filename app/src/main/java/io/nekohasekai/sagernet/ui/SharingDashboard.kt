@@ -91,6 +91,14 @@ internal class SharingDashboard(
     private val route = label()
     private val failure = label()
     private val failRow: View
+    private val quotaSummary = label(12).apply { gravity = Gravity.START }
+    private val quotaTtlChip = label(11, true).apply {
+        setTextColor(accent)
+        background = box(soft, 12)
+        setPadding(dp(9), dp(5), dp(9), dp(5))
+    }
+    private val quotaSwitch = io.nekohasekai.sagernet.widget.V4Switch(ctx)
+    private val quotaRow: View
     private val channels = col()
     private val controls = col()
     private val nav = mutableListOf<Pair<ImageView, TextView>>()
@@ -206,6 +214,32 @@ internal class SharingDashboard(
             b.boxFailClosedSelector.performClick()
         }
         settings.addView(failRow)
+        quotaSummary.text = str(R.string.hotspot_quota_bypass_summary)
+        quotaTtlChip.click(12) {
+            b.btnQuotaBypassTtl.performClick()
+        }
+        quotaRow = row().apply {
+            minimumHeight = dp(64)
+            setPadding(dp(14), dp(10), dp(12), dp(10))
+            addView(icon(R.drawable.ic_baseline_speed_24), dp(38), dp(38))
+            addView(col().apply {
+                setPaddingRelative(dp(12), 0, dp(8), 0)
+                addView(label(15, true).apply {
+                    text = str(R.string.hotspot_quota_bypass_title)
+                    gravity = Gravity.START
+                })
+                addView(quotaSummary, full(2))
+            }, flex())
+            addView(quotaTtlChip, LinearLayout.LayoutParams(-2, -2).apply { marginEnd = dp(8) })
+            addView(quotaSwitch, LinearLayout.LayoutParams(-2, -2))
+            click {
+                b.rowQuotaBypass.performClick()
+            }
+        }
+        quotaSwitch.setOnClickListener {
+            b.rowQuotaBypass.performClick()
+        }
+        settings.addView(quotaRow)
         page.addView(settings, full(14))
         val system = option(R.drawable.ic_hardware_router, R.string.share_flow_system,
             label().apply { text = str(R.string.share_flow_system_hint) }) { b.btnOpenSystemHotspotSettings.performClick() }
@@ -321,6 +355,10 @@ internal class SharingDashboard(
         method.text = b.textShareMethodValue.text
         failure.text = b.textFailClosedValue.text
         failRow.isVisible = b.rowFailClosed.isVisible
+        val bypassOn = b.switchQuotaBypass.isChecked
+        if (quotaSwitch.isChecked != bypassOn) quotaSwitch.isChecked = bypassOn
+        quotaTtlChip.isVisible = bypassOn
+        quotaTtlChip.text = b.btnQuotaBypassTtl.text
         route.text = listOf(b.chipTetherWifi, b.chipTetherUsb, b.chipTetherBluetooth)
             .filter { it.isVisible && it.isChecked }
             .joinToString(" + ") { it.text }.ifBlank { str(R.string.share_flow_none) }
