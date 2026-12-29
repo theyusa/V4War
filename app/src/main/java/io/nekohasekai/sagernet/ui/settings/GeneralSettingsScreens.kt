@@ -685,6 +685,7 @@ class AppearanceSettingsFragment : SettingsScreenFragment(R.xml.settings_appeara
             listView?.post {
                 if (!isAdded) return@post
                 applyPreferenceIconTint()
+                listView?.adapter?.notifyDataSetChanged()
                 (activity as? MainActivity)?.let { host ->
                     ExpressiveSettingsHelper.applyDrawerMaskedIcons(host.binding.navView, host)
                 }
