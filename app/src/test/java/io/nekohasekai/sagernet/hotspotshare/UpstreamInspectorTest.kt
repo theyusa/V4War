@@ -153,7 +153,9 @@ class UpstreamInspectorTest {
         assertEquals("OTHER", UpstreamInspector.classifyDownstreamType("wlan0"))
         assertEquals("OTHER", UpstreamInspector.classifyDownstreamType("rmnet_data0"))
         assertEquals("OTHER", UpstreamInspector.classifyDownstreamType("testtun0"))
-        assertEquals("OTHER", UpstreamInspector.classifyDownstreamType("eth0"))
+        assertEquals("ETHERNET", UpstreamInspector.classifyDownstreamType("eth0"))
+        assertEquals("ETHERNET", UpstreamInspector.classifyDownstreamType("enx00e04c680123"))
+        assertEquals("ETHERNET", UpstreamInspector.classifyDownstreamType("usb_eth0"))
     }
 
     @Test
@@ -232,10 +234,13 @@ class UpstreamInspectorTest {
         assertEquals(TetherKind.BLUETOOTH, LanSharingNetwork.getTetherKindForInterface("bt-pan0"))
         assertEquals(TetherKind.BLUETOOTH, LanSharingNetwork.getTetherKindForInterface("bnep0"))
         assertEquals(TetherKind.OTHER, LanSharingNetwork.getTetherKindForInterface("wlan0"))
-        assertEquals(TetherKind.OTHER, LanSharingNetwork.getTetherKindForInterface("eth0"))
+        assertEquals(TetherKind.ETHERNET, LanSharingNetwork.getTetherKindForInterface("eth0"))
+        assertEquals(TetherKind.ETHERNET, LanSharingNetwork.getTetherKindForInterface("enx00e04c680123"))
 
         val interfaces = listOf(
             LanSharingIface("wlan0", true, false, listOf(LanSharingAddress("192.168.1.50", 24))),
+            LanSharingIface("eth0", true, false, listOf(LanSharingAddress("192.168.1.99", 24))),
+            LanSharingIface("eth1", true, false, listOf(LanSharingAddress("192.168.48.1", 24))),
             LanSharingIface("ncm0", true, false, listOf(LanSharingAddress("192.168.42.129", 24))),
             LanSharingIface("bt-pan", true, false, listOf(LanSharingAddress("192.168.44.1", 24))),
             LanSharingIface("bnep0", true, false, listOf(LanSharingAddress("192.168.45.1", 24))),
@@ -244,10 +249,10 @@ class UpstreamInspectorTest {
         val candidates = LanSharingNetwork.hotspotCandidates(
             interfaces = interfaces,
             tetheredIfaces = listOf("bt-pan"),
-            knownIfaces = setOf("wlan0"),
+            knownIfaces = setOf("wlan0", "eth0"),
             wifiIp = "192.168.1.50",
         )
-        assertEquals(listOf("bt-pan", "ncm0", "bnep0", "usb0"), candidates.map { it.interfaceName })
+        assertEquals(listOf("bt-pan", "eth1", "ncm0", "bnep0", "usb0"), candidates.map { it.interfaceName })
     }
 
     @Test
@@ -267,17 +272,22 @@ class UpstreamInspectorTest {
         assertTrue(ShareUserService.isAnyTetherDownstreamName("wlan0"))
         assertFalse(ShareUserService.isAnyTetherDownstreamName("rmnet_data0"))
         assertFalse(ShareUserService.isAnyTetherDownstreamName("testtun0"))
-        assertFalse(ShareUserService.isAnyTetherDownstreamName("eth0"))
+        assertTrue(ShareUserService.isEthernetDownstreamName("eth0"))
+        assertTrue(ShareUserService.isAnyTetherDownstreamName("eth0"))
 
         assertEquals(0, ShizukuBackend.TETHERING_WIFI)
         assertEquals(1, ShizukuBackend.TETHERING_USB)
         assertEquals(4, ShizukuBackend.TETHERING_NCM)
+        assertEquals(5, ShizukuBackend.TETHERING_ETHERNET)
         assertEquals(1, ShizukuBackend.TETHER_MASK_WIFI)
         assertEquals(2, ShizukuBackend.TETHER_MASK_USB)
+        assertEquals(4, ShizukuBackend.TETHER_MASK_ETHERNET)
         assertEquals(ShareUserService.TETHERING_WIFI, ShizukuBackend.TETHERING_WIFI)
         assertEquals(ShareUserService.TETHERING_USB, ShizukuBackend.TETHERING_USB)
+        assertEquals(ShareUserService.TETHERING_ETHERNET, ShizukuBackend.TETHERING_ETHERNET)
         assertEquals(ShareUserService.TETHER_MASK_WIFI, ShizukuBackend.TETHER_MASK_WIFI)
         assertEquals(ShareUserService.TETHER_MASK_USB, ShizukuBackend.TETHER_MASK_USB)
+        assertEquals(ShareUserService.TETHER_MASK_ETHERNET, ShizukuBackend.TETHER_MASK_ETHERNET)
     }
 
     @Test
@@ -295,10 +305,10 @@ class UpstreamInspectorTest {
     }
 
     @Test
-    fun usbTetheringIsDeactivatedAndBluetoothRemovedFromShizukuMasks() {
-        assertFalse(LanSharingNetwork.USB_TETHER_ENABLED)
+    fun usbAndEthernetTetheringAreEnabledAndBluetoothRemovedFromShizukuMasks() {
+        assertTrue(LanSharingNetwork.USB_TETHER_ENABLED)
 
-        // When USB is deactivated, USB and Bluetooth interfaces never set bits in Shizuku's tether mask.
+        // When USB is deactivated via parameter, USB and Bluetooth interfaces never set bits in Shizuku's tether mask.
         val disabledMask = ShareUserService.computeActiveTetherMaskFromInputs(
             wifiApActive = false,
             downstreams = listOf("rndis0", "ncm0", "bt-pan", "bnep0"),
@@ -316,43 +326,32 @@ class UpstreamInspectorTest {
         )
         assertEquals(ShareUserService.TETHER_MASK_WIFI, wifiOnlyMask)
 
-        // When USB flag is flipped on, USB mask works while Bluetooth remains excluded.
-        val usbEnabledMask = ShareUserService.computeActiveTetherMaskFromInputs(
+        // USB and Ethernet both set their mask bits while Bluetooth remains excluded.
+        val usbEthMask = ShareUserService.computeActiveTetherMaskFromInputs(
             wifiApActive = false,
-            downstreams = listOf("rndis0", "bt-pan"),
+            downstreams = listOf("rndis0", "eth0", "bt-pan"),
             networkInterfaces = listOf("bnep0"),
             usbEnabled = true,
         )
-        assertEquals(ShareUserService.TETHER_MASK_USB, usbEnabledMask)
+        assertEquals(
+            ShareUserService.TETHER_MASK_USB or ShareUserService.TETHER_MASK_ETHERNET,
+            usbEthMask,
+        )
 
         assertEquals(
-            ShizukuBackend.TETHER_MASK_WIFI,
+            ShizukuBackend.TETHER_MASK_WIFI or ShizukuBackend.TETHER_MASK_ETHERNET,
             ShizukuBackend.sanitizeActiveTetherMask(0b111, usbEnabled = false),
         )
         assertEquals(
-            ShizukuBackend.TETHER_MASK_WIFI or ShizukuBackend.TETHER_MASK_USB,
+            ShizukuBackend.TETHER_MASK_WIFI or ShizukuBackend.TETHER_MASK_USB or ShizukuBackend.TETHER_MASK_ETHERNET,
             ShizukuBackend.sanitizeActiveTetherMask(0b111, usbEnabled = true),
         )
     }
 
     @Test
-    fun disabledUsbAndRemovedBluetoothRejectSetTetherTypeEnabledImmediately() = runBlocking {
+    fun removedBluetoothRejectsSetTetherTypeEnabledImmediatelyInShizuku() = runBlocking {
         val btResult = ShizukuBackend.setTetherTypeEnabled(type = 2, enabled = true, context = null)
         assertTrue(btResult.isFailure)
-
-        val usbResult = ShizukuBackend.setTetherTypeEnabled(
-            type = ShizukuBackend.TETHERING_USB,
-            enabled = true,
-            context = null,
-        )
-        assertTrue(usbResult.isFailure)
-
-        val ncmResult = ShizukuBackend.setTetherTypeEnabled(
-            type = ShizukuBackend.TETHERING_NCM,
-            enabled = true,
-            context = null,
-        )
-        assertTrue(ncmResult.isFailure)
     }
 
     @Test

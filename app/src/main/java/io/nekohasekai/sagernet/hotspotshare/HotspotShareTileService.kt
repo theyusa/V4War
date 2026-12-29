@@ -201,11 +201,14 @@ class HotspotShareTileService : BaseTileService() {
             TetherKind.USB in kinds ||
                 (mask and ShizukuBackend.TETHER_MASK_USB) != 0
             )
+        val hasEthernet = TetherKind.ETHERNET in kinds ||
+            (mask and ShizukuBackend.TETHER_MASK_ETHERNET) != 0
         val hasBt = state.method != ShareMethod.SHIZUKU && TetherKind.BLUETOOTH in kinds
 
-        val labels = ArrayList<String>(3)
+        val labels = ArrayList<String>(4)
         if (hasWifi) labels += getString(R.string.hotspot_share_tile_channel_wifi)
         if (hasUsb) labels += getString(R.string.hotspot_share_tile_channel_usb)
+        if (hasEthernet) labels += getString(R.string.hotspot_share_tile_channel_ethernet)
         if (hasBt) labels += getString(R.string.hotspot_share_tile_channel_bt)
         return labels
     }

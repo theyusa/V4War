@@ -280,7 +280,7 @@ class UpstreamInspector(private val deadlineMs: Long = DEFAULT_DEADLINE_MS) {
         )
 
         private val INTERFACE_PATTERN =
-            Regex("""\b(testtun\d+|v4-[a-z0-9_]+|wlan\d+|rmnet[a-z_]*\d*|ccmni[a-z_]*\d*|eth\d+|ap\d+|swlan\d+|softap\d*|rndis\d*|usb\d+|ncm\d*|bt-pan\d*|bnep\d*)\b""")
+            Regex("""\b(testtun\d+|v4-[a-z0-9_]+|wlan\d+|rmnet[a-z_]*\d*|ccmni[a-z_]*\d*|eth\d+|enx[0-9a-f]+|usb_eth\d*|ap\d+|swlan\d+|softap\d*|rndis\d*|usb\d+|ncm\d*|bt-pan\d*|bnep\d*)\b""")
 
         private val TETHERED_STATE_PATTERN =
             Regex("""^\s*([\w.-]+)\s+-\s+TetheredState(?:\s+-|\b)""")
@@ -292,20 +292,21 @@ class UpstreamInspector(private val deadlineMs: Long = DEFAULT_DEADLINE_MS) {
             Regex("""getConnectedClientList\(\)\.size\(\):\s*(\d+)""")
 
         /**
-         * Classifies a tethering interface name as `"WIFI"`, `"USB"`, `"BLUETOOTH"`, or `"OTHER"`.
+         * Classifies a tethering interface name as `"WIFI"`, `"USB"`, `"ETHERNET"`, `"BLUETOOTH"`, or `"OTHER"`.
          */
         @JvmStatic
         fun classifyDownstreamType(iface: String): String =
             when (LanSharingNetwork.getTetherKindForInterface(iface)) {
                 TetherKind.WIFI -> "WIFI"
                 TetherKind.USB -> "USB"
+                TetherKind.ETHERNET -> "ETHERNET"
                 TetherKind.BLUETOOTH -> "BLUETOOTH"
                 TetherKind.OTHER -> "OTHER"
             }
 
         /**
-         * Detects active tether channel types among `"WIFI"`, `"USB"`, `"BLUETOOTH"`
-         * from both `dumpsys tethering` downstreams and active OS network interface names.
+         * Detects active tether channel types among `"WIFI"`, `"USB"`, `"ETHERNET"`, `"BLUETOOTH"`
+         * from both `dumpsys tethering` downstreams and active non-upstream OS network interface names.
          */
         @JvmStatic
         @JvmOverloads

@@ -168,4 +168,26 @@ class RootRulesTest {
         assertTrue(blockCmds.any { it.contains("ap0") })
         assertTrue(blockCmds.none { it.contains("reboot") })
     }
+
+    @Test
+    fun parseHotspotSubnets_preservesCustomTableAndExactInterfaceBoundary() {
+        val routes = listOf(
+            "192.168.42.0/24 dev rndis0 table local_network proto static scope link",
+            "192.168.48.0/24 dev eth0 table 97 proto static scope link",
+            "192.168.99.0/24 dev eth0.1 table 97 proto static scope link",
+        )
+        val subnets = RootRules.parseHotspotSubnets(routes, listOf("rndis0", "eth0"))
+        assertEquals(2, subnets.size)
+        assertEquals(HotspotSubnet("rndis0", "192.168.42.0/24", "local_network"), subnets[0])
+        assertEquals(HotspotSubnet("eth0", "192.168.48.0/24", "97"), subnets[1])
+
+        val cmds = RootRules.buildSetupCommands(
+            vpn = VpnRouteInfo("tun0", "102"),
+            hotspotIfaces = listOf("rndis0", "eth0"),
+            subnets = subnets,
+        )
+        assertTrue(cmds.any { it.contains("ip rule add from all iif rndis0 to 192.168.42.0/24 lookup local_network pref 10099") })
+        assertTrue(cmds.any { it.contains("ip rule add from all iif eth0 to 192.168.48.0/24 lookup 97 pref 10099") })
+        assertTrue(cmds.none { it.contains("192.168.99.0/24") })
+    }
 }

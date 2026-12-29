@@ -45,6 +45,7 @@ data class LanSharingIface(
 enum class TetherKind {
     WIFI,
     USB,
+    ETHERNET,
     BLUETOOTH,
     OTHER,
 }
@@ -66,10 +67,9 @@ data class HotspotCandidate(
 object LanSharingNetwork {
 
     /**
-     * TODO: Re-enable USB tethering once RNDIS/NCM upstream selection and USB gadget
-     * re-enumeration issues are investigated and fixed.
+     * Enables USB (RNDIS/NCM) tethering across Shizuku and Root backends.
      */
-    const val USB_TETHER_ENABLED: Boolean = false
+    const val USB_TETHER_ENABLED: Boolean = true
 
     private val httpClient: OkHttpClient by lazy {
         OkHttpClient.Builder()
@@ -116,14 +116,25 @@ object LanSharingNetwork {
             n == "lo"
     }
 
+    fun isEthernetInterfaceName(iface: String): Boolean {
+        val n = iface.trim().lowercase()
+        if (n.isEmpty() || isCellularOrVirtualInterface(n)) return false
+        return n.matches(ETHERNET_IFACE_REGEX)
+    }
+
+    private val ETHERNET_IFACE_REGEX = Regex("""^(?:eth\d+|enx[0-9a-f]+|usb_eth\d*|eth_usb\d*)$""")
+
     /**
      * Classifies a downstream tether/hotspot interface name into [TetherKind].
      * Normal Wi-Fi STA (`wlan0`) and cellular/virtual interfaces return [TetherKind.OTHER].
+     * Note: Ethernet interfaces (`eth*`, `enx*`) may also be upstream connections; callers
+     * scanning unconfirmed OS interfaces must exclude ConnectivityManager `knownIfaces`.
      */
     fun getTetherKindForInterface(iface: String): TetherKind {
         val n = iface.trim().lowercase()
         if (n.isEmpty() || isCellularOrVirtualInterface(n)) return TetherKind.OTHER
         return when {
+            isEthernetInterfaceName(n) -> TetherKind.ETHERNET
             n.startsWith("rndis") || n.contains("rndis") || n.startsWith("usb") || n.startsWith("ncm") ->
                 TetherKind.USB
             n.startsWith("bt-pan") || n.startsWith("bnep") ->
@@ -210,6 +221,14 @@ object LanSharingNetwork {
                 if (!isUp || isLoopback) return@forEach
                 if (nif.name.lowercase() in knownIfaces) return@forEach
                 val kind = getTetherKindForInterface(nif.name)
+                if (kind == TetherKind.ETHERNET) {
+                    val hasPrivateIp = runCatching { nif.interfaceAddresses }.getOrDefault(emptyList())
+                        .any { addr ->
+                            val ip = (addr.address as? Inet4Address)?.hostAddress ?: return@any false
+                            isValidHotspotIp(ip) && isPrivateIpv4(ip)
+                        }
+                    if (!hasPrivateIp) return@forEach
+                }
                 if (kind != TetherKind.OTHER && (USB_TETHER_ENABLED || kind != TetherKind.USB)) {
                     kinds += kind
                 }
@@ -265,7 +284,16 @@ object LanSharingNetwork {
                 val isLoopback = runCatching { nif.isLoopback }.getOrDefault(false)
                 if (!isUp || isLoopback) return@mapNotNull null
                 if (nif.name.lowercase() in knownIfaces) return@mapNotNull null
-                if (!isHotspotInterfaceName(nif.name)) return@mapNotNull null
+                val kind = getTetherKindForInterface(nif.name)
+                if (kind == TetherKind.OTHER) return@mapNotNull null
+                if (kind == TetherKind.ETHERNET) {
+                    val hasPrivateIp = runCatching { nif.interfaceAddresses }.getOrDefault(emptyList())
+                        .any { addr ->
+                            val ip = (addr.address as? Inet4Address)?.hostAddress ?: return@any false
+                            isValidHotspotIp(ip) && isPrivateIpv4(ip)
+                        }
+                    if (!hasPrivateIp) return@mapNotNull null
+                }
                 nif.name
             }
         }.getOrDefault(emptyList())

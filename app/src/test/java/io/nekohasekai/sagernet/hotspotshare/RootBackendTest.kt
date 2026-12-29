@@ -225,4 +225,75 @@ class RootBackendTest {
         assertTrue(fakeExecutor.executedCommands.any { it.contains("stop-softap") || it.contains("disable-hotspot") })
         assertFalse(backend.resumeAfterVpnDrop())
     }
+
+    @Test
+    fun queryActiveTetherKinds_detectsWifiUsbAndEthernetFromRootDumpsys() {
+        val fakeExecutor = object : ShellExecutor {
+            override fun isRoot(): Boolean = true
+            override fun exec(command: String): ShellResult {
+                return if (command.contains("dumpsys tethering")) {
+                    ShellResult(
+                        isSuccess = true,
+                        code = 0,
+                        out = listOf(
+                            "  ap0 - TetheredState - lastError = 0",
+                            "  rndis0 - TetheredState - lastError = 0",
+                            "  eth0 - TetheredState - lastError = 0",
+                        ),
+                        err = emptyList(),
+                    )
+                } else {
+                    ShellResult(true, 0, emptyList(), emptyList())
+                }
+            }
+            override fun exec(commands: List<String>): ShellResult = ShellResult(true, 0, emptyList(), emptyList())
+        }
+        val kinds = RootBackend.queryActiveTetherKinds(FakeContext(), fakeExecutor)
+        assertTrue(io.nekohasekai.sagernet.utils.TetherKind.WIFI in kinds)
+        assertTrue(io.nekohasekai.sagernet.utils.TetherKind.USB in kinds)
+        assertTrue(io.nekohasekai.sagernet.utils.TetherKind.ETHERNET in kinds)
+    }
+
+    @Test
+    fun buildRootTetherFallbackCommands_preservesAdbOnUsbAndSupportsEthernet() {
+        val adbExecutor = object : ShellExecutor {
+            override fun isRoot(): Boolean = true
+            override fun exec(command: String): ShellResult =
+                ShellResult(true, 0, listOf("mtp,adb"), emptyList())
+            override fun exec(commands: List<String>): ShellResult = ShellResult(true, 0, emptyList(), emptyList())
+        }
+        val usbStartCmds = RootBackend.buildRootTetherFallbackCommands(RootBackend.TETHERING_USB, true, adbExecutor)
+        assertTrue(usbStartCmds.any { it.contains("svc usb setFunctions rndis,adb") })
+
+        val usbStopCmds = RootBackend.buildRootTetherFallbackCommands(RootBackend.TETHERING_USB, false, adbExecutor)
+        assertTrue(usbStopCmds.any { it.contains("svc usb setFunctions adb") })
+
+        val ethStartCmds = RootBackend.buildRootTetherFallbackCommands(RootBackend.TETHERING_ETHERNET, true, adbExecutor)
+        assertTrue(ethStartCmds.any { it.contains("start-tethering ethernet") })
+    }
+
+    @Test
+    fun failClosed_doNothingClearsRulesWithoutStoppingHotspotAndAllowsResume() = runBlocking {
+        val fakeContext = FakeContext()
+        val fakeExecutor = FakeShellExecutor()
+        val backend = RootBackend(
+            fakeContext,
+            shellExecutor = fakeExecutor,
+            failClosedAction = { FailClosedAction.DO_NOTHING },
+        )
+
+        backend.start()
+        assertTrue(backend.state.value is ShareState.Active)
+        fakeExecutor.executedCommands.clear()
+
+        backend.pauseForVpnDrop()
+        assertEquals(ShareState.Stopped(ShareFailure.VPN_LOST), backend.state.value)
+        assertTrue(fakeExecutor.executedCommands.any { it.contains("iptables -X throne_fwd") })
+        assertFalse(fakeExecutor.executedCommands.any { it.contains("stop-softap") || it.contains("disable-hotspot") })
+        assertFalse(fakeExecutor.executedCommands.any { it.contains("-j DROP") })
+        assertEquals(1, fakeContext.registeredReceivers.size)
+
+        assertTrue(backend.resumeAfterVpnDrop())
+        assertTrue(backend.state.value is ShareState.Active)
+    }
 }

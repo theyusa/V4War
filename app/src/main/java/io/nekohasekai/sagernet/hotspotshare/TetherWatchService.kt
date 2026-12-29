@@ -632,10 +632,14 @@ class TetherWatchService : Service(), SagerConnection.Callback {
                 val localKinds = runCatching { LanSharingNetwork.getActiveTetherKinds(this) }.getOrDefault(emptySet())
                 if (TetherKind.WIFI in localKinds) kinds += TetherKind.WIFI
                 if (LanSharingNetwork.USB_TETHER_ENABLED && TetherKind.USB in localKinds) kinds += TetherKind.USB
+                if (TetherKind.ETHERNET in localKinds) kinds += TetherKind.ETHERNET
                 val mask = ShizukuBackend.getActiveTetherMask(this)
                 if ((mask and ShizukuBackend.TETHER_MASK_WIFI) != 0) kinds += TetherKind.WIFI
                 if (LanSharingNetwork.USB_TETHER_ENABLED && (mask and ShizukuBackend.TETHER_MASK_USB) != 0) {
                     kinds += TetherKind.USB
+                }
+                if ((mask and ShizukuBackend.TETHER_MASK_ETHERNET) != 0) {
+                    kinds += TetherKind.ETHERNET
                 }
             }
             ShareMethod.ROOT -> {
@@ -654,6 +658,7 @@ class TetherWatchService : Service(), SagerConnection.Callback {
         return listOfNotNull(
             if (TetherKind.WIFI in kinds) "Wi-Fi" else null,
             if (LanSharingNetwork.USB_TETHER_ENABLED && TetherKind.USB in kinds) "USB" else null,
+            if (TetherKind.ETHERNET in kinds) "Ethernet" else null,
             if (activeMethod != ShareMethod.SHIZUKU && TetherKind.BLUETOOTH in kinds) "Bluetooth" else null,
         ).joinToString(" + ")
     }

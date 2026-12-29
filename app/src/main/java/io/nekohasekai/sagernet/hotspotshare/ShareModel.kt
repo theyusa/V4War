@@ -35,10 +35,11 @@ enum class SharePreference(val code: String) {
     }
 }
 
-/** What to do in ROOT mode if the running VPN drops unexpectedly (leak protection). */
+/** What to do if the running VPN drops unexpectedly. */
 enum class FailClosedAction(val code: String) {
     BLOCK_TRAFFIC("block"),
     STOP_HOTSPOT("stop"),
+    DO_NOTHING("none"),
     ;
 
     companion object {

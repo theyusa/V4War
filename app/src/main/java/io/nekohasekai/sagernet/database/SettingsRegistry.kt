@@ -202,8 +202,8 @@ object SettingsRegistry {
     @JvmField val HOTSPOT_SHARE_ENABLED = bool("hotspot_share_enabled", false)
     /** auto | shizuku | root | lan_proxy ([io.nekohasekai.sagernet.hotspotshare.SharePreference.code]). */
     @JvmField val HOTSPOT_SHARE_METHOD = oneOf("hotspot_share_method", "auto", listOf("auto", "shizuku", "root", "lan_proxy"))
-    /** block | stop ([io.nekohasekai.sagernet.hotspotshare.FailClosedAction.code]). */
-    @JvmField val HOTSPOT_SHARE_FAIL_CLOSED = oneOf("hotspot_share_fail_closed", "block", listOf("block", "stop"))
+    /** block | stop | none ([io.nekohasekai.sagernet.hotspotshare.FailClosedAction.code]). */
+    @JvmField val HOTSPOT_SHARE_FAIL_CLOSED = oneOf("hotspot_share_fail_closed", "block", listOf("block", "stop", "none"))
     /** The state record the UI process renders (ShareStateCodec), written by the :bg process. */
     @JvmField val HOTSPOT_SHARE_STATUS = string("hotspot_share_status", "off")
     @JvmField val HOTSPOT_SHARE_STATUS_METHOD = string("hotspot_share_status_method", "")

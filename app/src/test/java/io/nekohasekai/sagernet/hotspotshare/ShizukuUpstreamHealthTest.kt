@@ -162,7 +162,23 @@ class ShizukuUpstreamHealthTest {
                 cachedDownstreams = emptyList(),
             ),
         )
-        assertEquals(13, ShareUserService.CONTRACT_VERSION)
+        assertFalse(
+            ShareUserService.isTetherMaskStopSettled(
+                targetMask = ShareUserService.TETHER_MASK_ETHERNET,
+                currentMask = 0,
+                wifiApState = ShareUserService.WIFI_AP_STATE_DISABLED,
+                cachedDownstreams = listOf("eth0"),
+            ),
+        )
+        assertTrue(
+            ShareUserService.isTetherMaskStopSettled(
+                targetMask = ShareUserService.TETHER_MASK_ETHERNET,
+                currentMask = 0,
+                wifiApState = ShareUserService.WIFI_AP_STATE_DISABLED,
+                cachedDownstreams = emptyList(),
+            ),
+        )
+        assertEquals(14, ShareUserService.CONTRACT_VERSION)
     }
 
     @Test

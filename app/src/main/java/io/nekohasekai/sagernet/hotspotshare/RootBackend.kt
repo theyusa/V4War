@@ -271,18 +271,26 @@ class RootBackend(
         stopWatcher()
         activeVpn = null
 
-        if (action == FailClosedAction.STOP_HOTSPOT) {
-            HotspotShareLogger.warn(TAG, "Fail-closed STOP_HOTSPOT on RootBackend: tearing down rules and stopping Wi-Fi Hotspot")
-            unregisterTetherReceiver()
-            isFailClosedBlocked = false
-            shellExecutor.exec(RootRules.buildTeardownCommands())
-            stopHotspot()
-        } else {
-            // Default: BLOCK_TRAFFIC — keep Hotspot up behind DROP + blackhole lock so we can auto-resume when VPN returns
-            isFailClosedBlocked = true
-            val ifacesToBlock = appliedIfaces.ifEmpty { resolveTetheredInterfaces().toSet() }
-            HotspotShareLogger.warn(TAG, "Fail-closed BLOCK_TRAFFIC on RootBackend: installing blackhole + DROP rules on $ifacesToBlock")
-            shellExecutor.exec(RootRules.buildBlockTrafficCommands(ifacesToBlock))
+        when (action) {
+            FailClosedAction.STOP_HOTSPOT -> {
+                HotspotShareLogger.warn(TAG, "Fail-closed STOP_HOTSPOT on RootBackend: tearing down rules and stopping Wi-Fi Hotspot")
+                unregisterTetherReceiver()
+                isFailClosedBlocked = false
+                shellExecutor.exec(RootRules.buildTeardownCommands())
+                stopHotspot()
+            }
+            FailClosedAction.DO_NOTHING -> {
+                HotspotShareLogger.info(TAG, "Fail-closed DO_NOTHING on RootBackend: clearing VPN rules and leaving hotspot open on direct internet")
+                isFailClosedBlocked = false
+                shellExecutor.exec(RootRules.buildTeardownCommands())
+            }
+            FailClosedAction.BLOCK_TRAFFIC -> {
+                // Default: BLOCK_TRAFFIC — keep Hotspot up behind DROP + blackhole lock so we can auto-resume when VPN returns
+                isFailClosedBlocked = true
+                val ifacesToBlock = appliedIfaces.ifEmpty { resolveTetheredInterfaces().toSet() }
+                HotspotShareLogger.warn(TAG, "Fail-closed BLOCK_TRAFFIC on RootBackend: installing blackhole + DROP rules on $ifacesToBlock")
+                shellExecutor.exec(RootRules.buildBlockTrafficCommands(ifacesToBlock))
+            }
         }
 
         _state.value = ShareState.Stopped(
@@ -337,14 +345,15 @@ class RootBackend(
         val activeKinds = appliedIfaces.map { LanSharingNetwork.getTetherKindForInterface(it) }.toSet()
         val stopWifi = activeKinds.isEmpty() || TetherKind.WIFI in activeKinds
         val stopUsb = LanSharingNetwork.USB_TETHER_ENABLED && TetherKind.USB in activeKinds
+        val stopEthernet = TetherKind.ETHERNET in activeKinds
         val stopBt = TetherKind.BLUETOOTH in activeKinds
+        val apkPath = runCatching { context.applicationInfo?.sourceDir }.getOrNull()
 
         if (stopWifi) {
-            val apkPath = runCatching { context.applicationInfo?.sourceDir }.getOrNull()
             if (!apkPath.isNullOrBlank()) {
                 runCatching {
                     shellExecutor.exec(
-                        "CLASSPATH=\"$apkPath\" /system/bin/app_process /system/bin ${RootTetherHelper::class.java.name} stop"
+                        "CLASSPATH=\"$apkPath\" /system/bin/app_process /system/bin ${RootTetherHelper::class.java.name} stop wifi"
                     )
                 }
             }
@@ -353,11 +362,37 @@ class RootBackend(
             }
         }
         if (stopUsb) {
+            if (!apkPath.isNullOrBlank()) {
+                runCatching {
+                    shellExecutor.exec(
+                        "CLASSPATH=\"$apkPath\" /system/bin/app_process /system/bin ${RootTetherHelper::class.java.name} stop usb"
+                    )
+                }
+            }
             runCatching {
                 shellExecutor.exec("cmd connectivity stop-tethering usb 2>/dev/null || cmd tethering stop-tethering usb 2>/dev/null || true")
             }
         }
+        if (stopEthernet) {
+            if (!apkPath.isNullOrBlank()) {
+                runCatching {
+                    shellExecutor.exec(
+                        "CLASSPATH=\"$apkPath\" /system/bin/app_process /system/bin ${RootTetherHelper::class.java.name} stop ethernet"
+                    )
+                }
+            }
+            runCatching {
+                shellExecutor.exec("cmd tethering stop-tethering ethernet 2>/dev/null || cmd connectivity stop-tethering ethernet 2>/dev/null || true")
+            }
+        }
         if (stopBt) {
+            if (!apkPath.isNullOrBlank()) {
+                runCatching {
+                    shellExecutor.exec(
+                        "CLASSPATH=\"$apkPath\" /system/bin/app_process /system/bin ${RootTetherHelper::class.java.name} stop bluetooth"
+                    )
+                }
+            }
             runCatching {
                 shellExecutor.exec("cmd connectivity stop-tethering bluetooth 2>/dev/null || cmd tethering stop-tethering bluetooth 2>/dev/null || true")
             }
@@ -367,14 +402,15 @@ class RootBackend(
                 val tm = context.getSystemService("tethering")
                 if (tm != null) {
                     val method = tm.javaClass.getMethod("stopTethering", Int::class.javaPrimitiveType)
-                    if (stopWifi) runCatching { method.invoke(tm, 0) }
+                    if (stopWifi) runCatching { method.invoke(tm, TETHERING_WIFI) }
                     if (stopUsb) {
-                        runCatching { method.invoke(tm, 1) }
+                        runCatching { method.invoke(tm, TETHERING_USB) }
                         if (appliedIfaces.any { it.lowercase().startsWith("ncm") }) {
-                            runCatching { method.invoke(tm, 4) }
+                            runCatching { method.invoke(tm, TETHERING_NCM) }
                         }
                     }
-                    if (stopBt) runCatching { method.invoke(tm, 2) }
+                    if (stopEthernet) runCatching { method.invoke(tm, TETHERING_ETHERNET) }
+                    if (stopBt) runCatching { method.invoke(tm, TETHERING_BLUETOOTH) }
                 }
             }
         }
@@ -447,14 +483,185 @@ class RootBackend(
         private const val WATCHER_INTERVAL_MS = 5_000L
         private const val VPN_MISSING_STRIKES = 2
         private const val TETHER_WAIT_TIMEOUT_MS = 10_000L
+        private const val TETHER_TOGGLE_WAIT_MS = 3_500L
         private const val TETHER_LOSS_DEBOUNCE_MS = 2_000L
         private const val ROOT_CACHE_TTL_MS = 30_000L
+
+        const val TETHERING_WIFI = 0
+        const val TETHERING_USB = 1
+        const val TETHERING_BLUETOOTH = 2
+        const val TETHERING_NCM = 4
+        const val TETHERING_ETHERNET = 5
 
         @Volatile
         private var cachedRootResult: Boolean? = null
 
         @Volatile
         private var cachedRootCheckedAtMs: Long = 0L
+
+        fun queryActiveTetherKinds(
+            context: Context,
+            executor: ShellExecutor = LibsuShellExecutor,
+        ): Set<TetherKind> {
+            val kinds = linkedSetOf<TetherKind>()
+            kinds += runCatching { LanSharingNetwork.getActiveTetherKinds(context) }.getOrDefault(emptySet())
+            if (runCatching { executor.isRoot() }.getOrDefault(false)) {
+                val dumpsysOut = runCatching {
+                    executor.exec("dumpsys tethering 2>/dev/null").out.joinToString("\n")
+                }.getOrDefault("")
+                if (dumpsysOut.isNotBlank()) {
+                    for (iface in UpstreamInspector.parseTetheredDownstreams(dumpsysOut)) {
+                        val lower = iface.trim().lowercase()
+                        val kind = if (lower.startsWith("wlan")) TetherKind.WIFI else LanSharingNetwork.getTetherKindForInterface(iface)
+                        if (kind != TetherKind.OTHER && (LanSharingNetwork.USB_TETHER_ENABLED || kind != TetherKind.USB)) {
+                            kinds += kind
+                        }
+                    }
+                }
+            }
+            return kinds
+        }
+
+        suspend fun setTetherTypeEnabled(
+            type: Int,
+            enabled: Boolean,
+            context: Context,
+            executor: ShellExecutor = LibsuShellExecutor,
+        ): Result<Unit> = withContext(Dispatchers.IO) {
+            if ((type == TETHERING_USB || type == TETHERING_NCM) && !LanSharingNetwork.USB_TETHER_ENABLED) {
+                return@withContext Result.failure(UnsupportedOperationException("USB tethering is currently disabled"))
+            }
+            if (!runCatching { executor.isRoot() }.getOrDefault(false)) {
+                return@withContext Result.failure(IllegalStateException("Root access is not available"))
+            }
+
+            val channelName = when (type) {
+                TETHERING_WIFI -> "wifi"
+                TETHERING_USB -> "usb"
+                TETHERING_NCM -> "ncm"
+                TETHERING_ETHERNET -> "ethernet"
+                TETHERING_BLUETOOTH -> "bluetooth"
+                else -> return@withContext Result.failure(IllegalArgumentException("Unsupported tether type: $type"))
+            }
+            val expectedKind = when (type) {
+                TETHERING_WIFI -> TetherKind.WIFI
+                TETHERING_USB, TETHERING_NCM -> TetherKind.USB
+                TETHERING_ETHERNET -> TetherKind.ETHERNET
+                TETHERING_BLUETOOTH -> TetherKind.BLUETOOTH
+                else -> TetherKind.OTHER
+            }
+            HotspotShareLogger.info(TAG, "Root setTetherTypeEnabled(type=$type/$channelName, enabled=$enabled)")
+
+            val apkPath = runCatching { context.applicationInfo?.sourceDir }.getOrNull()
+            val action = if (enabled) "start" else "stop"
+            if (!apkPath.isNullOrBlank()) {
+                val helperRes = runCatching {
+                    executor.exec(
+                        "CLASSPATH=\"$apkPath\" /system/bin/app_process /system/bin ${RootTetherHelper::class.java.name} $action $channelName"
+                    )
+                }.getOrNull()
+                if (helperRes?.isSuccess == true && awaitRootTetherKind(context, expectedKind, enabled, executor)) {
+                    HotspotShareLogger.info(TAG, "RootTetherHelper $action $channelName succeeded")
+                    return@withContext Result.success(Unit)
+                }
+                HotspotShareLogger.warn(
+                    TAG,
+                    "RootTetherHelper $action $channelName did not confirm (exit=${helperRes?.code}, err=${helperRes?.err?.joinToString("; ")}); trying shell fallbacks",
+                )
+            }
+
+            // Shell fallbacks per channel
+            val fallbackCmds = buildRootTetherFallbackCommands(type, enabled, executor)
+            for (cmd in fallbackCmds) {
+                val fbRes = runCatching { executor.exec(cmd) }.getOrNull()
+                if (awaitRootTetherKind(context, expectedKind, enabled, executor, timeoutMs = 1_500L)) {
+                    HotspotShareLogger.info(TAG, "Root fallback '$cmd' confirmed $action $channelName (exit=${fbRes?.code})")
+                    return@withContext Result.success(Unit)
+                }
+            }
+
+            val activeNow = expectedKind in queryActiveTetherKinds(context, executor)
+            if (activeNow == enabled) {
+                HotspotShareLogger.info(TAG, "Root $action $channelName confirmed active=$activeNow")
+                Result.success(Unit)
+            } else {
+                HotspotShareLogger.error(TAG, "Root failed to $action $channelName tethering (activeNow=$activeNow)")
+                Result.failure(
+                    IllegalStateException("Root failed to $action $channelName tethering"),
+                )
+            }
+        }
+
+        internal fun buildRootTetherFallbackCommands(
+            type: Int,
+            enabled: Boolean,
+            executor: ShellExecutor = LibsuShellExecutor,
+        ): List<String> {
+            val verb = if (enabled) "start-tethering" else "stop-tethering"
+            return when (type) {
+                TETHERING_WIFI -> if (enabled) {
+                    listOf(
+                        "cmd wifi start-tethered-hotspot 2>/dev/null",
+                        "cmd tethering start-tethering wifi 2>/dev/null",
+                        "cmd connectivity start-tethering wifi 2>/dev/null",
+                    )
+                } else {
+                    listOf(
+                        "cmd wifi stop-softap 2>/dev/null",
+                        "cmd tethering stop-tethering wifi 2>/dev/null",
+                        "cmd connectivity stop-tethering wifi 2>/dev/null",
+                    )
+                }
+                TETHERING_USB, TETHERING_NCM -> {
+                    val sysUsbState = runCatching {
+                        executor.exec("getprop sys.usb.state 2>/dev/null").out.firstOrNull().orEmpty().trim().lowercase()
+                    }.getOrDefault("")
+                    val keepAdb = sysUsbState.contains("adb")
+                    if (enabled) {
+                        val fn = if (type == TETHERING_NCM) "ncm" else "rndis"
+                        val usbFn = if (keepAdb) "$fn,adb" else fn
+                        listOf(
+                            "cmd tethering start-tethering usb 2>/dev/null",
+                            "cmd connectivity start-tethering usb 2>/dev/null",
+                            "svc usb setFunctions $usbFn 2>/dev/null",
+                        )
+                    } else {
+                        val restoreFn = if (keepAdb) "adb" else "mtp"
+                        listOf(
+                            "cmd tethering stop-tethering usb 2>/dev/null",
+                            "cmd tethering stop-tethering ncm 2>/dev/null",
+                            "cmd connectivity stop-tethering usb 2>/dev/null",
+                            "svc usb setFunctions $restoreFn 2>/dev/null",
+                        )
+                    }
+                }
+                TETHERING_ETHERNET -> listOf(
+                    "cmd tethering $verb ethernet 2>/dev/null",
+                    "cmd connectivity $verb ethernet 2>/dev/null",
+                )
+                TETHERING_BLUETOOTH -> listOf(
+                    "cmd tethering $verb bluetooth 2>/dev/null",
+                    "cmd connectivity $verb bluetooth 2>/dev/null",
+                )
+                else -> emptyList()
+            }
+        }
+
+        private suspend fun awaitRootTetherKind(
+            context: Context,
+            kind: TetherKind,
+            targetEnabled: Boolean,
+            executor: ShellExecutor,
+            timeoutMs: Long = TETHER_TOGGLE_WAIT_MS,
+        ): Boolean {
+            val deadline = System.currentTimeMillis() + timeoutMs
+            while (System.currentTimeMillis() < deadline) {
+                val isActive = kind in queryActiveTetherKinds(context, executor)
+                if (isActive == targetEnabled) return true
+                delay(250L)
+            }
+            return (kind in queryActiveTetherKinds(context, executor)) == targetEnabled
+        }
 
         fun isRootAvailable(forceRefresh: Boolean = false): Boolean {
             if (!forceRefresh) {
@@ -515,10 +722,16 @@ class RootBackend(
 
             if (tethered.isEmpty()) {
                 runCatching {
+                    val cm = context.getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager
+                    @Suppress("DEPRECATION")
+                    val knownIfaces = cm?.allNetworks?.toList().orEmpty()
+                        .mapNotNull { net -> cm?.getLinkProperties(net)?.interfaceName?.lowercase() }
+                        .toSet()
                     val ifaces = NetworkInterface.getNetworkInterfaces()?.toList() ?: emptyList()
-                    val candidateRegex = Regex("""^(?:ap\d+|wlan[1-9]\d*|swlan\d+|softap\d*|rndis\d+|usb\d+|ncm\d+|bt-pan\d*|bnep\d*)""")
+                    val candidateRegex = Regex("""^(?:ap\d+|wlan[1-9]\d*|swlan\d+|softap\d*|rndis\d+|usb\d+|ncm\d+|eth\d+|enx[0-9a-f]+|usb_eth\d*|bt-pan\d*|bnep\d*)""")
                     for (nif in ifaces) {
                         val isUp = runCatching { nif.isUp }.getOrDefault(false)
+                        if (nif.name.lowercase() in knownIfaces) continue
                         if (isUp && (candidateRegex.containsMatchIn(nif.name) || LanSharingNetwork.isHotspotInterfaceName(nif.name))) {
                             val hasTetherIp = nif.inetAddresses.toList().any { addr ->
                                 val ip = addr.hostAddress ?: ""

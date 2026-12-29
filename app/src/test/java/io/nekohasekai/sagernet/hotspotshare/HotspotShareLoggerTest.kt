@@ -301,6 +301,8 @@ class HotspotShareLoggerTest {
     @Test
     fun countEntries_andExtendedClassification_handleHevTunnelAndAutoConnect() {
         assertEquals(HotspotShareLogger.LogSource.SHIZUKU, HotspotShareLogger.classifyTagSource("HevTunnel"))
+        assertEquals(HotspotShareLogger.LogSource.SHIZUKU, HotspotShareLogger.classifyTagSource("TetheringBypass-Shizuku"))
+        assertEquals(HotspotShareLogger.LogSource.ROOT, HotspotShareLogger.classifyTagSource("TetheringBypass-Root"))
         assertEquals(HotspotShareLogger.LogSource.PROXY, HotspotShareLogger.classifyTagSource("AutoConnect"))
 
         val logs = listOf(

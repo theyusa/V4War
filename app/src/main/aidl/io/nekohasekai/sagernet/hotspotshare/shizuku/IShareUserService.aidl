@@ -31,7 +31,7 @@ interface IShareUserService {
     boolean adoptExistingTestNetwork(String expectedIface);
 
     /**
-     * Ensures all supported channels present in targetMask (1=WIFI, 2=USB when enabled) are started,
+     * Ensures all supported channels present in targetMask (1=WIFI, 2=USB, 4=ETHERNET) are started,
      * used to finish a downstream restart after a binder reset.
      */
     boolean ensureTetherMaskStarted(int targetMask, boolean preferNcm);
@@ -123,18 +123,18 @@ interface IShareUserService {
     void destroy();
 
     /**
-     * Starts a specific tethering channel type (0=WIFI; 1=USB, 4=NCM when enabled).
+     * Starts a specific tethering channel type (0=WIFI, 1=USB, 4=NCM, 5=ETHERNET).
      */
     boolean startTetheringType(int type);
 
     /**
-     * Stops a specific tethering channel type (0=WIFI; 1=USB, 4=NCM when enabled).
+     * Stops a specific tethering channel type (0=WIFI, 1=USB, 4=NCM, 5=ETHERNET).
      */
     void stopTetheringType(int type);
 
     /**
      * Returns bitmask of currently active supported tethering channels
-     * (1=WIFI, 2=USB when enabled).
+     * (1=WIFI, 2=USB, 4=ETHERNET).
      */
     int getActiveTetherMask();
 

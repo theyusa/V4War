@@ -679,6 +679,9 @@ object LanSharingLogics {
 
         /** Shizuku/Root + stop: the hotspot was turned off to prevent any leak. */
         HOTSPOT_STOPPED,
+
+        /** Shizuku/Root + none: hotspot left open on direct internet without blocking or turning off. */
+        DO_NOTHING_DIRECT,
     }
 
     /**
@@ -694,6 +697,7 @@ object LanSharingLogics {
         return when {
             method == ShareMethod.LAN_PROXY -> VpnLostNotice.LAN_PROXY_DROPPED
             failClosed == FailClosedAction.BLOCK_TRAFFIC -> VpnLostNotice.BLOCK_TRAFFIC_PROTECTED
+            failClosed == FailClosedAction.DO_NOTHING -> VpnLostNotice.DO_NOTHING_DIRECT
             else -> VpnLostNotice.HOTSPOT_STOPPED
         }
     }

@@ -207,7 +207,7 @@ class LanSharingActivity : ThemedActivity(), SagerConnection.Callback {
     private var lastAppliedShareMethod: String = "auto"
     private var lastAppliedFailClosed: String = "block"
     private val shareMethodCodes = listOf("auto", "shizuku", "root", "lan_proxy")
-    private val failClosedCodes = listOf("block", "stop")
+    private val failClosedCodes = listOf("block", "stop", "none")
 
     private var netStateReceiver: BroadcastReceiver? = null
     private var refreshNetworkJob: Job? = null
@@ -945,10 +945,15 @@ class LanSharingActivity : ThemedActivity(), SagerConnection.Callback {
                     rootCheckedOnce = true
                     pendingForceRootCheck = false
                 }
+                val isRootSelected = isRootShareModeActiveOrSelected()
                 val tetherKinds = runCatching {
-                    LanSharingNetwork.getActiveTetherKinds(this@LanSharingActivity)
+                    if (isRootSelected && cachedRootAvailable) {
+                        RootBackend.queryActiveTetherKinds(this@LanSharingActivity)
+                    } else {
+                        LanSharingNetwork.getActiveTetherKinds(this@LanSharingActivity)
+                    }
                 }.getOrDefault(emptySet())
-                val useShizukuMask = cachedShizukuRunning && cachedShizukuGranted && !isRootShareModeActiveOrSelected()
+                val useShizukuMask = cachedShizukuRunning && cachedShizukuGranted && !isRootSelected
                 val tetherMask = if (useShizukuMask) {
                     runCatching {
                         ShizukuBackend.refreshActiveTetherMask(
@@ -1824,6 +1829,7 @@ class LanSharingActivity : ThemedActivity(), SagerConnection.Callback {
     private fun failClosedEntries(): List<String> = listOf(
         getString(R.string.hotspot_share_fail_closed_block),
         getString(R.string.hotspot_share_fail_closed_stop),
+        getString(R.string.hotspot_share_fail_closed_none),
     )
 
     private fun updateShareMethodSelectorText(code: String) {
@@ -1858,6 +1864,10 @@ class LanSharingActivity : ThemedActivity(), SagerConnection.Callback {
             if (DataStore.hotspotQuotaBypass == newEnabled) return
             DataStore.hotspotQuotaBypass = newEnabled
             val ttl = DataStore.hotspotBypassTtl.coerceIn(64, 65)
+            HotspotShareLogger.info(
+                "TetheringBypass",
+                "UI quota bypass toggled -> enabled=$newEnabled, ttl=$ttl, shareEnabled=${DataStore.hotspotShareEnabled}",
+            )
             render(newEnabled, ttl)
             io.nekohasekai.sagernet.utils.HapticHelper.perform(
                 this,
@@ -1878,6 +1888,10 @@ class LanSharingActivity : ThemedActivity(), SagerConnection.Callback {
         binding.btnQuotaBypassTtl.setOnClickListener {
             val nextTtl = if (DataStore.hotspotBypassTtl == 64) 65 else 64
             DataStore.hotspotBypassTtl = nextTtl
+            HotspotShareLogger.info(
+                "TetheringBypass",
+                "UI quota bypass TTL changed -> ttl=$nextTtl, enabled=${DataStore.hotspotQuotaBypass}",
+            )
             render(DataStore.hotspotQuotaBypass, nextTtl)
             io.nekohasekai.sagernet.utils.HapticHelper.perform(
                 this,
@@ -2007,12 +2021,13 @@ class LanSharingActivity : ThemedActivity(), SagerConnection.Callback {
                 if (selectedCode != lastAppliedFailClosed) {
                     lastAppliedFailClosed = selectedCode
                     DataStore.hotspotShareFailClosed = selectedCode
+                    HotspotShareLogger.info("HotspotShare", "UI fail-closed action changed -> $selectedCode")
                     updateFailClosedSelectorText(selectedCode)
                 }
             }
         }
 
-        // Active Tethering Channels filter chips (Wi-Fi / USB coming soon / Root-only Bluetooth)
+        // Active Tethering Channels filter chips (Wi-Fi / USB / Ethernet / Root-only Bluetooth)
         binding.chipTetherWifi.setOnClickListener {
             onTetherChannelChipClicked(
                 tetherType = ShizukuBackend.TETHERING_WIFI,
@@ -2033,10 +2048,24 @@ class LanSharingActivity : ThemedActivity(), SagerConnection.Callback {
                 labelRes = R.string.hotspot_share_tether_channel_usb,
             )
         }
+        binding.chipTetherEthernet.setOnClickListener {
+            onTetherChannelChipClicked(
+                tetherType = ShizukuBackend.TETHERING_ETHERNET,
+                kind = TetherKind.ETHERNET,
+                maskBit = ShizukuBackend.TETHER_MASK_ETHERNET,
+                labelRes = R.string.hotspot_share_tether_channel_ethernet,
+            )
+        }
         binding.chipTetherBluetooth.setOnClickListener {
-            renderTetherChannelChips()
             if (isRootShareModeActiveOrSelected()) {
-                openSystemHotspotSettings(preferAllTethering = true)
+                onTetherChannelChipClicked(
+                    tetherType = RootBackend.TETHERING_BLUETOOTH,
+                    kind = TetherKind.BLUETOOTH,
+                    maskBit = 0,
+                    labelRes = R.string.hotspot_share_tether_channel_bt,
+                )
+            } else {
+                renderTetherChannelChips()
             }
         }
 
@@ -2126,6 +2155,12 @@ class LanSharingActivity : ThemedActivity(), SagerConnection.Callback {
             binding.chipTetherUsb.alpha = 0.55f
         }
 
+        binding.chipTetherEthernet.isCheckable = true
+        binding.chipTetherEthernet.isEnabled = true
+        binding.chipTetherEthernet.alpha = 1f
+        binding.chipTetherEthernet.isChecked =
+            isTetherChannelActive(TetherKind.ETHERNET, ShizukuBackend.TETHER_MASK_ETHERNET)
+
         if (isRootMode) {
             binding.chipTetherBluetooth.visibility = View.VISIBLE
             binding.chipTetherBluetooth.isEnabled = true
@@ -2139,6 +2174,7 @@ class LanSharingActivity : ThemedActivity(), SagerConnection.Callback {
     private fun setTetherChannelChipsEnabled(enabled: Boolean) {
         binding.chipTetherWifi.isEnabled = enabled
         binding.chipTetherUsb.isEnabled = enabled && LanSharingNetwork.USB_TETHER_ENABLED
+        binding.chipTetherEthernet.isEnabled = enabled
         if (isRootShareModeActiveOrSelected()) {
             binding.chipTetherBluetooth.isEnabled = enabled
         }
@@ -2155,6 +2191,13 @@ class LanSharingActivity : ThemedActivity(), SagerConnection.Callback {
                 ClientShareRoute.HOTSPOT_LAN_PROXY -> R.string.lan_sharing_device_route_usb_proxy
                 ClientShareRoute.HOTSPOT_IDLE,
                 ClientShareRoute.LAN_PROXY -> R.string.lan_sharing_device_route_usb_idle
+            }
+            TetherKind.ETHERNET -> when (route) {
+                ClientShareRoute.HOTSPOT_SHIZUKU -> R.string.lan_sharing_device_route_eth_shizuku
+                ClientShareRoute.HOTSPOT_ROOT -> R.string.lan_sharing_device_route_eth_root
+                ClientShareRoute.HOTSPOT_LAN_PROXY -> R.string.lan_sharing_device_route_eth_proxy
+                ClientShareRoute.HOTSPOT_IDLE,
+                ClientShareRoute.LAN_PROXY -> R.string.lan_sharing_device_route_eth_idle
             }
             TetherKind.BLUETOOTH -> when (route) {
                 ClientShareRoute.HOTSPOT_SHIZUKU -> R.string.lan_sharing_device_route_bt_shizuku
@@ -2198,40 +2241,62 @@ class LanSharingActivity : ThemedActivity(), SagerConnection.Callback {
 
         lifecycleScope.launch {
             try {
-                val (shizukuRunning, shizukuGranted) = withContext(Dispatchers.IO) {
+                val (shizukuRunning, shizukuGranted, rootReady) = withContext(Dispatchers.IO) {
                     val running = ShizukuBackend.isShizukuRunning()
                     val granted = running && ShizukuBackend.isShizukuGranted(this@LanSharingActivity)
+                    val root = RootBackend.isRootAvailable()
                     cachedShizukuRunning = running
                     cachedShizukuGranted = granted
-                    running to granted
+                    cachedRootAvailable = root
+                    Triple(running, granted, root)
                 }
                 if (isFinishing || isDestroyed) return@launch
 
-                if (!shizukuRunning || !shizukuGranted) {
+                val preferRoot = tetherType == RootBackend.TETHERING_BLUETOOTH ||
+                    (isRootShareModeActiveOrSelected() && rootReady) ||
+                    ((!shizukuRunning || !shizukuGranted) && rootReady)
+
+                if (!preferRoot && (!shizukuRunning || !shizukuGranted)) {
                     showShareNotice(getText(R.string.hotspot_share_tether_shizuku_required)) {
                         openSystemHotspotSettings(preferAllTethering = preferAllTethering)
                     }
                     return@launch
                 }
 
-                val result = ShizukuBackend.setTetherTypeEnabled(
-                    type = tetherType,
-                    enabled = targetEnabled,
-                    context = this@LanSharingActivity,
-                )
+                val result = if (preferRoot) {
+                    RootBackend.setTetherTypeEnabled(
+                        type = tetherType,
+                        enabled = targetEnabled,
+                        context = this@LanSharingActivity,
+                    )
+                } else {
+                    ShizukuBackend.setTetherTypeEnabled(
+                        type = tetherType,
+                        enabled = targetEnabled,
+                        context = this@LanSharingActivity,
+                    )
+                }
                 if (result.isSuccess) {
                     delay(450L)
                 }
                 val (updatedKinds, updatedMask) = withContext(Dispatchers.IO) {
                     val kinds = runCatching {
-                        LanSharingNetwork.getActiveTetherKinds(this@LanSharingActivity)
+                        if (preferRoot) {
+                            RootBackend.queryActiveTetherKinds(this@LanSharingActivity)
+                        } else {
+                            LanSharingNetwork.getActiveTetherKinds(this@LanSharingActivity)
+                        }
                     }.getOrDefault(emptySet())
-                    val mask = runCatching {
-                        ShizukuBackend.refreshActiveTetherMask(
-                            this@LanSharingActivity,
-                            force = true,
-                        )
-                    }.getOrDefault(0)
+                    val mask = if (!preferRoot) {
+                        runCatching {
+                            ShizukuBackend.refreshActiveTetherMask(
+                                this@LanSharingActivity,
+                                force = true,
+                            )
+                        }.getOrDefault(0)
+                    } else {
+                        0
+                    }
                     kinds to mask
                 }
                 if (isFinishing || isDestroyed) return@launch
@@ -2240,6 +2305,11 @@ class LanSharingActivity : ThemedActivity(), SagerConnection.Callback {
 
                 val channelNowActive = isTetherChannelActive(kind, maskBit)
                 if (result.isSuccess && channelNowActive == targetEnabled) {
+                    val logTag = if (preferRoot) "RootShare" else "ShizukuShare"
+                    HotspotShareLogger.info(
+                        logTag,
+                        "Tether channel toggled: $channelName (type=$tetherType) -> enabled=$targetEnabled, activeKinds=$updatedKinds, mask=$updatedMask",
+                    )
                     showShareNotice(
                         getString(
                             if (targetEnabled) {
@@ -2256,11 +2326,15 @@ class LanSharingActivity : ThemedActivity(), SagerConnection.Callback {
                     val detail = result.exceptionOrNull()?.message.orEmpty()
                     HotspotShareLogger.warn(
                         "HotspotShare",
-                        "Tether channel toggle incomplete ($channelName, targetEnabled=$targetEnabled, activeNow=$channelNowActive): $detail",
+                        "Tether channel toggle incomplete ($channelName, preferRoot=$preferRoot, targetEnabled=$targetEnabled, activeNow=$channelNowActive): $detail",
                     )
                     val msg = when {
                         targetEnabled && !channelNowActive && tetherType == ShizukuBackend.TETHERING_USB ->
                             getString(R.string.hotspot_share_tether_usb_not_active)
+                        targetEnabled && !channelNowActive && tetherType == ShizukuBackend.TETHERING_ETHERNET ->
+                            getString(R.string.hotspot_share_tether_ethernet_not_active)
+                        targetEnabled && !channelNowActive && tetherType == RootBackend.TETHERING_BLUETOOTH ->
+                            getString(R.string.hotspot_share_tether_bt_not_active)
                         preferAllTethering ||
                             detail.contains("SecurityException", ignoreCase = true) ||
                             detail.contains("permission", ignoreCase = true) ||
@@ -2516,10 +2590,20 @@ class LanSharingActivity : ThemedActivity(), SagerConnection.Callback {
         val pref = SharePreference.fromCode(DataStore.hotspotShareMethod)
         val snap = HotspotShareStateStore.snapshot()
         val vpnConnected = DataStore.serviceState.connected
+        val channels = activeTetherKinds.joinToString("+").ifEmpty { "none" }
+        val bypassEnabled = DataStore.hotspotQuotaBypass
+        val bypassTtl = DataStore.hotspotBypassTtl.coerceIn(64, 65)
+        val failClosed = FailClosedAction.fromCode(DataStore.hotspotShareFailClosed)
         HotspotShareLogger.info(
             "HotspotShare",
-            "Diagnostic logging enabled (state=${snap.javaClass.simpleName}, pref=$pref, vpn=$vpnConnected, shizuku=$cachedShizukuRunning/$cachedShizukuGranted, adb5555=$cachedAdb5555Open, root=$cachedRootAvailable)",
+            "Diagnostic logging enabled (state=${snap.javaClass.simpleName}, pref=$pref, failClosed=${failClosed.code}, vpn=$vpnConnected, shizuku=$cachedShizukuRunning/$cachedShizukuGranted, adb5555=$cachedAdb5555Open, root=$cachedRootAvailable, channels=$channels, mask=$activeTetherMask, quotaBypass=$bypassEnabled, ttl=$bypassTtl)",
         )
+        if (bypassEnabled) {
+            HotspotShareLogger.info(
+                "TetheringBypass",
+                "Quota bypass config: enabled=true, ttl=$bypassTtl, vpnMasking=$vpnConnected",
+            )
+        }
         if (DataStore.allowLanAccess) {
             val authOn = DataStore.inboundAuth && DataStore.inboundUser.isNotBlank()
             HotspotShareLogger.info(
@@ -3038,6 +3122,8 @@ class LanSharingActivity : ThemedActivity(), SagerConnection.Callback {
                                 )
                             LanSharingLogics.VpnLostNotice.HOTSPOT_STOPPED ->
                                 getString(R.string.hotspot_share_vpn_dropped_warn)
+                            LanSharingLogics.VpnLostNotice.DO_NOTHING_DIRECT ->
+                                getString(R.string.hotspot_share_vpn_dropped_direct_warn)
                         }
                     }
                     else -> getString(R.string.hotspot_share_leak_warn)
@@ -3157,11 +3243,10 @@ class LanSharingActivity : ThemedActivity(), SagerConnection.Callback {
         ShareFailure.TETHER_LOST -> getString(R.string.hotspot_share_err_hotspot_off)
         ShareFailure.BACKEND_DIED -> getString(R.string.hotspot_share_err_died)
         ShareFailure.VPN_LOST -> {
-            val failClosed = FailClosedAction.fromCode(DataStore.hotspotShareFailClosed)
-            if (failClosed == FailClosedAction.BLOCK_TRAFFIC) {
-                getString(R.string.hotspot_share_traffic_blocked_warn)
-            } else {
-                getString(R.string.hotspot_share_vpn_dropped_warn)
+            when (FailClosedAction.fromCode(DataStore.hotspotShareFailClosed)) {
+                FailClosedAction.BLOCK_TRAFFIC -> getString(R.string.hotspot_share_traffic_blocked_warn)
+                FailClosedAction.DO_NOTHING -> getString(R.string.hotspot_share_vpn_dropped_direct_warn)
+                FailClosedAction.STOP_HOTSPOT -> getString(R.string.hotspot_share_vpn_dropped_warn)
             }
         }
         ShareFailure.BACKEND_NOT_IMPLEMENTED,

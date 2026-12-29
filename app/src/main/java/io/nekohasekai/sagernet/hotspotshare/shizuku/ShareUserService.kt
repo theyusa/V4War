@@ -236,7 +236,7 @@ class ShareUserService : IShareUserService.Stub {
                         val raw = args?.firstOrNull() as? Collection<*>
                         if (raw != null) {
                             val parsed = ArrayList<CachedTetherClient>()
-                            var wifiClientCount = 0
+                            var activeClientCount = 0
                             for (client in raw) {
                                 if (client == null) continue
                                 val tetheringType = runCatching {
@@ -248,8 +248,12 @@ class ShareUserService : IShareUserService.Stub {
                                 ) {
                                     continue
                                 }
-                                if (tetheringType == TETHERING_WIFI) {
-                                    wifiClientCount++
+                                if (tetheringType == TETHERING_WIFI ||
+                                    tetheringType == TETHERING_USB ||
+                                    tetheringType == TETHERING_NCM ||
+                                    tetheringType == TETHERING_ETHERNET
+                                ) {
+                                    activeClientCount++
                                 }
                                 val mac = runCatching {
                                     client.javaClass.getMethod("getMacAddress").invoke(client)?.toString()
@@ -275,7 +279,7 @@ class ShareUserService : IShareUserService.Stub {
                                 }
                             }
                             cachedTetherClients = parsed
-                            cachedTetherWifiClientCount.set(wifiClientCount)
+                            cachedTetherWifiClientCount.set(activeClientCount)
                         }
                     }
                 }
@@ -832,9 +836,9 @@ class ShareUserService : IShareUserService.Stub {
         val tm = tetheringManager ?: throw IllegalStateException("TetheringManager is not ready")
         ensureWatchdogAsync()
         val allowedMask = if (LanSharingNetwork.USB_TETHER_ENABLED) {
-            targetMask and (TETHER_MASK_WIFI or TETHER_MASK_USB)
+            targetMask and (TETHER_MASK_WIFI or TETHER_MASK_USB or TETHER_MASK_ETHERNET)
         } else {
-            targetMask and TETHER_MASK_WIFI
+            targetMask and (TETHER_MASK_WIFI or TETHER_MASK_ETHERNET)
         }
         val desired = if (allowedMask != 0) allowedMask else TETHER_MASK_WIFI
         val currentMask = getActiveTetherMask()
@@ -880,6 +884,7 @@ class ShareUserService : IShareUserService.Stub {
         val alreadyActive = when (type) {
             TETHERING_WIFI -> (activeMask and TETHER_MASK_WIFI) != 0
             TETHERING_USB, TETHERING_NCM -> (activeMask and TETHER_MASK_USB) != 0
+            TETHERING_ETHERNET -> (activeMask and TETHER_MASK_ETHERNET) != 0
             else -> false
         }
         if (alreadyActive) {
@@ -890,6 +895,7 @@ class ShareUserService : IShareUserService.Stub {
         return when (type) {
             TETHERING_WIFI -> startWifiTetheringWithFallback(tm, ctx)
             TETHERING_USB, TETHERING_NCM -> startUsbTetheringWithFallback(tm, ctx, type)
+            TETHERING_ETHERNET -> startEthernetTetheringWithFallback(tm, ctx)
             else -> startViaTetheringRequest(tm, type, isExempt = true) ||
                 startViaTetheringRequest(tm, type, isExempt = false)
         }
@@ -904,6 +910,7 @@ class ShareUserService : IShareUserService.Stub {
             TETHERING_USB, TETHERING_NCM -> if (LanSharingNetwork.USB_TETHER_ENABLED) {
                 stopUsbTetheringInternal(tm, ctx, type)
             }
+            TETHERING_ETHERNET -> stopEthernetTetheringInternal(tm, ctx)
             TETHERING_BLUETOOTH_TYPE -> Unit
             else -> invokeStopTethering(tm, type)
         }
@@ -951,6 +958,8 @@ class ShareUserService : IShareUserService.Stub {
             runCatching { setPreferTestNetworks(true) }
         }
 
+        val altType = if (requestedType == TETHERING_NCM) TETHERING_USB else TETHERING_NCM
+
         // Try direct TetheringRequest FIRST: resetting USB prematurely when sys.usb.state is
         // already `rndis,adb` bounces the USB gadget and resets adbd before TetheringRequest runs.
         if (startViaTetheringRequest(tm, requestedType, isExempt = true) && awaitUsbMaskActive(ctx)) {
@@ -960,11 +969,17 @@ class ShareUserService : IShareUserService.Stub {
         val postFirstObs = runCatching { inspector.observeTethering() }.getOrNull()
         val usbAvailErrors = postFirstObs?.let {
             UpstreamInspector.parseAvailableDownstreamErrors(it.rawOutput)
-                .filterKeys { iface -> isUsbDownstreamName(iface) }
+                .filter { (iface, code) -> isUsbDownstreamName(iface) && code != 0 }
         }.orEmpty()
         val sysUsbState = runShellWithResult(listOf("getprop", "sys.usb.state")).second.trim().lowercase()
         val postFirstMask = computeActiveTetherMask(ctx, postFirstObs?.tetheredDownstreams.orEmpty())
         if ((postFirstMask and TETHER_MASK_USB) != 0) {
+            return true
+        }
+
+        // Cross-try the alternate USB protocol (NCM <-> RNDIS) before bouncing the USB gadget,
+        // since Android 13-16 devices may only expose NCM or RNDIS depending on kernel/ROM.
+        if (startViaTetheringRequest(tm, altType, isExempt = true) && awaitUsbMaskActive(ctx)) {
             return true
         }
 
@@ -982,6 +997,9 @@ class ShareUserService : IShareUserService.Stub {
         }
 
         if (startViaTetheringRequest(tm, requestedType, isExempt = false) && awaitUsbMaskActive(ctx)) {
+            return true
+        }
+        if (startViaTetheringRequest(tm, altType, isExempt = false) && awaitUsbMaskActive(ctx)) {
             return true
         }
 
@@ -1019,12 +1037,49 @@ class ShareUserService : IShareUserService.Stub {
 
         val finalErrors = runCatching {
             UpstreamInspector.parseAvailableDownstreamErrors(inspector.observeTethering().rawOutput)
-                .filterKeys { iface -> isUsbDownstreamName(iface) }
+                .filter { (iface, code) -> isUsbDownstreamName(iface) && code != 0 }
         }.getOrDefault(emptyMap())
         HotspotShareLogger.warn(
             TAG,
             "startUsbTetheringWithFallback(type=$requestedType) failed across all fallbacks (availErrors=$finalErrors)",
         )
+        return false
+    }
+
+    private fun startEthernetTetheringWithFallback(tm: Any, ctx: Context): Boolean {
+        if (activeInterfaceName != null) {
+            runCatching { setPreferTestNetworks(true) }
+        }
+        if (startViaTetheringRequest(tm, TETHERING_ETHERNET, isExempt = true) && awaitEthernetMaskActive(ctx)) {
+            return true
+        }
+        if (startViaTetheringRequest(tm, TETHERING_ETHERNET, isExempt = false) && awaitEthernetMaskActive(ctx)) {
+            return true
+        }
+        for (cmd in listOf(
+            listOf("cmd", "tethering", "start-tethering", "ethernet"),
+            listOf("cmd", "connectivity", "start-tethering", "ethernet"),
+        )) {
+            val (exitCode, out) = runShellWithResult(cmd)
+            HotspotShareLogger.info(TAG, "Fallback '${cmd.joinToString(" ")}' -> exit=$exitCode out=${out.trim()}")
+            if (exitCode == 0 && awaitEthernetMaskActive(ctx)) {
+                return true
+            }
+        }
+        HotspotShareLogger.warn(TAG, "startEthernetTetheringWithFallback failed across all fallbacks")
+        return false
+    }
+
+    private fun awaitEthernetMaskActive(ctx: Context): Boolean {
+        val deadline = System.currentTimeMillis() + USB_FALLBACK_SETTLE_MS
+        while (System.currentTimeMillis() < deadline) {
+            val mask = computeActiveTetherMask(
+                ctx,
+                runCatching { inspector.observeTethering().tetheredDownstreams }.getOrDefault(emptyList()),
+            )
+            if ((mask and TETHER_MASK_ETHERNET) != 0) return true
+            runCatching { Thread.sleep(POLL_INTERVAL_MS) }
+        }
         return false
     }
 
@@ -1061,6 +1116,9 @@ class ShareUserService : IShareUserService.Stub {
         if (LanSharingNetwork.USB_TETHER_ENABLED && (mask and TETHER_MASK_USB) != 0) {
             stopUsbTetheringInternal(tm, ctx, if (hasNcm) TETHERING_NCM else TETHERING_USB)
         }
+        if ((mask and TETHER_MASK_ETHERNET) != 0) {
+            stopEthernetTetheringInternal(tm, ctx)
+        }
     }
 
     private fun startMaskChannels(tm: Any, ctx: Context, mask: Int, hasNcm: Boolean): Boolean {
@@ -1075,6 +1133,11 @@ class ShareUserService : IShareUserService.Stub {
             val usbOk = startUsbTetheringWithFallback(tm, ctx, usbType) ||
                 (hasNcm && startUsbTetheringWithFallback(tm, ctx, TETHERING_USB))
             if (usbOk) anyStarted = true
+        }
+        if ((mask and TETHER_MASK_ETHERNET) != 0) {
+            if (startEthernetTetheringWithFallback(tm, ctx)) {
+                anyStarted = true
+            }
         }
         return anyStarted
     }
@@ -1552,6 +1615,16 @@ class ShareUserService : IShareUserService.Stub {
         return stoppedRequested || stoppedAlt || cmStopped
     }
 
+    private fun stopEthernetTetheringInternal(tm: Any, ctx: Context): Boolean {
+        val stopped = invokeStopTethering(tm, TETHERING_ETHERNET)
+        if ((computeActiveTetherMask(ctx, runCatching { inspector.observeTethering().tetheredDownstreams }.getOrDefault(emptyList())) and TETHER_MASK_ETHERNET) != 0) {
+            runShellWithResult(listOf("cmd", "tethering", "stop-tethering", "ethernet"))
+            runShellWithResult(listOf("cmd", "connectivity", "stop-tethering", "ethernet"))
+        }
+        waitForTetherMaskStopped(ctx, TETHER_MASK_ETHERNET)
+        return stopped
+    }
+
     private fun stopTetheringInternal(tm: Any, ctx: Context, mask: Int): Boolean {
         val hasNcm = hasActiveNcmDownstream(ctx)
         var any = false
@@ -1560,6 +1633,9 @@ class ShareUserService : IShareUserService.Stub {
         }
         if (LanSharingNetwork.USB_TETHER_ENABLED && (mask and TETHER_MASK_USB) != 0) {
             if (stopUsbTetheringInternal(tm, ctx, if (hasNcm) TETHERING_NCM else TETHERING_USB)) any = true
+        }
+        if ((mask and TETHER_MASK_ETHERNET) != 0) {
+            if (stopEthernetTetheringInternal(tm, ctx)) any = true
         }
         return any
     }
@@ -1776,7 +1852,7 @@ class ShareUserService : IShareUserService.Stub {
 
     companion object {
         private const val TAG = "ShareUserService"
-        const val CONTRACT_VERSION = 13
+        const val CONTRACT_VERSION = 14
 
         /** Matches rikka.shizuku.ShizukuApiConstants.USER_SERVICE_TRANSACTION_destroy. */
         private const val TRANSACTION_SHIZUKU_DESTROY = 16777115
@@ -1790,9 +1866,11 @@ class ShareUserService : IShareUserService.Stub {
         const val TETHERING_USB = 1
         private const val TETHERING_BLUETOOTH_TYPE = 2
         const val TETHERING_NCM = 4
+        const val TETHERING_ETHERNET = 5
 
         const val TETHER_MASK_WIFI = 1
         const val TETHER_MASK_USB = 2
+        const val TETHER_MASK_ETHERNET = 4
 
         internal const val WIFI_AP_STATE_DISABLING = 10
         internal const val WIFI_AP_STATE_DISABLED = 11
@@ -1921,6 +1999,9 @@ class ShareUserService : IShareUserService.Stub {
             if (usbEnabled && (targetMask and TETHER_MASK_USB) != 0) {
                 if (cachedDownstreams.any { isUsbDownstreamName(it) }) return false
             }
+            if ((targetMask and TETHER_MASK_ETHERNET) != 0) {
+                if (cachedDownstreams.any { isEthernetDownstreamName(it) }) return false
+            }
             return true
         }
 
@@ -1933,9 +2014,13 @@ class ShareUserService : IShareUserService.Stub {
         internal fun isUsbDownstreamName(iface: String): Boolean =
             LanSharingNetwork.getTetherKindForInterface(iface) == TetherKind.USB
 
+        internal fun isEthernetDownstreamName(iface: String): Boolean =
+            LanSharingNetwork.getTetherKindForInterface(iface) == TetherKind.ETHERNET
+
         internal fun isAnyTetherDownstreamName(iface: String): Boolean =
             isWifiDownstreamName(iface) ||
-                (LanSharingNetwork.USB_TETHER_ENABLED && isUsbDownstreamName(iface))
+                (LanSharingNetwork.USB_TETHER_ENABLED && isUsbDownstreamName(iface)) ||
+                isEthernetDownstreamName(iface)
 
         internal fun extractTetheredIfaceNames(raw: Collection<*>): List<String> =
             raw.mapNotNull { item ->
@@ -1985,6 +2070,7 @@ class ShareUserService : IShareUserService.Stub {
                 mask = mask or when {
                     isWifiDownstreamName(iface) -> TETHER_MASK_WIFI
                     usbEnabled && isUsbDownstreamName(iface) -> TETHER_MASK_USB
+                    isEthernetDownstreamName(iface) -> TETHER_MASK_ETHERNET
                     else -> 0
                 }
             }
@@ -1992,6 +2078,7 @@ class ShareUserService : IShareUserService.Stub {
                 mask = mask or when (LanSharingNetwork.getTetherKindForInterface(iface)) {
                     TetherKind.WIFI -> TETHER_MASK_WIFI
                     TetherKind.USB -> if (usbEnabled) TETHER_MASK_USB else 0
+                    TetherKind.ETHERNET -> TETHER_MASK_ETHERNET
                     TetherKind.BLUETOOTH,
                     TetherKind.OTHER -> 0
                 }

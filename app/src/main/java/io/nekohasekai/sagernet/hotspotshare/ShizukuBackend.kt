@@ -469,6 +469,28 @@ class ShizukuBackend(
                 return@withLock
             }
 
+            if (action == FailClosedAction.DO_NOTHING) {
+                if (pausedForVpnDrop && _state.value is ShareState.Stopped) return@withLock
+                HotspotShareLogger.info(
+                    TAG,
+                    "Fail-closed DO_NOTHING triggered on VPN drop: releasing test network and leaving hotspot open on direct internet"
+                )
+                pausedSafetyJob?.cancel()
+                pausedSafetyJob = null
+                watchdogJob?.cancel()
+                watchdogJob = null
+                pausedForVpnDrop = true
+                hevTunnel.stop()
+                closeSessionTunPfd()
+                activeInterfaceName = null
+                sessionLifeBinder = null
+                userService?.let { svc ->
+                    runCatching { svc.cleanupDirtyState() }
+                }
+                _state.value = ShareState.Stopped(ShareFailure.VPN_LOST)
+                return@withLock
+            }
+
             if (pausedForVpnDrop && _state.value is ShareState.Stopped) return@withLock
             HotspotShareLogger.warn(
                 TAG,
@@ -580,12 +602,24 @@ class ShizukuBackend(
     override suspend fun resumeAfterVpnDrop(): Boolean = withContext(Dispatchers.IO) {
         sessionMutex.withLock {
             val service = userService ?: return@withLock false
-            val pfd = sessionTunPfd ?: return@withLock false
-            val expectedIface = activeInterfaceName ?: return@withLock false
-
             if (!ensureLoopbackSocksReady()) return@withLock false
 
-            val hevPfd = runCatching { pfd.dup() }.getOrNull() ?: return@withLock false
+            var pfd = sessionTunPfd
+            var expectedIface = activeInterfaceName
+            val needsRecreate = pfd == null || expectedIface == null
+
+            if (needsRecreate) {
+                val lifeBinder = Binder()
+                sessionLifeBinder = lifeBinder
+                pfd = runCatching {
+                    service.createTestNetworkWithBinder(DEFAULT_DNS_SERVERS, lifeBinder)
+                }.getOrNull() ?: return@withLock false
+                expectedIface = runCatching { service.interfaceName }.getOrNull() ?: "testtun0"
+                sessionTunPfd = pfd
+                activeInterfaceName = expectedIface
+            }
+
+            val hevPfd = runCatching { pfd!!.dup() }.getOrNull() ?: return@withLock false
             val started = runCatching {
                 hevTunnel.start(hevPfd, socksPort, HevTunnel.DEFAULT_TUN_MTU)
             }.getOrElse {
@@ -598,13 +632,29 @@ class ShizukuBackend(
                 return@withLock false
             }
 
+            if (needsRecreate) {
+                runCatching { service.setPreferTestNetworks(true) }
+                val verified = runCatching {
+                    service.verifyUpstream(resolveInitialUpstreamSettleMs(hotspotWasAlreadyOpen = true))
+                }.getOrDefault(false)
+                if (!verified) {
+                    runCatching { service.restartWifiTethering() }
+                    val reVerified = runCatching { service.verifyUpstream(UPSTREAM_SETTLE_MS) }.getOrDefault(false)
+                    if (!reVerified) {
+                        HotspotShareLogger.error(TAG, "Failed to re-attach upstream $expectedIface on VPN resume")
+                        stopLocked(stopHotspot = false)
+                        return@withLock false
+                    }
+                }
+            }
+
             pausedSafetyJob?.cancel()
             pausedSafetyJob = null
             pausedForVpnDrop = false
             HotspotShareLogger.info(TAG, "Resumed Shizuku hotspot share on $expectedIface after VPN reconnect")
             _state.value = ShareState.Active(ShareMethod.SHIZUKU)
             if (watchdogJob?.isActive != true) {
-                startUpstreamWatchdog(service, expectedIface)
+                startUpstreamWatchdog(service, expectedIface!!)
             }
             true
         }
@@ -1185,15 +1235,17 @@ class ShizukuBackend(
         const val TETHERING_WIFI = ShareUserService.TETHERING_WIFI
         const val TETHERING_USB = ShareUserService.TETHERING_USB
         const val TETHERING_NCM = ShareUserService.TETHERING_NCM
+        const val TETHERING_ETHERNET = ShareUserService.TETHERING_ETHERNET
 
         const val TETHER_MASK_WIFI = ShareUserService.TETHER_MASK_WIFI
         const val TETHER_MASK_USB = ShareUserService.TETHER_MASK_USB
+        const val TETHER_MASK_ETHERNET = ShareUserService.TETHER_MASK_ETHERNET
 
         internal fun sanitizeActiveTetherMask(
             rawMask: Int,
             usbEnabled: Boolean = LanSharingNetwork.USB_TETHER_ENABLED,
         ): Int {
-            var mask = rawMask and TETHER_MASK_WIFI
+            var mask = rawMask and (TETHER_MASK_WIFI or TETHER_MASK_ETHERNET)
             if (usbEnabled) {
                 mask = mask or (rawMask and TETHER_MASK_USB)
             }
@@ -1247,6 +1299,7 @@ class ShizukuBackend(
         private fun expectedMaskBitForType(type: Int): Int = when (type) {
             TETHERING_WIFI -> TETHER_MASK_WIFI
             TETHERING_USB, TETHERING_NCM -> if (LanSharingNetwork.USB_TETHER_ENABLED) TETHER_MASK_USB else 0
+            TETHERING_ETHERNET -> TETHER_MASK_ETHERNET
             else -> 0
         }
 
@@ -1283,6 +1336,7 @@ class ShizukuBackend(
             if (LanSharingNetwork.USB_TETHER_ENABLED && TetherKind.USB in kinds) {
                 mask = mask or TETHER_MASK_USB
             }
+            if (TetherKind.ETHERNET in kinds) mask = mask or TETHER_MASK_ETHERNET
             return mask
         }
 

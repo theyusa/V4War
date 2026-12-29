@@ -20,6 +20,8 @@ import kotlinx.coroutines.withContext
 object TetheringBypass {
 
     private const val TAG = "TetheringBypass"
+    private const val TAG_ROOT = "TetheringBypass-Root"
+    private const val TAG_SHIZUKU = "TetheringBypass-Shizuku"
 
     data class BypassStatus(
         val enabled: Boolean,
@@ -38,7 +40,14 @@ object TetheringBypass {
         val cmds = RootRules.buildDunBypassCommands(enable = true) +
             RootRules.buildTtlBypassCommands(safeTtl)
         val res = shellExecutor.exec(cmds)
-        HotspotShareLogger.info(TAG, "Root quota bypass applied (ttl=$safeTtl, ok=${res.isSuccess})")
+        if (res.isSuccess) {
+            HotspotShareLogger.info(TAG_ROOT, "Root quota bypass applied (dun=0, ttl=$safeTtl)")
+        } else {
+            HotspotShareLogger.warn(
+                TAG_ROOT,
+                "Root quota bypass failed (ttl=$safeTtl, err=${res.err.joinToString("; ")})",
+            )
+        }
         res.isSuccess
     }
 
@@ -49,15 +58,19 @@ object TetheringBypass {
         val cmds = RootRules.buildTtlTeardownCommands() +
             RootRules.buildDunBypassCommands(enable = false)
         val res = shellExecutor.exec(cmds)
-        HotspotShareLogger.info(TAG, "Root quota bypass restored (ok=${res.isSuccess})")
+        HotspotShareLogger.info(TAG_ROOT, "Root quota bypass restored (ok=${res.isSuccess})")
         res.isSuccess
     }
 
     /** Applies DUN APN bypass via Shizuku UID 2000 service (no root required). */
     fun applyShizuku(service: IShareUserService?): Boolean {
         if (service == null) return false
-        return runCatching { service.setTetherDunBypass(true) }.getOrElse {
-            HotspotShareLogger.warn(TAG, "Shizuku DUN bypass apply failed: ${it.message}")
+        return runCatching {
+            val ok = service.setTetherDunBypass(true)
+            HotspotShareLogger.info(TAG_SHIZUKU, "Shizuku DUN quota bypass applied (ok=$ok)")
+            ok
+        }.getOrElse {
+            HotspotShareLogger.warn(TAG_SHIZUKU, "Shizuku DUN bypass apply failed: ${it.message}")
             false
         }
     }
@@ -65,8 +78,12 @@ object TetheringBypass {
     /** Restores DUN APN settings via Shizuku UID 2000 service. */
     fun restoreShizuku(service: IShareUserService?): Boolean {
         if (service == null) return false
-        return runCatching { service.setTetherDunBypass(false) }.getOrElse {
-            HotspotShareLogger.warn(TAG, "Shizuku DUN bypass restore failed: ${it.message}")
+        return runCatching {
+            val ok = service.setTetherDunBypass(false)
+            HotspotShareLogger.info(TAG_SHIZUKU, "Shizuku DUN quota bypass restored (ok=$ok)")
+            ok
+        }.getOrElse {
+            HotspotShareLogger.warn(TAG_SHIZUKU, "Shizuku DUN bypass restore failed: ${it.message}")
             false
         }
     }

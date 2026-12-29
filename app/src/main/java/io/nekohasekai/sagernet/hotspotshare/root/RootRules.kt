@@ -8,6 +8,7 @@ data class VpnRouteInfo(
 data class HotspotSubnet(
     val iface: String,
     val cidr: String,
+    val table: String = "main",
 )
 
 object RootRules {
@@ -75,6 +76,9 @@ object RootRules {
     ): List<HotspotSubnet> {
         val result = mutableListOf<HotspotSubnet>()
         val seen = mutableSetOf<String>()
+        val ifaceMatchers = hotspotIfaces.associateWith { iface ->
+            Regex("""\bdev\s+${Regex.escape(iface)}(?:\s|$)""")
+        }
 
         for (line in ipRouteLines) {
             val tableMatch = TABLE_REGEX.find(line)
@@ -84,10 +88,10 @@ object RootRules {
             val subnetMatch = SUBNET_REGEX.find(line) ?: continue
             val cidr = subnetMatch.groupValues[1]
 
-            for (iface in hotspotIfaces) {
-                if (line.contains("dev $iface") && !seen.contains(cidr)) {
-                    seen.add(cidr)
-                    result.add(HotspotSubnet(iface = iface, cidr = cidr))
+            for ((iface, regex) in ifaceMatchers) {
+                val key = "$iface|$cidr"
+                if (regex.containsMatchIn(line) && seen.add(key)) {
+                    result.add(HotspotSubnet(iface = iface, cidr = cidr, table = table))
                 }
             }
         }
@@ -109,7 +113,9 @@ object RootRules {
             return emptyList()
         }
         val safeIfaces = hotspotIfaces.filter { SAFE_IFACE_REGEX.matches(it) }
-        val safeSubnets = subnets.filter { SAFE_IFACE_REGEX.matches(it.iface) }
+        val safeSubnets = subnets.filter {
+            SAFE_IFACE_REGEX.matches(it.iface) && SAFE_IFACE_REGEX.matches(it.table)
+        }
         val cmds = mutableListOf<String>()
 
         // 1. Enable IPv4 forwarding and relax asymmetric rp_filter checks in kernel
@@ -166,9 +172,9 @@ object RootRules {
         cmds.add("while ip rule del pref $PRIORITY_VPN_ROUTING 2>/dev/null; do :; done")
         cmds.add("while ip -6 rule del pref $PRIORITY_VPN_ROUTING 2>/dev/null; do :; done")
 
-        // 7. Add local subnet rules so client-to-client and client-to-gateway traffic stays in main table
+        // 7. Add local subnet rules so client-to-client and client-to-gateway traffic stays in its local/main table
         for (subnet in safeSubnets) {
-            cmds.add("ip rule add from all iif ${subnet.iface} to ${subnet.cidr} lookup main pref $PRIORITY_LOCAL_SUBNET")
+            cmds.add("ip rule add from all iif ${subnet.iface} to ${subnet.cidr} lookup ${subnet.table} pref $PRIORITY_LOCAL_SUBNET")
         }
 
         // 8. Add hotspot incoming traffic rule to lookup VPN routing table
