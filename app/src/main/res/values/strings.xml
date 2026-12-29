@@ -753,6 +753,12 @@
     <string name="action_openconnect">OpenConnect</string>
     <string name="throne_link">V4War link</string>
     <string name="edit_as_json">Edit as JSON</string>
+    <string name="block_quic">Block QUIC (UDP 443)</string>
+    <string name="block_quic_sum">Reject QUIC UDP/443 so browsers fall back to TCP HTTP/2 immediately</string>
+    <string name="ruleset_update_interval">Rule-set update interval</string>
+    <string name="user_agent_preset_title">Subscription User-Agent</string>
+    <string name="user_agent_preset_default">Default (%1$s)</string>
+    <string name="user_agent_preset_custom">Custom…</string>
     <string name="profile_history">History &amp; quality</string>
     <string name="profile_quality_summary">Quality %1$d/100 · %2$d%% ok · %3$d ms median (%4$d tests · %5$s)</string>
     <string name="profile_quality_empty">No URL test history yet.</string>

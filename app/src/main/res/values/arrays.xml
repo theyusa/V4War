@@ -729,6 +729,20 @@
         <item>@string/sub_http_11</item>
     </string-array>
 
+    <string-array name="ruleset_update_interval_entries">
+        <item>@string/sub_version_auto</item>
+        <item>12h</item>
+        <item>24h</item>
+        <item>3d</item>
+        <item>7d</item>
+    </string-array>
+    <string-array name="ruleset_update_interval_values" translatable="false">
+        <item />
+        <item>12h</item>
+        <item>24h</item>
+        <item>72h</item>
+        <item>168h</item>
+    </string-array>
     <string-array name="ruleset_mirror_entries" translatable="false">
         <item>GitHub</item>
         <item>jsDelivr (Cloudflare)</item>

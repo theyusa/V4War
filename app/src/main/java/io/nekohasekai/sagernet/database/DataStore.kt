@@ -312,6 +312,8 @@ object DataStore : OnPreferenceDataStoreChangeListener {
     var domainStrategy by SettingsRegistry.DOMAIN_STRATEGY
     var rulesetMirror by SettingsRegistry.RULESET_MIRROR
     var rulesetDownloadAfterVpn by SettingsRegistry.RULESET_DOWNLOAD_AFTER_VPN
+    var blockQuic by SettingsRegistry.BLOCK_QUIC
+    var rulesetUpdateInterval by SettingsRegistry.RULESET_UPDATE_INTERVAL
     var adblockEnable by SettingsRegistry.ADBLOCK_ENABLE
     var adblockProtectionLevel by SettingsRegistry.ADBLOCK_PROTECTION_LEVEL
     var adblockBlockDohBypass by SettingsRegistry.ADBLOCK_BLOCK_DOH_BYPASS

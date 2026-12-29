@@ -27,10 +27,23 @@
             app:title="@string/resolve_domain_strategy"
             app:useSimpleSummaryProvider="true" />
         <SwitchPreference
+            app:icon="@drawable/ic_baseline_block_24"
+            app:key="block_quic"
+            app:summary="@string/block_quic_sum"
+            app:title="@string/block_quic" />
+        <SwitchPreference
             app:icon="@drawable/ic_baseline_download_24"
             app:key="ruleset_download_after_vpn"
             app:summary="@string/ruleset_download_after_vpn_sum"
             app:title="@string/ruleset_download_after_vpn" />
+        <moe.matsuri.nb4a.ui.SimpleMenuPreference
+            app:defaultValue=""
+            app:entries="@array/ruleset_update_interval_entries"
+            app:entryValues="@array/ruleset_update_interval_values"
+            app:icon="@drawable/ic_baseline_timelapse_24"
+            app:key="ruleset_update_interval"
+            app:title="@string/ruleset_update_interval"
+            app:useSimpleSummaryProvider="true" />
         <moe.matsuri.nb4a.ui.SimpleMenuPreference
             app:defaultValue="1"
             app:entries="@array/ruleset_mirror_entries"

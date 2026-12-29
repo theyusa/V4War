@@ -635,6 +635,12 @@
     <string name="action_openconnect">OpenConnect</string>
     <string name="throne_link">V4War bağlantısı</string>
     <string name="edit_as_json">JSON olarak düzenle</string>
+    <string name="block_quic">QUIC\'i engelle (UDP 443)</string>
+    <string name="block_quic_sum">QUIC UDP/443 trafiğini reddederek tarayıcıların anında TCP HTTP/2\'ye geçmesini sağlar</string>
+    <string name="ruleset_update_interval">Kural seti güncelleme aralığı</string>
+    <string name="user_agent_preset_title">Abonelik kullanıcı aracısı (User-Agent)</string>
+    <string name="user_agent_preset_default">Varsayılan (%1$s)</string>
+    <string name="user_agent_preset_custom">Özel…</string>
     <string name="profile_history">Geçmiş ve kalite</string>
     <string name="profile_quality_summary">Kalite %1$d/100 · %%%2$d başarı · %3$d ms medyan (%4$d test · %5$s)</string>
     <string name="profile_quality_empty">Henüz URL testi geçmişi yok.</string>

@@ -233,6 +233,10 @@ data class GeneratorSettings(
     val deferRuleSets: Boolean = false,
     /** Pre-downloaded `.srs` files under the core working dir (tag -> relative path like `rulesets/geoip-ir.srs`). */
     val prefetchedRuleSetPaths: Map<String, String> = emptyMap(),
+    /** Reject QUIC (UDP 443) so browsers immediately fall back to TCP HTTP/2. */
+    val blockQuic: Boolean = false,
+    /** Optional sing-box remote rule-set update_interval (e.g. "12h", "24h", "72h", "168h"); empty uses sing-box default. */
+    val rulesetUpdateInterval: String = "",
 ) {
     /** The mixed inbound's `listen`: inbound_address as stored. */
     val mixedListen: String get() = inboundAddress

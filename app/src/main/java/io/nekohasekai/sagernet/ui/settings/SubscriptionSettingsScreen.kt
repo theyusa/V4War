@@ -27,6 +27,10 @@ class SubscriptionSettingsFragment : SettingsScreenFragment(R.xml.settings_subsc
             it.hint = USER_AGENT
         }
         gateText(userAgent.key, SettingChecks::headerValue, reload = false)
+        userAgent.setOnPreferenceClickListener {
+            showUserAgentPresets(userAgent)
+            true
+        }
 
         bindAutoUpdate()
 
@@ -105,6 +109,33 @@ class SubscriptionSettingsFragment : SettingsScreenFragment(R.xml.settings_subsc
             R.string.grp_sub_send_hwid_values,
             shown(device.hwid), shown(device.os), shown(device.osVersion), shown(device.model),
         )
+    }
+
+    private fun showUserAgentPresets(pref: EditTextPreference) {
+        val presets = listOf(
+            "" to getString(R.string.user_agent_preset_default, USER_AGENT),
+            "ClashMetaForAndroid/2.11.5.Meta" to "ClashMetaForAndroid/2.11.5.Meta",
+            "NekoBox/Android/1.4.2 (Prefer ClashMeta Format)" to "NekoBox/Android/1.4.2 (Prefer ClashMeta Format)",
+            "clash-meta" to "clash-meta",
+            "v2rayNG/1.9.39" to "v2rayNG/1.9.39",
+            "v2rayN/7.8.2" to "v2rayN/7.8.2",
+            "sing-box/1.15.0" to "sing-box/1.15.0",
+            "Throne/1.0.0" to "Throne/1.0.0",
+        )
+        val labels = presets.map { it.second }.toTypedArray() + getString(R.string.user_agent_preset_custom)
+        com.google.android.material.dialog.MaterialAlertDialogBuilder(requireContext())
+            .setTitle(R.string.user_agent_preset_title)
+            .setItems(labels) { _, which ->
+                if (which < presets.size) {
+                    val value = presets[which].first
+                    DataStore.userAgent2 = value
+                    pref.text = value
+                } else {
+                    onDisplayPreferenceDialog(pref)
+                }
+            }
+            .setNegativeButton(android.R.string.cancel, null)
+            .show()
     }
 
     private companion object {

@@ -164,6 +164,8 @@ object SettingsMapper {
             fakeIpDisableIpv6 = routeDns.fakeIpDisableIpv6,
             resolveDomainStrategy = DataStore.domainStrategy,
             rulesetMirror = DataStore.rulesetMirror,
+            blockQuic = DataStore.blockQuic,
+            rulesetUpdateInterval = DataStore.rulesetUpdateInterval,
             adblockEnable = DataStore.adblockEnable,
             enableDnsRouting = routeDns.enableDnsRouting,
             enableTunRouting = DataStore.enableTunRouting,

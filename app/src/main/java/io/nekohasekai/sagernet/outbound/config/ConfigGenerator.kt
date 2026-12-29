@@ -1893,11 +1893,15 @@ class ConfigGenerator @JvmOverloads constructor(
             )
         }
         val defaultOutbound = route.default_outbound_id
-        // Reject QUIC on the TCP-only default proxy after explicit routing rules.
-        if (!state.forTest && !state.proxySupportsUdp &&
-            (defaultOutbound == OutboundIds.PROXY || defaultOutbound == OutboundIds.WARP_BYPASS)
-        ) {
-            append(jsonObjectOf("protocol" to "quic", "action" to "reject"), RouteRuleOriginKind.QUIC_REJECT)
+        // Reject QUIC when Block QUIC (UDP 443) is enabled, or on TCP-only default proxies.
+        if (!state.forTest) {
+            if (settings.blockQuic) {
+                append(jsonObjectOf("network" to "udp", "port" to 443, "action" to "reject"), RouteRuleOriginKind.QUIC_REJECT)
+            } else if (!state.proxySupportsUdp &&
+                (defaultOutbound == OutboundIds.PROXY || defaultOutbound == OutboundIds.WARP_BYPASS)
+            ) {
+                append(jsonObjectOf("protocol" to "quic", "action" to "reject"), RouteRuleOriginKind.QUIC_REJECT)
+            }
         }
         // A block default is a direct final that nothing reaches (:2064-2068, :2126-2128).
         if (defaultOutbound == OutboundIds.BLOCK) append(jsonObjectOf("action" to "reject"), RouteRuleOriginKind.BLOCK_FINAL)
@@ -1987,6 +1991,9 @@ class ConfigGenerator @JvmOverloads constructor(
 
     private fun remoteRuleSet(tag: String, url: String): JsonObject {
         val ruleSet = jsonObjectOf("type" to "remote", "tag" to tag, "format" to "binary", "url" to url)
+        if (settings.rulesetUpdateInterval.isNotBlank()) {
+            ruleSet["update_interval"] = settings.rulesetUpdateInterval
+        }
         val prefetched = settings.prefetchedRuleSetPaths[tag]
         if (prefetched != null) {
             ruleSet["initial_path"] = prefetched

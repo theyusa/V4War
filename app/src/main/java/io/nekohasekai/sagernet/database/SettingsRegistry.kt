@@ -238,6 +238,8 @@ object SettingsRegistry {
     /** 0 GitHub, 1 jsDelivr (Cloudflare), 2 Gcore, 3 Quantil, 4 Fastly, 5 CDN (Const.hpp:51-62). */
     @JvmField val RULESET_MIRROR = int("ruleset_mirror", 1) { it in 0..5 }
     @JvmField val RULESET_DOWNLOAD_AFTER_VPN = bool("ruleset_download_after_vpn", true)
+    @JvmField val BLOCK_QUIC = bool("block_quic", false)
+    @JvmField val RULESET_UPDATE_INTERVAL = oneOf("ruleset_update_interval", "", listOf("", "12h", "24h", "72h", "168h"))
     @JvmField val ADBLOCK_ENABLE = bool("adblock_enable", false)
     @JvmField val ADBLOCK_PROTECTION_LEVEL = oneOf("adblock_protection_level", "STANDARD", listOf("BASIC", "STANDARD", "STRICT"))
     @JvmField val ADBLOCK_BLOCK_DOH_BYPASS = bool("adblock_block_doh_bypass", true)
