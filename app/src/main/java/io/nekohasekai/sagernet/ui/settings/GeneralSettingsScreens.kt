@@ -358,6 +358,10 @@ class VpnSettingsFragment : SettingsScreenFragment(R.xml.settings_vpn) {
             needReload()
             true
         }
+        pref<Preference>("vpn_mtu_optimizer").setOnPreferenceClickListener {
+            startActivity(Intent(requireContext(), io.nekohasekai.sagernet.ui.MtuOptimizerActivity::class.java))
+            true
+        }
 
         proxyApps = pref(Key.PROXY_APPS)
         proxyApps.setOnPreferenceClickListener {
@@ -410,7 +414,6 @@ class VpnSettingsFragment : SettingsScreenFragment(R.xml.settings_vpn) {
         }
 
         reloadOn(
-            SettingsRegistry.VPN_AUTO_MTU.key,
             SettingsRegistry.VPN_MTU.key,
             SettingsRegistry.VPN_TUN_STACK.key,
             SettingsRegistry.VPN_IPV6.key,
@@ -512,6 +515,30 @@ class VpnSettingsFragment : SettingsScreenFragment(R.xml.settings_vpn) {
 
     override fun refreshScreenState() {
         if (::proxyApps.isInitialized) proxyApps.isChecked = DataStore.proxyApps
+        findPreference<SwitchPreference>(SettingsRegistry.VPN_AUTO_MTU.key)?.let { autoPref ->
+            val auto = DataStore.vpnAutoMtu
+            autoPref.isChecked = auto
+            findPreference<EditTextPreference>(SettingsRegistry.VPN_MTU.key)?.let { mtuPref ->
+                mtuPref.text = DataStore.vpnMtu.toString()
+                mtuPref.isEnabled = !auto
+                if (auto) {
+                    val resolved = io.nekohasekai.sagernet.bg.AutoMtuResolver.resolveCurrent(ipv6Enabled = DataStore.vpnIpv6)
+                    val netLabel = getString(
+                        when (resolved.networkKind) {
+                            io.nekohasekai.sagernet.bg.AutoMtuResolver.NetworkKind.WIFI -> R.string.vpn_auto_mtu_net_wifi
+                            io.nekohasekai.sagernet.bg.AutoMtuResolver.NetworkKind.CELLULAR -> R.string.vpn_auto_mtu_net_cellular
+                            io.nekohasekai.sagernet.bg.AutoMtuResolver.NetworkKind.ETHERNET -> R.string.vpn_auto_mtu_net_ethernet
+                            io.nekohasekai.sagernet.bg.AutoMtuResolver.NetworkKind.OTHER -> R.string.vpn_auto_mtu_net_other
+                        }
+                    )
+                    mtuPref.summaryProvider = Preference.SummaryProvider<EditTextPreference> {
+                        getString(R.string.vpn_auto_mtu_active_summary, resolved.mtu, netLabel)
+                    }
+                } else {
+                    mtuPref.summaryProvider = EditTextPreference.SimpleSummaryProvider.getInstance()
+                }
+            }
+        }
         if (!::alwaysOn.isInitialized) return
         showRootSettings()
         val alwaysOnState = AlwaysOnVpn.state()

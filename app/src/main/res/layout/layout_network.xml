@@ -111,6 +111,16 @@
                     layout="@layout/item_tools_row" />
 
                 <View
+                    android:id="@+id/divider_diagnostics_mtu"
+                    android:layout_width="match_parent"
+                    android:layout_height="0.5dp"
+                    android:layout_marginStart="64dp" />
+
+                <include
+                    android:id="@+id/row_mtu_optimizer"
+                    layout="@layout/item_tools_row" />
+
+                <View
                     android:id="@+id/divider_diagnostics_3"
                     android:layout_width="match_parent"
                     android:layout_height="0.5dp"

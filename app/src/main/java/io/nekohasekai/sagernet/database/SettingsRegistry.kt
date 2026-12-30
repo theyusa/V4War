@@ -217,6 +217,7 @@ object SettingsRegistry {
 
     /** Default 1500 (matches desktop); the legacy 9000 default is reset once by [migrateVpnMtuDefaultReset]. */
     @JvmField val VPN_AUTO_MTU = bool("vpn_auto_mtu", false)
+    @JvmField val VPN_MEASURED_PATH_MTU = int("vpn_measured_path_mtu", 0) { it == 0 || it in 1200..1500 }
     @JvmField val VPN_MTU = int("vpn_mtu", 1500) { it in 1000..10000 }
     @JvmField val VPN_TUN_STACK = oneOf("vpn_tun_stack", "", listOf("", "gvisor", "mixed", "system"))
     @JvmField val VPN_IPV6 = bool("vpn_ipv6", false)

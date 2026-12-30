@@ -65,7 +65,13 @@ object AutoMtuResolver {
         ipv6Enabled: Boolean = DataStore.vpnIpv6,
     ): Result {
         val (linkMtu, kind) = probePhysicalNetwork()
-        return resolveFor(linkMtu, kind, profileType, ipv6Enabled)
+        val measured = runCatching { DataStore.vpnMeasuredPathMtu }.getOrDefault(0)
+        val effectiveBase = when {
+            measured in MIN_IPV4_MTU..MAX_AUTO_MTU && linkMtu in MIN_IPV4_MTU..MAX_AUTO_MTU -> minOf(measured, linkMtu)
+            measured in MIN_IPV4_MTU..MAX_AUTO_MTU -> measured
+            else -> linkMtu
+        }
+        return resolveFor(effectiveBase, kind, profileType, ipv6Enabled)
     }
 
     fun effectiveTunMtu(

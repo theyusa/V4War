@@ -410,6 +410,34 @@
     <string name="report_error_badge">Error</string>
     <string name="report_show_all_more">Show all (+%1$d more)</string>
     <string name="report_show_less">Show less</string>
+    <string name="tools_mtu_optimizer">MTU Optimizer</string>
+    <string name="tools_row_mtu_optimizer_summary">Measure real path MTU and pick the best TUN value</string>
+    <string name="help_mtu_optimizer">Measures your network\'s real Path MTU using Don\'t Fragment packets and recommends the safest TUN MTU for your active protocol, or Jumbo 9000 for high-throughput TCP.</string>
+    <string name="mtu_tool_status_title">Current configuration</string>
+    <string name="mtu_tool_mode_auto">Auto</string>
+    <string name="mtu_tool_mode_manual">Manual</string>
+    <string name="mtu_tool_active_mtu">Active TUN MTU: %1$d (%2$s)</string>
+    <string name="mtu_tool_status_detail">Network: %1$s · Protocol: %2$s (−%3$d B)</string>
+    <string name="mtu_tool_target_label">Probe target (ICMP Don\'t Fragment)</string>
+    <string name="mtu_tool_host_hint">Target IP or host</string>
+    <string name="mtu_tool_start">Measure Path MTU</string>
+    <string name="mtu_tool_stop">Stop</string>
+    <string name="mtu_tool_steps_title">Binary search steps</string>
+    <string name="mtu_tool_step_size">MTU %1$d (%2$d B payload)</string>
+    <string name="mtu_tool_step_ok">OK</string>
+    <string name="mtu_tool_step_frag">Fragmented</string>
+    <string name="mtu_tool_step_timeout">Timeout</string>
+    <string name="mtu_tool_measured_headline">Measured real path MTU: %1$d B</string>
+    <string name="mtu_tool_icmp_blocked">ICMP blocked — using smart network estimate (%1$d B)</string>
+    <string name="mtu_tool_opt_recommended">Recommended (Safest)</string>
+    <string name="mtu_tool_opt_recommended_sub">Zero fragmentation (−%1$d B protocol overhead) · Enables Auto MTU</string>
+    <string name="mtu_tool_opt_line">Full Path MTU</string>
+    <string name="mtu_tool_opt_line_sub">Maximum unfragmented line size for standard TCP</string>
+    <string name="mtu_tool_opt_jumbo">Jumbo Throughput (9000)</string>
+    <string name="mtu_tool_opt_jumbo_sub">Lower local TUN CPU on fast TCP Wi-Fi (avoid on UDP/WireGuard/restricted networks)</string>
+    <string name="mtu_tool_apply">Apply selected MTU</string>
+    <string name="mtu_tool_apply_value">Apply MTU %1$d</string>
+    <string name="mtu_tool_applied_toast">TUN MTU updated to %1$d</string>
 
     <string name="backup">Backup</string>
 

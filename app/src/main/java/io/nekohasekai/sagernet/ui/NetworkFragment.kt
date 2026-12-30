@@ -185,6 +185,15 @@ class NetworkFragment : Fragment(R.layout.layout_network) {
                 LocalPingActivity::class.java.name,
             ),
             ToolRowSpec(
+                binding.rowMtuOptimizer,
+                ToolCategory.DIAGNOSTICS,
+                R.drawable.ic_baseline_tune_24,
+                R.string.tools_mtu_optimizer,
+                R.string.tools_row_mtu_optimizer_summary,
+                R.string.help_mtu_optimizer,
+                MtuOptimizerActivity::class.java.name,
+            ),
+            ToolRowSpec(
                 binding.rowConnectivityTest,
                 ToolCategory.DIAGNOSTICS,
                 R.drawable.ic_ui_access,

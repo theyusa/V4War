@@ -142,6 +142,11 @@
             android:exported="false"
             android:label="@string/tools_local_ping" />
         <activity
+            android:name="io.nekohasekai.sagernet.ui.MtuOptimizerActivity"
+            android:configChanges="uiMode"
+            android:exported="false"
+            android:label="@string/tools_mtu_optimizer" />
+        <activity
             android:name="io.nekohasekai.sagernet.ui.TracerouteActivity"
             android:configChanges="uiMode"
             android:exported="false"

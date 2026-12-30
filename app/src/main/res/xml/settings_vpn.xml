@@ -36,6 +36,12 @@
             app:key="vpn_mtu"
             app:title="@string/mtu"
             app:useSimpleSummaryProvider="true" />
+        <Preference
+            app:icon="@drawable/ic_ui_ping"
+            app:key="vpn_mtu_optimizer"
+            app:persistent="false"
+            app:summary="@string/tools_row_mtu_optimizer_summary"
+            app:title="@string/tools_mtu_optimizer" />
         <moe.matsuri.nb4a.ui.SimpleMenuPreference
             app:defaultValue=""
             app:entries="@array/tun_stack_entries"
