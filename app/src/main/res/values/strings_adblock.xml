@@ -209,4 +209,8 @@
     <string name="adblock_routing_rules">Routing policies</string>
     <string name="adblock_routing_none">No explicit AdBlock policies in this profile.</string>
     <string name="adblock_routing_unsupported_short">Unsupported conditions</string>
+    <string name="adblock_cname_title">CNAME Uncloaking</string>
+    <string name="adblock_cname_description">Check for blocked domains hidden behind DNS aliases.</string>
+    <string name="adblock_cname_core_required">Update the core to enable CNAME Uncloaking.</string>
+    <string name="adblock_cname_log_fmt">CNAME target %1$s (%2$s)</string>
 </resources>

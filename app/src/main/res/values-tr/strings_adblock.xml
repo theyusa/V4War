@@ -201,4 +201,8 @@
     <string name="adblock_routing_rules">Routing politikaları</string>
     <string name="adblock_routing_none">Bu profilde açık bir reklam engelleme politikası yok.</string>
     <string name="adblock_routing_unsupported_short">Desteklenmeyen koşullar</string>
+    <string name="adblock_cname_title">CNAME Uncloaking</string>
+    <string name="adblock_cname_description">DNS takma adlarının arkasındaki engelli alan adlarını denetle.</string>
+    <string name="adblock_cname_core_required">CNAME denetimini açmak için çekirdeği güncelleyin.</string>
+    <string name="adblock_cname_log_fmt">CNAME hedefi %1$s (%2$s)</string>
 </resources>

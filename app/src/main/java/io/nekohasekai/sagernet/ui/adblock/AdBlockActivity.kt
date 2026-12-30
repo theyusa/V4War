@@ -831,6 +831,14 @@ class AdBlockActivity : ThemedActivity() {
             }
         }
 
+        val cnameSupported = AdBlockController.cnameSupported()
+        st.switchCname.isEnabled = cnameSupported
+        st.switchCname.isChecked = cnameSupported && DataStore.adblockCname
+        if (!cnameSupported) st.textCnameDescription.setText(R.string.adblock_cname_core_required)
+        st.switchCname.setOnCheckedChangeListener { _, checked ->
+            AdBlockController.setCnameUncloaking(applicationContext, checked)
+        }
+
         st.switchDnsLogging.isChecked = AdBlockController.isLoggingEnabled()
         st.switchDnsLogging.setOnCheckedChangeListener { btn, checked ->
             AdBlockController.setLoggingEnabled(checked)

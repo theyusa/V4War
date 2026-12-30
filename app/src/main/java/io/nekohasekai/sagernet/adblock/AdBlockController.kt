@@ -80,6 +80,7 @@ interface AdBlockEngineBridge {
     val isAvailable: Boolean
     val policyVersion: Int get() = 4
     fun setEnabled(enabled: Boolean)
+    fun setCnameEnabled(enabled: Boolean) = Unit
     fun setBypassPackages(packages: List<String>)
     fun loadLists(
         adFile: String,
@@ -117,6 +118,13 @@ object MobileReflectionBridge : AdBlockEngineBridge {
         get() = runCatching {
             (mobileClass?.getMethod("adblockPolicyVersion")?.invoke(null) as? Number)?.toInt() ?: 0
         }.getOrDefault(0)
+
+    override fun setCnameEnabled(enabled: Boolean) {
+        val cls = mobileClass ?: return
+        if (policyVersion < 6) return
+        runCatching { cls.getMethod("adblockSetCNAMEEnabled", Boolean::class.javaPrimitiveType).invoke(null, enabled) }
+            .onFailure { Logs.w("AdBlock CNAME setting could not be applied", it) }
+    }
 
     override fun setBypassPackages(packages: List<String>) {
         val cls = mobileClass ?: return
@@ -628,6 +636,7 @@ object AdBlockController {
             put("protectionLevel", runCatching { DataStore.adblockProtectionLevel }.getOrDefault(PROTECTION_STANDARD))
             put("blockDohBypass", runCatching { DataStore.adblockBlockDohBypass }.getOrDefault(true))
             put("routingOnly", runCatching { DataStore.adblockRoutingOnly }.getOrDefault(false))
+            put("cname", runCatching { DataStore.adblockCname }.getOrDefault(false))
             put(
                 "customRules",
                 JSONArray().apply {
@@ -697,6 +706,7 @@ object AdBlockController {
                 DataStore.adblockProtectionLevel = PROTECTION_STANDARD
                 DataStore.adblockBlockDohBypass = true
                 DataStore.adblockRoutingOnly = false
+                DataStore.adblockCname = false
                 DataStore.adblockLoggingEnabled = false
                 DataStore.adblockLogRetentionDays = 7
                 DataStore.adblockUpdateIntervalHours = 24
@@ -725,6 +735,14 @@ object AdBlockController {
             DataStore.adblockBypassApps = current.toList().sorted()
         }
         hotReload(context.applicationContext)
+    }
+
+    fun cnameSupported(): Boolean = bridge.policyVersion >= 6
+
+    fun setCnameUncloaking(context: Context, enabled: Boolean) {
+        DataStore.adblockCname = enabled
+        val appContext = context.applicationContext
+        scope.launch { hotReload(appContext) }
     }
 
     fun hotReload(context: Context) {
@@ -1210,6 +1228,7 @@ object AdBlockController {
                         }.onFailure { error -> Logs.w("AdBlock generation rollback failed", error) }
                     }
                 }
+                bridge.setCnameEnabled(runCatching { DataStore.adblockCname }.getOrDefault(false))
                 syncEnginePolicy(effectiveBypassPackages(context.packageName, DataStore.adblockBypassApps), enabledOverride)
                 writeRuntimeStatsSnapshot(context)
             }

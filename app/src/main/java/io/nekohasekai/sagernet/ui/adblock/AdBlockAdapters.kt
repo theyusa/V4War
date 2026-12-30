@@ -315,8 +315,12 @@ class DnsLogAdapter(
             )
 
             val formattedTime = synchronized(timeFormat) { timeFormat.format(Date(item.timestampMs)) }
-            binding.textLogMeta.text = if (item.blockReason.isNotBlank()) {
-                "$formattedTime • ${item.blockReason}"
+            val reason = item.blockReason
+            val cnameReason = reason.takeIf { it.startsWith("cname:") }?.split(':', limit = 3)
+            binding.textLogMeta.text = if (cnameReason?.size == 3) {
+                "$formattedTime • " + ctx.getString(R.string.adblock_cname_log_fmt, cnameReason[2], cnameReason[1])
+            } else if (reason.isNotBlank()) {
+                "$formattedTime • $reason"
             } else {
                 formattedTime
             }
