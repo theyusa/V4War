@@ -222,9 +222,18 @@ internal class RowContent(
     }
 }
 
+private enum class CoreBadgeKind { NONE, XRAY, SINGBOX, PLUGIN }
+
+private data class TypeBadges(
+    val protocol: String,
+    val core: String = "",
+    val coreKind: CoreBadgeKind = CoreBadgeKind.NONE,
+    val security: String = "",
+)
+
 /**
- * The type text of a card (ProfilesTableModel.cpp ColType): the type, then the security in parentheses while
- * show_config_security is on, e.g. "HTTP (TLS)". Both settings it reads are cached until either is written.
+ * The badge chips of a profile card: protocol (theme/protocol color), optional core (Xray / sing-box / Plugin),
+ * and optional security (TLS / REALITY / etc.), each rendered in its own colored pill without parentheses.
  */
 private object TypeLabel : OnPreferenceDataStoreChangeListener {
     private class Flags(
@@ -249,30 +258,73 @@ private object TypeLabel : OnPreferenceDataStoreChangeListener {
         ) flags = null
     }
 
-    fun of(profile: ProxyEntity): String {
+    fun of(profile: ProxyEntity): TypeBadges {
         val current = flags ?: Flags(
             DataStore.showConfigSecurity,
             DataStore.showConfigCore,
             DataStore.skipCert,
             DataStore.defaultCore,
         ).also { flags = it }
-        var label = profile.displayType()
+        val protocol = profile.displayType()
+        var coreLabel = ""
+        var coreKind = CoreBadgeKind.NONE
         if (current.showCore && profile.type != "autoselector" && profile.type != "chain") {
-            val core = io.nekohasekai.sagernet.outbound.common.DualCoreBuilder.resolveCore(
-                profile.outbound,
-                io.nekohasekai.sagernet.outbound.BuildContext(
-                    skipCert = current.skipCert,
-                    defaultCore = current.defaultCore,
-                ),
-            )
-            val coreName = if (core == io.nekohasekai.sagernet.outbound.CoreType.XRAY) "Xray" else "sing-box"
-            if (!label.contains(coreName, ignoreCase = true)) {
-                label = "$label ($coreName)"
+            val isPlugin = profile.type == "plugin" ||
+                profile.outbound is io.nekohasekai.sagernet.plugin.PluginOutbound ||
+                profile.outbound.isLocalSocksPlugin()
+            if (isPlugin) {
+                coreLabel = "Plugin"
+                coreKind = CoreBadgeKind.PLUGIN
+            } else {
+                val core = io.nekohasekai.sagernet.outbound.common.DualCoreBuilder.resolveCore(
+                    profile.outbound,
+                    io.nekohasekai.sagernet.outbound.BuildContext(
+                        skipCert = current.skipCert,
+                        defaultCore = current.defaultCore,
+                    ),
+                )
+                if (core == io.nekohasekai.sagernet.outbound.CoreType.XRAY) {
+                    coreLabel = "Xray"
+                    coreKind = CoreBadgeKind.XRAY
+                } else {
+                    coreLabel = "sing-box"
+                    coreKind = CoreBadgeKind.SINGBOX
+                }
             }
         }
-        if (!current.showSecurity) return label
-        val security = profile.outbound.displaySecurity(current.skipCert)
-        return if (security.isEmpty()) label else "$label ($security)"
+        val security = if (current.showSecurity) formatSecurityBadge(profile, current.skipCert) else ""
+        return TypeBadges(protocol = protocol, core = coreLabel, coreKind = coreKind, security = security)
+    }
+
+    private fun formatSecurityBadge(profile: ProxyEntity, skipCert: Boolean): String {
+        val ob = profile.outbound
+        val info = ob.effectiveSecurity(skipCert)
+        if (info.label.isEmpty()) return ""
+        if (info.label.equals("Encrypted", ignoreCase = true)) {
+            val protoSec = when (ob) {
+                is io.nekohasekai.sagernet.outbound.types.WireGuard ->
+                    if (ob.hasAmnezia()) "AWG" else "Noise"
+                is io.nekohasekai.sagernet.outbound.types.Shadowsocks -> {
+                    val m = ob.method.trim().removePrefix("2022-blake3-")
+                    val base = m.ifEmpty { "AEAD" }
+                    ob.shadowTls?.let { "ShadowTLS v${it.version}" } ?: base
+                }
+                is io.nekohasekai.sagernet.outbound.types.Vless ->
+                    if (info.transport.isEmpty()) "VLESS-Enc" else "${info.transport}+VLESS-Enc"
+                is io.nekohasekai.sagernet.outbound.types.Snell ->
+                    if (info.transport.isEmpty()) "AEAD" else "AEAD ${info.transport}"
+                else -> when (profile.type) {
+                    "ssh" -> "SSH"
+                    "ikev2" -> "IPsec"
+                    "tailscale" -> "Noise"
+                    "openvpn" -> "TLS"
+                    else -> info.transport.ifEmpty { "AEAD" }
+                }
+            }
+            return if (info.isDangerous) "⚠️ $protoSec" else protoSec
+        }
+        val text = if (info.transport.isEmpty()) info.label else "${info.transport}+${info.label}"
+        return if (info.isDangerous) "⚠️ $text" else text
     }
 }
 
@@ -289,6 +341,8 @@ internal class ProfileRowHolder(view: View, private val adapter: ProfileListAdap
     private val result: TextView = view.findViewById(R.id.profile_result)
     private val testProgress: View = view.findViewById(R.id.test_progress)
     private val type: TextView = view.findViewById(R.id.profile_type)
+    private val coreBadge: TextView? = view.findViewById(R.id.profile_core)
+    private val securityBadge: TextView? = view.findViewById(R.id.profile_security)
     private val traffic: TextView = view.findViewById(R.id.traffic_text)
     private val services: TextView? = view.findViewById(R.id.profile_services)
     private val error: TextView = view.findViewById(R.id.profile_error)
@@ -350,15 +404,50 @@ internal class ProfileRowHolder(view: View, private val adapter: ProfileListAdap
         val context = itemView.context
         name.text = profile.cardTitle()
         pinIcon.isVisible = adapter.isPinned(profile.id)
-        type.text = TypeLabel.of(profile)
-        val protoColor = context.getProtocolColor(profile.type)
-        type.setTextColor(protoColor)
+        val badges = TypeLabel.of(profile)
+        val isDark = Theme.usingNightMode(context) || Theme.isBlackTheme(context)
         val chipAlpha = if (Theme.isBlackTheme(context)) 0.18 else 0.14
-        val chipBg = GradientDrawable().apply {
-            cornerRadius = dp2px(6).toFloat()
-            setColor(ColorUtils.setAlphaComponent(protoColor, (255 * chipAlpha).toInt()))
+        fun stylePill(tv: TextView, label: String, @ColorInt color: Int) {
+            tv.text = label
+            tv.setTextColor(color)
+            tv.background = GradientDrawable().apply {
+                cornerRadius = dp2px(6).toFloat()
+                setColor(ColorUtils.setAlphaComponent(color, (255 * chipAlpha).toInt()))
+            }
         }
-        type.background = chipBg
+
+        val protoColor = context.getProtocolColor(profile.type)
+        stylePill(type, badges.protocol, protoColor)
+
+        coreBadge?.let { badge ->
+            if (badges.core.isNotEmpty()) {
+                val coreColor = when (badges.coreKind) {
+                    CoreBadgeKind.XRAY -> Color.parseColor(if (isDark) "#FBBF24" else "#D97706")
+                    CoreBadgeKind.SINGBOX -> Color.parseColor(if (isDark) "#38BDF8" else "#0284C7")
+                    CoreBadgeKind.PLUGIN -> Color.parseColor(if (isDark) "#C084FC" else "#7C3AED")
+                    CoreBadgeKind.NONE -> protoColor
+                }
+                stylePill(badge, badges.core, coreColor)
+                badge.isVisible = true
+            } else {
+                badge.isVisible = false
+            }
+        }
+
+        securityBadge?.let { badge ->
+            if (badges.security.isNotEmpty()) {
+                val lower = badges.security.lowercase(Locale.ROOT)
+                val isWeak = lower.contains("insecure") || lower.contains("plain") || lower.contains("raw") || lower.contains("compromised") || lower == "none"
+                val secColor = when {
+                    isWeak -> Color.parseColor(if (isDark) "#F87171" else "#DC2626")
+                    else -> Color.parseColor(if (isDark) "#34D399" else "#059669")
+                }
+                stylePill(badge, badges.security, secColor)
+                badge.isVisible = true
+            } else {
+                badge.isVisible = false
+            }
+        }
         bindContent()
         bindState()
     }
@@ -415,6 +504,8 @@ internal class ProfileRowHolder(view: View, private val adapter: ProfileListAdap
         name.text = ""
         type.text = ""
         type.background = null
+        coreBadge?.isVisible = false
+        securityBadge?.isVisible = false
         for (view in listOfNotNull(address, result, testProgress, traffic, services, error, selectCheck, editButton, shareButton, moreButton, pinIcon)) {
             view.isVisible = false
         }

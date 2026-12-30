@@ -24,7 +24,7 @@ class TypeLineLayout @JvmOverloads constructor(
     private val progressGap = dp2px(6)
     private val lineGap = dp2px(4)
 
-    private lateinit var type: TextView
+    private lateinit var type: View
     private lateinit var progress: View
     private lateinit var result: TextView
     private lateinit var traffic: TextView
@@ -35,7 +35,7 @@ class TypeLineLayout @JvmOverloads constructor(
 
     override fun onFinishInflate() {
         super.onFinishInflate()
-        type = findViewById(R.id.profile_type)
+        type = findViewById<View?>(R.id.profile_badges) ?: findViewById(R.id.profile_type)
         progress = findViewById(R.id.test_progress)
         result = findViewById(R.id.profile_result)
         traffic = findViewById(R.id.traffic_text)
@@ -120,16 +120,25 @@ class TypeLineLayout @JvmOverloads constructor(
     private fun heightOf(view: View) = if (view.isGone) 0 else view.measuredHeight
 
     /** The height of the shown [views] on one baseline: emoji make a text taller than its neighbours. */
-    private fun textHeight(vararg views: TextView): Int {
+    private fun textHeight(vararg views: View): Int {
         val shown = views.filter { !it.isGone }
         if (shown.isEmpty()) return 0
-        return shown.maxOf { it.baseline } + shown.maxOf { it.measuredHeight - it.baseline }
+        val baselines = shown.map { baselineOf(it) }
+        val maxAbove = baselines.max()
+        val maxBelow = shown.indices.maxOf { shown[it].measuredHeight - baselines[it] }
+        return maxAbove + maxBelow
     }
 
     /** The top of [view] in a line [height] tall where the shown [views] share one baseline, centred. */
-    private fun textTop(view: TextView, height: Int, vararg views: TextView): Int {
+    private fun textTop(view: View, height: Int, vararg views: View): Int {
         val shown = views.filter { !it.isGone }
         if (shown.isEmpty()) return 0
-        return (height - textHeight(*views)) / 2 + shown.maxOf { it.baseline } - view.baseline
+        val maxAbove = shown.maxOf { baselineOf(it) }
+        return (height - textHeight(*views)) / 2 + maxAbove - baselineOf(view)
+    }
+
+    private fun baselineOf(view: View): Int {
+        val b = view.baseline
+        return if (b >= 0) b else view.measuredHeight
     }
 }
