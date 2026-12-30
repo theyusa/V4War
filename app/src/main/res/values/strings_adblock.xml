@@ -186,4 +186,27 @@
     <string name="adblock_quality_invalid">Invalid or ignored domains: %1$d</string>
     <string name="adblock_list_shrink_fmt">The list dropped from %1$d to %2$d rules. The previous list is retained.</string>
     <string name="adblock_list_accept_smaller">Accept smaller list</string>
+    <string name="route_adblock_policy">AdBlock policy</string>
+    <string name="route_adblock_inherit">Inherit global setting</string>
+    <string name="route_adblock_apply">Apply AdBlock</string>
+    <string name="route_adblock_bypass">Exempt from AdBlock</string>
+    <string name="route_adblock_unsupported">AdBlock routing supports domain, package and tun-in or mixed-in conditions. IP, ports, protocol, rule sets, inversion and destination overrides are unavailable in DNS decisions. Set this rule to Inherit or remove the unsupported conditions.</string>
+    <string name="adblock_routing_only">Only selected routing rules</string>
+    <string name="adblock_routing_only_summary">Filter only rules explicitly set to Apply AdBlock. An earlier terminal route can take priority. Reconnect to apply changes.</string>
+    <string name="adblock_routing_reconnect">Reconnect the VPN to apply the routing policy.</string>
+    <string name="adblock_route_test_scope">AdBlock policy: %1$s</string>
+    <string name="adblock_route_test_blocked">AdBlock: blocked (%1$s)</string>
+    <string name="adblock_route_test_allowed">AdBlock: allowed</string>
+    <string name="adblock_route_test_skipped">AdBlock: outside filtering scope</string>
+    <string-array name="route_adblock_policy_entries">
+        <item>@string/route_adblock_inherit</item>
+        <item>@string/route_adblock_apply</item>
+        <item>@string/route_adblock_bypass</item>
+    </string-array>
+    <string-array name="route_adblock_policy_values" translatable="false">
+        <item>inherit</item><item>apply</item><item>bypass</item>
+    </string-array>
+    <string name="adblock_routing_rules">Routing policies</string>
+    <string name="adblock_routing_none">No explicit AdBlock policies in this profile.</string>
+    <string name="adblock_routing_unsupported_short">Unsupported conditions</string>
 </resources>

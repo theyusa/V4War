@@ -186,4 +186,19 @@
     <string name="adblock_quality_invalid">Geçersiz veya yok sayılan alanlar: %1$d</string>
     <string name="adblock_list_shrink_fmt">Liste %1$d kuraldan %2$d kurala düştü. Önceki liste korunuyor.</string>
     <string name="adblock_list_accept_smaller">Küçük listeyi kabul et</string>
+    <string name="route_adblock_policy">Reklam engelleme politikası</string>
+    <string name="route_adblock_inherit">Genel ayarı devral</string>
+    <string name="route_adblock_apply">Reklam engellemeyi uygula</string>
+    <string name="route_adblock_bypass">Reklam engellemeden muaf tut</string>
+    <string name="route_adblock_unsupported">Routing reklam engellemesi alan adı, uygulama ve tun-in veya mixed-in koşullarını destekler. IP, port, protokol, kural kümesi, tersine çevirme ve hedef değişikliği DNS kararında desteklenmez. Devral seçeneğini kullanın veya bu koşulları kaldırın.</string>
+    <string name="adblock_routing_only">Yalnızca seçili routing kuralları</string>
+    <string name="adblock_routing_only_summary">Yalnızca reklam engellemeyi uygula olarak işaretlenen kuralları filtrele. Öndeki sonlandırıcı rota öncelikli olabilir. Uygulamak için yeniden bağlanın.</string>
+    <string name="adblock_routing_reconnect">Routing politikasını uygulamak için VPN\'e yeniden bağlanın.</string>
+    <string name="adblock_route_test_scope">Reklam engelleme politikası: %1$s</string>
+    <string name="adblock_route_test_blocked">Reklam engelleme: engellendi (%1$s)</string>
+    <string name="adblock_route_test_allowed">Reklam engelleme: izin verildi</string>
+    <string name="adblock_route_test_skipped">Reklam engelleme: kapsam dışı</string>
+    <string name="adblock_routing_rules">Routing politikaları</string>
+    <string name="adblock_routing_none">Bu profilde açık bir reklam engelleme politikası yok.</string>
+    <string name="adblock_routing_unsupported_short">Desteklenmeyen koşullar</string>
 </resources>

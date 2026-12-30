@@ -140,6 +140,12 @@ object RouteManager {
             }
             dao.deleteRules(p.id)
             if (p.rules.isNotEmpty()) {
+                val usedAdblockIds = HashSet<String>()
+                p.rules.forEach { rule ->
+                    if (rule.adblock_rule_id.isNotEmpty() && rule.adblock_rule_id in usedAdblockIds) rule.adblock_rule_id = ""
+                    io.nekohasekai.sagernet.route.RoutingAdblockPolicy.ensureId(rule)
+                    if (rule.adblock_rule_id.isNotEmpty()) usedAdblockIds.add(rule.adblock_rule_id)
+                }
                 dao.insertRules(p.rules.mapIndexed { index, rule -> RouteRuleEntity.of(p.id, index, rule) })
             }
         }

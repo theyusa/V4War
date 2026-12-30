@@ -103,6 +103,10 @@ internal object RouteTexts {
         if (parts.isEmpty()) {
             parts.add(context.getString(R.string.route_summary_no_conditions))
         }
+        when (rule.adblock_policy) {
+            "apply" -> parts.add(context.getString(R.string.route_adblock_apply))
+            "bypass" -> parts.add(context.getString(R.string.route_adblock_bypass))
+        }
         if (rule.match_any) parts.add(context.getString(R.string.route_summary_match_any))
         if (rule.invert) parts.add(context.getString(R.string.route_summary_inverted))
         return parts.joinToString(" · ")

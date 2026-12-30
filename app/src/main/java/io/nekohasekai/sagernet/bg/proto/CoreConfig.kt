@@ -10,6 +10,7 @@ data class CoreConfig(
     val xrayDnsStrategy: String = "",
     val xrayFullConfigs: List<String> = emptyList(),
     val outboundTags: List<String> = emptyList(),
+    val adblockRoutingPolicy: String = "",
 ) {
     companion object {
         /** The exit of the main config (the started profile) and the direct outbound after it. */
@@ -25,6 +26,7 @@ data class CoreConfig(
             xrayDnsStrategy = result.xrayDnsStrategy,
             xrayFullConfigs = result.xrayFullConfigs,
             outboundTags = outboundTags,
+            adblockRoutingPolicy = result.adblockRoutingPolicy,
         )
     }
 }

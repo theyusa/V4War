@@ -63,6 +63,7 @@ internal object RouteJson {
         action = obj.optString("action", "route")
         outbound_id = obj.optLong("outbound_id", OutboundIds.DIRECT)
         for (f in RouteRule.STRING_FIELDS) f.set(this, obj.optString(f.name))
+        adblock_policy = io.nekohasekai.sagernet.route.RoutingAdblockPolicy.normalize(adblock_policy)
         for (f in RouteRule.BOOL_FIELDS) f.set(this, obj.optBoolean(f.name))
         for (f in RouteRule.LIST_FIELDS) {
             val values = obj.optJSONArray(f.name) ?: continue

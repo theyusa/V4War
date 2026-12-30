@@ -74,6 +74,8 @@ data class RouteRuleEntity(
     @ColumnInfo(name = "tls_record_fragment", defaultValue = "0") var tlsRecordFragment: Boolean = false,
     @ColumnInfo(name = "disabled", defaultValue = "0") var disabled: Boolean = false,
     @ColumnInfo(name = "match_any", defaultValue = "0") var matchAny: Boolean = false,
+    @ColumnInfo(name = "adblock_policy", defaultValue = "inherit") var adblockPolicy: String = "inherit",
+    @ColumnInfo(name = "adblock_rule_id", defaultValue = "") var adblockRuleId: String = "",
 ) {
 
     fun toModel(): RouteRule = RouteRule().also {
@@ -101,6 +103,8 @@ data class RouteRuleEntity(
         it.package_name = listFromJson(packageNameJson)
         it.rule_set = listFromJson(ruleSetJson)
         it.match_any = matchAny
+        it.adblock_policy = io.nekohasekai.sagernet.route.RoutingAdblockPolicy.normalize(adblockPolicy)
+        it.adblock_rule_id = adblockRuleId
         it.invert = invert
         it.outbound_id = outboundId
         it.action = action
@@ -176,6 +180,8 @@ data class RouteRuleEntity(
             tlsRecordFragment = r.tls_record_fragment,
             disabled = r.disabled,
             matchAny = r.match_any,
+            adblockPolicy = r.adblock_policy,
+            adblockRuleId = r.adblock_rule_id,
         )
 
         /** QListStr2QJsonArray (Utils.cpp:110-118) written compact. */

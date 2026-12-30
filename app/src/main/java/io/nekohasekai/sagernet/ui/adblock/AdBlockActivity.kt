@@ -799,6 +799,38 @@ class AdBlockActivity : ThemedActivity() {
             AdBlockController.setBlockDohBypass(applicationContext, checked)
         }
 
+        st.switchRoutingOnly.isChecked = DataStore.adblockRoutingOnly
+        st.switchRoutingOnly.setOnCheckedChangeListener { _, checked ->
+            DataStore.adblockRoutingOnly = checked
+            snackbar(R.string.adblock_routing_reconnect).show()
+        }
+
+        st.buttonRoutingRules.setOnClickListener {
+            lifecycleScope.launch {
+                val lines = withContext(Dispatchers.IO) {
+                    val routes = io.nekohasekai.sagernet.database.RouteManager
+                    val profile = routes.get(routes.activeRouteId()) ?: routes.current()
+                    val rules = profile.rules.mapIndexedNotNull { index, rule ->
+                        if (rule.disabled) return@mapIndexedNotNull null
+                        val mode = when (rule.adblock_policy) {
+                            "apply" -> R.string.route_adblock_apply
+                            "bypass" -> R.string.route_adblock_bypass
+                            else -> return@mapIndexedNotNull null
+                        }
+                        val state = if (io.nekohasekai.sagernet.route.RoutingAdblockPolicy.supports(rule))
+                            getString(mode) else getString(R.string.adblock_routing_unsupported_short)
+                        "${index + 1}. ${rule.name.ifBlank { getString(R.string.route_rule_title) }} — $state"
+                    }
+                    profile.name to rules
+                }
+                MaterialAlertDialogBuilder(this@AdBlockActivity)
+                    .setTitle(lines.first)
+                    .setMessage(lines.second.joinToString("\n").ifEmpty { getString(R.string.adblock_routing_none) })
+                    .setPositiveButton(android.R.string.ok, null)
+                    .show()
+            }
+        }
+
         st.switchDnsLogging.isChecked = AdBlockController.isLoggingEnabled()
         st.switchDnsLogging.setOnCheckedChangeListener { btn, checked ->
             AdBlockController.setLoggingEnabled(checked)

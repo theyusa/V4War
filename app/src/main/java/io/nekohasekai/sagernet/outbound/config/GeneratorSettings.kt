@@ -150,6 +150,7 @@ data class GeneratorSettings(
     val rulesetMirror: Int = 1,
     /** adblock_enable (SettingsRepo.h:217): the adblock rule-set and its reject rule. */
     val adblockEnable: Boolean = false,
+    val adblockRoutingOnly: Boolean = false,
     /** enable_dns_routing (SettingsRepo.h:189): DNS rules for the route profile's direct and proxy sites. */
     val enableDnsRouting: Boolean = true,
     /** enable_tun_routing (SettingsRepo.h:222): the route profile's direct ip_cidr values bypass the tun. */

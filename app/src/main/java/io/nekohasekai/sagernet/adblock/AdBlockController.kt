@@ -627,6 +627,7 @@ object AdBlockController {
             put("exportedAtMs", System.currentTimeMillis())
             put("protectionLevel", runCatching { DataStore.adblockProtectionLevel }.getOrDefault(PROTECTION_STANDARD))
             put("blockDohBypass", runCatching { DataStore.adblockBlockDohBypass }.getOrDefault(true))
+            put("routingOnly", runCatching { DataStore.adblockRoutingOnly }.getOrDefault(false))
             put(
                 "customRules",
                 JSONArray().apply {
@@ -695,6 +696,7 @@ object AdBlockController {
             runCatching {
                 DataStore.adblockProtectionLevel = PROTECTION_STANDARD
                 DataStore.adblockBlockDohBypass = true
+                DataStore.adblockRoutingOnly = false
                 DataStore.adblockLoggingEnabled = false
                 DataStore.adblockLogRetentionDays = 7
                 DataStore.adblockUpdateIntervalHours = 24

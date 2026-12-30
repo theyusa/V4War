@@ -201,6 +201,12 @@ class RuleSetDownloadFailedException(cause: Throwable) : Exception(cause.message
 
 internal fun CoreConfig.toStartOptions(autoSelector: AutoSelectorBuild? = null): StartOptions = StartOptions().apply {
     coreConfig = this@toStartOptions.coreConfig
+    val policy = this@toStartOptions.adblockRoutingPolicy
+    if (policy.isNotEmpty()) {
+        val version = runCatching { (Mobile::class.java.getMethod("adblockPolicyVersion").invoke(null) as Number).toInt() }.getOrDefault(0)
+        require(version >= 5) { "This core does not support routing AdBlock. Update the core before enabling routing policies." }
+        javaClass.getMethod("setAdblockRoutingPolicy", String::class.java).invoke(this, policy)
+    }
     needXray = this@toStartOptions.needXray
     xrayConfig = this@toStartOptions.xrayConfig ?: ""
     xrayOutboundDNSStrategy = xrayDnsStrategy
