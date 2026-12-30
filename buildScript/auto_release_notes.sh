@@ -31,18 +31,26 @@ PACKAGE_NAME="$(read_prop PACKAGE_NAME || true)"
 VERSION_CODE="$(read_prop VERSION_CODE || true)"
 CORE_REF="$(read_prop V4WAR_CORE_REF || true)"
 
-if [[ -z "$PREV_TAG" ]] && git rev-parse --is-inside-work-tree >/dev/null 2>&1; then
-    if git rev-parse --verify "refs/tags/${TAG}" >/dev/null 2>&1; then
-        PREV_TAG="$(git describe --tags --abbrev=0 "${TAG}^" 2>/dev/null || true)"
-    else
-        PREV_TAG="$(git tag --sort=-creatordate 2>/dev/null | awk -v t="$TAG" 'found == 0 && $0 != t { out=$0; found=1 } END { if (found) print out }' || true)"
-    fi
-fi
-
 IS_PREVIEW=0
 RE_PREVIEW='-(pre|beta|alpha|rc)'
 if [[ "${TAG,,}" =~ $RE_PREVIEW || "${VERSION_NAME,,}" =~ $RE_PREVIEW ]]; then
     IS_PREVIEW=1
+fi
+
+if [[ -z "$PREV_TAG" ]] && git rev-parse --is-inside-work-tree >/dev/null 2>&1; then
+    if [[ "$IS_PREVIEW" -eq 0 ]]; then
+        if git rev-parse --verify "refs/tags/${TAG}" >/dev/null 2>&1; then
+            PREV_TAG="$(git describe --tags --abbrev=0 --match 'v[0-9]*' --exclude '*-*' "${TAG}^" 2>/dev/null || true)"
+        else
+            PREV_TAG="$(git describe --tags --abbrev=0 --match 'v[0-9]*' --exclude '*-*' 2>/dev/null || true)"
+        fi
+    else
+        if git rev-parse --verify "refs/tags/${TAG}" >/dev/null 2>&1; then
+            PREV_TAG="$(git describe --tags --abbrev=0 "${TAG}^" 2>/dev/null || true)"
+        else
+            PREV_TAG="$(git tag --sort=-creatordate 2>/dev/null | awk -v t="$TAG" 'found == 0 && $0 != t { out=$0; found=1 } END { if (found) print out }' || true)"
+        fi
+    fi
 fi
 
 CHANNEL_LABEL="Stable"
@@ -269,10 +277,10 @@ emit_abi_row() {
             size="$(format_size "$apk_path")"
             sha="$(lookup_sha256 "$ARTIFACTS_DIR" "$apk_path" || true)"
             short_sha="${sha:+${sha:0:12}}"
-            echo "| ${label} \vert{}${size} | \`${short_sha:-n/a}\` \vert{} ${badge}(${BASE_URL}/${apk_name}) |"
+            echo "| ${label} | ${size} | \`${short_sha:-n/a}\` | ${badge}(${BASE_URL}/${apk_name}) |"
         fi
     else
-        echo "| ${label} \vert{}${badge}(${BASE_URL}/${default_name}) |"
+        echo "| ${label} | ${badge}(${BASE_URL}/${default_name}) |"
     fi
 }
 
