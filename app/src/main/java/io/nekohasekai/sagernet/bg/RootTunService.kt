@@ -67,7 +67,7 @@ class RootTunService : Service(), BaseService.Interface {
     override val data = BaseService.Data(this)
     override val tag = "SagerNetRootTunService"
     override fun createNotification(profileName: String) =
-        ServiceNotification(this, profileName, "service-proxy", true)
+        ServiceNotification(this, profileName, SagerNet.CHANNEL_SERVICE_PROXY, true)
 
     override var upstreamInterfaceName: String? = null
     override var wakeLock: android.os.PowerManager.WakeLock? = null

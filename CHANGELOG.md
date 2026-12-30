@@ -1,3 +1,8 @@
+#### 3.1.3
+
+* **Hotfix (Root Mode Crash):** Fix `CannotPostForegroundServiceNotificationException: Bad notification for startForeground` when starting VPN in Root Mode by replacing the deleted legacy `"service-proxy"` notification channel ID in `RootTunService` with `SagerNet.CHANNEL_SERVICE_PROXY` (`service-proxy-v2`).
+* **Release & CI Hygiene:** Stop `ci.yml` from auto-publishing GitHub Pre-releases on every push to `main`, fix `\vert{}` Markdown table separators in `auto_release_notes.sh`, and diff stable release notes against the previous stable tag.
+
 #### 3.1.2
 
 * Bump release version to `3.1.2` (`VERSION_CODE=139`).
