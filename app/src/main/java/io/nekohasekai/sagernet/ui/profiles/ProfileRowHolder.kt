@@ -141,7 +141,7 @@ internal class RowContent(
                 testing = phase == RowPhase.TESTING,
                 services = services,
                 servicesDescription = servicesDescription,
-                traffic = if (showTraffic) "↓" + down.replace(" ", NBSP) + GAP + "↑" + up.replace(" ", NBSP) else "",
+                traffic = if (showTraffic) "↓" + down.replace(" ", NBSP) + " · ↑" + up.replace(" ", NBSP) else "",
                 trafficDescription = if (showTraffic) context.getString(R.string.profile_row_traffic, up, down) else null,
                 address = address,
                 error = error,
@@ -207,8 +207,12 @@ internal class RowContent(
             fun part(arrow: String, rate: Pair<String, String>, unit: Boolean) =
                 arrow + rate.first + if (unit && rate.second.isNotEmpty()) NBSP + rate.second else ""
 
-            val text = listOfNotNull(down?.let { part("↓", it, !shared) }, up?.let { part("↑", it, true) })
-                .joinToString(NBSP)
+            val text = when {
+                down != null && up != null && shared -> "⚡${down.first}/${up.first}$NBSP${up.second}"
+                down != null && up != null -> "⚡${part("", down, true)}/${part("", up, true)}"
+                down != null -> "⚡${part("↓", down, true)}"
+                else -> "⚡${part("↑", up!!, true)}"
+            }
             val spoken = listOfNotNull(
                 down?.let { context.getString(R.string.profile_row_download, "${it.first} ${it.second}".trim()) },
                 up?.let { context.getString(R.string.profile_row_upload, "${it.first} ${it.second}".trim()) },
@@ -337,6 +341,7 @@ internal class ProfileRowHolder(view: View, private val adapter: ProfileListAdap
     private val editButton: View = view.findViewById(R.id.edit)
     private val shareButton: View = view.findViewById(R.id.share)
     private val moreButton: View = view.findViewById(R.id.more)
+    private val addressRow: View? = view.findViewById(R.id.profile_address_row)
     private val address: TextView = view.findViewById(R.id.profile_address)
     private val result: TextView = view.findViewById(R.id.profile_result)
     private val testProgress: View = view.findViewById(R.id.test_progress)
@@ -344,6 +349,7 @@ internal class ProfileRowHolder(view: View, private val adapter: ProfileListAdap
     private val coreBadge: TextView? = view.findViewById(R.id.profile_core)
     private val securityBadge: TextView? = view.findViewById(R.id.profile_security)
     private val traffic: TextView = view.findViewById(R.id.traffic_text)
+    private val trafficInline: TextView? = view.findViewById(R.id.traffic_text_inline)
     private val services: TextView? = view.findViewById(R.id.profile_services)
     private val error: TextView = view.findViewById(R.id.profile_error)
     private val selectedIndicator: View = view.findViewById(R.id.selected_indicator)
@@ -455,8 +461,10 @@ internal class ProfileRowHolder(view: View, private val adapter: ProfileListAdap
     /** The address, result, traffic and error texts. */
     fun bindContent() {
         val content = RowContent.of(itemView.context, profile, adapter)
+        val hasAddress = content.address.isNotEmpty()
         address.text = content.address
-        address.isVisible = content.address.isNotEmpty()
+        address.isVisible = hasAddress
+        addressRow?.isVisible = hasAddress
         val stalled = !content.testing && profile.latency == ProxyEntity.LATENCY_STALLED
         result.background = if (stalled) {
             val tint = adapter.latencyColors(itemView.context).of(profile.latency)
@@ -474,9 +482,15 @@ internal class ProfileRowHolder(view: View, private val adapter: ProfileListAdap
         result.alpha = if (content.resultDimmed) 0.5f else 1f
         result.isVisible = content.result.isNotEmpty()
         testProgress.isVisible = content.testing
+        val hasTraffic = content.traffic.isNotEmpty()
         traffic.text = content.traffic
         traffic.contentDescription = content.trafficDescription
-        traffic.isVisible = content.traffic.isNotEmpty()
+        traffic.isVisible = hasAddress && hasTraffic
+        trafficInline?.let { inline ->
+            inline.text = content.traffic
+            inline.contentDescription = content.trafficDescription
+            inline.isVisible = !hasAddress && hasTraffic
+        }
         services?.apply {
             text = content.services
             contentDescription = content.servicesDescription

@@ -306,9 +306,13 @@ class SettingsFragment : ToolbarFragment(R.layout.layout_config_settings),
         val nested = childFragmentManager.backStackEntryCount > 0 || hasReturnTarget
         updateBackEnabled()
         val current = childFragmentManager.findFragmentById(R.id.settings)
+        val explicitTitle = current?.arguments?.getCharSequence(SettingsScreenFragment.ARG_TITLE)
+            ?.takeIf { it.isNotBlank() }
+            ?: arguments?.getCharSequence(ARG_SCREEN_TITLE)?.takeIf { it.isNotBlank() }
         val screenTitle = if (nested) {
-            localizedTitle(current)
-                ?: current?.arguments?.getCharSequence(SettingsScreenFragment.ARG_TITLE)
+            (if (hasReturnTarget) explicitTitle else null)
+                ?: localizedTitle(current)
+                ?: explicitTitle
                 ?: getString(R.string.settings)
         } else {
             getString(R.string.settings)

@@ -26,6 +26,8 @@ internal fun View.profileOverflow(root: Menu, select: (MenuItem) -> Unit) {
                 item.itemId == R.id.action_show_speed -> R.drawable.ic_baseline_speed_24
                 item.itemId == R.id.action_show_security -> R.drawable.ic_baseline_security_24
                 item.itemId == R.id.action_show_core -> R.drawable.baseline_developer_board_24
+                item.itemId == R.id.action_show_address -> R.drawable.ic_baseline_center_focus_weak_24
+                item.itemId == R.id.action_show_compact_rows -> R.drawable.ic_baseline_format_align_left_24
                 item.itemId == R.id.action_sort_country -> R.drawable.baseline_public_24
                 item.itemId == R.id.route_duplicate -> R.drawable.ic_content_copy
                 item.itemId == R.id.route_paste -> R.drawable.ic_action_note_add
@@ -63,7 +65,8 @@ internal fun View.profileOverflow(root: Menu, select: (MenuItem) -> Unit) {
                         R.id.action_sort_ascending, R.id.action_sort_descending,
                         R.id.action_show_smart_connect, R.id.action_show_countries,
                         R.id.action_show_out_ip, R.id.action_show_speed,
-                        R.id.action_show_security, R.id.action_show_core -> Unit
+                        R.id.action_show_security, R.id.action_show_core,
+                        R.id.action_show_address, R.id.action_show_compact_rows -> Unit
                         else -> return@atlasOverflow
                     }
                 }

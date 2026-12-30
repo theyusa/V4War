@@ -723,6 +723,7 @@ class AppearanceSettingsFragment : SettingsScreenFragment(R.xml.settings_appeara
                 true
             }
         }
+        bindProfileShowItems()
         pref<SwitchPreference>(Key.TINT_PREFERENCE_ICONS).setOnPreferenceChangeListener { _, newValue ->
             DataStore.tintPreferenceIcons = newValue as Boolean
             listView?.post {
@@ -769,6 +770,50 @@ class AppearanceSettingsFragment : SettingsScreenFragment(R.xml.settings_appeara
             getString(io.nekohasekai.sagernet.widget.DockStyle.saved().title)
         findPreference<Preference>(Key.LIVE_BACKGROUND)?.summary =
             getString(io.nekohasekai.sagernet.widget.LiveBackgroundView.nameResFor(DataStore.liveBackground))
+        refreshProfileShowItems()
+    }
+
+    private fun bindProfileShowItems() {
+        val outIpPref = findPreference<SwitchPreference>("show_profile_out_ip")
+        val speedPref = findPreference<SwitchPreference>("show_profile_speed")
+        fun applyToAllGroups(outIp: Boolean, speed: Boolean) {
+            val value = when {
+                outIp && speed -> io.nekohasekai.sagernet.database.TestShowItems.ALL
+                outIp -> io.nekohasekai.sagernet.database.TestShowItems.IP_ONLY
+                speed -> io.nekohasekai.sagernet.database.TestShowItems.SPEED_ONLY
+                else -> io.nekohasekai.sagernet.database.TestShowItems.NONE
+            }.value
+            runOnDefaultDispatcher {
+                for (group in io.nekohasekai.sagernet.database.GroupRepo.all()) {
+                    io.nekohasekai.sagernet.ui.profiles.GroupFields.update(group.id) {
+                        it.testItemsToShow = value
+                    }?.let { io.nekohasekai.sagernet.database.GroupRepo.postUpdate(it) }
+                }
+            }
+        }
+        outIpPref?.setOnPreferenceChangeListener { _, newValue ->
+            applyToAllGroups(newValue as Boolean, speedPref?.isChecked == true)
+            true
+        }
+        speedPref?.setOnPreferenceChangeListener { _, newValue ->
+            applyToAllGroups(outIpPref?.isChecked == true, newValue as Boolean)
+            true
+        }
+        refreshProfileShowItems()
+    }
+
+    private fun refreshProfileShowItems() {
+        val outIpPref = findPreference<SwitchPreference>("show_profile_out_ip") ?: return
+        val speedPref = findPreference<SwitchPreference>("show_profile_speed") ?: return
+        runOnDefaultDispatcher {
+            val current = io.nekohasekai.sagernet.database.GroupRepo.current()
+            val shown = io.nekohasekai.sagernet.database.TestShowItems.of(current.testItemsToShow)
+            io.nekohasekai.sagernet.ktx.onMainDispatcher {
+                if (!isAdded) return@onMainDispatcher
+                outIpPref.isChecked = shown.showIp
+                speedPref.isChecked = shown.showSpeed
+            }
+        }
     }
 
     private fun updateScaleSummaries() {

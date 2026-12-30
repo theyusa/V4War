@@ -325,7 +325,7 @@ class RouteFragment : ToolbarFragment(R.layout.layout_route), Toolbar.OnMenuItem
             R.id.action_route_refresh_repo -> refreshRepository()
             R.id.action_routing_settings -> (activity as? MainActivity)?.openSettingsScreen(
                 RoutingSettingsFragment::class.java.name,
-                getString(R.string.settings_routing),
+                getString(R.string.route_tile_settings),
                 returnNavId = R.id.nav_route,
             )
 
@@ -340,59 +340,84 @@ class RouteFragment : ToolbarFragment(R.layout.layout_route), Toolbar.OnMenuItem
             message(R.string.route_inspector_title, getString(R.string.route_inspector_vpn_off))
             return
         }
-        val clashRaw = DataStore.coreBoxClashApi
-        if (clashRaw <= 0) {
-            message(R.string.route_inspector_title, getString(R.string.route_inspector_clash_off))
+        val currentProfile = io.nekohasekai.sagernet.database.ProfileManager.getProfile(DataStore.currentProfile)
+        if (currentProfile?.type == "byedpi") {
+            message(R.string.route_inspector_title, getString(R.string.route_inspector_byedpi_unsupported))
+            return
+        }
+        val dashboardOn = DataStore.coreBoxApiPort > 0
+        val effectivePort = if (dashboardOn) DataStore.coreBoxApiPort else DataStore.coreBoxClashApi
+        val effectiveSecret = (if (dashboardOn) DataStore.coreBoxApiSecret else DataStore.coreBoxClashApiSecret).trim()
+        if (effectivePort <= 0) {
+            MaterialAlertDialogBuilder(ctx)
+                .setTitle(R.string.route_inspector_title)
+                .setMessage(R.string.route_inspector_api_off)
+                .setPositiveButton(R.string.route_inspector_enable_api) { _, _ ->
+                    val defaultPort = kotlin.math.abs(DataStore.coreBoxApiPort).takeIf { it in 1..65535 } ?: 9091
+                    DataStore.coreBoxApiPort = defaultPort
+                    SagerNet.reloadService()
+                    (activity as? MainActivity)?.snackbar(R.string.route_inspector_api_enabled)?.show()
+                }
+                .setNegativeButton(android.R.string.cancel, null)
+                .showExpressive()
             return
         }
         viewLifecycleOwner.lifecycleScope.launch {
-            val outcome = withContext(Dispatchers.IO) {
-                runCatching {
-                    val url = io.nekohasekai.sagernet.utils.LanSharingNetwork.buildClashConnectionsUrl(clashRaw)
-                    val conn = (java.net.URL(url).openConnection() as java.net.HttpURLConnection).apply {
-                        connectTimeout = 2500
-                        readTimeout = 2500
-                        val secret = DataStore.coreBoxClashApiSecret.trim()
-                        if (secret.isNotEmpty()) setRequestProperty("Authorization", "Bearer $secret")
-                    }
-                    try {
-                        val code = conn.responseCode
-                        if (code !in 200..299) throw java.io.IOException("HTTP $code")
-                        val body = conn.inputStream.bufferedReader().use { it.readText() }
-                        val entries = io.nekohasekai.sagernet.route.RouteInspector.parseClashConnections(body)
-                        entries to io.nekohasekai.sagernet.route.RouteInspector.aggregateByRule(entries)
-                    } finally {
-                        conn.disconnect()
-                    }
-                }
+            val snapshot = withContext(Dispatchers.IO) {
+                io.nekohasekai.sagernet.bg.SingBoxApiClient.fetchSnapshot(effectivePort, effectiveSecret)
             }
             if (!isAdded) return@launch
             val currentCtx = context ?: return@launch
-            outcome.onFailure { err ->
-                message(R.string.route_inspector_title, getString(R.string.route_inspector_error, err.readableMessage))
-            }.onSuccess { (entries, stats) ->
-                val text = if (stats.isEmpty()) {
-                    getString(R.string.route_inspector_empty)
-                } else {
-                    val header = getString(R.string.route_inspector_header, entries.size, stats.size)
-                    val lines = stats.take(25).joinToString("\n") { s ->
-                        val down = android.text.format.Formatter.formatShortFileSize(currentCtx, s.totalDownloadBytes)
-                        val up = android.text.format.Formatter.formatShortFileSize(currentCtx, s.totalUploadBytes)
-                        "• ${s.ruleName} → ${s.outbound}  (${s.hitCount} · ↓$down ↑$up)"
-                    }
-                    "$header\n\n$lines"
-                }
+            if (snapshot == null) {
                 MaterialAlertDialogBuilder(currentCtx)
                     .setTitle(R.string.route_inspector_title)
-                    .setMessage(text)
-                    .setPositiveButton(android.R.string.ok, null)
-                    .setNeutralButton(R.string.route_inspector_refresh) { _, _ -> showRouteInspectorDialog() }
-                    .setNegativeButton(R.string.action_copy) { _, _ ->
-                        SagerNet.trySetPrimaryClip(text)
-                        (activity as? MainActivity)?.snackbar(R.string.action_export_msg)?.show()
+                    .setMessage(R.string.route_inspector_reload_needed)
+                    .setPositiveButton(R.string.route_inspector_reload_vpn) { _, _ ->
+                        SagerNet.reloadService()
                     }
+                    .setNegativeButton(android.R.string.cancel, null)
                     .showExpressive()
+                return@launch
             }
+            val entries = snapshot.map { c ->
+                io.nekohasekai.sagernet.route.RouteInspector.ConnectionEntry(
+                    id = c.id,
+                    host = c.domain.ifEmpty { c.destination },
+                    destinationIp = c.destination,
+                    port = io.nekohasekai.sagernet.bg.SingBoxApiClient.extractPort(c.destination).toIntOrNull() ?: 0,
+                    network = c.network,
+                    protocol = c.protocol,
+                    outbound = c.outbound.ifEmpty { c.chainList.firstOrNull().orEmpty() }.ifEmpty { "default" },
+                    matchedRule = c.rule.ifEmpty { "default" },
+                    processOrApp = c.primaryPackage,
+                    uploadBytes = c.uplinkTotal,
+                    downloadBytes = c.downlinkTotal,
+                    startedAtMs = c.createdAtMs,
+                    active = c.closedAtMs == 0L,
+                )
+            }
+            val stats = io.nekohasekai.sagernet.route.RouteInspector.aggregateByRule(entries)
+            val text = if (stats.isEmpty()) {
+                getString(R.string.route_inspector_empty)
+            } else {
+                val header = getString(R.string.route_inspector_header, entries.size, stats.size)
+                val lines = stats.take(25).joinToString("\n") { s ->
+                    val down = android.text.format.Formatter.formatShortFileSize(currentCtx, s.totalDownloadBytes)
+                    val up = android.text.format.Formatter.formatShortFileSize(currentCtx, s.totalUploadBytes)
+                    "• ${s.ruleName} → ${s.outbound}  (${s.hitCount} · ↓$down ↑$up)"
+                }
+                "$header\n\n$lines"
+            }
+            MaterialAlertDialogBuilder(currentCtx)
+                .setTitle(R.string.route_inspector_title)
+                .setMessage(text)
+                .setPositiveButton(android.R.string.ok, null)
+                .setNeutralButton(R.string.route_inspector_refresh) { _, _ -> showRouteInspectorDialog() }
+                .setNegativeButton(R.string.action_copy) { _, _ ->
+                    SagerNet.trySetPrimaryClip(text)
+                    (activity as? MainActivity)?.snackbar(R.string.action_export_msg)?.show()
+                }
+                .showExpressive()
         }
     }
 

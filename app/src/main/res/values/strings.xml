@@ -1471,7 +1471,7 @@
     <string name="route_tile_update_all">Update all</string>
     <string name="route_tile_update_rule_sets">Update rules</string>
     <string name="route_tile_refresh_repo">Sync list</string>
-    <string name="route_tile_settings">Settings</string>
+    <string name="route_tile_settings">Route settings</string>
     <string name="route_quick_actions">Quick actions</string>
     <string name="profiles_sort_test_result">Test result</string>
     <string name="profiles_sort_latency">Latency</string>
@@ -1598,6 +1598,7 @@
     <string name="test_panel_dismiss">Dismiss test results</string>
 
     <string name="test_panel_working">Working</string>
+    <string name="test_panel_stalled">Stalls</string>
     <string name="test_panel_failed">Failed</string>
     <string name="test_panel_pending">Pending</string>
     <string name="test_panel_skipped">Skipped</string>
@@ -1613,6 +1614,7 @@
     <string name="test_panel_band_medium">≤300 ms</string>
     <string name="test_panel_band_slow">&gt;300 ms</string>
     <string name="test_panel_band_connect_only">Connect OK</string>
+    <string name="test_panel_axis_stalled">stall</string>
     <string name="test_panel_axis_failed">fail</string>
     <string name="test_panel_axis_connect_only">VPN</string>
 
@@ -4199,7 +4201,13 @@
     <string name="hotspot_quota_bypass_ttl_badge">TTL %1$d</string>
 
     <!-- Route Inspector live rule hits -->
-    <string name="route_inspector_title">Live rule hits</string>
+    <string name="route_inspector_title">Active Rule Matches</string>
+    <string name="route_inspector_byedpi_unsupported">ByeDPI runs in local DPI bypass mode and does not use sing-box routing rules.</string>
+    <string name="route_inspector_api_off">Enable the local Core API to inspect active routing rule matches live.</string>
+    <string name="route_inspector_enable_api">Enable Core API</string>
+    <string name="route_inspector_api_enabled">Core API enabled — reconnecting VPN…</string>
+    <string name="route_inspector_reload_needed">The local Core API did not respond. Restart the VPN connection so the API service starts cleanly.</string>
+    <string name="route_inspector_reload_vpn">Reconnect VPN</string>
     <string name="route_inspector_vpn_off">Connect VPN first to inspect live matched routing rules.</string>
     <string name="route_inspector_clash_off">Enable Clash API in Settings → Core &amp; Security to inspect live rule hits.</string>
     <string name="route_inspector_empty">No active connections right now.</string>

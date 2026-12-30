@@ -105,6 +105,30 @@ class SingBoxApiClient(
             val safeDelta = delta.coerceAtLeast(0L)
             return if (Long.MAX_VALUE - safeBase < safeDelta) Long.MAX_VALUE else safeBase + safeDelta
         }
+
+        /**
+         * Fetches one live snapshot of active connections from sing-box's `type: "api"` gRPC-web service.
+         * Returns `null` if the API endpoint is unreachable or does not respond within [timeoutMs].
+         */
+        fun fetchSnapshot(port: Int, secret: String, timeoutMs: Long = 2500L): List<ConnectionInfo>? {
+            if (port !in 1..65535) return null
+            val latch = java.util.concurrent.CountDownLatch(1)
+            val result = java.util.concurrent.atomic.AtomicReference<List<ConnectionInfo>?>(null)
+            val api = SingBoxApiClient(
+                port = port,
+                secret = secret,
+                onConnectionsUpdated = { list, _ ->
+                    if (result.compareAndSet(null, list)) latch.countDown()
+                },
+                onConnectionEvent = { _, _ -> },
+            )
+            return try {
+                api.start()
+                if (latch.await(timeoutMs, TimeUnit.MILLISECONDS)) result.get() else null
+            } finally {
+                api.stop()
+            }
+        }
     }
 
     private val rows = ConcurrentHashMap<String, ConnectionInfo>()

@@ -525,6 +525,9 @@ class ConfigurationFragment : ToolbarFragment(R.layout.layout_group_list),
                     }
                 }
             }
+            toolbar.menu.findItem(R.id.action_add)?.actionView?.setHapticClickListener { anchor ->
+                showAddProfileMenu(anchor)
+            }
             toolbar.menu.findItem(R.id.action_misc)?.let { more ->
                 more.actionView?.setHapticClickListener { anchor ->
                     toolbar.menu.findItem(R.id.action_go_to_running)?.isEnabled = serviceStarted && currentProfile > 0L
@@ -638,6 +641,27 @@ class ConfigurationFragment : ToolbarFragment(R.layout.layout_group_list),
         }
     }
 
+    private fun showAddProfileMenu(anchor: View) {
+        val popup = androidx.appcompat.widget.PopupMenu(requireContext(), anchor, android.view.Gravity.END)
+        if (requireContext().packageManager.hasSystemFeature(android.content.pm.PackageManager.FEATURE_CAMERA_ANY)) {
+            popup.menu.add(android.view.Menu.NONE, R.id.action_scan_qr_code, 0, R.string.add_profile_methods_scan_qr_code)
+                .setIcon(R.drawable.ic_route_tile_scan)
+        }
+        popup.menu.add(android.view.Menu.NONE, R.id.action_import_clipboard, 1, R.string.action_import)
+            .setIcon(R.drawable.ic_content_copy)
+        popup.menu.add(android.view.Menu.NONE, R.id.action_import_file, 2, R.string.action_import_file)
+            .setIcon(R.drawable.ic_baseline_folder_open_24)
+        val manualSub = popup.menu.addSubMenu(android.view.Menu.NONE, android.view.Menu.NONE, 4, R.string.add_profile_methods_manual_settings)
+            .setIcon(R.drawable.ic_baseline_tune_24)
+        val dynamicPlugins = io.nekohasekai.sagernet.ui.profiles.ManualProfileMenu.populate(requireContext(), manualSub)
+        anchor.profileOverflow(popup.menu) { chosen ->
+            dynamicPlugins[chosen.itemId]?.let { plugin ->
+                io.nekohasekai.sagernet.ui.profiles.ManualProfileMenu.launchForPlugin(requireContext(), plugin)
+                true
+            } ?: imports.onMenuItemClick(chosen)
+        }
+    }
+
     override fun onMenuItemClick(item: MenuItem): Boolean {
         if (item.itemId == R.id.profile_favorites || item.itemId == R.id.profile_recents) {
             showSavedProfiles(item.itemId == R.id.profile_favorites)
@@ -645,24 +669,7 @@ class ConfigurationFragment : ToolbarFragment(R.layout.layout_group_list),
         }
         if (item.itemId == R.id.action_add) {
             val anchor = toolbar?.findViewById<View>(R.id.action_add) ?: toolbar ?: return false
-            val popup = androidx.appcompat.widget.PopupMenu(requireContext(), anchor, android.view.Gravity.END)
-            if (requireContext().packageManager.hasSystemFeature(android.content.pm.PackageManager.FEATURE_CAMERA_ANY)) {
-                popup.menu.add(android.view.Menu.NONE, R.id.action_scan_qr_code, 0, R.string.add_profile_methods_scan_qr_code)
-                    .setIcon(R.drawable.ic_route_tile_scan)
-            }
-            popup.menu.add(android.view.Menu.NONE, R.id.action_import_clipboard, 1, R.string.action_import)
-                .setIcon(R.drawable.ic_content_copy)
-            popup.menu.add(android.view.Menu.NONE, R.id.action_import_file, 2, R.string.action_import_file)
-                .setIcon(R.drawable.ic_baseline_folder_open_24)
-            val manualSub = popup.menu.addSubMenu(android.view.Menu.NONE, android.view.Menu.NONE, 4, R.string.add_profile_methods_manual_settings)
-                .setIcon(R.drawable.ic_baseline_tune_24)
-            val dynamicPlugins = io.nekohasekai.sagernet.ui.profiles.ManualProfileMenu.populate(requireContext(), manualSub)
-            anchor.profileOverflow(popup.menu) { chosen ->
-                dynamicPlugins[chosen.itemId]?.let { plugin ->
-                    io.nekohasekai.sagernet.ui.profiles.ManualProfileMenu.launchForPlugin(requireContext(), plugin)
-                    true
-                } ?: imports.onMenuItemClick(chosen)
-            }
+            showAddProfileMenu(anchor)
             return true
         }
         if (item.itemId == R.id.action_show_countries) {
@@ -1051,6 +1058,18 @@ class ConfigurationFragment : ToolbarFragment(R.layout.layout_group_list),
             val count = listFragment.adapter.itemCount
             if (count > 0) listFragment.adapter.notifyItemRangeChanged(0, count)
         }
+    }
+
+    fun setAlwaysShowAddress(enabled: Boolean) {
+        DataStore.alwaysShowAddress = enabled
+        _alwaysShowAddress = enabled
+        lists.forEach { it.adapter.notifyAllContent() }
+    }
+
+    fun setCompactProfileRows(enabled: Boolean) {
+        DataStore.compactProfileRows = enabled
+        _compactRows = enabled
+        lists.forEach { it.switchLayout() }
     }
 
     private fun profileStateSnapshot() =

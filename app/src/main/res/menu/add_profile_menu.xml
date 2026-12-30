@@ -12,6 +12,7 @@
             android:id="@+id/action_add"
             android:icon="@drawable/ic_action_note_add"
             android:title="@string/add_profile"
+            app:actionLayout="@layout/profile_add_button"
             app:showAsAction="always" />
 
         <item
@@ -229,6 +230,14 @@
                                 android:id="@+id/action_show_core"
                                 android:checkable="true"
                                 android:title="@string/profiles_show_core" />
+                            <item
+                                android:id="@+id/action_show_address"
+                                android:checkable="true"
+                                android:title="@string/always_show_address" />
+                            <item
+                                android:id="@+id/action_show_compact_rows"
+                                android:checkable="true"
+                                android:title="@string/compact_profile_rows" />
                         </menu>
                     </item>
                 </group>

@@ -83,5 +83,23 @@
             app:summary="@string/show_config_security_sum"
             app:title="@string/show_config_security"
             app:widgetLayout="@layout/preference_widget_expressive_switch" />
+        <SwitchPreference
+            app:defaultValue="true"
+            app:icon="@drawable/baseline_developer_board_24"
+            app:key="show_config_core"
+            app:title="@string/profiles_show_core"
+            app:widgetLayout="@layout/preference_widget_expressive_switch" />
+        <SwitchPreference
+            app:icon="@drawable/ic_test_ip_24"
+            app:key="show_profile_out_ip"
+            app:persistent="false"
+            app:title="@string/profiles_show_out_ip"
+            app:widgetLayout="@layout/preference_widget_expressive_switch" />
+        <SwitchPreference
+            app:icon="@drawable/ic_baseline_speed_24"
+            app:key="show_profile_speed"
+            app:persistent="false"
+            app:title="@string/profiles_show_speed"
+            app:widgetLayout="@layout/preference_widget_expressive_switch" />
     </PreferenceCategory>
 </PreferenceScreen>

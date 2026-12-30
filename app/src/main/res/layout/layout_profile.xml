@@ -129,10 +129,13 @@
             </LinearLayout>
 
             <io.nekohasekai.sagernet.ui.profiles.TypeLineLayout
+                android:id="@+id/profile_address_row"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:paddingStart="12dp"
-                android:paddingEnd="12dp">
+                android:paddingEnd="12dp"
+                android:visibility="gone"
+                tools:visibility="visible">
 
                 <TextView
                     android:id="@+id/profile_address"
@@ -140,8 +143,8 @@
                     android:layout_height="wrap_content"
                     android:ellipsize="middle"
                     android:singleLine="true"
-                    android:textSize="12.5sp"
                     android:textColor="?android:attr/textColorSecondary"
+                    android:textSize="12.5sp"
                     android:visibility="gone"
                     tools:text="engage.cloudflareclient.com:2408"
                     tools:visibility="visible" />
@@ -151,19 +154,20 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:fontFeatureSettings="tnum"
-                    android:textDirection="ltr"
-                    android:textSize="12sp"
                     android:textColor="?android:attr/textColorSecondary"
-                    tools:text="↓35 kB  ↑19 kB" />
+                    android:textDirection="ltr"
+                    android:textSize="11.5sp"
+                    android:visibility="gone"
+                    tools:text="↓35 kB · ↑19 kB"
+                    tools:visibility="visible" />
             </io.nekohasekai.sagernet.ui.profiles.TypeLineLayout>
 
-            <LinearLayout
+            <io.nekohasekai.sagernet.ui.profiles.TypeLineLayout
+                android:id="@+id/profile_result_row"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:paddingStart="12dp"
-                android:paddingEnd="12dp"
-                android:gravity="center_vertical"
-                android:orientation="horizontal">
+                android:paddingEnd="12dp">
 
                 <com.google.android.material.progressindicator.CircularProgressIndicator
                     android:id="@+id/test_progress"
@@ -188,7 +192,19 @@
                     android:visibility="gone"
                     tools:text="🇩🇪 135 ms"
                     tools:visibility="visible" />
-            </LinearLayout>
+
+                <TextView
+                    android:id="@+id/traffic_text_inline"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginBottom="4dp"
+                    android:fontFeatureSettings="tnum"
+                    android:textColor="?android:attr/textColorSecondary"
+                    android:textDirection="ltr"
+                    android:textSize="11.5sp"
+                    android:visibility="gone"
+                    tools:text="↓35 kB · ↑19 kB" />
+            </io.nekohasekai.sagernet.ui.profiles.TypeLineLayout>
 
             <!-- Takes the height the double-column grid adds to match a taller neighbour: the type lines line up. -->
             <View

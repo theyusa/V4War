@@ -32,12 +32,10 @@ internal fun Toolbar.stylePillActions() {
     }
     fun styleButton(button: View) {
         if (button is TextView) {
-            button.gravity = Gravity.CENTER
-            button.compoundDrawablePadding = 0
-            button.setPadding(dp2px(13), dp2px(15), dp2px(13), dp2px(15))
             button.compoundDrawables[0]?.let { icon ->
-                if (icon.bounds.width() != dp2px(18) || icon.bounds.height() != dp2px(18)) {
-                    icon.setBounds(0, 0, dp2px(18), dp2px(18))
+                val targetSize = dp2px(18)
+                if (icon.bounds.width() != targetSize || icon.bounds.height() != targetSize) {
+                    icon.setBounds(0, 0, targetSize, targetSize)
                     button.setCompoundDrawables(icon, null, null, null)
                 }
             }
@@ -51,6 +49,13 @@ internal fun Toolbar.stylePillActions() {
             RippleDrawable(ColorStateList.valueOf(ColorUtils.setAlphaComponent(ink, 36)), pill(), null),
             dp2px(4), dp2px(6), dp2px(4), dp2px(6)
         )
+        if (button is TextView) {
+            button.minWidth = 0
+            button.minHeight = 0
+            button.gravity = Gravity.CENTER
+            button.compoundDrawablePadding = 0
+            button.setPadding(dp2px(13), dp2px(15), dp2px(13), dp2px(15))
+        }
         if (button is ImageView) {
             button.scaleType = ImageView.ScaleType.FIT_CENTER
             button.setColorFilter(ink)

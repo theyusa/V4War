@@ -1239,7 +1239,7 @@
     <string name="route_tile_update_all">Tümünü güncelle</string>
     <string name="route_tile_update_rule_sets">Kuralları güncelle</string>
     <string name="route_tile_refresh_repo">Depoyu yenile</string>
-    <string name="route_tile_settings">Ayarlar</string>
+    <string name="route_tile_settings">Rota ayarları</string>
     <string name="route_quick_actions">Hızlı işlemler</string>
     <string name="profiles_sort_test_result">Test sonucu</string>
     <string name="profiles_sort_latency">Gecikme</string>
@@ -1354,6 +1354,7 @@
     <string name="test_panel_collapse">Test ayrıntılarını gizle</string>
     <string name="test_panel_dismiss">Test sonuçlarını kapat</string>
     <string name="test_panel_working">Çalışıyor</string>
+    <string name="test_panel_stalled">Takılan</string>
     <string name="test_panel_failed">Başarısız</string>
     <string name="test_panel_pending">Bekliyor</string>
     <string name="test_panel_skipped">Atlandı</string>
@@ -1369,6 +1370,7 @@
     <string name="test_panel_band_medium">≤300 ms</string>
     <string name="test_panel_band_slow">>300 ms</string>
     <string name="test_panel_band_connect_only">Bağlantı Tamam</string>
+    <string name="test_panel_axis_stalled">takıl</string>
     <string name="test_panel_axis_failed">hata</string>
     <string name="test_panel_axis_connect_only">VPN</string>
     <string name="test_panel_seconds">%d sn</string>
@@ -4022,7 +4024,13 @@
     <string name="hotspot_quota_bypass_ttl_badge">TTL %1$d</string>
 
     <!-- Route Inspector live rule hits -->
-    <string name="route_inspector_title">Canlı kural isabetleri</string>
+    <string name="route_inspector_title">Etkin Kural Eşleşmeleri</string>
+    <string name="route_inspector_byedpi_unsupported">ByeDPI yerel DPI atlatma modunda çalışır; yönlendirme kuralları kullanılmaz.</string>
+    <string name="route_inspector_api_off">Etkin kural eşleşmelerini canlı görmek için yerel Çekirdek API\'sini açmanız gerekir.</string>
+    <string name="route_inspector_enable_api">API\'yi Aç</string>
+    <string name="route_inspector_api_enabled">Çekirdek API açıldı — VPN yeniden bağlanıyor…</string>
+    <string name="route_inspector_reload_needed">Yerel Çekirdek API yanıt vermedi. API servisinin devreye girmesi için VPN bağlantısını yenileyin.</string>
+    <string name="route_inspector_reload_vpn">VPN\'i Yenile</string>
     <string name="route_inspector_vpn_off">Canlı eşleşen rota kurallarını görmek için önce VPN\'e bağlanın.</string>
     <string name="route_inspector_clash_off">Canlı kural isabetlerini görmek için Ayarlar → Çekirdek ve Güvenlik → Clash API\'yi açın.</string>
     <string name="route_inspector_empty">Şu an etkin bağlantı yok.</string>

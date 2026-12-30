@@ -33,6 +33,16 @@ class GroupMenu(private val host: ConfigurationFragment) {
                 io.nekohasekai.sagernet.database.DataStore.showConfigCore = next
                 host.refreshProfileLabels()
             }
+            R.id.action_show_address -> {
+                val next = !item.isChecked
+                item.isChecked = next
+                host.setAlwaysShowAddress(next)
+            }
+            R.id.action_show_compact_rows -> {
+                val next = !item.isChecked
+                item.isChecked = next
+                host.setCompactProfileRows(next)
+            }
             else -> return false
         }
         return true
@@ -105,6 +115,8 @@ class GroupMenu(private val host: ConfigurationFragment) {
         }
         menu.findItem(R.id.action_show_security)?.isChecked = io.nekohasekai.sagernet.database.DataStore.showConfigSecurity
         menu.findItem(R.id.action_show_core)?.isChecked = io.nekohasekai.sagernet.database.DataStore.showConfigCore
+        menu.findItem(R.id.action_show_address)?.isChecked = io.nekohasekai.sagernet.database.DataStore.alwaysShowAddress
+        menu.findItem(R.id.action_show_compact_rows)?.isChecked = io.nekohasekai.sagernet.database.DataStore.compactProfileRows
     }
 
     fun onMenuItemClick(item: MenuItem): Boolean {

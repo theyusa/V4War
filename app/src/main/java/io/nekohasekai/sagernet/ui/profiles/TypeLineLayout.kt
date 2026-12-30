@@ -48,11 +48,11 @@ class TypeLineLayout @JvmOverloads constructor(
             val child = getChildAt(i)
             if (child.visibility == GONE) continue
             child.measure(limit, free)
-            val totals = child.id == R.id.traffic_text
+            val totals = child.id == R.id.traffic_text || child.id == R.id.traffic_text_inline
             val spacing = if (totals) gap * 2 else gap
             if (x > 0 && x + spacing + child.measuredWidth > width) {
                 val remaining = width - spacing - child.measuredWidth
-                if (totals && remaining >= minAddress) {
+                if (totals && id != R.id.profile_badges && remaining >= minAddress) {
                     // Only the hostname can be shortened. Keep counters and warnings intact.
                     getChildAt(0).measure(MeasureSpec.makeMeasureSpec(remaining, MeasureSpec.AT_MOST), free)
                     x = getChildAt(0).measuredWidth
@@ -78,7 +78,8 @@ class TypeLineLayout @JvmOverloads constructor(
         for (i in 0 until childCount) {
             val child = getChildAt(i)
             if (child.visibility == GONE) continue
-            val offset = if (child.id == R.id.traffic_text) {
+            val isTrailingTotals = (child.id == R.id.traffic_text || child.id == R.id.traffic_text_inline) && starts[i] > 0
+            val offset = if (isTrailingTotals) {
                 width - paddingLeft - paddingRight - child.measuredWidth
             } else starts[i]
             val left = if (layoutDirection == LAYOUT_DIRECTION_RTL) {

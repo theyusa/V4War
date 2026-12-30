@@ -57,19 +57,16 @@ object LogExport {
         } else null
         file.bufferedWriter().use { out ->
             out.write(header(context, redact, hideDestinations))
-            val singboxText = AppLog.formatEntriesAsText(
-                AppLog.readEntries(sources = setOf(AppLog.Source.SINGBOX), newestFirst = false, limit = 500)
-            )
-            if (singboxText.isNotBlank()) section(out, "sing-box.log", singboxText, redactor)
-            val xrayText = AppLog.formatEntriesAsText(
-                AppLog.readEntries(sources = setOf(AppLog.Source.XRAY), newestFirst = false, limit = 500)
-            )
-            if (xrayText.isNotBlank()) section(out, "xray.log", xrayText, redactor)
-            val appText = AppLog.formatEntriesAsText(
-                AppLog.readEntries(sources = setOf(AppLog.Source.APP), newestFirst = false, limit = 500)
-            )
-            if (appText.isNotBlank()) section(out, "app.log", appText, redactor)
-            section(out, "core.log", String(CoreLog.read(0)), redactor)
+            val coreText = String(CoreLog.read(0))
+            if (coreText.isNotBlank()) {
+                // core.log already carries sing-box, Xray and app Logs in chronological order.
+                section(out, "core.log", coreText, redactor)
+            } else {
+                val fallback = AppLog.formatEntriesAsText(
+                    AppLog.readEntries(sources = AppLog.Source.entries.toSet(), newestFirst = false, limit = 500)
+                )
+                if (fallback.isNotBlank()) section(out, "core.log", fallback, redactor)
+            }
             if (CoreLog.previousFile.exists()) {
                 section(out, "core.log.prev (previous service session)", String(CoreLog.readPrevious()), redactor)
             }
