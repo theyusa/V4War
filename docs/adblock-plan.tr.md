@@ -1,0 +1,112 @@
+# V4War reklam engelleme geliştirme planı
+
+Durum: Tasarım ve uygulama sırası hazır. Ürün kodu değişmedi. Her aşama kendi testleriyle ayrı bir commit olarak ilerler. İlk hedef güvenilir karar ve geri alınabilir güncelleme. Yeni özellikler bu temel doğrulandıktan sonra açılır.
+
+## Başlangıç ve sınırlar
+
+- Android dalı `feature/adblock-policy`, başlangıç `39f0c8a8`. Çalışma ağacında önceden bulunan TLS, protokol, test ekranı ve çeviri değişiklikleri korunacak. Yalnız ilgili satırlar commit edilecek.
+- Ana deponun kayıtlı `core` işaretçisi `cf6017e0`, açık alt modül `bbd5433a`. Önce farkı kontrol et. Açık çekirdeği geri alma veya işaretçiyi yanlışlıkla commit etme. Çekirdek çalışmasına başlarken açık sürümden ayrı özellik dalı oluştur. Temiz ana depo kurulumunda da hangi sürümün kullanıldığını doğrula.
+- `core/core/go.mod` sing-box için `761f5dc9cb86` kullanıyor. Yerel `../v4war-cores/sing-box-115` daha ileri bir sürümde. DNS değişikliklerini sabitlenmiş revizyondan ayrı worktree ve özellik dalında geliştir. Yerel denemelerde geçici modfile kullan. Yayın için bağımlılık sırası sing-box, mobil çekirdek, AAR, Android olmalı. Makineye özgü replace veya geçici dosya commit etme.
+- CA, sertifika yükleme, TLS sonlandırma, HTTPS içerik inceleme, sayfaya kod ekleme, kozmetik kurallar, HTTP gövde ve URL filtreleme kapsam dışı. DNS ve bağlantıda zaten görülebilen alan adı bilgisi kullanılacak. Alan adı bilinmeyen ortak IP adresine reklam etiketi verme.
+- Mevcut kullanıcıların listeleri, özel kuralları, uygulama muafiyetleri ve yönlendirmeleri korunacak. DNS dışındaki trafiği zorla başka çıkışa taşıma. Yeni kapsam seçenekleri ve CNAME ilk sürümde isteğe bağlı.
+
+## 0. Mevcut davranışı sabitle
+
+1. `core/core/mobile/instance.go` canlı oturumda DNS hook ve ConnectionTracker kuruyor. `adblock/tracker.go` TCP, UDP ve RejectFlow yollarını denetliyor. Bunların hangi inbound ve platformlarda gerçekten çalıştığını işaretle. Profil gecikme testleri ve bağlantı denemeleri filtrelenmemeli.
+2. Android tarafında `adblock/`, `ui/adblock/`, `route/RouteRule.kt`, `outbound/config/ConfigGenerator.kt`, Route Tester ve yedekleme yollarını izle. UI ile VPN sürecinin aynı dosyalara ne zaman yazdığını kaydet.
+3. Sabit örnek listeler, sahte HTTP sunucusu, yerel DNS yanıtları ve sentetik paket kimlikleri hazırla. Gerçek kullanıcı DNS kayıtlarını test verisine ekleme.
+4. Başlangıç ölçümleri al. Aynı cihazda 50 bin, 250 bin ve 1 milyon alan adı için derleme süresi, yükleme sırasındaki en yüksek bellek, karar p50/p95, sorgu başına tahsis, soğuk başlangıç ve güncelleme trafiğini kaydet. Küçük listelerde de ölç.
+
+Çıkış ölçütü: Mevcut testler ve önceki hatalar kayıtlı. Başlangıçta başarısız testler yeni değişikliklerden ayrılmış.
+
+## 1. Tek karar motoru ve doğru öncelik
+
+Önce başarısız regresyon testlerini yaz. Sonra `blocker.go`, `engine.go`, `mobile/adblock.go`, `FilterListUpdater.kt` ve `AdBlockController.kt` değişikliklerini bağla.
+
+| Sıra | Karar | Kapsam |
+|---|---|---|
+| 1 | Ana anahtar kapalı veya uygulama açıkça muaf | Adblock işlemini atla. Normal routing engelleri geçerli kalır |
+| 2 | Kapsam politikası | Bu sorgu ya da bağlantı filtrelenecek mi? |
+| 3 | Kullanıcının kalıcı özel izni, ardından özel engeli | Eski özel kural sırası korunur. Çelişki arayüzde görünür |
+| 4 | Kullanıcının beyaz listesi | Açık kullanıcı tercihi korunur |
+| 5 | Güvenlik engeli | İndirilen reklam istisnası, geçici izin ve hazır istisnalar bunu geçemez |
+| 6 | Geçici izin ve etkin hazır istisnalar | Uygulama, alan adı ve süre sınırları uygulanır |
+| 7 | Desteklenen önemli reklam engeli, normal liste istisnası, normal reklam engeli | Uzak istisnalar yalnız reklam katmanında etkili |
+
+- Hazır banka ve kamu istisnalarını elle eklenenlerden ayır. Güvenlik önceliğindeki değişikliği sürüm notuna yaz. Kaynağı saptanamayan eski kayıtları sessizce silme. Güvenlik listesi içindeki istisnaları yalnız kendi listesinin kapsamında değerlendir.
+- Tek bir salt okunur karar işlevi oluştur. Sonuçta karar, neden, eşleşen alan adı, politika, kural sürümü ve varsa kaynak kimliği olsun. Normal sorgularda gereksiz metin üretme. Testler sayaç ve günlük yazmasın.
+- Canlı test VPN sürecindeki aktif motoru kullansın. VPN kapalıysa son geçerli derleme ile çevrimdışı test yap ve bu durumu belirt. Uygulama veya rota seçilmediyse sonucu yalnız alan adı testi olarak göster.
+- Hızlı engelleme üst alan adı izniyle çakışırsa kullanıcıya hangi kuralın baskın olduğunu göster. Üst alan adı iznini otomatik silme.
+
+Kabul: Beyaz listedeki üst alanın özel engelli alt alanı testte ve canlı motorda engellenir. Uzak izin güvenlik engelini aşamaz. Özel izin çalışır. Aynı girdinin test ve çalışma zamanı sonuçları aynıdır.
+
+## 2. Güvenilir güncelleme ve atomik yükleme
+
+1. El ile güncelleme, WorkManager, liste açma/kapama, özel kural ve sıfırlama işlemlerini tek yazıcı üzerinden sırala. Birden fazla süreç yazabiliyorsa süreçler arası kilit kullan. İndirme bitince liste kimliği, adresi ve etkinlik durumunu tekrar kontrol et.
+2. HTTP 200 içeriğini geçici dosyaya al. Açılmış akışta mevcut 50 MiB sınırını karakter sayısıyla değil baytlarla uygula. Satır uzunluğunu belleğe almadan sınırla. Boş, HTML, eksik ve sıfır geçerli kurallı yanıtı reddet. Şüpheli düşüşte eski sürümü koru. Başlangıç önerisi en az 1000 kuralı olan listelerde %70 düşüş. Gerçek örneklerle ayarla ve elle inceleme sun.
+3. Her liste için son geçerli veri, ETag, Last-Modified, içerik özeti, son kontrol, son başarı ve son hata sakla. 304 yanıtını proxy fallback öncesinde başarı say. Yerel veri yoksa koşulsuz bir kez yeniden dene. URL değişince doğrulayıcıları sıfırla. Aynı içerik ve aynı politika için derlemeyi atla. 429 ve geçici hatalarda sınırlı artan bekleme uygula. Proxy zorunluysa doğrudan çıkma. Loglarda özel URL parametrelerini gizle.
+4. Tüm derlenmiş dosyaları sürüm klasörüne yaz. Manifestte şema, dosya boyutları, özet ve sayılar olsun. Go tarafında eksiksiz yeni kural kümesini oluştur, doğrula ve tek referans değişimiyle yayınla. Sayaç, günlük callback'i ve muafiyetler korunmalı. Yeni sürümü VPN süreci kabul etmeden başarı gösterme. Boşaltma yalnız bilinçli kullanıcı işleminde geçerli.
+5. Diskte son geçerli sürümü ve bir öncekini tut. Yarım kalan yayın, bozuk manifest, yetersiz disk veya işlem ölümü sonrası güvenilir sürümü seç. Bellek eşlemeleri son okuyucu bitmeden kapatılmamalı. Tüm reklam listeleri bilinçli kapatıldıysa başlangıç listesi kendiliğinden geri gelmemeli. DoH seçeneğini bağımsız tut.
+
+Kabul: Her dosya konumunda hata enjekte et. Tek sorgu iki sürümü birden göremez. Güncelleme başarısız olduğunda eski kararlar sürer. 304 ikinci ağ isteği oluşturmaz. Silinmiş liste gecikmiş yanıtla geri dönmez.
+
+## 3. DNS kural uyumluluğu ve liste kalitesi
+
+- `FilterParser.kt` çıktısında kaynak, izin/engel, desteklenen önem ve atlama nedeni korunur. Hosts, düz alan adı, ABP alan adı, yorum, BOM, IDN, sondaki nokta ve alt alan sınırları ortak örneklerle sınanır.
+- URL, kaynak site, belge türü veya istek bağlamı gerektiren kuralları geniş bir DNS iznine ya da engeline dönüştürme. Özellikle $document ve bağlam gerektiren bileşimleri atla. $important yalnız anlamını uygulayabildiğimiz biçimlerde desteklenir. $all için açık uyumluluk testi ekle. Tam ABP uyumu iddia etme.
+- Eski normalize dosyalardan kaybolmuş bilgiyi tahmin etme. Geçerli sürümü koruyarak kaynakları yeniden indir. Başarısız kaynakları eski biçim olarak göster. Yeni şemada Room geçişi, dışa aktarma ve geri yükleme testleri zorunlu.
+- Liste ekranında toplam veri satırı, desteklenen, atlanan ve nedenleri, tekrarlar ve yalnız o listenin sağladığı kuralları göster. Sayım birimlerini ayır. Bir hosts satırı birden fazla alan adı üretebilir. Benzersiz katkıyı liste sırasından bağımsız hesapla.
+- Kaynak bilgisini diskte sürümle birlikte sakla. Ayrıntı açıldığında eşleşen alan adının tüm kaynaklarını getir. Sürüm artık yoksa yeni listeyi eski olayın kaynağı olarak gösterme.
+
+Kabul: Aynı içerik aynı derlemeyi üretir. Test verisinde her sayacın değeri bilinir. Yeni bir liste başka bir listenin güvenlik kuralını kaldıramaz.
+
+## 4. Yönlendirme üzerinden Adblock
+
+İki çalışma biçimi sun. Varsayılan genel koruma mevcut davranışı korur. Seçili kurallarda koruma modunda yalnız açıkça seçilen kapsam filtrelenir. Ana anahtar kapalıyken hiçbir rota motoru etkinleştiremez.
+
+| Arayüz | Davranış |
+|---|---|
+| Yönlendirme kuralı → Reklam engelleme → Devral | Sonraki açık tercihe, yoksa mod varsayılanına geç |
+| Uygula | Bu kapsama etkin listeleri uygula. Çıkışı değiştirme |
+| Muaf tut | Yalnız adblock kontrolünü atla. Normal reject ve VPN kuralları aynen işler |
+| Adblock → Yönlendirme | İlgili kuralları, sıralarını ve etkili oldukları aşamayı göster |
+
+1. Mevcut rota koşullarını yeniden kullan. Sıralamada ilk eşleşen açık adblock tercihi kazanır. Normal rota değerlendirmesinin erişemeyeceği kuralı uygulanmış gösterme. Çakışma ve gölgelenme uyarısı ekle. Eski profillerde değer Devral. Kalıcı kural kimliği kullan.
+2. İlk sürümde DNS ve bağlantı aşamalarında ortak değerlendirilebilen alan adı, uygulama ve uygun inbound koşullarını destekle. Paket kimliği bulunamadığında uygulamaya özel bir izin uygulama. Genel mod genel korumayı, seçili mod eşleşmeyen trafik için kapalı durumunu korur. Bilinmeyen kimliği tanı ekranında göster.
+3. DNS sorgusu sırasında hedef port, kesin outbound veya hedef IP henüz bilinmeyebilir. Bu koşulları DNS kuralı gibi değerlendirme. İlk sürümde belirsiz kombinasyonları arayüzde engelle ve gerekçesini yaz. Sonraki adımda yalnız bağlantıda uygulanabilen seçenekleri ayrı etiketle. DNS'te önceden reddedilen isteği bir çıkış muafiyetinin kurtarabileceğini varsayma.
+4. `RoutedConnection`, `RoutedPacketConnection` ve `RejectFlow` aynı politikayı kullanmalı. RejectFlow çıkış seçilmeden çağrılıyorsa çıkış gerektiren kararı ertele. Alan adı olmayan IP bağlantısına tahmini engel koyma. DNS ve bağlantı olaylarını ayrı say. Aynı akışın iki callback ile iki kez yazılmasını önle.
+5. DNS önbelleğinde filtrelenmiş sonuç başka uygulamaya taşınmamalı. Ham yanıtı değişmeden saklayıp her istekte politikayı uygula veya gerekli ayrımı önbellek anahtarına ekle. Android sistem DNS önbelleğini ayrıca gerçek cihazda dene.
+6. Route Tester ve alan adı ekranında seçilen uygulama, eşleşen kural, çıkış ve adblock kararını ayrı göster. Ayarlar etkin oturuma uygulanamıyorsa yeniden başlatma gerektiğini bildir.
+
+Kabul: Aynı alan adına iki uygulamadan biri izinli, diğeri engelli. Ters sorgu sırası ve sıcak önbellekte sonuç değişmez. Direct, proxy, reject, TUN, SOCKS, HTTP CONNECT ve bilinen alan adlı UDP yollarını doğrula. Adblock kapalıyken eski rota çıktısı değişmez.
+
+## 5. İsteğe bağlı CNAME kontrolü
+
+- Sabitlenmiş sing-box sürümünde Exchange, asenkron Exchange, Lookup ve cache hit yollarını izle. Cevap erişimi olan ortak noktada sorgu adıyla başlayan gerçek CNAME zincirini değerlendir. İlgisiz Answer ve Additional kayıtlarını dikkate alma. Ek DNS isteği üretme.
+- Döngü ve derinlik sınırı koy. Başlangıç üst sınırı 16 bağlantı. A ve AAAA, farklı harf büyüklüğü, nokta, çoklu cevap, eksik zincir, FakeIP ve cache hit testlerini ekle. Eksik veriye dayanarak engel üretme.
+- Kullanıcının açık izni ve paket muafiyeti korunur. Bir uzak reklam istisnası zincirdeki güvenlik engelini kaldıramaz. Ortak CDN ve banka senaryolarında yanlış engellemeyi ölç. Engellenirse mevcut DNS engel cevabını kullan. İlk sorguyla nihai kararı tek DNS olayı olarak kaydet.
+- Günlükte sorgu ve eşleşen takma adı ayır. Günlük kapalıysa zincir saklama. Desteklenmeyen DNS yollarını belirt.
+
+Kabul: Gizlenen izleyici engellenir, ilgisiz cevap engellenmez. Özellik kapalıyken yanıt ve sorgu sayısı öncekiyle aynı kalır.
+
+## 6. Geçici izin ve günlük
+
+- Günlükten 5 dakika, 30 dakika, VPN oturumu sonuna kadar veya kalıcı izin sun. Geçici izin varsayılan olarak yalnız tam alan adına uygulanır. Uygulama kimliği güvenilir olduğunda uygulamayla sınırlandırma sun. Kimlik belirsizse izni sessizce herkese genişletme.
+- Geçici kararları çekirdekte monoton süreyle yönet. Süre bitiminde, oturum kapanınca veya elle iptalde kaldır. Geçici izinler yedeklere girmez. Kalıcı izin mevcut özel kural yolunu kullanır. Güvenlik engelinin geçici izinle kaldırılamadığını açıkla.
+- Günlükte karar nedeni, liste, eşleşen kural, DNS veya bağlantı aşaması, uygulama ve rota ayrıntısı göster. Kayıt kapalıyken tanılama amacıyla kalıcı veri oluşturma. Özel URL, sorgu parametresi ve tüm trafik içeriği kaydetme.
+
+Kabul: Sahte saat ile süre, iptal, uyku sonrası dönüş ve yeniden bağlanma testleri geçer. Arayüz kalan süreyi ve yeniden deneme gereğini gösterir.
+
+## 7. Yayın öncesi kontroller
+
+- Her aşamada ilgili Go paketleri ve Android birim testleri çalışır. Go yarış denetimini destekleyen ortamda eşzamanlı reload, okuyucu, bypass ve sayaç testleri çalıştır. Ayrıştırıcı ve CNAME için bozuk girdi testleri ekle.
+- Android derleme varyantlarını mevcut Gradle görevlerinden doğrula. Room geçişi, eski yedek, servis yeniden başlatma, iki süreç, eski AAR ve eksik çekirdek yeteneği senaryolarını dene. Desteklenmeyen özellik açık görünmemeli.
+- Fiziksel cihazda Wi-Fi/mobil geçişi, uyku, VPN yeniden bağlanması, liste güncellemesi sırasında trafik ve uzun süreli bellek davranışını ölç. Uygulama kimliğinin bulunamadığı yolları yayın notunda belirt.
+- Başlangıçla aynı veri ve cihazda karşılaştır. Önerilen inceleme eşiği p95 sürede %10 artış. Bellek tepesini ayrıca raporla. Ölçülmeyen sonuçları başarılı sayma. Tüm yeni seçenekler kapalıyken gereksiz DNS veya HTTP isteği oluşmamalı.
+- Önce iç test sürümü, sonra sınırlı dağıtım. CNAME ve yeni routing kapsamı bağımsız kapatılabilir. Hatalı kural sürümünde önceki geçerli derlemeye dön. Veritabanı değişikliklerini geri dönüşe uygun tut. Kullanıcı kurallarını sıfırlama.
+
+## Sonraki oturum için başlangıç
+
+Önce aşama 0 ve 1. Çalışma ağacını tekrar kontrol et. Geçici dizinlerin varlığına bağımlı olma. Her aşama sonunda bu belgeye commit, çalıştırılan testler, sonuç, açık risk ve sonraki adımı ekle. Bir aşama için cihaz doğrulaması eksikse bunu ayrı işaretle. Kullanıcı istemedikçe uzak depoya gönderme veya yayın yapma.
+
+Karşılaştırma için incelenen NekoBoxPlus sürümünde [CNAME kontrolü](https://github.com/eleutherifer/NekoBoxPlus/blob/e2f3418758e95409c70b6f0a74b68c9016000b0a/workspace/sing-box/experimental/adblock/dns.go) ve [koşullu liste güncellemesi](https://github.com/eleutherifer/NekoBoxPlus/blob/e2f3418758e95409c70b6f0a74b68c9016000b0a/workspace/sing-box/experimental/adblock/service_filter_management.go) davranış örnekleridir. Karar öncelikleri ve kapsam V4War için tasarlanmıştır.
