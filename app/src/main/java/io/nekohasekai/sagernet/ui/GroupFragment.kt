@@ -486,10 +486,19 @@ class GroupFragment : ToolbarFragment(R.layout.layout_group), Toolbar.OnMenuItem
             binding.groupProtocols.text = protoText
             binding.groupProtocols.setTextColor(accent)
             // Show the source without exposing query tokens or credentials on the group list.
-            binding.groupUrl.isVisible = group.isSubscription && !compactCards
+            val overrideText = if (group.isSubscription) group.subOptions.overrideSummary() else ""
+            val showHost = group.isSubscription && !compactCards
+            binding.groupUrl.isVisible = showHost || overrideText.isNotEmpty()
             binding.groupUrl.text = if (binding.groupUrl.isVisible) {
-                val uri = android.net.Uri.parse(group.url)
-                uri.host?.takeIf { it.isNotBlank() } ?: getString(R.string.grp_url)
+                val hostPart = if (showHost) {
+                    val uri = android.net.Uri.parse(group.url)
+                    uri.host?.takeIf { it.isNotBlank() } ?: getString(R.string.grp_url)
+                } else ""
+                when {
+                    hostPart.isNotEmpty() && overrideText.isNotEmpty() -> "$hostPart · ⚡ $overrideText"
+                    overrideText.isNotEmpty() -> "⚡ $overrideText"
+                    else -> hostPart
+                }
             } else null
             val iconRes = if (group.isSubscription) R.drawable.ic_ui_subscription else R.drawable.ic_baseline_layers_24
             ctx.getDrawable(iconRes)?.let { raw ->

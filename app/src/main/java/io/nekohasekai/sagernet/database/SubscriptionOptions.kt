@@ -161,6 +161,20 @@ data class SubscriptionOptions(
         nameFilter == other.nameFilter && nameExclude == other.nameExclude &&
             typeExclude.toSet() == other.typeExclude.toSet() && countryFilter == other.countryFilter
 
+    /** Compact summary of active persistent local overrides, empty when none are set. */
+    fun overrideSummary(): String {
+        val parts = ArrayList<String>(4)
+        if (customSni.isNotBlank()) parts.add("SNI")
+        when (overrideTlsFragment) {
+            true -> parts.add("Fragment ✓")
+            false -> parts.add("Fragment ✕")
+            null -> Unit
+        }
+        if (overrideUtls.isNotBlank()) parts.add("uTLS: ${overrideUtls.trim()}")
+        if (overrideRemoteDns.isNotBlank()) parts.add("DNS")
+        return parts.joinToString(" · ")
+    }
+
     /** The column text: compact, keys sorted (QJsonDocument::toJson(Compact)). */
     fun toJsonString(): String = toJson().toCompact()
 

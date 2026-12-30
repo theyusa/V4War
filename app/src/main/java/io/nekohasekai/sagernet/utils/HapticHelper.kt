@@ -92,6 +92,7 @@ object HapticHelper {
                             VibrationAttributes.createForUsage(VibrationAttributes.USAGE_TOUCH),
                         )
                     } else {
+                        @Suppress("DEPRECATION")
                         vibrator.vibrate(effect, touchAudio)
                     }
                 } else {

@@ -160,7 +160,8 @@ internal class SubscriptionInfoCard(val view: View) {
 
     /** updateData (SubscriptionInfoCard.cpp:465-540); false when there is nothing to show. */
     private fun render(group: ProxyGroup, info: SubUserInfo): Boolean {
-        if (!info.valid) return false
+        val overrideSummary = group.subOptions.overrideSummary()
+        if (!info.valid && overrideSummary.isEmpty()) return false
         val now = nowSeconds()
         groupName = group.displayName()
         val provider = info.title.trim().takeIf { it.isNotEmpty() && it != groupName }
@@ -184,8 +185,11 @@ internal class SubscriptionInfoCard(val view: View) {
             }
         }
 
-        refill.isVisible = info.refill > 0
-        if (info.refill > 0) refill.text = context.getString(R.string.subinfo_traffic_resets_on, displayTime(info.refill))
+        val refillParts = ArrayList<String>(2)
+        if (info.refill > 0) refillParts.add(context.getString(R.string.subinfo_traffic_resets_on, displayTime(info.refill)))
+        if (overrideSummary.isNotEmpty()) refillParts.add("⚡ $overrideSummary")
+        refill.isVisible = refillParts.isNotEmpty()
+        if (refillParts.isNotEmpty()) refill.text = refillParts.joinToString(" · ")
 
         expiry.isVisible = info.expire > 0
         if (info.expire > 0) {
@@ -213,7 +217,7 @@ internal class SubscriptionInfoCard(val view: View) {
         announceLabel.text = fullAnnounce.replace(WHITESPACE, " ")
 
         return info.hasQuota || info.refill > 0 || info.expire > 0 || portalUri != null || supportUri != null ||
-            fullAnnounce.isNotEmpty() || provider != null
+            fullAnnounce.isNotEmpty() || overrideSummary.isNotEmpty() || provider != null
     }
 
     /** QDesktopServices::openUrl: the browser, or the app of a tg: link. */

@@ -27,6 +27,8 @@ class SubscriptionOverrideTest {
         assertEquals(true, parsed.overrideTlsFragment)
         assertEquals("chrome", parsed.overrideUtls)
         assertEquals("https://1.1.1.1/dns-query", parsed.overrideRemoteDns)
+        assertEquals("Fragment ✓ · uTLS: chrome · DNS", parsed.overrideSummary())
+        assertEquals("", defaults.overrideSummary())
         assertTrue(defaults.sameFilters(customized))
 
         val forcedOff = SubscriptionOptions.parse(
