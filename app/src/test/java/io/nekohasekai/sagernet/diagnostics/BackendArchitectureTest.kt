@@ -207,7 +207,13 @@ class BackendArchitectureTest {
     fun coreSupportAcceptsXrayHysteriaOutboundAndWireGuardExportsConf() {
         val custom = io.nekohasekai.sagernet.outbound.types.Custom().apply {
             subtype = io.nekohasekai.sagernet.outbound.types.Custom.CUSTOM_XRAY_FULL_CONFIG
-            config = """{"outbounds":[{"tag":"proxy","protocol":"hysteria","settings":{"version":2},"streamSettings":{"network":"hysteria","security":"tls"}}]}"""
+            config = """{"outbounds":[
+                {"tag":"hy","protocol":"hysteria","settings":{"version":2},"streamSettings":{"network":"hysteria","security":"tls"}},
+                {"tag":"mq","protocol":"masque","streamSettings":{"network":"masque","security":"none"}},
+                {"tag":"wg","protocol":"wireguard"},
+                {"tag":"hp","protocol":"http"},
+                {"tag":"lb","protocol":"loopback"}
+            ]}"""
         }
         assertEquals(null, io.nekohasekai.sagernet.outbound.import.CoreSupport.problem(custom))
 
