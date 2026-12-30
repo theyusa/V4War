@@ -1,9 +1,6 @@
 name: Sync V4War Core
 
 on:
-  schedule:
-    # Run daily at 05:00 UTC
-    - cron: '0 5 * * *'
   workflow_dispatch:
 
 permissions:
@@ -16,8 +13,6 @@ concurrency:
 
 jobs:
   sync:
-    outputs:
-      candidate: ${{ steps.push.outputs.candidate }}
     runs-on: ubuntu-latest
     steps:
       - name: Checkout main
@@ -119,7 +114,6 @@ jobs:
           LATEST_SHA="${{ steps.check.outputs.latest_sha }}"
           git commit -m "chore(core): update V4WAR_CORE_REF to ${LATEST_SHA:0:8}"
           git push origin HEAD:main
-          echo "candidate=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
 
       - name: Close any open sync-blocked issue after green push
         if: steps.check.outputs.updated == 'true'
@@ -141,19 +135,3 @@ jobs:
               --repo "${{ github.repository }}" \
               --comment "Resolved by green sync to \`${LATEST_SHA}\` in [run ${{ github.run_id }}](${RUN_URL})." || true
           done
-
-  preview:
-    needs: sync
-    if: needs.sync.outputs.candidate != ''
-    uses: ./.github/workflows/preview.yml
-    with:
-      candidate: ${{ needs.sync.outputs.candidate }}
-      publish: true
-      debug_package: true
-    permissions:
-      contents: write
-    secrets:
-      SIGNING_KEYSTORE_B64: ${{ secrets.SIGNING_KEYSTORE_B64 }}
-      SIGNING_STORE_PASSWORD: ${{ secrets.SIGNING_STORE_PASSWORD }}
-      SIGNING_KEY_ALIAS: ${{ secrets.SIGNING_KEY_ALIAS }}
-      SIGNING_KEY_PASSWORD: ${{ secrets.SIGNING_KEY_PASSWORD }}
