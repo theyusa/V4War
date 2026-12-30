@@ -2,7 +2,8 @@
 
 * Bump release version to `3.1.2` (`VERSION_CODE=139`).
 * Expand **Hotspot & Tethering Sharing** across both Shizuku and Root: add **Ethernet** (`USB-to-Ethernet`) and improved **USB** tethering channel control with per-channel route badges, add a **Do Nothing (Allow Direct Internet)** option on VPN disconnect alongside Block Traffic and Turn Off Hotspot, and add structured diagnostic logging (`HotspotShareLogger`).
-* Add **WARP Endpoint Finder** pick mode directly inside WireGuard/AmneziaWG, MASQUE, and MASQUE Client profile editors, label manual WireGuard creation as **WireGuard / AmneziaWG**, add an in-app **Font size** (`uiFontScale`) preference under Appearance with improved profile card typography, bypass cross-process cache for Per-App VPN keys and clear `SettingsStore` cache after backup restore, and trim whitespace-only profile names in the route server picker.
+* Add **WARP Endpoint Finder** pick mode directly inside WireGuard/AmneziaWG, MASQUE, and MASQUE Client profile editors, label manual WireGuard creation as **WireGuard / AWG**, bypass cross-process cache for Per-App VPN keys and clear `SettingsStore` cache after backup restore, and trim whitespace-only profile names in the route server picker.
+* Add **UI Scale** controls under Appearance (**Display scale** `75%–150%` and **Font size** `75%–175%` with Material 3 Expressive slider dialogs across all 20 locales), improve profile card typography, eliminate Appearance scroll stutter via state caching and lazy palette wheel rendering, center `PillToolbar` action icons across all pill-toolbar screens, and render profile Protocol, Core (`Xray` / `sing-box` / `Plugin`), and Security cipher (`TLS` / `Reality` / `Noise` / `AWG` / cipher) as separate colored pill badges.
 * Harden CI build stability by configuring `kotlin.daemon.jvmargs=-Xmx4g` and running `oss` and `fdroid` flavor builds sequentially to prevent runner `OutOfMemoryError`.
 
 #### 3.1.1
