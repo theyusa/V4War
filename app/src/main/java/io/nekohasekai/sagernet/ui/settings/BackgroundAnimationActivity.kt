@@ -30,6 +30,7 @@ class BackgroundAnimationActivity : ThemedActivity() {
     private lateinit var previewTitle: TextView
     private lateinit var cardNone: MaterialCardView
     private lateinit var cardRandom: MaterialCardView
+    private val previews = mutableListOf<LiveBackgroundView>()
     private val styleCards = mutableMapOf<Int, Pair<MaterialCardView, ImageView>>()
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -122,7 +123,7 @@ class BackgroundAnimationActivity : ThemedActivity() {
             selectStyle(LiveBackgroundView.STYLE_OFF)
         }
         cardRandom = buildQuickActionCard(R.drawable.ic_baseline_shuffle_24, R.string.live_background_random) {
-            val others = LiveBackgroundView.ALL_STYLES.map { it.id }.filter { it != DataStore.liveBackground }
+            val others = LiveBackgroundView.ALL_STYLES.map { it.id }.filter { it != DataStore.liveBackground && it != LiveBackgroundView.STYLE_MEOW_RANDOM }
             selectStyle(others.randomOrNull() ?: LiveBackgroundView.STYLE_WIREFRAME)
         }
         quickRow.addView(
@@ -174,6 +175,17 @@ class BackgroundAnimationActivity : ThemedActivity() {
             content.addView(grid)
         }
 
+        previews.add(previewBg)
+        val visibleRect = android.graphics.Rect()
+        fun updatePreviews() {
+            for (preview in previews) {
+                preview.setInViewport(preview.getLocalVisibleRect(visibleRect))
+            }
+        }
+        scroll.setOnScrollChangeListener(androidx.core.widget.NestedScrollView.OnScrollChangeListener { _, _, _, _, _ ->
+            updatePreviews()
+        })
+        scroll.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> updatePreviews() }
         scroll.addView(content)
         root.addView(scroll)
         setContentView(root)
@@ -235,6 +247,7 @@ class BackgroundAnimationActivity : ThemedActivity() {
         }
         val frame = FrameLayout(this)
         val live = LiveBackgroundView(this).apply {
+            previews.add(this)
             setStyle(spec.id)
             layoutParams = FrameLayout.LayoutParams(
                 FrameLayout.LayoutParams.MATCH_PARENT,
