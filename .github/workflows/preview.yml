@@ -93,26 +93,44 @@ jobs:
             COUNT=$(git rev-list --count HEAD)
           fi
 
+          # If v<VERSION_NAME> is already released on origin, target the next patch version
+          # for post-release preview builds so we never collide with pre-release tags of the
+          # already-shipped version (e.g. v3.1.2-pre.1 after v3.1.2 is published).
+          if git ls-remote --exit-code --tags origin "refs/tags/v${VERSION_NAME}" > /dev/null 2>&1; then
+            IFS='.' read -r V_MAJ V_MIN V_PAT <<< "$VERSION_NAME"
+            if [[ "${V_MAJ:-}" =~ ^[0-9]+$ && "${V_MIN:-}" =~ ^[0-9]+$ && "${V_PAT:-}" =~ ^[0-9]+$ ]]; then
+              VERSION_NAME="${V_MAJ}.${V_MIN}.$((V_PAT + 1))"
+            fi
+          fi
+
           # Manual workflow_dispatch always builds; if HEAD is on a stable tag and no custom tag is set,
           # fall back to build 1 instead of silently skipping.
           RAW_BUILD=$(( COUNT > 0 ? COUNT : 1 ))
           BUILD=$(( RAW_BUILD > 998 ? 998 : RAW_BUILD ))
-          PREVIEW_VERSION="${VERSION_NAME}-pre.${BUILD}"
 
           TRIMMED_TAG=$(printf '%s' "$INPUT_TAG" | xargs)
           if [ -n "$TRIMMED_TAG" ]; then
+            PREVIEW_VERSION="${VERSION_NAME}-pre.${BUILD}"
             TAG="$TRIMMED_TAG"
+            if [ "$INPUT_PUBLISH" = "true" ] && git ls-remote --exit-code --tags origin "refs/tags/$TAG" > /dev/null 2>&1; then
+              echo "::error::Tag '$TAG' already exists on origin. Provide a unique custom tag or push new commits."
+              exit 1
+            fi
           else
+            # Auto-increment BUILD if the computed preview tag already exists on origin.
+            while [ "$BUILD" -lt 998 ] && git ls-remote --exit-code --tags origin "refs/tags/v${VERSION_NAME}-pre.${BUILD}" > /dev/null 2>&1; do
+              BUILD=$((BUILD + 1))
+            done
+            PREVIEW_VERSION="${VERSION_NAME}-pre.${BUILD}"
             TAG="v${PREVIEW_VERSION}"
+            if [ "$INPUT_PUBLISH" = "true" ] && git ls-remote --exit-code --tags origin "refs/tags/$TAG" > /dev/null 2>&1; then
+              echo "::error::Tag '$TAG' already exists on origin. Provide a unique custom tag or push new commits."
+              exit 1
+            fi
           fi
 
           TRIMMED_TITLE=$(printf '%s' "$INPUT_PRERELEASE_NAME" | xargs)
           TITLE="${TRIMMED_TITLE:-$TAG}"
-
-          if [ "$INPUT_PUBLISH" = "true" ] && git ls-remote --exit-code --tags origin "refs/tags/$TAG" > /dev/null 2>&1; then
-            echo "::error::Tag '$TAG' already exists on origin. Provide a unique custom tag or push new commits."
-            exit 1
-          fi
 
           echo "Last stable tag: ${LAST:-none}, commits since: $COUNT, preview version: $PREVIEW_VERSION, tag: $TAG, publish: $INPUT_PUBLISH"
           {
