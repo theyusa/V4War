@@ -1407,4 +1407,5 @@
     <string name="lan_sharing_device_route_eth_idle">Ethernet-tethering</string>
     <string name="acquire_wake_lock">CPU actief houden (WakeLock)</string>
     <string name="acquire_wake_lock_summary">Houdt een gedeeltelijke WakeLock vast zolang VPN actief is om verbrekingen op de achtergrond te voorkomen (gebruikt iets meer batterij).</string>
+    <string name="export_conf">Exporteer .conf</string>
 </resources>

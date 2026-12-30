@@ -1405,4 +1405,5 @@
     <string name="lan_sharing_device_route_eth_idle">Ethernet-мадэм</string>
     <string name="acquire_wake_lock">Трымаць працэсар актыўным (WakeLock)</string>
     <string name="acquire_wake_lock_summary">Утрымліваць частковы WakeLock падчас працы VPN, каб прадухіліць разрывы ў фоне (крыху павялічвае расход батарэі).</string>
+    <string name="export_conf">Экспарт .conf</string>
 </resources>

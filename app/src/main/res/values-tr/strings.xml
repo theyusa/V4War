@@ -4025,4 +4025,5 @@
     <string name="route_inspector_refresh">Yenile</string>
     <string name="acquire_wake_lock">İşlemciyi uyanık tut (WakeLock)</string>
     <string name="acquire_wake_lock_summary">VPN açıkken kısmi WakeLock tutarak ekran kapalıyken arka planda kopmaları önler (biraz daha fazla pil tüketir).</string>
+    <string name="export_conf">.conf olarak dışa aktar</string>
 </resources>

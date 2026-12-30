@@ -1405,4 +1405,5 @@
     <string name="lan_sharing_device_route_eth_idle">اشتراک اترنت</string>
     <string name="acquire_wake_lock">بیدار نگه داشتن پردازنده (WakeLock)</string>
     <string name="acquire_wake_lock_summary">نگه داشتن WakeLock جزئی هنگام روشن بودن VPN برای جلوگیری از قطع اتصال در پس‌زمینه (مصرف باتری کمی بیشتر می‌شود).</string>
+    <string name="export_conf">خروجی .conf</string>
 </resources>

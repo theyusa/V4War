@@ -4202,4 +4202,5 @@
     <string name="route_inspector_refresh">Refresh</string>
     <string name="acquire_wake_lock">Keep CPU awake (WakeLock)</string>
     <string name="acquire_wake_lock_summary">Hold a partial WakeLock while VPN is active to prevent background disconnects on aggressive Doze ROMs (uses slightly more battery).</string>
+    <string name="export_conf">Export .conf</string>
 </resources>

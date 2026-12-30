@@ -1407,4 +1407,5 @@
     <string name="lan_sharing_device_route_eth_idle">Tethering Ethernet</string>
     <string name="acquire_wake_lock">Mantieni CPU attiva (WakeLock)</string>
     <string name="acquire_wake_lock_summary">Mantiene un WakeLock parziale mentre la VPN è attiva per evitare disconnessioni in background (consuma leggermente più batteria).</string>
+    <string name="export_conf">Esporta .conf</string>
 </resources>

@@ -1407,4 +1407,5 @@
     <string name="lan_sharing_device_route_eth_idle">Ethernet-deling</string>
     <string name="acquire_wake_lock">Hold CPU våken (WakeLock)</string>
     <string name="acquire_wake_lock_summary">Holder en delvis WakeLock mens VPN er aktiv for å hindre frakoblinger i bakgrunnen (bruker litt mer batteri).</string>
+    <string name="export_conf">Eksporter .conf</string>
 </resources>

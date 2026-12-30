@@ -29,6 +29,7 @@ import io.nekohasekai.sagernet.databinding.LayoutRuleSetItemBinding
 import io.nekohasekai.sagernet.databinding.LayoutRuleSetPickerBinding
 import io.nekohasekai.sagernet.ktx.crossFadeFrom
 import io.nekohasekai.sagernet.ktx.dp2px
+import io.nekohasekai.sagernet.ktx.hideKeyboardOnDrag
 import io.nekohasekai.sagernet.ktx.getColorAttr
 import io.nekohasekai.sagernet.route.RuleSetCatalog
 import io.nekohasekai.sagernet.route.RuleSets
@@ -89,6 +90,7 @@ class RuleSetPickerActivity : ThemedActivity() {
         binding.list.adapter = adapter
         // the app bar pads the status bar and the sides itself (applyTopInset); the list pads the navigation bar and the sides
         binding.list.applyListInsets(ime = true, horizontal = true)
+        binding.list.hideKeyboardOnDrag()
         binding.search.addTextChangedListener { rebuild() }
         onBackPressedDispatcher.addCallback(this) { finishWithResult() }
 

@@ -377,6 +377,63 @@ class WireGuard : Outbound("wireguard") {
 
     override fun exportToJson(): JsonObject = buildEndpointObject(includeTag = true, ctx = null)
 
+    /** Standard wg-quick / AmneziaWG .conf export (f4319968). */
+    fun exportToConf(dns: List<String>): String {
+        val conf = StringBuilder("[Interface]\n")
+        fun add(key: String, value: String) {
+            val clean = value.trim().replace(Regex("\\s+"), " ")
+            if (clean.isNotEmpty()) conf.append(key).append(" = ").append(clean).append('\n')
+        }
+        add("# Name", name)
+        add("PrivateKey", private_key)
+        add("Address", address.joinToString(", "))
+        add("DNS", dns.joinToString(", "))
+        if (mtu > 0) add("MTU", mtu.toString())
+        if (enable_amnezia) {
+            if (jc > 0) add("Jc", jc.toString())
+            if (jmin > 0) add("Jmin", jmin.toString())
+            if (jmax > 0) add("Jmax", jmax.toString())
+            if (s1 > 0) add("S1", s1.toString())
+            if (s2 > 0) add("S2", s2.toString())
+            if (s3 > 0) add("S3", s3.toString())
+            if (s4 > 0) add("S4", s4.toString())
+            add("H1", h1)
+            add("H2", h2)
+            add("H3", h3)
+            add("H4", h4)
+            add("I1", i1)
+            add("I2", i2)
+            add("I3", i3)
+            add("I4", i4)
+            add("I5", i5)
+            add("Id", id)
+            add("Ip", ip)
+            add("Ib", ib)
+            add("HeaderProtectionKey", header_protection_key)
+            add("ContentPaddingAddition", content_padding_addition)
+            add("RekeyAfterTime", rekey_after_time)
+            add("RekeyTimeout", rekey_timeout)
+            add("RejectAfterTime", reject_after_time)
+            add("KeepaliveTimeout", keepalive_timeout)
+            add("MaxHandshakeAttempts", max_handshake_attempts)
+            if (random_trailers) add("RandomTrailers", "on")
+            if (disable_cookies) add("DisableCookies", "on")
+        }
+
+        conf.append("\n[Peer]\n")
+        add("PublicKey", peer_public_key)
+        add("PresharedKey", pre_shared_key)
+        add("AllowedIPs", "0.0.0.0/0, ::/0")
+        if (server.isNotEmpty() && serverPort > 0) {
+            add("Endpoint", Hosts.displayAddress(Hosts.toAceHost(server), serverPort))
+        }
+        val keepalive = if (enable_amnezia) persistent_keepalive_interval else persistent_keepalive_interval.substringBefore('-')
+        add("PersistentKeepalive", keepalive)
+        val resBytes = parseReservedBytes(reserved)
+        if (resBytes.isNotEmpty()) add("# Reserved", resBytes.joinToString(", "))
+        return conf.toString()
+    }
+
     override fun build(ctx: BuildContext): BuildResult = BuildResult(buildEndpointObject(includeTag = false, ctx = ctx))
 
     override fun validate(issues: MutableList<Issue>, ctx: BuildContext) {

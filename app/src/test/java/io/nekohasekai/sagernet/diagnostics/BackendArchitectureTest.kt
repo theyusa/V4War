@@ -202,4 +202,34 @@ class BackendArchitectureTest {
         assertEquals(Http3ProbeCompat.Engine.CORE_QUIC_FALLBACK, Http3ProbeCompat.selectEngine(34, coreAvailable = true))
         assertEquals(Http3ProbeCompat.Engine.UNAVAILABLE, Http3ProbeCompat.selectEngine(33, coreAvailable = false))
     }
+
+    @Test
+    fun coreSupportAcceptsXrayHysteriaOutboundAndWireGuardExportsConf() {
+        val custom = io.nekohasekai.sagernet.outbound.types.Custom().apply {
+            subtype = io.nekohasekai.sagernet.outbound.types.Custom.CUSTOM_XRAY_FULL_CONFIG
+            config = """{"outbounds":[{"tag":"proxy","protocol":"hysteria","settings":{"version":2},"streamSettings":{"network":"hysteria","security":"tls"}}]}"""
+        }
+        assertEquals(null, io.nekohasekai.sagernet.outbound.import.CoreSupport.problem(custom))
+
+        val wg = io.nekohasekai.sagernet.outbound.types.WireGuard().apply {
+            name = "DE WireGuard"
+            private_key = "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="
+            address = mutableListOf("10.0.0.2/32")
+            mtu = 1408
+            server = "1.2.3.4"
+            serverPort = 51820
+            peer_public_key = "BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB="
+            enable_amnezia = true
+            jc = 4
+            h1 = "12345"
+        }
+        val conf = wg.exportToConf(listOf("8.8.8.8", "8.8.4.4"))
+        assertTrue(conf.contains("[Interface]"))
+        assertTrue(conf.contains("PrivateKey = AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="))
+        assertTrue(conf.contains("DNS = 8.8.8.8, 8.8.4.4"))
+        assertTrue(conf.contains("Jc = 4"))
+        assertTrue(conf.contains("H1 = 12345"))
+        assertTrue(conf.contains("[Peer]"))
+        assertTrue(conf.contains("Endpoint = 1.2.3.4:51820"))
+    }
 }

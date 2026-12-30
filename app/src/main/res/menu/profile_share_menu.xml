@@ -53,4 +53,19 @@
                 android:title="@string/action_export_file" />
         </menu>
     </item>
+    <item
+        android:id="@+id/action_group_conf"
+        android:icon="@drawable/ic_action_note_add"
+        android:title="@string/export_conf">
+        <menu>
+            <item
+                android:id="@+id/action_conf_export_clipboard"
+                android:icon="@drawable/ic_content_copy"
+                android:title="@string/action_export_clipboard" />
+            <item
+                android:id="@+id/action_conf_export_file"
+                android:icon="@drawable/ic_ui_backup"
+                android:title="@string/action_export_file" />
+        </menu>
+    </item>
 </menu>

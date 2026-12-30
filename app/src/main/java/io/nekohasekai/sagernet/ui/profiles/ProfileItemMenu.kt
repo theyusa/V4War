@@ -56,6 +56,23 @@ class ProfileItemMenu(private val host: ConfigurationFragment) {
         }
     }
 
+    // application/octet-stream keeps the exact .conf filename in the document picker.
+    private val exportConf = host.registerForActivityResult(
+        SaveDocument("application/octet-stream")
+    ) { uri ->
+        if (uri == null) return@registerForActivityResult
+        val resolver = host.requireContext().contentResolver
+        host.launchIo {
+            try {
+                resolver.openOutputStream(uri)!!.bufferedWriter().use { it.write(DataStore.serverConfig) }
+                host.onUi { snackbar(R.string.action_export_msg).show() }
+            } catch (e: Exception) {
+                Logs.w(e)
+                host.onUi { snackbar(e.readableMessage).show() }
+            }
+        }
+    }
+
     private val editor = host.registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
         if (result.data?.getBooleanExtra(ProfileSettingsActivity.EXTRA_RESTART_NEEDED, false) == true) host.needReload()
     }
@@ -208,6 +225,9 @@ class ProfileItemMenu(private val host: ConfigurationFragment) {
             popup.menu.findItem(R.id.action_group_qr).subMenu?.removeItem(R.id.action_standard_qr)
             popup.menu.removeItem(R.id.action_standard_clipboard)
         }
+        if (profile.outbound !is io.nekohasekai.sagernet.outbound.types.WireGuard) {
+            popup.menu.removeItem(R.id.action_group_conf)
+        }
         anchor.profileOverflow(popup.menu) { item ->
             try {
                 when (item.itemId) {
@@ -219,6 +239,8 @@ class ProfileItemMenu(private val host: ConfigurationFragment) {
                     R.id.action_encrypted_clipboard -> shareEncrypted(profile, asQr = false)
                     R.id.action_config_export_clipboard -> exportConfiguration(profile, toFile = false)
                     R.id.action_config_export_file -> exportConfiguration(profile, toFile = true)
+                    R.id.action_conf_export_clipboard -> exportWireGuardConf(profile, toFile = false)
+                    R.id.action_conf_export_file -> exportWireGuardConf(profile, toFile = true)
                 }
             } catch (e: Exception) {
                 Logs.w(e)
@@ -258,6 +280,38 @@ class ProfileItemMenu(private val host: ConfigurationFragment) {
     private suspend fun saveToFile(config: String, fileName: String) {
         DataStore.serverConfig = config
         host.onUi { startFilesForResult(exportConfig, fileName) }
+    }
+
+    private fun exportWireGuardConf(profile: ProxyEntity, toFile: Boolean) {
+        val entity = profile.copy()
+        host.launchIo {
+            val (conf, fileName) = try {
+                ProfileConfigExport.exportConf(entity)
+            } catch (e: Exception) {
+                Logs.w(e)
+                host.onUi { snackbar(e.readableMessage).show() }
+                return@launchIo
+            }
+            if (toFile) {
+                DataStore.serverConfig = conf
+                host.onUi { startFilesForResult(exportConf, fileName) }
+                return@launchIo
+            }
+            host.onUi {
+                if (SagerNet.trySetPrimaryClip(conf)) {
+                    snackbar(R.string.action_export_msg).show()
+                } else {
+                    snackbar(R.string.action_export_err)
+                        .setAction(R.string.action_export_file) {
+                            launchIo {
+                                DataStore.serverConfig = conf
+                                onUi { startFilesForResult(exportConf, fileName) }
+                            }
+                        }
+                        .show()
+                }
+            }
+        }
     }
 
     private fun shareEncrypted(profile: ProxyEntity, asQr: Boolean) {

@@ -2,7 +2,11 @@ package io.nekohasekai.sagernet.ui.profile
 
 import io.nekohasekai.sagernet.bg.proto.CoreConfigs
 import io.nekohasekai.sagernet.database.ProxyEntity
+import io.nekohasekai.sagernet.database.RouteDnsSettings
 import io.nekohasekai.sagernet.ktx.toStringPretty
+import io.nekohasekai.sagernet.outbound.config.DnsServers
+import io.nekohasekai.sagernet.outbound.link.Hosts
+import io.nekohasekai.sagernet.outbound.types.WireGuard
 import org.json.JSONObject
 
 /** "Export configuration" of the profile share menu: the core configs the profile would start with, as pretty JSON. */
@@ -29,4 +33,20 @@ object ProfileConfigExport {
         val name = if (xrayConfigs.isEmpty()) "${entity.displayName()}.json" else "${entity.displayName()}.txt"
         return text.toString() to name
     }
+
+    // WireGuard apps name the tunnel after the file (at most 15 allowed chars).
+    private val NOT_TUNNEL = Regex("[^A-Za-z0-9_=+.-]+")
+
+    /** Exports a WireGuard / AmneziaWG profile as a standard .conf file and safe tunnel filename. */
+    fun exportConf(entity: ProxyEntity): Pair<String, String> {
+        val wireguard = entity.outbound as WireGuard
+        val name = wireguard.name.replace(NOT_TUNNEL, "-").trimStart('-', '.').take(15).ifEmpty { "v4war" }
+        return wireguard.exportToConf(confDns()) to "$name.conf"
+    }
+
+    private fun confDns(): List<String> = DnsServers.splitDnsAddresses(RouteDnsSettings.current().first.remoteDns)
+        .mapNotNull { DnsServers.parseDnsAddress(it).address?.server }
+        .filter(Hosts::isIpAddress)
+        .distinct()
+        .ifEmpty { listOf("8.8.8.8", "8.8.4.4") }
 }

@@ -30,8 +30,8 @@ internal object CoreSupport {
 
     /** outboundConfigLoader aligned with v4war-xray-core/main/distro/all/lite.go; Xray matches protocols lower-cased. */
     private val XRAY_PROTOCOLS = setOf(
-        "block", "blackhole", "direct", "freedom", "shadowsocks", "socks", "vless", "vmess",
-        "trojan", "dns",
+        "block", "blackhole", "direct", "freedom", "hysteria", "shadowsocks", "socks", "vless",
+        "vmess", "trojan", "dns",
     )
 
     /** TransportProtocol.Build: canonical Xray transports from [xrayNetworks] plus plaintext `http` (raw+HTTP header). */
