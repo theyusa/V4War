@@ -403,6 +403,13 @@
     <string name="vpn_auto_mtu_net_cellular">Cellular</string>
     <string name="vpn_auto_mtu_net_ethernet">Ethernet</string>
     <string name="vpn_auto_mtu_net_other">Network</string>
+    <string name="grp_url_new_group_sub">Group name: %1$s · Auto-update enabled</string>
+    <string name="grp_url_add_profiles_sub">Import profiles once into the current group</string>
+    <string name="grp_url_http_proxy_sub">Save this URL directly as an HTTP proxy server</string>
+    <string name="report_warning_badge">Warning</string>
+    <string name="report_error_badge">Error</string>
+    <string name="report_show_all_more">Show all (+%1$d more)</string>
+    <string name="report_show_less">Show less</string>
 
     <string name="backup">Backup</string>
 

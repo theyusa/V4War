@@ -1,14 +1,21 @@
 package io.nekohasekai.sagernet.ui
 
 import android.content.Context
+import android.graphics.Color
+import android.graphics.Typeface
+import android.graphics.drawable.GradientDrawable
+import android.view.Gravity
+import android.view.View
 import android.widget.LinearLayout
 import android.widget.TextView
+import androidx.core.content.ContextCompat
 import androidx.core.widget.NestedScrollView
-import androidx.core.widget.TextViewCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import com.google.android.material.button.MaterialButton
+import com.google.android.material.card.MaterialCardView
+import com.google.android.material.color.MaterialColors
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import io.nekohasekai.sagernet.ktx.showExpressive
 import io.nekohasekai.sagernet.R
@@ -31,19 +38,16 @@ import kotlinx.coroutines.withContext
  */
 object SubscriptionReportDialog {
 
+    private const val PREVIEW_DIFF_LINES = 5
+
     /** The first of [actions] (ImportReport's action buttons) is the positive button, any others sit under the text. */
     fun show(context: Context, title: CharSequence, text: String, actions: List<ReportAction> = emptyList()) {
         val body = text.trim().ifEmpty { context.getString(R.string.grp_nothing) }
-        val textView = TextView(context).apply {
-            TextViewCompat.setTextAppearance(this, com.google.android.material.R.style.TextAppearance_MaterialComponents_Body2)
-            setText(body)
-            setTextIsSelectable(true)
-            setPadding(dp2px(24), dp2px(8), dp2px(24), dp2px(8))
-        }
         val content = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
-            addView(textView)
+            setPadding(dp2px(20), dp2px(6), dp2px(20), dp2px(4))
         }
+        buildReportContent(context, content, body)
         val scroll = NestedScrollView(context).apply { addView(content) }
         val builder = MaterialAlertDialogBuilder(context)
             .setTitle(title)
@@ -66,6 +70,256 @@ object SubscriptionReportDialog {
                 }
             })
         }
+    }
+
+    private fun buildReportContent(context: Context, root: LinearLayout, body: String) {
+        val onSurface = MaterialColors.getColor(context, com.google.android.material.R.attr.colorOnSurface, Color.WHITE)
+        val onVariant = MaterialColors.getColor(context, com.google.android.material.R.attr.colorOnSurfaceVariant, Color.LTGRAY)
+        val surfaceCard = MaterialColors.getColor(context, com.google.android.material.R.attr.colorSurfaceContainer, Color.DKGRAY)
+        val outline = MaterialColors.getColor(context, com.google.android.material.R.attr.colorOutlineVariant, Color.GRAY)
+        val green = ContextCompat.getColor(context, R.color.material_green_500)
+        val blue = ContextCompat.getColor(context, R.color.material_blue_500)
+        val amber = ContextCompat.getColor(context, R.color.material_amber_500)
+        val red = ContextCompat.getColor(context, R.color.material_red_500)
+
+        val paragraphs = body.split(Regex("""\r?\n\s*\r?\n""")).map { it.trim() }.filter { it.isNotEmpty() }
+
+        // 1. Top summary pills for quick scanning
+        val allLines = body.lines().map { it.trim() }
+        val addedCount = allLines.count { it.startsWith("[+] ") }
+        val updatedCount = allLines.count { it.startsWith("[~] ") }
+        val removedCount = allLines.count { it.startsWith("[-] ") }
+        val warningCount = paragraphs.count { isWarningParagraph(it) }
+        val errorCount = paragraphs.count { isErrorParagraph(it) }
+
+        if (addedCount > 0 || updatedCount > 0 || removedCount > 0 || warningCount > 0 || errorCount > 0) {
+            val pillRow = LinearLayout(context).apply {
+                orientation = LinearLayout.HORIZONTAL
+                layoutParams = LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT,
+                ).apply { bottomMargin = dp2px(10) }
+            }
+            if (addedCount > 0) pillRow.addView(makeStatPill(context, "+$addedCount", green))
+            if (updatedCount > 0) pillRow.addView(makeStatPill(context, "~$updatedCount", blue))
+            if (removedCount > 0) pillRow.addView(makeStatPill(context, "−$removedCount", red))
+            if (warningCount > 0) pillRow.addView(makeStatPill(context, "⚠ $warningCount", amber))
+            if (errorCount > 0) pillRow.addView(makeStatPill(context, "✕ $errorCount", red))
+            root.addView(pillRow)
+        }
+
+        // 2. Structured paragraph / diff / callout cards
+        for (para in paragraphs) {
+            val lines = para.lines().map { it.trim() }.filter { it.isNotEmpty() }
+            val diffLines = lines.filter { isDiffLine(it) }
+            when {
+                isErrorParagraph(para) -> {
+                    val cleaned = stripTagPrefix(para)
+                    root.addView(makeCalloutCard(context, context.getString(R.string.report_error_badge), cleaned, red, onSurface))
+                }
+
+                isWarningParagraph(para) -> {
+                    val cleaned = stripTagPrefix(para)
+                    root.addView(makeCalloutCard(context, context.getString(R.string.report_warning_badge), cleaned, amber, onSurface))
+                }
+
+                diffLines.size >= 2 -> {
+                    val headerLines = lines.filterNot { isDiffLine(it) }
+                    val header = headerLines.joinToString("\n").trimEnd(':')
+                    root.addView(makeDiffCard(context, header, diffLines, surfaceCard, outline, onSurface, onVariant, green, blue, red))
+                }
+
+                else -> {
+                    val tv = TextView(context).apply {
+                        text = para
+                        setTextColor(onSurface)
+                        textSize = 13.5f
+                        setLineSpacing(dp2px(2).toFloat(), 1.0f)
+                        setTextIsSelectable(true)
+                        layoutParams = LinearLayout.LayoutParams(
+                            LinearLayout.LayoutParams.MATCH_PARENT,
+                            LinearLayout.LayoutParams.WRAP_CONTENT,
+                        ).apply { bottomMargin = dp2px(10) }
+                    }
+                    root.addView(tv)
+                }
+            }
+        }
+    }
+
+    private fun isDiffLine(line: String): Boolean =
+        line.startsWith("[+] ") || line.startsWith("[-] ") || line.startsWith("[~] ") || line.startsWith("[=] ")
+
+    private fun isWarningParagraph(para: String): Boolean {
+        val lower = para.lowercase()
+        return lower.startsWith("[uyarı]") || lower.startsWith("[warning]") || lower.startsWith("[warn]")
+    }
+
+    private fun isErrorParagraph(para: String): Boolean {
+        val lower = para.lowercase()
+        return lower.startsWith("[hata]") || lower.startsWith("[error]") ||
+            lower.contains("aktarım hatası") || lower.contains("failed to download") ||
+            lower.contains("abonelik indirilemedi")
+    }
+
+    private fun stripTagPrefix(text: String): String =
+        text.replace(Regex("""^\[(uyarı|warning|warn|hata|error)]\s*""", RegexOption.IGNORE_CASE), "")
+
+    private fun makeStatPill(context: Context, label: String, accent: Int): TextView = TextView(context).apply {
+        text = label
+        textSize = 12f
+        typeface = Typeface.DEFAULT_BOLD
+        setTextColor(accent)
+        setPadding(dp2px(10), dp2px(4), dp2px(10), dp2px(4))
+        background = GradientDrawable().apply {
+            cornerRadius = dp2px(999).toFloat()
+            setColor(Color.argb(36, Color.red(accent), Color.green(accent), Color.blue(accent)))
+        }
+        layoutParams = LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.WRAP_CONTENT,
+            LinearLayout.LayoutParams.WRAP_CONTENT,
+        ).apply { marginEnd = dp2px(6) }
+    }
+
+    private fun makeCalloutCard(
+        context: Context,
+        badge: String,
+        message: String,
+        accent: Int,
+        textColor: Int,
+    ): MaterialCardView = MaterialCardView(context).apply {
+        radius = dp2px(14).toFloat()
+        cardElevation = 0f
+        strokeWidth = dp2px(1)
+        strokeColor = Color.argb(90, Color.red(accent), Color.green(accent), Color.blue(accent))
+        setCardBackgroundColor(Color.argb(26, Color.red(accent), Color.green(accent), Color.blue(accent)))
+        layoutParams = LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT,
+            LinearLayout.LayoutParams.WRAP_CONTENT,
+        ).apply { bottomMargin = dp2px(10) }
+
+        val box = LinearLayout(context).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp2px(14), dp2px(10), dp2px(14), dp2px(10))
+        }
+        box.addView(TextView(context).apply {
+            text = badge
+            textSize = 11.5f
+            typeface = Typeface.DEFAULT_BOLD
+            setTextColor(accent)
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT,
+            ).apply { bottomMargin = dp2px(4) }
+        })
+        box.addView(TextView(context).apply {
+            text = message
+            textSize = 13f
+            setTextColor(textColor)
+            setLineSpacing(dp2px(2).toFloat(), 1.0f)
+            setTextIsSelectable(true)
+        })
+        addView(box)
+    }
+
+    private fun makeDiffCard(
+        context: Context,
+        header: String,
+        diffLines: List<String>,
+        surfaceCard: Int,
+        outline: Int,
+        onSurface: Int,
+        onVariant: Int,
+        green: Int,
+        blue: Int,
+        red: Int,
+    ): MaterialCardView = MaterialCardView(context).apply {
+        radius = dp2px(14).toFloat()
+        cardElevation = 0f
+        strokeWidth = dp2px(1)
+        strokeColor = outline
+        setCardBackgroundColor(surfaceCard)
+        layoutParams = LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT,
+            LinearLayout.LayoutParams.WRAP_CONTENT,
+        ).apply { bottomMargin = dp2px(10) }
+
+        val box = LinearLayout(context).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp2px(14), dp2px(10), dp2px(14), dp2px(10))
+        }
+        if (header.isNotEmpty()) {
+            box.addView(TextView(context).apply {
+                text = header
+                textSize = 12.5f
+                typeface = Typeface.DEFAULT_BOLD
+                setTextColor(onSurface)
+                layoutParams = LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT,
+                ).apply { bottomMargin = dp2px(6) }
+            })
+        }
+
+        val extraContainer = LinearLayout(context).apply {
+            orientation = LinearLayout.VERTICAL
+            visibility = View.GONE
+        }
+
+        fun rowFor(raw: String): LinearLayout {
+            val (symbol, color) = when {
+                raw.startsWith("[+] ") -> "+" to green
+                raw.startsWith("[-] ") -> "−" to red
+                raw.startsWith("[~] ") -> "~" to blue
+                else -> "=" to onVariant
+            }
+            val label = raw.substring(4).trim()
+            return LinearLayout(context).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.TOP
+                setPadding(0, dp2px(2), 0, dp2px(2))
+                addView(TextView(context).apply {
+                    text = symbol
+                    textSize = 13f
+                    typeface = Typeface.DEFAULT_BOLD
+                    setTextColor(color)
+                    layoutParams = LinearLayout.LayoutParams(dp2px(16), LinearLayout.LayoutParams.WRAP_CONTENT)
+                })
+                addView(TextView(context).apply {
+                    text = label
+                    textSize = 12.5f
+                    setTextColor(onVariant)
+                    setTextIsSelectable(true)
+                    layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+                })
+            }
+        }
+
+        diffLines.take(PREVIEW_DIFF_LINES).forEach { box.addView(rowFor(it)) }
+        if (diffLines.size > PREVIEW_DIFF_LINES) {
+            val hidden = diffLines.drop(PREVIEW_DIFF_LINES)
+            hidden.forEach { extraContainer.addView(rowFor(it)) }
+            box.addView(extraContainer)
+            var expanded = false
+            val toggle = TextView(context).apply {
+                text = context.getString(R.string.report_show_all_more, hidden.size)
+                textSize = 12.5f
+                typeface = Typeface.DEFAULT_BOLD
+                setTextColor(MaterialColors.getColor(context, androidx.appcompat.R.attr.colorPrimary, blue))
+                setPadding(0, dp2px(8), 0, dp2px(2))
+                setOnClickListener {
+                    expanded = !expanded
+                    extraContainer.visibility = if (expanded) View.VISIBLE else View.GONE
+                    text = if (expanded) {
+                        context.getString(R.string.report_show_less)
+                    } else {
+                        context.getString(R.string.report_show_all_more, hidden.size)
+                    }
+                }
+            }
+            box.addView(toggle)
+        }
+        addView(box)
     }
 
     private fun perform(context: Context, action: ReportAction) {

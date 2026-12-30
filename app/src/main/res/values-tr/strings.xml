@@ -4047,4 +4047,11 @@
     <string name="vpn_auto_mtu_net_cellular">Mobil</string>
     <string name="vpn_auto_mtu_net_ethernet">Ethernet</string>
     <string name="vpn_auto_mtu_net_other">Ağ</string>
+    <string name="grp_url_new_group_sub">Grup adı: %1$s · Otomatik güncelleme açık</string>
+    <string name="grp_url_add_profiles_sub">Profilleri mevcut gruba tek seferlik ekle</string>
+    <string name="grp_url_http_proxy_sub">Bu adresi doğrudan HTTP proxy sunucusu olarak kaydet</string>
+    <string name="report_warning_badge">Uyarı</string>
+    <string name="report_error_badge">Hata</string>
+    <string name="report_show_all_more">Tümünü göster (+%1$d daha)</string>
+    <string name="report_show_less">Daha az göster</string>
 </resources>

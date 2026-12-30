@@ -191,6 +191,9 @@ data class ProxyGroup(
         @Query("UPDATE `groups` SET `info` = '', `sub_metadata_json` = :metadata WHERE `id` = :groupId")
         fun setSubscriptionMetadata(groupId: Long, metadata: String): Int
 
+        @Query("UPDATE `groups` SET `name` = :name WHERE `id` = :groupId")
+        fun setName(groupId: Long, name: String): Int
+
         @Query("UPDATE `groups` SET `route_id` = :routeId WHERE `id` = :groupId")
         fun setRouteId(groupId: Long, routeId: Long): Int
 

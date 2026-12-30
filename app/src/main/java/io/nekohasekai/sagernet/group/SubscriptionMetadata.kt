@@ -34,6 +34,13 @@ internal object SubscriptionMetadata {
             info.title = it
             info.valid = true
         }
+        if (info.title.isEmpty()) {
+            SubscriptionNameHelper.extractFilenameFromContentDisposition(header("Content-Disposition"))
+                .takeIf { it.isNotEmpty() }?.let {
+                    info.title = it
+                    info.valid = true
+                }
+        }
         header("Profile-Web-Page-Url").takeIf { it.isNotEmpty() }?.let {
             info.webUrl = it
             info.valid = true

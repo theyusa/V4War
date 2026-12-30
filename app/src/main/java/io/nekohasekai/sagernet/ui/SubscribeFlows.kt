@@ -164,7 +164,7 @@ object SubscribeFlows {
                 .showExpressive()
             return
         }
-        val groupName = name.trim().ifEmpty { hostOf(link) }
+        val groupName = name.trim().ifEmpty { io.nekohasekai.sagernet.group.SubscriptionNameHelper.suggestFromUrl(link) }
         val binding = LayoutRouteRemotePromptBinding.inflate(activity.layoutInflater)
         binding.message.text = activity.getString(R.string.grp_add_subscription_prompt, groupName, link)
         binding.autoUpdate.setText(R.string.grp_auto_update)
@@ -271,8 +271,10 @@ object SubscribeFlows {
 
     /** import_text: "url detected" → ImportUrl into the group / SubscribeUrl / the URL as an HTTP proxy link. */
     private fun chooseUrlImport(activity: FragmentActivity, url: String, gid: Long) {
+        val suggestedName = io.nekohasekai.sagernet.group.SubscriptionNameHelper.suggestFromUrl(url)
         val binding = LayoutSubscribeChoiceBinding.inflate(activity.layoutInflater)
-        binding.message.text = activity.getString(R.string.grp_how_to_update, url)
+        binding.message.text = url
+        binding.newGroupSubtitle.text = activity.getString(R.string.grp_url_new_group_sub, suggestedName.ifBlank { hostOf(url) })
         val dialog = MaterialAlertDialogBuilder(activity)
             .setTitle(R.string.grp_url_detected)
             .setView(binding.root)
@@ -284,7 +286,7 @@ object SubscribeFlows {
         }
         binding.newGroup.setOnClickListener {
             dialog.dismiss()
-            subscribe(activity, url, hostOf(url), true)
+            subscribe(activity, url, suggestedName, true)
         }
         binding.httpProxy.setOnClickListener {
             dialog.dismiss()

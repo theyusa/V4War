@@ -639,6 +639,11 @@ internal object SubscriptionRefresh {
     private suspend fun saveMetadata(group: ProxyGroup, info: SubUserInfo): String {
         val metadata = info.toJsonString()
         SagerDatabase.groupDao.setSubscriptionMetadata(group.id, metadata)
+        if (SubscriptionNameHelper.shouldAutoRename(group.name, group.url, info.title)) {
+            val clean = info.title.trim()
+            SagerDatabase.groupDao.setName(group.id, clean)
+            group.name = clean
+        }
         GroupRepo.postUpdate(group.id)
         if (info.serverInterval != group.subInfo.serverInterval && SubscriptionScheduler.followsServerInterval(group)) {
             SubscriptionScheduler.schedule()
