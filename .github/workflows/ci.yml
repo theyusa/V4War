@@ -6,6 +6,8 @@ on:
     paths-ignore:
       - '**.md'
       - '.github/ISSUE_TEMPLATE/**'
+      - '.github/assets/**'
+      - 'fastlane/**'
       - 'LICENSE'
       - 'AUTHORS'
   pull_request:
@@ -14,6 +16,8 @@ on:
     paths-ignore:
       - '**.md'
       - '.github/ISSUE_TEMPLATE/**'
+      - '.github/assets/**'
+      - 'fastlane/**'
       - 'LICENSE'
       - 'AUTHORS'
 concurrency:
@@ -32,18 +36,3 @@ jobs:
           submodules: recursive
       - name: Build
         uses: ./.github/actions/verify-candidate
-  preview:
-    needs: build
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-    uses: ./.github/workflows/preview.yml
-    with:
-      candidate: ${{ github.sha }}
-      publish: true
-      debug_package: true
-    permissions:
-      contents: write
-    secrets:
-      SIGNING_KEYSTORE_B64: ${{ secrets.SIGNING_KEYSTORE_B64 }}
-      SIGNING_STORE_PASSWORD: ${{ secrets.SIGNING_STORE_PASSWORD }}
-      SIGNING_KEY_ALIAS: ${{ secrets.SIGNING_KEY_ALIAS }}
-      SIGNING_KEY_PASSWORD: ${{ secrets.SIGNING_KEY_PASSWORD }}
