@@ -1,5 +1,6 @@
 package io.nekohasekai.sagernet.ui.profiles
 
+import io.nekohasekai.sagernet.utils.setHapticClickListener
 import android.text.InputType
 import android.view.View
 import android.widget.EditText
@@ -345,16 +346,16 @@ class ProfileItemMenu(private val host: ConfigurationFragment) {
             .setPositiveButton(android.R.string.ok, null)
             .showExpressive()
 
-        dialog.getButton(android.content.DialogInterface.BUTTON_POSITIVE).setOnClickListener {
+        dialog.getButton(android.content.DialogInterface.BUTTON_POSITIVE).setHapticClickListener {
             val p1 = passInput.text?.toString().orEmpty()
             val p2 = confirmInput.text?.toString().orEmpty()
             if (p1.isEmpty()) {
                 passInput.error = ctx.getString(R.string.backup_password_empty)
-                return@setOnClickListener
+                return@setHapticClickListener
             }
             if (p1 != p2) {
                 confirmInput.error = ctx.getString(R.string.backup_password_mismatch)
-                return@setOnClickListener
+                return@setHapticClickListener
             }
             dialog.dismiss()
             val chars = p1.toCharArray()

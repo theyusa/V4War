@@ -1,5 +1,7 @@
 package io.nekohasekai.sagernet.ui.test
 
+import io.nekohasekai.sagernet.utils.HapticHelper
+import io.nekohasekai.sagernet.utils.setHapticClickListener
 import android.content.Context
 import android.content.res.ColorStateList
 import android.graphics.Color
@@ -197,7 +199,10 @@ class TestPanelController(
     }
 
     private val rankClick = View.OnClickListener { view ->
-        (view.tag as? RankedResult)?.let { select(it.profileId, displayName(it)) }
+        (view.tag as? RankedResult)?.let {
+            HapticHelper.perform(view.context, view, HapticHelper.HapticKind.SELECTION)
+            select(it.profileId, displayName(it))
+        }
     }
 
     private class RankRow(val view: View) {
@@ -330,12 +335,12 @@ class TestPanelController(
 
     private fun wire() {
         if (!side) wireSheet()
-        stopButton.setOnClickListener { TestSessionClient.stop() }
-        closeButton.setOnClickListener { TestSessionClient.dismiss() }
-        connectAction.setOnClickListener { rendered?.let(::connectFastest) }
-        sortAction.setOnClickListener { rendered?.let(::sort) }
-        removeAction.setOnClickListener { rendered?.let(::removeUnavailable) }
-        stopOtherAction.setOnClickListener {
+        stopButton.setHapticClickListener { TestSessionClient.stop() }
+        closeButton.setHapticClickListener { TestSessionClient.dismiss() }
+        connectAction.setHapticClickListener { rendered?.let(::connectFastest) }
+        sortAction.setHapticClickListener { rendered?.let(::sort) }
+        removeAction.setHapticClickListener { rendered?.let(::removeUnavailable) }
+        stopOtherAction.setHapticClickListener {
             TestSessionClient.stopBackgroundSession()
             TestSessionClient.dismiss()
         }
@@ -343,8 +348,8 @@ class TestPanelController(
 
     /** The bottom sheet expands and collapses with a tap on the header or the chevron. */
     private fun wireSheet() {
-        header.setOnClickListener { setExpanded(!expanded) }
-        expandButton.setOnClickListener { setExpanded(!expanded) }
+        header.setHapticClickListener(HapticHelper.HapticKind.HEADER) { setExpanded(!expanded) }
+        expandButton.setHapticClickListener(HapticHelper.HapticKind.HEADER) { setExpanded(!expanded) }
     }
 
     private fun applyExpanded() {

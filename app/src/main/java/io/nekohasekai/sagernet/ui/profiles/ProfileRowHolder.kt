@@ -45,7 +45,7 @@ import java.util.Locale
 /**
  * The texts of one card, computed apart from the views so the grid can align the error lines of neighbours: the
  * result holds the desktop DisplayTestResult as separate items that wrap between each other (or the live test phase)
- * and sits beside the type when it fits ([TypeLineLayout]); the error line is the Android-only `test_error` of a
+ * and has its own line above the badges; the error line is the Android-only `test_error` of a
  * failed test. A [brief] row (compactProfileRows) keeps the first result item only and has no address, traffic or
  * error line: its result still opens the error.
  */
@@ -141,7 +141,7 @@ internal class RowContent(
                 testing = phase == RowPhase.TESTING,
                 services = services,
                 servicesDescription = servicesDescription,
-                traffic = if (showTraffic) context.getString(R.string.traffic, up, down) else "",
+                traffic = if (showTraffic) "↓" + down.replace(" ", NBSP) + GAP + "↑" + up.replace(" ", NBSP) else "",
                 trafficDescription = if (showTraffic) context.getString(R.string.profile_row_traffic, up, down) else null,
                 address = address,
                 error = error,
@@ -385,12 +385,12 @@ internal class ProfileRowHolder(view: View, private val adapter: ProfileListAdap
             boundProfile?.let { adapter.host?.itemMenu?.showMenu(button, it, adapter) }
         }
         // Only the result opens the error; the error line selects the profile like the rest of the card.
-        result.setOnClickListener {
+        result.setHapticClickListener {
             val text = boundProfile?.testError
             if (!text.isNullOrBlank()) it.context.alert(text).tryToShow()
         }
-        services?.setOnClickListener {
-            val bound = boundProfile ?: return@setOnClickListener
+        services?.setHapticClickListener {
+            val bound = boundProfile ?: return@setHapticClickListener
             if (bound.serviceChecks.isNotEmpty()) {
                 ServiceCheckDialog.show(it.context, bound.displayName(), bound.serviceChecks)
             }
