@@ -35,6 +35,19 @@ abstract class ThemedActivity : AppCompatActivity {
     companion object {
         private val LIGHT_SCRIM = Color.argb(0xe6, 0xFF, 0xFF, 0xFF)
         private val DARK_SCRIM = Color.argb(0x80, 0x1b, 0x1b, 0x1b)
+
+        const val DISPLAY_SCALE_MIN = 75
+        const val DISPLAY_SCALE_MAX = 150
+        const val FONT_SCALE_MIN = 75
+        const val FONT_SCALE_MAX = 175
+
+        fun parseUiScalePercent(raw: String?, min: Int, max: Int): Int {
+            val trimmed = raw?.trim().orEmpty()
+            if (trimmed.isEmpty() || trimmed == "0") return 100
+            val num = trimmed.toFloatOrNull() ?: return 100
+            val percent = if (num in 0.5f..2.5f) kotlin.math.round(num * 100f).toInt() else kotlin.math.round(num).toInt()
+            return percent.coerceIn(min, max)
+        }
     }
 
     var themeResId = 0
@@ -48,19 +61,28 @@ abstract class ThemedActivity : AppCompatActivity {
     private var lastNightTheme: Int = 0
     private var lastAmoledTheme: Boolean = false
     private var lastUsingNight: Boolean = false
-    private var lastUiFontScale: String = ""
+    private var lastUiDisplayScale: Int = 100
+    private var lastUiFontScale: Int = 100
     private var wallpaperCheckJob: kotlinx.coroutines.Job? = null
 
     var lightStatusBar = false
         private set
 
     override fun attachBaseContext(newBase: Context) {
-        val scale = runCatching {
-            io.nekohasekai.sagernet.database.DataStore.uiFontScale.toFloatOrNull() ?: 0f
-        }.getOrDefault(0f)
-        if (scale in 0.85f..1.5f) {
+        val displayPercent = runCatching {
+            parseUiScalePercent(io.nekohasekai.sagernet.database.DataStore.uiDisplayScale, DISPLAY_SCALE_MIN, DISPLAY_SCALE_MAX)
+        }.getOrDefault(100)
+        val fontPercent = runCatching {
+            parseUiScalePercent(io.nekohasekai.sagernet.database.DataStore.uiFontScale, FONT_SCALE_MIN, FONT_SCALE_MAX)
+        }.getOrDefault(100)
+        if (displayPercent != 100 || fontPercent != 100) {
             val config = Configuration(newBase.resources.configuration)
-            config.fontScale = scale
+            if (displayPercent != 100 && config.densityDpi > 0) {
+                config.densityDpi = kotlin.math.round(config.densityDpi * (displayPercent / 100f)).toInt().coerceAtLeast(120)
+            }
+            if (fontPercent != 100) {
+                config.fontScale = (config.fontScale.coerceAtLeast(0.5f) * (fontPercent / 100f)).coerceIn(0.6f, 2.5f)
+            }
             super.attachBaseContext(newBase.createConfigurationContext(config))
         } else {
             super.attachBaseContext(newBase)
@@ -76,9 +98,12 @@ abstract class ThemedActivity : AppCompatActivity {
         lastNightTheme = Theme.nightTheme()
         lastAmoledTheme = Theme.amoledTheme()
         lastUsingNight = Theme.usingNightMode(this)
+        lastUiDisplayScale = runCatching {
+            parseUiScalePercent(io.nekohasekai.sagernet.database.DataStore.uiDisplayScale, DISPLAY_SCALE_MIN, DISPLAY_SCALE_MAX)
+        }.getOrDefault(100)
         lastUiFontScale = runCatching {
-            io.nekohasekai.sagernet.database.DataStore.uiFontScale
-        }.getOrDefault("0")
+            parseUiScalePercent(io.nekohasekai.sagernet.database.DataStore.uiFontScale, FONT_SCALE_MIN, FONT_SCALE_MAX)
+        }.getOrDefault(100)
 
         if (!isDialog) {
             Theme.apply(this)
@@ -201,15 +226,19 @@ abstract class ThemedActivity : AppCompatActivity {
         val currentNight = Theme.nightTheme()
         val currentAmoled = Theme.amoledTheme()
         val currentUsingNight = Theme.usingNightMode(this)
+        val currentUiDisplayScale = runCatching {
+            parseUiScalePercent(io.nekohasekai.sagernet.database.DataStore.uiDisplayScale, DISPLAY_SCALE_MIN, DISPLAY_SCALE_MAX)
+        }.getOrDefault(100)
         val currentUiFontScale = runCatching {
-            io.nekohasekai.sagernet.database.DataStore.uiFontScale
-        }.getOrDefault("0")
+            parseUiScalePercent(io.nekohasekai.sagernet.database.DataStore.uiFontScale, FONT_SCALE_MIN, FONT_SCALE_MAX)
+        }.getOrDefault(100)
         if (lastUseSystemTheme != currentUseSystemTheme ||
             (!currentUseSystemTheme && lastAppTheme != currentAppTheme) ||
             (!currentUseSystemTheme && currentAppTheme == Theme.CUSTOM && lastCustomThemeColor != currentCustomColor) ||
             lastNightTheme != currentNight ||
             lastAmoledTheme != currentAmoled ||
             lastUsingNight != currentUsingNight ||
+            lastUiDisplayScale != currentUiDisplayScale ||
             lastUiFontScale != currentUiFontScale
         ) {
             ActivityCompat.recreate(this)

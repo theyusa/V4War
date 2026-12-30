@@ -40,6 +40,7 @@ import io.nekohasekai.sagernet.database.preference.OnPreferenceDataStoreChangeLi
 import io.nekohasekai.sagernet.ktx.Logs
 import io.nekohasekai.sagernet.ktx.needReload
 import io.nekohasekai.sagernet.ktx.remove
+import io.nekohasekai.sagernet.ktx.showExpressive
 import io.nekohasekai.sagernet.ui.AppManagerActivity
 import io.nekohasekai.sagernet.ui.GroupSettingsActivity
 import io.nekohasekai.sagernet.ktx.runOnDefaultDispatcher
@@ -671,14 +672,51 @@ class AppearanceSettingsFragment : SettingsScreenFragment(R.xml.settings_appeara
             startActivity(android.content.Intent(requireContext(), DockStyleActivity::class.java))
             true
         }
-        findPreference<SimpleMenuPreference>(Key.UI_FONT_SCALE)?.setOnPreferenceChangeListener { _, newValue ->
-            val value = newValue?.toString() ?: "0"
-            if (DataStore.uiFontScale != value) {
-                DataStore.uiFontScale = value
-                activity?.recreate()
+        findPreference<Preference>(Key.UI_DISPLAY_SCALE)?.setOnPreferenceClickListener {
+            showUiScaleDialog(
+                titleRes = R.string.ui_display_scale,
+                descRes = R.string.ui_display_scale_desc,
+                iconRes = R.drawable.ic_baseline_grid_view_24,
+                minPercent = io.nekohasekai.sagernet.ui.ThemedActivity.DISPLAY_SCALE_MIN,
+                maxPercent = io.nekohasekai.sagernet.ui.ThemedActivity.DISPLAY_SCALE_MAX,
+                currentPercent = io.nekohasekai.sagernet.ui.ThemedActivity.parseUiScalePercent(
+                    DataStore.uiDisplayScale,
+                    io.nekohasekai.sagernet.ui.ThemedActivity.DISPLAY_SCALE_MIN,
+                    io.nekohasekai.sagernet.ui.ThemedActivity.DISPLAY_SCALE_MAX,
+                ),
+            ) { selected ->
+                val next = selected.toString()
+                if (DataStore.uiDisplayScale != next) {
+                    DataStore.uiDisplayScale = next
+                    updateScaleSummaries()
+                    activity?.recreate()
+                }
             }
             true
         }
+        findPreference<Preference>(Key.UI_FONT_SCALE)?.setOnPreferenceClickListener {
+            showUiScaleDialog(
+                titleRes = R.string.log_font_size,
+                descRes = R.string.ui_font_scale_desc,
+                iconRes = R.drawable.baseline_wrap_text_24,
+                minPercent = io.nekohasekai.sagernet.ui.ThemedActivity.FONT_SCALE_MIN,
+                maxPercent = io.nekohasekai.sagernet.ui.ThemedActivity.FONT_SCALE_MAX,
+                currentPercent = io.nekohasekai.sagernet.ui.ThemedActivity.parseUiScalePercent(
+                    DataStore.uiFontScale,
+                    io.nekohasekai.sagernet.ui.ThemedActivity.FONT_SCALE_MIN,
+                    io.nekohasekai.sagernet.ui.ThemedActivity.FONT_SCALE_MAX,
+                ),
+            ) { selected ->
+                val next = selected.toString()
+                if (DataStore.uiFontScale != next) {
+                    DataStore.uiFontScale = next
+                    updateScaleSummaries()
+                    activity?.recreate()
+                }
+            }
+            true
+        }
+        updateScaleSummaries()
         findPreference<Preference>(Key.LIVE_BACKGROUND)?.apply {
             summary = getString(io.nekohasekai.sagernet.widget.LiveBackgroundView.nameResFor(DataStore.liveBackground))
             setOnPreferenceClickListener {
@@ -728,6 +766,7 @@ class AppearanceSettingsFragment : SettingsScreenFragment(R.xml.settings_appeara
 
     override fun onResume() {
         super.onResume()
+        updateScaleSummaries()
         findPreference<Preference>(Key.DOCK_STYLE)?.summary =
             getString(io.nekohasekai.sagernet.widget.DockStyle.saved().title)
         findPreference<Preference>(Key.LIVE_BACKGROUND)?.summary =
@@ -735,5 +774,119 @@ class AppearanceSettingsFragment : SettingsScreenFragment(R.xml.settings_appeara
         findPreference<moe.matsuri.nb4a.ui.ThemeStudioPreference>("themeStudio")?.let {
             listView?.adapter?.notifyItemChanged(0)
         }
+    }
+
+    private fun updateScaleSummaries() {
+        val display = io.nekohasekai.sagernet.ui.ThemedActivity.parseUiScalePercent(
+            DataStore.uiDisplayScale,
+            io.nekohasekai.sagernet.ui.ThemedActivity.DISPLAY_SCALE_MIN,
+            io.nekohasekai.sagernet.ui.ThemedActivity.DISPLAY_SCALE_MAX,
+        )
+        val font = io.nekohasekai.sagernet.ui.ThemedActivity.parseUiScalePercent(
+            DataStore.uiFontScale,
+            io.nekohasekai.sagernet.ui.ThemedActivity.FONT_SCALE_MIN,
+            io.nekohasekai.sagernet.ui.ThemedActivity.FONT_SCALE_MAX,
+        )
+        findPreference<Preference>(Key.UI_DISPLAY_SCALE)?.summary =
+            if (display == 100) getString(R.string.ui_scale_summary_default) else "$display%"
+        findPreference<Preference>(Key.UI_FONT_SCALE)?.summary =
+            if (font == 100) getString(R.string.ui_scale_summary_default) else "$font%"
+    }
+
+    private fun showUiScaleDialog(
+        titleRes: Int,
+        descRes: Int,
+        iconRes: Int,
+        minPercent: Int,
+        maxPercent: Int,
+        currentPercent: Int,
+        onApply: (Int) -> Unit,
+    ) {
+        val ctx = requireContext()
+        val dp = { v: Int -> (v * resources.displayMetrics.density).toInt() }
+        val step = 5
+        val snapped = (((currentPercent - minPercent + step / 2) / step) * step + minPercent).coerceIn(minPercent, maxPercent)
+        var selected = snapped
+
+        val container = android.widget.LinearLayout(ctx).apply {
+            orientation = android.widget.LinearLayout.VERTICAL
+            setPadding(dp(24), dp(8), dp(24), dp(4))
+        }
+
+        val valueText = android.widget.TextView(ctx).apply {
+            text = "$selected%"
+            textSize = 28f
+            setTypeface(typeface, android.graphics.Typeface.BOLD)
+            gravity = android.view.Gravity.CENTER
+            setTextColor(
+                com.google.android.material.color.MaterialColors.getColor(
+                    ctx,
+                    androidx.appcompat.R.attr.colorPrimary,
+                    android.graphics.Color.WHITE,
+                ),
+            )
+            setPadding(0, dp(4), 0, dp(12))
+        }
+        container.addView(valueText)
+
+        val slider = com.google.android.material.slider.Slider(ctx).apply {
+            valueFrom = minPercent.toFloat()
+            valueTo = maxPercent.toFloat()
+            stepSize = step.toFloat()
+            value = selected.toFloat()
+            setLabelFormatter { "${it.toInt()}%" }
+            addOnChangeListener { view, value, fromUser ->
+                val pct = value.toInt()
+                if (pct != selected) {
+                    selected = pct
+                    valueText.text = "$pct%"
+                    if (fromUser) HapticHelper.perform(ctx, view, HapticHelper.HapticKind.SELECTION)
+                }
+            }
+        }
+        container.addView(slider)
+
+        val rangeRow = android.widget.LinearLayout(ctx).apply {
+            orientation = android.widget.LinearLayout.HORIZONTAL
+            setPadding(dp(4), dp(2), dp(4), dp(12))
+        }
+        val mutedColor = com.google.android.material.color.MaterialColors.getColor(
+            ctx,
+            com.google.android.material.R.attr.colorOnSurfaceVariant,
+            android.graphics.Color.GRAY,
+        )
+        rangeRow.addView(
+            android.widget.TextView(ctx).apply {
+                text = "$minPercent%"
+                textSize = 12f
+                setTextColor(mutedColor)
+                layoutParams = android.widget.LinearLayout.LayoutParams(0, android.widget.LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+            },
+        )
+        rangeRow.addView(
+            android.widget.TextView(ctx).apply {
+                text = "$maxPercent%"
+                textSize = 12f
+                setTextColor(mutedColor)
+                gravity = android.view.Gravity.END
+            },
+        )
+        container.addView(rangeRow)
+
+        val descText = android.widget.TextView(ctx).apply {
+            text = getString(descRes)
+            textSize = 13f
+            setTextColor(mutedColor)
+        }
+        container.addView(descText)
+
+        com.google.android.material.dialog.MaterialAlertDialogBuilder(ctx)
+            .setIcon(iconRes)
+            .setTitle(titleRes)
+            .setView(container)
+            .setNeutralButton("100%") { _, _ -> onApply(100) }
+            .setNegativeButton(android.R.string.cancel, null)
+            .setPositiveButton(R.string.apply) { _, _ -> onApply(selected) }
+            .showExpressive()
     }
 }

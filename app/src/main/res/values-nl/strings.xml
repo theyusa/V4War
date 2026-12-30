@@ -3735,4 +3735,9 @@
         <item quantity="one">%d gevolgde groep bestaat niet meer en wordt overgeslagen.</item>
         <item quantity="other">%d gevolgde groepen bestaan niet meer en worden overgeslagen.</item>
     </plurals>
+    <string name="ui_scale_category">UI-schaal</string>
+    <string name="ui_display_scale">Weergaveschaal</string>
+    <string name="ui_display_scale_desc">Schaalt de volledige app-interface (elementen en tekst) bovenop de systeemzoom. Wordt toegepast na tikken op Toepassen.</string>
+    <string name="ui_font_scale_desc">Past alleen de tekstgrootte aan bovenop de weergaveschaal en het systeemlettertype. Wordt toegepast na tikken op Toepassen.</string>
+    <string name="ui_scale_summary_default">100% van systeemstandaard</string>
 </resources>

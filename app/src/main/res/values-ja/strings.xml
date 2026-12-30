@@ -3700,4 +3700,9 @@
     <plurals name="autosel_plan_missing_groups">
         <item quantity="other">追跡中の %d 個のグループが存在しないためスキップされました。</item>
     </plurals>
+    <string name="ui_scale_category">UIスケール</string>
+    <string name="ui_display_scale">表示スケール</string>
+    <string name="ui_display_scale_desc">システムの表示サイズに加えてアプリ全体のUI（要素と文字）を拡大縮小します。「適用」をタップすると反映されます。</string>
+    <string name="ui_font_scale_desc">表示スケールとシステムフォントに加えて文字サイズのみを調整します。「適用」をタップすると反映されます。</string>
+    <string name="ui_scale_summary_default">100%（システム既定）</string>
 </resources>

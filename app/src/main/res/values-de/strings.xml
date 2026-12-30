@@ -3735,4 +3735,9 @@
         <item quantity="one">%d verfolgte Gruppe existiert nicht mehr und wird übersprungen.</item>
         <item quantity="other">%d verfolgte Gruppen existieren nicht mehr und werden übersprungen.</item>
     </plurals>
+    <string name="ui_scale_category">UI-Skalierung</string>
+    <string name="ui_display_scale">Anzeigeskalierung</string>
+    <string name="ui_display_scale_desc">Skaliert die gesamte App-Oberfläche (Elemente und Text) zusätzlich zum Systemzoom. Wird nach Tippen auf Anwenden aktiv.</string>
+    <string name="ui_font_scale_desc">Passt nur die Textgröße zusätzlich zu Anzeigeskalierung und Systemschrift an. Wird nach Tippen auf Anwenden aktiv.</string>
+    <string name="ui_scale_summary_default">100 % des Systemstandards</string>
 </resources>

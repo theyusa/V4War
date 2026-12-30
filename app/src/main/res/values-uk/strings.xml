@@ -3827,4 +3827,9 @@
         <item quantity="many">%d відстежуваних груп більше не існують і пропущені.</item>
         <item quantity="other">%d відстежуваних груп більше не існують і пропущені.</item>
     </plurals>
+    <string name="ui_scale_category">Масштаб інтерфейсу</string>
+    <string name="ui_display_scale">Масштаб екрана</string>
+    <string name="ui_display_scale_desc">Масштабує весь інтерфейс застосунку (елементи та текст) поверх системного масштабу. Застосовується після натискання «Застосувати».</string>
+    <string name="ui_font_scale_desc">Змінює лише розмір тексту поверх масштабу екрана та системного шрифту. Застосовується після натискання «Застосувати».</string>
+    <string name="ui_scale_summary_default">100% від системного</string>
 </resources>

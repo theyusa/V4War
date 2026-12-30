@@ -3746,4 +3746,9 @@
         <item quantity="one">%d grupo monitorado não existe mais e foi ignorado.</item>
         <item quantity="other">%d grupos monitorados não existem mais e foram ignorados.</item>
     </plurals>
+    <string name="ui_scale_category">Escala da interface</string>
+    <string name="ui_display_scale">Escala de tela</string>
+    <string name="ui_display_scale_desc">Dimensiona toda a interface do app (elementos e texto) além do zoom do sistema. Aplicado ao tocar em Aplicar.</string>
+    <string name="ui_font_scale_desc">Ajusta apenas o tamanho do texto além da escala de tela e da fonte do sistema. Aplicado ao tocar em Aplicar.</string>
+    <string name="ui_scale_summary_default">100% do padrão</string>
 </resources>

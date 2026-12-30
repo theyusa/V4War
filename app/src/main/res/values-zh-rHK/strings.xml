@@ -3700,4 +3700,9 @@
     <plurals name="autosel_plan_missing_groups">
         <item quantity="other">%d 個追蹤群組已不存在，已略過。</item>
     </plurals>
+    <string name="ui_scale_category">介面縮放</string>
+    <string name="ui_display_scale">顯示縮放</string>
+    <string name="ui_display_scale_desc">在系統顯示縮放的基礎上整體縮放應用程式介面（元素與文字）。點按「套用」後生效。</string>
+    <string name="ui_font_scale_desc">在顯示縮放和系統字體大小的基礎上僅調整文字大小。點按「套用」後生效。</string>
+    <string name="ui_scale_summary_default">系統預設的 100%</string>
 </resources>

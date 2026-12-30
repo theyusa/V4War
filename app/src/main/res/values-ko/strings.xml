@@ -3699,4 +3699,9 @@
     <plurals name="autosel_plan_missing_groups">
         <item quantity="other">추적 중인 그룹 %d개가 더 이상 존재하지 않아 건너뜁니다.</item>
     </plurals>
+    <string name="ui_scale_category">UI 배율</string>
+    <string name="ui_display_scale">화면 배율</string>
+    <string name="ui_display_scale_desc">시스템 화면 확대에 더해 앱 전체 인터페이스(요소 및 텍스트)의 크기를 조절합니다. 적용을 누르면 반영됩니다.</string>
+    <string name="ui_font_scale_desc">화면 배율과 시스템 글꼴 크기에 더해 텍스트 크기만 조절합니다. 적용을 누르면 반영됩니다.</string>
+    <string name="ui_scale_summary_default">시스템 기본값의 100%</string>
 </resources>

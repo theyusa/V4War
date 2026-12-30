@@ -245,7 +245,7 @@
     <string name="action_hysteria" translatable="false">Hysteria</string>
     <string name="action_hysteria2" translatable="false">Hysteria2</string>
     <string name="action_ssh" translatable="false">SSH</string>
-    <string name="action_wireguard" translatable="false">WireGuard / AmneziaWG</string>
+    <string name="action_wireguard" translatable="false">WireGuard / AWG</string>
     <string name="action_tuic" translatable="false">TUIC</string>
     <string name="action_juicity" translatable="false">Juicity</string>
     <string name="proxy_chain">Proxy chain</string>
@@ -328,6 +328,11 @@
     <string name="always_show_address_sum">Always display the server address on the profile card</string>
     <string name="compact_profile_rows">Compact profile rows</string>
     <string name="compact_profile_rows_sum">Show each profile on one short line with only its name and latency</string>
+    <string name="ui_scale_category">UI scale</string>
+    <string name="ui_display_scale">Display scale</string>
+    <string name="ui_display_scale_desc">Scales the entire app interface (elements and text) on top of system display zoom. Applied when you tap Apply.</string>
+    <string name="ui_font_scale_desc">Adjusts text size only, on top of display scale and system font size. Applied when you tap Apply.</string>
+    <string name="ui_scale_summary_default">100% of system default</string>
     <string name="compact_group_cards">Compact group cards</string>
     <string name="compact_group_cards_sum">Show a usage bar and the time left instead of the subscription link and details</string>
     <string name="clear_traffic_statistics">Clear traffic statistics</string>

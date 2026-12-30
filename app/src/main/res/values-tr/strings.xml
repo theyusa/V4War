@@ -104,6 +104,11 @@
     <string name="always_show_address">Sunucu adresini her zaman göster</string>
     <string name="compact_profile_rows">Kompakt profil satırları</string>
     <string name="compact_profile_rows_sum">Her profili yalnızca adı ve gecikmesiyle tek bir kısa satırda göster</string>
+    <string name="ui_scale_category">Arayüz ölçeği</string>
+    <string name="ui_display_scale">Ekran ölçeği</string>
+    <string name="ui_display_scale_desc">Sistem ekran yakınlaştırmasına ek olarak tüm uygulama arayüzünü (öğeler ve metin) ölçekler. Uygula\'ya bastığınızda geçerli olur.</string>
+    <string name="ui_font_scale_desc">Ekran ölçeği ve sistem yazı boyutuna ek olarak yalnızca metin boyutunu ayarlar. Uygula\'ya bastığınızda geçerli olur.</string>
+    <string name="ui_scale_summary_default">Sistem varsayılanının %100\'ü</string>
     <string name="compact_group_cards">Kompakt grup kartları</string>
     <string name="compact_group_cards_sum">Abonelik bağlantısı ve ayrıntılar yerine kullanım çubuğunu ve kalan süreyi göster</string>
     <string name="unavailable">Kullanılamıyor</string>

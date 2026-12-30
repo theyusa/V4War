@@ -3739,4 +3739,9 @@
         <item quantity="one">%d sporet gruppe finnes ikke lenger og hoppes over.</item>
         <item quantity="other">%d sporede grupper finnes ikke lenger og hoppes over.</item>
     </plurals>
+    <string name="ui_scale_category">UI-skala</string>
+    <string name="ui_display_scale">Skjermskala</string>
+    <string name="ui_display_scale_desc">Skalerer hele appgrensesnittet (elementer og tekst) i tillegg til systemzoom. Tas i bruk når du trykker Bruk.</string>
+    <string name="ui_font_scale_desc">Justerer bare tekststørrelsen i tillegg til skjermskala og systemskrift. Tas i bruk når du trykker Bruk.</string>
+    <string name="ui_scale_summary_default">100 % av systemstandard</string>
 </resources>

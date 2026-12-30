@@ -24,6 +24,11 @@
 <string name="always_show_address_sum">Всегда отображать адрес сервера на карте конфигурации</string>
 <string name="compact_profile_rows">Компактные строки профилей</string>
 <string name="compact_profile_rows_sum">Показывать каждый профиль одной короткой строкой только с именем и задержкой</string>
+    <string name="ui_scale_category">Масштаб интерфейса</string>
+    <string name="ui_display_scale">Масштаб экрана</string>
+    <string name="ui_display_scale_desc">Масштабирует весь интерфейс приложения (элементы и текст) поверх системного масштаба. Применяется после нажатия «Применить».</string>
+    <string name="ui_font_scale_desc">Изменяет только размер текста поверх масштаба экрана и системного шрифта. Применяется после нажатия «Применить».</string>
+    <string name="ui_scale_summary_default">100% от системного</string>
 <string name="compact_group_cards">Компактные карточки групп</string>
 <string name="compact_group_cards_sum">Показывать шкалу использования и оставшееся время вместо ссылки и подробностей подписки</string>
 <string name="app_desc">VPN- и прокси-клиент для Android.</string>

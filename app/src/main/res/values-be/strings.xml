@@ -3816,4 +3816,9 @@
         <item quantity="many">%d адсочваемых груп больш не існуюць і прапушчаны.</item>
         <item quantity="other">%d адсочваемай групы больш не існуе і прапушчана.</item>
     </plurals>
+    <string name="ui_scale_category">Маштаб інтэрфейсу</string>
+    <string name="ui_display_scale">Маштаб экрана</string>
+    <string name="ui_display_scale_desc">Маштабуе ўвесь інтэрфейс праграмы (элементы і тэкст) паверх сістэмнага маштабу. Прымяняецца пасля націску «Прымяніць».</string>
+    <string name="ui_font_scale_desc">Змяняе толькі памер тэксту паверх маштабу экрана і сістэмнага шрыфту. Прымяняецца пасля націску «Прымяніць».</string>
+    <string name="ui_scale_summary_default">100% ад сістэмнага</string>
 </resources>

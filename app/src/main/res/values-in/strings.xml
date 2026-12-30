@@ -3727,4 +3727,9 @@
     <plurals name="autosel_plan_missing_groups">
         <item quantity="other">%d grup yang dilacak tidak ada lagi dan dilewati.</item>
     </plurals>
+    <string name="ui_scale_category">Skala UI</string>
+    <string name="ui_display_scale">Skala tampilan</string>
+    <string name="ui_display_scale_desc">Mengubah skala seluruh antarmuka aplikasi (elemen dan teks) di atas zoom sistem. Diterapkan saat Anda mengetuk Terapkan.</string>
+    <string name="ui_font_scale_desc">Hanya menyesuaikan ukuran teks di atas skala tampilan dan font sistem. Diterapkan saat Anda mengetuk Terapkan.</string>
+    <string name="ui_scale_summary_default">100% bawaan sistem</string>
 </resources>

@@ -3898,4 +3898,9 @@
         <item quantity="many">%d مجموعة متتبعة لم تعد موجودة وتم تخطيها.</item>
         <item quantity="other">%d مجموعة متتبعة لم تعد موجودة وتم تخطيها.</item>
     </plurals>
+    <string name="ui_scale_category">مقياس الواجهة</string>
+    <string name="ui_display_scale">مقياس العرض</string>
+    <string name="ui_display_scale_desc">يغيّر حجم واجهة التطبيق بالكامل (العناصر والنصوص) فوق مقياس النظام. يُطبّق عند النقر على تطبيق.</string>
+    <string name="ui_font_scale_desc">يضبط حجم النص فقط فوق مقياس العرض وخط النظام. يُطبّق عند النقر على تطبيق.</string>
+    <string name="ui_scale_summary_default">100% من الافتراضي</string>
 </resources>

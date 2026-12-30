@@ -3715,4 +3715,9 @@
     <plurals name="autosel_plan_missing_groups">
         <item quantity="other">有 %d 个被跟踪的分组已不存在，已跳过。</item>
     </plurals>
+    <string name="ui_scale_category">界面缩放</string>
+    <string name="ui_display_scale">显示缩放</string>
+    <string name="ui_display_scale_desc">在系统显示缩放的基础上整体缩放应用界面（元素和文字）。点击“应用”后生效。</string>
+    <string name="ui_font_scale_desc">在显示缩放和系统字体大小的基础上仅调整文字大小。点击“应用”后生效。</string>
+    <string name="ui_scale_summary_default">系统默认的 100%</string>
 </resources>

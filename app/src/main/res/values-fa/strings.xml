@@ -3759,4 +3759,9 @@
         <item quantity="one">%d گروه دنبال‌شده دیگر وجود ندارد و نادیده گرفته شد.</item>
         <item quantity="other">%d گروه دنبال‌شده دیگر وجود ندارند و نادیده گرفته شدند.</item>
     </plurals>
+    <string name="ui_scale_category">مقیاس رابط کاربری</string>
+    <string name="ui_display_scale">مقیاس نمایش</string>
+    <string name="ui_display_scale_desc">کل رابط کاربری برنامه (عناصر و متن) را روی بزرگ‌نمایی سیستم مقیاس‌بندی می‌کند. پس از زدن اعمال اجرا می‌شود.</string>
+    <string name="ui_font_scale_desc">تنها اندازه متن را روی مقیاس نمایش و فونت سیستم تنظیم می‌کند. پس از زدن اعمال اجرا می‌شود.</string>
+    <string name="ui_scale_summary_default">۱۰۰٪ پیش‌فرض سیستم</string>
 </resources>

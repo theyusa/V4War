@@ -3746,4 +3746,9 @@
         <item quantity="one">%d grupo seguido ya no existe y se omite.</item>
         <item quantity="other">%d grupos seguidos ya no existen y se omiten.</item>
     </plurals>
+    <string name="ui_scale_category">Escala de interfaz</string>
+    <string name="ui_display_scale">Escala de pantalla</string>
+    <string name="ui_display_scale_desc">Escala toda la interfaz de la app (elementos y texto) sobre el zoom del sistema. Se aplica al tocar Aplicar.</string>
+    <string name="ui_font_scale_desc">Ajusta solo el tamaño del texto sobre la escala de pantalla y la fuente del sistema. Se aplica al tocar Aplicar.</string>
+    <string name="ui_scale_summary_default">100 % del predeterminado</string>
 </resources>

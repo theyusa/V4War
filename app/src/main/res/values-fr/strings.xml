@@ -3746,4 +3746,9 @@
         <item quantity="one">%d groupe suivi n\'existe plus et est ignoré.</item>
         <item quantity="other">%d groupes suivis n\'existent plus et sont ignorés.</item>
     </plurals>
+    <string name="ui_scale_category">Échelle de l\'interface</string>
+    <string name="ui_display_scale">Échelle d\'affichage</string>
+    <string name="ui_display_scale_desc">Met à l\'échelle toute l\'interface (éléments et texte) en plus du zoom système. Appliqué lorsque vous appuyez sur Appliquer.</string>
+    <string name="ui_font_scale_desc">Ajuste uniquement la taille du texte en plus de l\'échelle d\'affichage et de la police système. Appliqué lorsque vous appuyez sur Appliquer.</string>
+    <string name="ui_scale_summary_default">100 % par défaut</string>
 </resources>
