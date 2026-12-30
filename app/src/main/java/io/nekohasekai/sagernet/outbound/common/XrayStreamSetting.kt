@@ -1169,7 +1169,11 @@ class XrayTls {
         if (q.has("fp")) fingerprint = xrayKnownFingerprint(q.value("fp"), false, "fp")
         if (q.has("cs")) cipherSuites = splitCipherSuites(q.valueFully("cs")).joinToString(":")
         if (q.has("ech")) echConfigList = q.valueFully("ech").trim()
-        if (q.has("allowInsecure")) allowInsecure = q.value("allowInsecure").let { it == "1" || it.equals("true", ignoreCase = true) }
+        for (key in listOf("allowInsecure", "allow_insecure", "insecure", "skip-cert-verify", "skip_cert_verify")) {
+            if (q.has(key)) {
+                allowInsecure = q.value(key).let { it == "1" || it.equals("true", ignoreCase = true) }
+            }
+        }
         return true
     }
 
@@ -1208,7 +1212,7 @@ class XrayTls {
         if (pin.isNotEmpty()) pinnedPeerCertSha256 = pin.trim()
         // Xray's "unsafe" is Go's own TLS, which mihomo's "none" asks for; an empty fingerprint would mean Chrome.
         val clientFingerprint = proxy.string("client-fingerprint")
-        allowInsecure = proxy.bool("skip-cert-verify")
+        allowInsecure = proxy.bool("skip-cert-verify") || proxy.bool("allow-insecure") || proxy.bool("insecure")
         if (isClashNoFingerprint(clientFingerprint)) {
             fingerprint = TLS_UNSAFE_FINGERPRINT
         } else if (clientFingerprint.isNotEmpty()) {

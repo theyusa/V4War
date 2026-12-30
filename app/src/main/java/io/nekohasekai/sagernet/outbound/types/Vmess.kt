@@ -148,8 +148,14 @@ class Vmess : Outbound("vmess") {
             tls.enabled = true
             tls.server_name = objN.string("sni")
             tls.alpn = QtStrings.splitList(objN.string("alpn"))
-            val insecure = if (objN.contains("insecure")) objN.variantString("insecure") else objN.variantString("allowInsecure")
-            tls.insecure = insecure == "1" || insecure == "true"
+            val insecure = when {
+                objN.contains("insecure") -> objN.variantString("insecure")
+                objN.contains("allowInsecure") -> objN.variantString("allowInsecure")
+                objN.contains("skip-cert-verify") -> objN.variantString("skip-cert-verify")
+                objN.contains("skip_cert_verify") -> objN.variantString("skip_cert_verify")
+                else -> ""
+            }
+            tls.insecure = insecure == "1" || insecure.equals("true", ignoreCase = true)
             val fingerprint = objN.string("fp")
             if (fingerprint.isNotBlank()) {
                 tls.utls.fingerPrint = importTlsFingerprint(fingerprint, "fp")

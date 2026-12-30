@@ -753,9 +753,11 @@ class Tls {
         if (q.has("disable_sni")) disable_sni = q.value("disable_sni").replace("1", "true") == "true"
         if (q.has("sni")) server_name = q.value("sni")
         if (q.has("peer")) server_name = q.value("peer")
-        if (q.has("allowInsecure")) insecure = q.value("allowInsecure").replace("1", "true") == "true"
-        if (q.has("allow_insecure")) insecure = q.value("allow_insecure").replace("1", "true") == "true"
-        if (q.has("insecure")) insecure = q.value("insecure").replace("1", "true") == "true"
+        if (q.has("allowInsecure")) insecure = q.value("allowInsecure").replace("1", "true").equals("true", ignoreCase = true)
+        if (q.has("allow_insecure")) insecure = q.value("allow_insecure").replace("1", "true").equals("true", ignoreCase = true)
+        if (q.has("insecure")) insecure = q.value("insecure").replace("1", "true").equals("true", ignoreCase = true)
+        if (q.has("skip-cert-verify")) insecure = q.value("skip-cert-verify").replace("1", "true").equals("true", ignoreCase = true)
+        if (q.has("skip_cert_verify")) insecure = q.value("skip_cert_verify").replace("1", "true").equals("true", ignoreCase = true)
         if (q.has("alpn")) alpn = tlsLinkList(q.valueFully("alpn"))
         min_version = checked("tls_min_version", min_version) { TlsChecks.tlsVersion(it) }
         max_version = checked("tls_max_version", max_version) { TlsChecks.tlsVersion(it) }
@@ -899,7 +901,7 @@ class Tls {
     fun parseFromClash(proxy: ClashProxy, readPin: Boolean = true): Boolean {
         enabled = proxy.bool("tls")
         server_name = proxy.string("servername").trim().ifEmpty { proxy.string("sni").trim() }.ifEmpty { proxy.string("server").trim() }
-        insecure = proxy.bool("skip-cert-verify")
+        insecure = proxy.bool("skip-cert-verify") || proxy.bool("allow-insecure") || proxy.bool("insecure")
         for (s in proxy.strings("alpn")) {
             val protocol = s.trim()
             if (protocol.isNotEmpty()) alpn.add(protocol)

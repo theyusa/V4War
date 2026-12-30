@@ -273,7 +273,7 @@ class MasqueClient : Outbound("masque-client") {
 
         tls.enabled = true
         if (q.has("sni")) tls.server_name = q.valueFully("sni").trim()
-        for (key in listOf("allowInsecure", "insecure")) {
+        for (key in listOf("allowInsecure", "allow_insecure", "insecure", "skip-cert-verify", "skip_cert_verify")) {
             if (q.has(key)) {
                 val flag = q.valueFully(key).trim().lowercase()
                 tls.insecure = flag == "1" || flag == "true"
