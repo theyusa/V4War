@@ -30,6 +30,7 @@ class BackgroundAnimationActivity : ThemedActivity() {
     private lateinit var previewTitle: TextView
     private lateinit var cardNone: MaterialCardView
     private lateinit var cardRandom: MaterialCardView
+    private lateinit var cardRandomOnLaunch: MaterialCardView
     private val previews = mutableListOf<LiveBackgroundView>()
     private val styleCards = mutableMapOf<Int, Pair<MaterialCardView, ImageView>>()
 
@@ -123,16 +124,26 @@ class BackgroundAnimationActivity : ThemedActivity() {
             selectStyle(LiveBackgroundView.STYLE_OFF)
         }
         cardRandom = buildQuickActionCard(R.drawable.ic_baseline_shuffle_24, R.string.live_background_random) {
-            val others = LiveBackgroundView.ALL_STYLES.map { it.id }.filter { it != DataStore.liveBackground && it != LiveBackgroundView.STYLE_MOTION_RANDOM }
+            val others = LiveBackgroundView.ALL_STYLES.map { it.id }.filter { it != DataStore.liveBackground }
             selectStyle(others.randomOrNull() ?: LiveBackgroundView.STYLE_WIREFRAME)
+        }
+        cardRandomOnLaunch = buildQuickActionCard(R.drawable.ic_baseline_refresh_24, R.string.live_bg_motion_random) {
+            selectStyle(LiveBackgroundView.STYLE_MOTION_RANDOM)
         }
         quickRow.addView(
             cardNone,
-            LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply { marginEnd = dp2px(6) },
+            LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f).apply { marginEnd = dp2px(4) },
         )
         quickRow.addView(
             cardRandom,
-            LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply { marginStart = dp2px(6) },
+            LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f).apply {
+                marginStart = dp2px(4)
+                marginEnd = dp2px(4)
+            },
+        )
+        quickRow.addView(
+            cardRandomOnLaunch,
+            LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f).apply { marginStart = dp2px(4) },
         )
         content.addView(quickRow)
 
@@ -224,7 +235,8 @@ class BackgroundAnimationActivity : ThemedActivity() {
         }
         val label = TextView(this).apply {
             setText(titleRes)
-            textSize = 13f
+            textSize = 12.5f
+            gravity = Gravity.CENTER
             setPadding(0, dp2px(6), 0, 0)
             setTextColor(MaterialColors.getColor(this, android.R.attr.textColorPrimary, 0))
         }
@@ -315,6 +327,11 @@ class BackgroundAnimationActivity : ThemedActivity() {
         cardRandom.setCardBackgroundColor(baseBg)
         cardRandom.strokeColor = normalStroke
         cardRandom.strokeWidth = normalStrokeW
+
+        val randomOnLaunchSelected = selectedId == LiveBackgroundView.STYLE_MOTION_RANDOM
+        cardRandomOnLaunch.setCardBackgroundColor(if (randomOnLaunchSelected) selectedBg else baseBg)
+        cardRandomOnLaunch.strokeColor = if (randomOnLaunchSelected) accent else normalStroke
+        cardRandomOnLaunch.strokeWidth = if (randomOnLaunchSelected) selectedStrokeW else normalStrokeW
 
         styleCards.forEach { (id, pair) ->
             val (card, check) = pair

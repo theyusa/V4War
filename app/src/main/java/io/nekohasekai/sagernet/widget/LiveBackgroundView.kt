@@ -40,7 +40,6 @@ class LiveBackgroundView @JvmOverloads constructor(
 ) : View(context, attrs, defStyleAttr) {
 
     enum class Category(@StringRes val titleRes: Int) {
-        MOTION(R.string.live_bg_cat_motion),
         GEOMETRY(R.string.live_bg_cat_geometry),
         DIGITAL(R.string.live_bg_cat_digital),
         NATURE(R.string.live_bg_cat_nature),
@@ -84,34 +83,37 @@ class LiveBackgroundView @JvmOverloads constructor(
         const val STYLE_MOTION_RANDOM = 26
 
         // Share one choice across all activities and overlays for the app session.
-        private val sessionStyle by lazy { (STYLE_MOTION_CIRCLES..STYLE_MOTION_LAVA).random() }
+        private val sessionStyle by lazy { ALL_STYLES.random().id }
 
         private const val GLYPHS = "01ABCDEF23789<>+/アイウエカキクケサシスセナニハミラ"
 
         val ALL_STYLES: List<StyleSpec> = listOf(
-            StyleSpec(STYLE_MOTION_CIRCLES, R.string.live_bg_motion_circles, Category.MOTION),
-            StyleSpec(STYLE_MOTION_RIPPLES, R.string.live_bg_motion_ripples, Category.MOTION),
-            StyleSpec(STYLE_MOTION_MESH, R.string.live_bg_motion_mesh, Category.MOTION),
-            StyleSpec(STYLE_MOTION_SPACE, R.string.live_bg_motion_space, Category.MOTION),
-            StyleSpec(STYLE_MOTION_SHAPES, R.string.live_bg_motion_shapes, Category.MOTION),
-            StyleSpec(STYLE_MOTION_SNOW, R.string.live_bg_motion_snow, Category.MOTION),
-            StyleSpec(STYLE_MOTION_GRID, R.string.live_bg_motion_grid, Category.MOTION),
-            StyleSpec(STYLE_MOTION_PARTICLES, R.string.live_bg_motion_particles, Category.MOTION),
-            StyleSpec(STYLE_MOTION_LAVA, R.string.live_bg_motion_lava, Category.MOTION),
-            StyleSpec(STYLE_MOTION_RANDOM, R.string.live_bg_motion_random, Category.MOTION),
+            // Geometry & glow
+            StyleSpec(STYLE_MOTION_MESH, R.string.live_bg_motion_mesh, Category.GEOMETRY),
+            StyleSpec(STYLE_MOTION_SHAPES, R.string.live_bg_motion_shapes, Category.GEOMETRY),
+            StyleSpec(STYLE_MOTION_CIRCLES, R.string.live_bg_motion_circles, Category.GEOMETRY),
+            StyleSpec(STYLE_MOTION_RIPPLES, R.string.live_bg_motion_ripples, Category.GEOMETRY),
+            StyleSpec(STYLE_MOTION_GRID, R.string.live_bg_motion_grid, Category.GEOMETRY),
             StyleSpec(STYLE_CIRCLES, R.string.live_background_circles, Category.GEOMETRY),
             StyleSpec(STYLE_RINGS, R.string.live_background_rings, Category.GEOMETRY),
             StyleSpec(STYLE_SHAPES, R.string.live_background_shapes, Category.GEOMETRY),
             StyleSpec(STYLE_GRID, R.string.live_background_grid, Category.GEOMETRY),
             StyleSpec(STYLE_WIREFRAME, R.string.live_background_wireframe, Category.GEOMETRY),
             StyleSpec(STYLE_AURORA, R.string.live_background_aurora, Category.GEOMETRY),
+            // Digital
+            StyleSpec(STYLE_MOTION_PARTICLES, R.string.live_bg_motion_particles, Category.DIGITAL),
             StyleSpec(STYLE_MATRIX, R.string.live_background_matrix, Category.DIGITAL),
             StyleSpec(STYLE_CIRCUITS, R.string.live_background_circuits, Category.DIGITAL),
+            // Nature
+            StyleSpec(STYLE_MOTION_LAVA, R.string.live_bg_motion_lava, Category.NATURE),
+            StyleSpec(STYLE_MOTION_SNOW, R.string.live_bg_motion_snow, Category.NATURE),
             StyleSpec(STYLE_SNOW, R.string.live_background_snow, Category.NATURE),
             StyleSpec(STYLE_RAIN, R.string.live_background_rain, Category.NATURE),
             StyleSpec(STYLE_SAKURA, R.string.live_background_sakura, Category.NATURE),
             StyleSpec(STYLE_FIREFLIES, R.string.live_background_fireflies, Category.NATURE),
             StyleSpec(STYLE_BUBBLES, R.string.live_background_bubbles, Category.NATURE),
+            // Sky & stars
+            StyleSpec(STYLE_MOTION_SPACE, R.string.live_bg_motion_space, Category.SKY),
             StyleSpec(STYLE_SPACE, R.string.live_background_space, Category.SKY),
             StyleSpec(STYLE_PARTICLES, R.string.live_background_particles, Category.SKY),
             StyleSpec(STYLE_CONSTELLATION, R.string.live_background_constellation, Category.SKY),
@@ -120,7 +122,8 @@ class LiveBackgroundView @JvmOverloads constructor(
         const val TAG_OVERLAY = "overlay_live_bg"
 
         fun nameResFor(id: Int): Int =
-            ALL_STYLES.firstOrNull { it.id == id }?.nameRes ?: R.string.live_background_off
+            if (id == STYLE_MOTION_RANDOM) R.string.live_bg_motion_random
+            else ALL_STYLES.firstOrNull { it.id == id }?.nameRes ?: R.string.live_background_off
 
         fun syncOverlay(
             container: ViewGroup,
@@ -395,14 +398,15 @@ class LiveBackgroundView @JvmOverloads constructor(
 
     override fun onDraw(canvas: Canvas) {
         if (styleMode == STYLE_OFF || width <= 0 || height <= 0) return
-        when (styleMode) {
-            in STYLE_MOTION_CIRCLES..STYLE_MOTION_RANDOM -> {
+        val activeStyle = if (styleMode == STYLE_MOTION_RANDOM) sessionStyle else styleMode
+        when (activeStyle) {
+            in STYLE_MOTION_CIRCLES..STYLE_MOTION_LAVA -> {
                 val renderer = motion ?: MotionBackground(
                     intArrayOf(primaryColor, secondaryColor, tertiaryColor),
                     ColorUtils.calculateLuminance(MaterialColors.getColor(this, android.R.attr.colorBackground, Color.BLACK)) < 0.5,
                 ).also { motion = it }
                 renderer.draw(
-                    canvas, if (styleMode == STYLE_MOTION_RANDOM) sessionStyle else styleMode,
+                    canvas, activeStyle,
                     width.toFloat(), height.toFloat(), resources.displayMetrics.density, phase,
                 )
             }
