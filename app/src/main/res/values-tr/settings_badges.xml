@@ -1,0 +1,7 @@
+<resources>
+    <string name="settings_badge_optimized">Optimize</string>
+    <string name="settings_badge_restricted">Kısıtlı</string>
+    <string name="settings_badge_blocked">Engellendi</string>
+    <string name="settings_badge_lockdown">Kilitli</string>
+    <string name="settings_badge_scale">Varsayılan · %100</string>
+</resources>

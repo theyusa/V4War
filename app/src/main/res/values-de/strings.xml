@@ -3757,4 +3757,9 @@
     <string name="live_bg_motion_lava">Lava</string>
     <string name="live_bg_motion_random">Zufällig beim Start</string>
     <string name="live_bg_cat_motion">Bewegung &amp; Ambiente</string>
+    <string name="settings_badge_optimized">Optimiert</string>
+    <string name="settings_badge_restricted">Eingeschränkt</string>
+    <string name="settings_badge_blocked">Blockiert</string>
+    <string name="settings_badge_lockdown">Gesperrt</string>
+    <string name="settings_badge_scale">Standard · 100%</string>
 </resources>

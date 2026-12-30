@@ -3721,4 +3721,9 @@
     <string name="live_bg_motion_lava">용암</string>
     <string name="live_bg_motion_random">실행 시 무작위</string>
     <string name="live_bg_cat_motion">모션 및 앰비언트</string>
+    <string name="settings_badge_optimized">최적화됨</string>
+    <string name="settings_badge_restricted">제한됨</string>
+    <string name="settings_badge_blocked">차단됨</string>
+    <string name="settings_badge_lockdown">잠금</string>
+    <string name="settings_badge_scale">기본값 · 100%</string>
 </resources>

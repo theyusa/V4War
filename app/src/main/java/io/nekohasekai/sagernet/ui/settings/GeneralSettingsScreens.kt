@@ -189,22 +189,24 @@ class GeneralSettingsFragment : SettingsScreenFragment(R.xml.settings_general) {
     override fun refreshScreenState() {
         val context = requireContext()
         if (::battery.isInitialized) {
-            battery.setSummary(
-                when (BatteryOptimizations.state(context)) {
-                    BatteryOptimizations.State.UNRESTRICTED -> R.string.battery_state_unrestricted
-                    BatteryOptimizations.State.OPTIMIZED -> R.string.battery_state_optimized
-                    BatteryOptimizations.State.RESTRICTED -> R.string.battery_state_restricted
-                }
-            )
+            when (BatteryOptimizations.state(context)) {
+                BatteryOptimizations.State.UNRESTRICTED -> battery.setBadgeStatus(R.string.battery_state_unrestricted)
+                BatteryOptimizations.State.OPTIMIZED -> battery.setBadgeStatus(
+                    R.string.settings_badge_optimized, R.string.battery_state_optimized,
+                )
+                BatteryOptimizations.State.RESTRICTED -> battery.setBadgeStatus(
+                    R.string.settings_badge_restricted, R.string.battery_state_restricted,
+                )
+            }
         }
         if (::notificationPermission.isInitialized) {
-            notificationPermission.setSummary(
-                if (NotificationManagerCompat.from(context).areNotificationsEnabled()) {
-                    R.string.notification_permission_allowed
-                } else {
-                    R.string.notification_permission_blocked
-                }
-            )
+            if (NotificationManagerCompat.from(context).areNotificationsEnabled()) {
+                notificationPermission.setBadgeStatus(R.string.notification_permission_allowed)
+            } else {
+                notificationPermission.setBadgeStatus(
+                    R.string.settings_badge_blocked, R.string.notification_permission_blocked,
+                )
+            }
         }
     }
 
@@ -486,14 +488,16 @@ class VpnSettingsFragment : SettingsScreenFragment(R.xml.settings_vpn) {
         if (!::alwaysOn.isInitialized) return
         showRootSettings()
         val alwaysOnState = AlwaysOnVpn.state()
-        alwaysOn.setSummary(
-            when (alwaysOnState) {
-                AlwaysOnVpn.State.OFF -> R.string.always_on_vpn_off
-                AlwaysOnVpn.State.ON -> R.string.always_on_vpn_on
-                AlwaysOnVpn.State.LOCKDOWN -> R.string.always_on_vpn_lockdown
-                AlwaysOnVpn.State.UNKNOWN -> R.string.always_on_vpn_unknown
-            }
-        )
+        when (alwaysOnState) {
+            AlwaysOnVpn.State.OFF -> alwaysOn.setBadgeStatus(R.string.off, R.string.always_on_vpn_off)
+            AlwaysOnVpn.State.ON -> alwaysOn.setBadgeStatus(R.string.on, R.string.always_on_vpn_on)
+            AlwaysOnVpn.State.LOCKDOWN -> alwaysOn.setBadgeStatus(
+                R.string.settings_badge_lockdown, R.string.always_on_vpn_lockdown,
+            )
+            AlwaysOnVpn.State.UNKNOWN -> alwaysOn.setBadgeStatus(
+                R.string.service_status_unknown, R.string.always_on_vpn_unknown,
+            )
+        }
         val superseded = alwaysOnState == AlwaysOnVpn.State.ON || alwaysOnState == AlwaysOnVpn.State.LOCKDOWN
         autoConnect.setSummary(if (superseded) R.string.auto_connect_superseded else R.string.auto_connect_summary)
     }

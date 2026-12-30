@@ -3761,4 +3761,9 @@
     <string name="live_bg_motion_lava">Lava</string>
     <string name="live_bg_motion_random">Tilfeldig ved oppstart</string>
     <string name="live_bg_cat_motion">Bevegelse og stemning</string>
+    <string name="settings_badge_optimized">Optimalisert</string>
+    <string name="settings_badge_restricted">Begrenset</string>
+    <string name="settings_badge_blocked">Blokkert</string>
+    <string name="settings_badge_lockdown">Låst</string>
+    <string name="settings_badge_scale">Standard · 100%</string>
 </resources>

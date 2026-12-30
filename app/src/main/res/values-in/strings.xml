@@ -3749,4 +3749,9 @@
     <string name="live_bg_motion_lava">Lava</string>
     <string name="live_bg_motion_random">Acak saat dibuka</string>
     <string name="live_bg_cat_motion">Gerak &amp; suasana</string>
+    <string name="settings_badge_optimized">Dioptimalkan</string>
+    <string name="settings_badge_restricted">Dibatasi</string>
+    <string name="settings_badge_blocked">Diblokir</string>
+    <string name="settings_badge_lockdown">Terkunci</string>
+    <string name="settings_badge_scale">Default · 100%</string>
 </resources>

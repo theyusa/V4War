@@ -3920,4 +3920,9 @@
     <string name="live_bg_motion_lava">حمم بركانية</string>
     <string name="live_bg_motion_random">عشوائي عند التشغيل</string>
     <string name="live_bg_cat_motion">الحركة والأجواء</string>
+    <string name="settings_badge_optimized">محسّن</string>
+    <string name="settings_badge_restricted">مقيّد</string>
+    <string name="settings_badge_blocked">محظور</string>
+    <string name="settings_badge_lockdown">مغلق</string>
+    <string name="settings_badge_scale">افتراضي · 100%</string>
 </resources>

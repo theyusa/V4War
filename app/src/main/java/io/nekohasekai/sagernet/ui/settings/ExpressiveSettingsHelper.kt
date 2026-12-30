@@ -1727,11 +1727,48 @@ private const val TAG_INFO_BUTTON = "v4war_pref_info_btn"
 
 private const val TAG_CHOICE_BADGE = "v4war_choice_badge"
 
-private fun Preference.isDisplayedChoice(summary: String): Boolean = when (this) {
-    is ListPreference -> entry?.toString()?.trim() == summary
-    else -> when (key) {
-        Key.LIVE_BACKGROUND, Key.DOCK_STYLE, Key.UI_DISPLAY_SCALE, Key.UI_FONT_SCALE -> true
-        else -> false
+private const val EXTRA_BADGE_LABEL = "io.nekohasekai.sagernet.preference.badge"
+private const val EXTRA_BADGE_SUMMARY = "io.nekohasekai.sagernet.preference.badge_summary"
+
+/** Preserve the complete localized summary for search, narrow rows and accessibility. */
+internal fun Preference.setBadgeStatus(
+    @androidx.annotation.StringRes label: Int,
+    @androidx.annotation.StringRes fullSummary: Int = label,
+) {
+    showSettingValue(context.getString(fullSummary), context.getString(label))
+}
+
+internal fun Preference.showSettingValue(description: String, label: String = description) {
+    extras.putString(EXTRA_BADGE_LABEL, label)
+    extras.putString(EXTRA_BADGE_SUMMARY, description)
+    summary = description
+}
+
+private fun Preference.settingBadge(summary: String): SettingBadge? {
+    if (summary.isBlank() || '\n' in summary || summary == notSetSummary() || summary == "…") return null
+    // Match the original summary so a recycled or asynchronously updated row can't show stale state.
+    if (extras.getString(EXTRA_BADGE_SUMMARY) == summary) {
+        val label = extras.getString(EXTRA_BADGE_LABEL) ?: return null
+        return SettingBadge.status(label, summary)
+    }
+    return when {
+        this is ListPreference && entry?.toString()?.trim() == summary -> SettingBadge.choice(key, summary)
+        this is EditTextPreference && key in scalarSettingKeys -> SettingBadge(summary)
+        key == "settingsPlugins" -> SettingBadge.count(summary)
+        key == "manageLocalRuleSets" && summary != context.getString(R.string.ruleset_manager_sum) ->
+            SettingBadge.count(summary)
+        key == Key.NOTIFICATION_ACTIONS && this is MultiSelectListPreference ->
+            if (values.size <= 1) SettingBadge(summary)
+            else SettingBadge(context.getString(R.string.picker_selected, values.size), summary)
+        key == Key.UI_DISPLAY_SCALE || key == Key.UI_FONT_SCALE ->
+            if (summary == context.getString(R.string.ui_scale_summary_default)) {
+                SettingBadge(context.getString(R.string.settings_badge_scale))
+            } else SettingBadge(summary)
+        key == Key.LIVE_BACKGROUND || key == Key.DOCK_STYLE || key == "settingsWarp" ||
+            key == "currentRouteProfile" || key == "xrayGeoSource" ||
+            key == "networkActionsWifi" || key == "networkActionsCellular" ||
+            key == "service_check_services" || key == "rootBatteryExemptions" -> SettingBadge(summary)
+        else -> null
     }
 }
 
@@ -1856,13 +1893,17 @@ private fun attachPreferenceInfoHelper(
         }
         val multiline = expandText || !dynamicValue
         val empty = if (groupForm && pref is androidx.preference.TwoStatePreference) summaryView.text.isNullOrEmpty() else summary.isEmpty()
+        val badge = if (adapter is SettingsRowAdapter && !empty && !isSensitiveValue) {
+            pref.settingBadge(summary)
+        } else null
         val showBadge = adapter is SettingsRowAdapter && bindChoiceBadge(
             rootRow, widgetFrame,
-            if (!empty && !isSensitiveValue && pref.isDisplayedChoice(summary)) summary else "",
+            badge?.label.orEmpty(),
             list.measuredWidth - list.paddingLeft - list.paddingRight,
             helpMessage.isNotEmpty(), pref.isEnabled,
         )
-        summaryView.visibility = if (empty || showBadge) View.GONE else View.VISIBLE
+        if (showBadge && badge != null && badge.detail.isNotEmpty()) summaryView.text = badge.detail
+        summaryView.visibility = if (empty || (showBadge && badge?.detail.isNullOrEmpty())) View.GONE else View.VISIBLE
         summaryView.isSingleLine = false
         summaryView.maxLines = if (multiline) Int.MAX_VALUE else if (isUrl) 1 else 2
         summaryView.ellipsize = if (multiline) {

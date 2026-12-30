@@ -3838,4 +3838,9 @@
     <string name="live_bg_motion_lava">Лава</string>
     <string name="live_bg_motion_random">Выпадковы пры запуску</string>
     <string name="live_bg_cat_motion">Рух і атмасфера</string>
+    <string name="settings_badge_optimized">Аптымізавана</string>
+    <string name="settings_badge_restricted">Абмежавана</string>
+    <string name="settings_badge_blocked">Заблакіравана</string>
+    <string name="settings_badge_lockdown">Блакіроўка</string>
+    <string name="settings_badge_scale">Стандарт · 100%</string>
 </resources>

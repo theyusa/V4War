@@ -3722,4 +3722,9 @@
     <string name="live_bg_motion_lava">溶岩</string>
     <string name="live_bg_motion_random">起動時にランダム</string>
     <string name="live_bg_cat_motion">モーションとアンビエント</string>
+    <string name="settings_badge_optimized">最適化済み</string>
+    <string name="settings_badge_restricted">制限あり</string>
+    <string name="settings_badge_blocked">ブロック済み</string>
+    <string name="settings_badge_lockdown">ロックダウン</string>
+    <string name="settings_badge_scale">デフォルト · 100%</string>
 </resources>

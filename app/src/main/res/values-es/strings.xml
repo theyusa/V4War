@@ -3768,4 +3768,9 @@
     <string name="live_bg_motion_lava">Lava</string>
     <string name="live_bg_motion_random">Aleatorio al iniciar</string>
     <string name="live_bg_cat_motion">Movimiento y ambiente</string>
+    <string name="settings_badge_optimized">Optimizado</string>
+    <string name="settings_badge_restricted">Restringido</string>
+    <string name="settings_badge_blocked">Bloqueado</string>
+    <string name="settings_badge_lockdown">Bloqueo</string>
+    <string name="settings_badge_scale">Predeterminado · 100%</string>
 </resources>

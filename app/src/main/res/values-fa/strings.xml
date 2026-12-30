@@ -3781,4 +3781,9 @@
     <string name="live_bg_motion_lava">گدازه</string>
     <string name="live_bg_motion_random">تصادفی هنگام اجرا</string>
     <string name="live_bg_cat_motion">حرکت و فضا</string>
+    <string name="settings_badge_optimized">بهینه‌شده</string>
+    <string name="settings_badge_restricted">محدودشده</string>
+    <string name="settings_badge_blocked">مسدودشده</string>
+    <string name="settings_badge_lockdown">قفل‌شده</string>
+    <string name="settings_badge_scale">پیش‌فرض · 100%</string>
 </resources>

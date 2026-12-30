@@ -3757,4 +3757,9 @@
     <string name="live_bg_motion_lava">Lava</string>
     <string name="live_bg_motion_random">Willekeurig bij opstarten</string>
     <string name="live_bg_cat_motion">Beweging &amp; sfeer</string>
+    <string name="settings_badge_optimized">Geoptimaliseerd</string>
+    <string name="settings_badge_restricted">Beperkt</string>
+    <string name="settings_badge_blocked">Geblokkeerd</string>
+    <string name="settings_badge_lockdown">Vergrendeld</string>
+    <string name="settings_badge_scale">Standaard · 100%</string>
 </resources>

@@ -5,6 +5,8 @@ import android.os.Bundle
 import android.view.View
 import androidx.preference.Preference
 import androidx.preference.PreferenceFragmentCompat
+import androidx.preference.PreferenceScreen
+import io.nekohasekai.sagernet.ui.settings.SettingsRowAdapter
 import io.nekohasekai.sagernet.R
 import io.nekohasekai.sagernet.database.DataStore
 import io.nekohasekai.sagernet.ktx.confirmAction
@@ -18,6 +20,9 @@ import io.nekohasekai.sagernet.utils.HapticHelper
  * the Protocol Plugins hub, backup/diagnostics, and the reset action.
  */
 class SettingsPreferenceFragment : PreferenceFragmentCompat() {
+
+    override fun onCreateAdapter(preferenceScreen: PreferenceScreen): androidx.recyclerview.widget.RecyclerView.Adapter<*> =
+        SettingsRowAdapter(preferenceScreen)
 
     private var pluginsPref: Preference? = null
 

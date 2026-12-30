@@ -1,0 +1,7 @@
+<resources>
+    <string name="settings_badge_optimized">Optimized</string>
+    <string name="settings_badge_restricted">Restricted</string>
+    <string name="settings_badge_blocked">Blocked</string>
+    <string name="settings_badge_lockdown">Lockdown</string>
+    <string name="settings_badge_scale">Default · 100%</string>
+</resources>

@@ -167,10 +167,11 @@ internal class AppUpdatePreferenceBinder(private val fragment: SettingsScreenFra
         } catch (_: SecurityException) {
             false
         }
-        allowInstallPref.summary = context.getString(
-            if (canInstall) R.string.app_update_allow_install_granted
-            else R.string.app_update_allow_install_denied
-        )
+        if (canInstall) {
+            allowInstallPref.setBadgeStatus(R.string.notification_permission_allowed)
+        } else {
+            allowInstallPref.setBadgeStatus(R.string.settings_badge_blocked, R.string.app_update_allow_install_denied)
+        }
 
         val shizukuInstalled = isAnyPackageInstalled(context, SHIZUKU_PACKAGES)
         val shizukuRunning = shizukuInstalled && ShizukuBackend.isShizukuRunning()

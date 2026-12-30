@@ -126,7 +126,7 @@ class NetworkActionsFragment : SettingsScreenFragment(R.xml.settings_network_act
                 }
                 isSingleLineTitle = false
                 title = row.ssid
-                summary = describe(row)
+                showSettingValue(describe(row))
                 asksForAction(this, row.key)
             })
         }

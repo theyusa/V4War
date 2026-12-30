@@ -3722,4 +3722,9 @@
     <string name="live_bg_motion_lava">熔岩</string>
     <string name="live_bg_motion_random">啟動時隨機</string>
     <string name="live_bg_cat_motion">動態與氛圍</string>
+    <string name="settings_badge_optimized">已最佳化</string>
+    <string name="settings_badge_restricted">受限</string>
+    <string name="settings_badge_blocked">已封鎖</string>
+    <string name="settings_badge_lockdown">已鎖定</string>
+    <string name="settings_badge_scale">預設 · 100%</string>
 </resources>
