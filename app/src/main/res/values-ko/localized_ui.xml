@@ -1403,4 +1403,6 @@
     <string name="lan_sharing_device_route_eth_root">이더넷 테더링 (Root)</string>
     <string name="lan_sharing_device_route_eth_proxy">이더넷 테더링 (로컬 프록시)</string>
     <string name="lan_sharing_device_route_eth_idle">이더넷 테더링</string>
+    <string name="acquire_wake_lock">CPU 깨어 있게 유지 (WakeLock)</string>
+    <string name="acquire_wake_lock_summary">VPN이 활성화된 동안 부분 WakeLock을 유지하여 화면 꺼짐 시 백그라운드 연결 끊김을 방지합니다 (배터리를 약간 더 사용합니다).</string>
 </resources>

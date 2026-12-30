@@ -124,6 +124,7 @@ object AutoSelectorRuntime {
     private var rebuildBackoffS = 0
 
     private var sentJson = AutoSelectorStatus.IDLE.toJson()
+    private var lastWidgetKey = ""
     private val updates = Channel<Pair<BaseService.Binder, String>>(Channel.CONFLATED)
 
     init {
@@ -707,14 +708,22 @@ object AutoSelectorRuntime {
 
     /** Sends the status without its member table to every callback when it changed. */
     private fun publish() {
+        var pushWidget = false
         val update = synchronized(lock) {
-            val json = compose(false).toJson()
+            val status = compose(false)
+            val json = status.toJson()
             if (json == sentJson) return
             sentJson = json
+            val widgetKey = "${status.phase}:${status.selectedId}:${status.selectedName}:${status.selectedMs}"
+            if (widgetKey != lastWidgetKey) {
+                lastWidgetKey = widgetKey
+                pushWidget = true
+            }
             val binder = service?.data?.binder ?: return
             binder to json
         }
         updates.trySend(update)
+        if (pushWidget) io.nekohasekai.sagernet.appwidget.Widgets.push(app)
     }
 
     /** AutoSelectorView of the running build (the member table only [withMembers]), or of the selector being measured. */
@@ -741,6 +750,7 @@ object AutoSelectorRuntime {
             val sample = run.sample
             val ids = run.build.members
             val selectedId = sample?.selectedTag?.let(ids::get) ?: -1L
+            val selectedMs = sample?.members?.firstOrNull { it.tag == sample.selectedTag }?.averageMs ?: 0
             status = status.copy(
                 phase = AutoSelectorStatus.PHASE_RUNNING,
                 selectorId = run.build.selectorId,
@@ -749,6 +759,7 @@ object AutoSelectorRuntime {
                 corePhase = sample?.phase ?: "starting",
                 selectedId = selectedId,
                 selectedName = run.names[selectedId].orEmpty().ifEmpty { sample?.selectedTag.orEmpty() },
+                selectedMs = selectedMs,
                 pinnedId = if (run.preferredMemberId > 0) run.preferredMemberId else (sample?.pinnedTag?.let(ids::get) ?: -1L),
                 lastSwitchMs = maxOf(sample?.lastSwitchMs ?: 0L, run.lastSwitchMs),
                 lastSwitchReason = sample?.lastSwitchReason?.ifEmpty { run.lastSwitchReason } ?: run.lastSwitchReason,

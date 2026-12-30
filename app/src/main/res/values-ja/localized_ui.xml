@@ -1403,4 +1403,6 @@
     <string name="lan_sharing_device_route_eth_root">イーサネットテザリング (Root)</string>
     <string name="lan_sharing_device_route_eth_proxy">イーサネットテザリング (ローカルプロキシ)</string>
     <string name="lan_sharing_device_route_eth_idle">イーサネットテザリング</string>
+    <string name="acquire_wake_lock">CPUをスリープさせない (WakeLock)</string>
+    <string name="acquire_wake_lock_summary">VPN接続中に部分的なWakeLockを保持し、画面消灯時のバックグラウンド切断を防ぎます（バッテリー消費が少し増えます）。</string>
 </resources>

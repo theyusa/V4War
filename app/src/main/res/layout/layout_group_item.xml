@@ -127,6 +127,20 @@
                     tools:visibility="visible" />
 
                 <TextView
+                    android:id="@+id/group_protocols"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="2dp"
+                    android:breakStrategy="balanced"
+                    android:textSize="11.5sp"
+                    android:textStyle="bold"
+                    android:textColor="?colorPrimary"
+                    android:alpha="0.88"
+                    android:visibility="gone"
+                    tools:text="VLESS · VMess · Trojan · Hysteria2"
+                    tools:visibility="visible" />
+
+                <TextView
                     android:id="@+id/group_info"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"

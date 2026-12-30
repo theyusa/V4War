@@ -1406,4 +1406,6 @@
     <string name="lan_sharing_device_route_eth_root">Ethernet-Tethering (Root)</string>
     <string name="lan_sharing_device_route_eth_proxy">Ethernet-Tethering (Lokaler Proxy)</string>
     <string name="lan_sharing_device_route_eth_idle">Ethernet-Tethering</string>
+    <string name="acquire_wake_lock">CPU wach halten (WakeLock)</string>
+    <string name="acquire_wake_lock_summary">Hält bei aktivem VPN einen partiellen WakeLock, um Verbindungsabbrüche im Doze-Modus zu verhindern (etwas höherer Akkuverbrauch).</string>
 </resources>

@@ -1403,4 +1403,6 @@
     <string name="lan_sharing_device_route_eth_root">Ethernet-мадэм (Root)</string>
     <string name="lan_sharing_device_route_eth_proxy">Ethernet-мадэм (лакальны проксі)</string>
     <string name="lan_sharing_device_route_eth_idle">Ethernet-мадэм</string>
+    <string name="acquire_wake_lock">Трымаць працэсар актыўным (WakeLock)</string>
+    <string name="acquire_wake_lock_summary">Утрымліваць частковы WakeLock падчас працы VPN, каб прадухіліць разрывы ў фоне (крыху павялічвае расход батарэі).</string>
 </resources>

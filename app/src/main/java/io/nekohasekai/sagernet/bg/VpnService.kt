@@ -1,5 +1,6 @@
 package io.nekohasekai.sagernet.bg
 
+import android.annotation.SuppressLint
 import android.app.Service
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -7,6 +8,7 @@ import android.net.IpPrefix
 import android.net.ProxyInfo
 import android.os.Build
 import android.os.ParcelFileDescriptor
+import android.os.PowerManager
 import android.os.Process
 import io.nekohasekai.sagernet.*
 import io.nekohasekai.sagernet.bg.root.RootClient
@@ -57,6 +59,13 @@ class VpnService : BaseVpnService(),
     private val rootSupport = RootServiceSupport(this)
 
     override var upstreamInterfaceName: String? = null
+    override var wakeLock: PowerManager.WakeLock? = null
+
+    @SuppressLint("WakelockTimeout")
+    override fun acquireWakeLock() {
+        wakeLock = SagerNet.power.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "v4war:vpn")
+            .apply { setReferenceCounted(false); acquire() }
+    }
 
     override suspend fun preInit() {
         // Before init(): the core's Xray starts in newInstance and dials (balancer probes) before launch(),

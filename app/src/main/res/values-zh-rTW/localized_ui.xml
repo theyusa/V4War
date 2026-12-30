@@ -1403,4 +1403,6 @@
     <string name="lan_sharing_device_route_eth_root">乙太網路共用 (Root)</string>
     <string name="lan_sharing_device_route_eth_proxy">乙太網路共用 (本機代理)</string>
     <string name="lan_sharing_device_route_eth_idle">乙太網路共用</string>
+    <string name="acquire_wake_lock">保持 CPU 喚醒 (WakeLock)</string>
+    <string name="acquire_wake_lock_summary">在 VPN 執行時保持部分 WakeLock，以防止休眠後背景斷線（會略微增加耗電）。</string>
 </resources>

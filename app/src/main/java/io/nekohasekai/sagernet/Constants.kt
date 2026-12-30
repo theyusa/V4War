@@ -49,6 +49,7 @@ object Key {
 
     const val NETWORK_CHANGE_RESET_CONNECTIONS = "networkChangeResetConnections"
     const val WAKE_RESET_CONNECTIONS = "wakeResetConnections"
+    const val ACQUIRE_WAKE_LOCK = "acquireWakeLock"
     const val LOG_BUF_SIZE = "logBufSize"
     const val ALWAYS_SHOW_ADDRESS = "alwaysShowAddress"
 

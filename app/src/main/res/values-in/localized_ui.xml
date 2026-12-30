@@ -1403,4 +1403,6 @@
     <string name="lan_sharing_device_route_eth_root">Tethering Ethernet (Root)</string>
     <string name="lan_sharing_device_route_eth_proxy">Tethering Ethernet (Proxy Lokal)</string>
     <string name="lan_sharing_device_route_eth_idle">Tethering Ethernet</string>
+    <string name="acquire_wake_lock">Jaga CPU tetap aktif (WakeLock)</string>
+    <string name="acquire_wake_lock_summary">Menahan WakeLock parsial saat VPN aktif untuk mencegah koneksi terputus di latar belakang (sedikit lebih boros baterai).</string>
 </resources>

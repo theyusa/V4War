@@ -307,6 +307,9 @@ data class ProxyEntity(
         @Query("SELECT DISTINCT upper(test_country) FROM profiles WHERE gid = :groupId AND type != 'autoselector' AND length(test_country) = 2 AND upper(test_country) != 'ZZ' ORDER BY 1")
         fun atlasCountries(groupId: Long): List<String>
 
+        @Query("SELECT DISTINCT lower(type) FROM profiles WHERE gid = :groupId AND type != 'autoselector' ORDER BY 1")
+        fun atlasTypes(groupId: Long): List<String>
+
 
         @Query("SELECT * FROM `profiles`")
         fun getAll(): List<ProxyEntity>

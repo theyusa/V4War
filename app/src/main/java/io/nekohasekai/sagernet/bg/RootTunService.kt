@@ -70,6 +70,13 @@ class RootTunService : Service(), BaseService.Interface {
         ServiceNotification(this, profileName, "service-proxy", true)
 
     override var upstreamInterfaceName: String? = null
+    override var wakeLock: android.os.PowerManager.WakeLock? = null
+
+    @android.annotation.SuppressLint("WakelockTimeout")
+    override fun acquireWakeLock() {
+        wakeLock = SagerNet.power.newWakeLock(android.os.PowerManager.PARTIAL_WAKE_LOCK, "v4war:root")
+            .apply { setReferenceCounted(false); acquire() }
+    }
 
     private val tunLock = Any()
     private var tunFd: ParcelFileDescriptor? = null

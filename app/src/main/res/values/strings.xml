@@ -4200,4 +4200,6 @@
     <string name="route_inspector_header">%1$d active connections across %2$d rules</string>
     <string name="route_inspector_error">Could not read live connections: %1$s</string>
     <string name="route_inspector_refresh">Refresh</string>
+    <string name="acquire_wake_lock">Keep CPU awake (WakeLock)</string>
+    <string name="acquire_wake_lock_summary">Hold a partial WakeLock while VPN is active to prevent background disconnects on aggressive Doze ROMs (uses slightly more battery).</string>
 </resources>

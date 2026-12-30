@@ -58,6 +58,13 @@
             app:persistent="false"
             app:summary="@string/oem_background_summary"
             app:title="@string/oem_background" />
+        <SwitchPreference
+            app:defaultValue="false"
+            app:icon="@drawable/ic_baseline_timelapse_24"
+            app:key="acquireWakeLock"
+            app:summary="@string/acquire_wake_lock_summary"
+            app:title="@string/acquire_wake_lock"
+            app:widgetLayout="@layout/preference_widget_expressive_switch" />
     </PreferenceCategory>
     <PreferenceCategory app:title="@string/ui_network_changes">
         <Preference

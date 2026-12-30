@@ -1403,4 +1403,6 @@
     <string name="lan_sharing_device_route_eth_root">ربط إيثرنت (Root)</string>
     <string name="lan_sharing_device_route_eth_proxy">ربط إيثرنت (وكيل محلي)</string>
     <string name="lan_sharing_device_route_eth_idle">ربط إيثرنت</string>
+    <string name="acquire_wake_lock">إبقاء المعالج مستيقظاً (WakeLock)</string>
+    <string name="acquire_wake_lock_summary">الاحتفاظ بقفل إيقاظ جزئي أثناء تشغيل VPN لمنع الانقطاع في الخلفية عند إغلاق الشاشة (يستهلك بطارية إضافية قليلاً).</string>
 </resources>

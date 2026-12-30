@@ -1405,4 +1405,6 @@
     <string name="lan_sharing_device_route_eth_root">Partage Ethernet (Root)</string>
     <string name="lan_sharing_device_route_eth_proxy">Partage Ethernet (Proxy local)</string>
     <string name="lan_sharing_device_route_eth_idle">Partage Ethernet</string>
+    <string name="acquire_wake_lock">Maintenir le CPU actif (WakeLock)</string>
+    <string name="acquire_wake_lock_summary">Conserve un WakeLock partiel lorsque le VPN est actif pour éviter les coupures en arrière-plan (consomme un peu plus de batterie).</string>
 </resources>

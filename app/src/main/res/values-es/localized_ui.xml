@@ -1405,4 +1405,6 @@
     <string name="lan_sharing_device_route_eth_root">Anclaje Ethernet (Root)</string>
     <string name="lan_sharing_device_route_eth_proxy">Anclaje Ethernet (Proxy local)</string>
     <string name="lan_sharing_device_route_eth_idle">Anclaje Ethernet</string>
+    <string name="acquire_wake_lock">Mantener CPU activa (WakeLock)</string>
+    <string name="acquire_wake_lock_summary">Mantiene un WakeLock parcial mientras la VPN está activa para evitar desconexiones en segundo plano (consume un poco más de batería).</string>
 </resources>

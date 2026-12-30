@@ -21,6 +21,9 @@ import java.util.TreeSet
  */
 object RouteRepo {
     const val SRS_LIST = "srslist.h"
+    const val FDEGHY_IRAN_URL = "builtin://fdeghy-iran"
+    private const val FDEGHY_IRAN_NAME = "Bypass Iran (FDeghy)"
+    private val FDEGHY_IRAN_SNAPSHOT = """{"kind":"throne-route-profile","v":1,"name":"Bypass Iran (FDeghy)","default_outbound":"proxy","rules":[{"name":"Iran TLD (.ir)","type":"simple","action":"route","outbound":"direct","domain_suffix":[".ir"]},{"name":"Iran Rule-Sets (FDeghy)","type":"simple","action":"route","outbound":"direct","rule_set":["https://raw.githubusercontent.com/FDeghy/Iran-sing-box-rules/rule-set/geosite-ir.srs","https://raw.githubusercontent.com/FDeghy/Iran-sing-box-rules/rule-set/geoip-ir.srs"]}]}"""
     private const val DIR = "routeprofiles"
     private const val PROFILE_DIR = "profile"
     private const val REPO = "https://raw.githubusercontent.com/throneproj/routeprofiles"
@@ -45,20 +48,37 @@ object RouteRepo {
         null
     }
 
-    fun bundles(): List<Bundle> = profileFileNames().filter { it.startsWith(BUNDLE_PREFIX) }.mapNotNull { file ->
-        val text = profileFile(file) ?: return@mapNotNull null
-        val entries = try {
-            RouteShare.fromRemoteRoutesLink(text)
-        } catch (e: IllegalArgumentException) {
-            Logs.w("route bundle $file: ${e.message}")
-            null
-        } ?: return@mapNotNull null
-        Bundle(file.removePrefix(BUNDLE_PREFIX).replace('_', ' '), entries)
+    fun bundles(): List<Bundle> {
+        val fdeghyEntry = RouteShare.RemoteEntry(FDEGHY_IRAN_URL, FDEGHY_IRAN_NAME)
+        var hasIran = false
+        val list = profileFileNames().filter { it.startsWith(BUNDLE_PREFIX) }.mapNotNull { file ->
+            val text = profileFile(file) ?: return@mapNotNull null
+            val entries = try {
+                RouteShare.fromRemoteRoutesLink(text)
+            } catch (e: IllegalArgumentException) {
+                Logs.w("route bundle $file: ${e.message}")
+                null
+            } ?: return@mapNotNull null
+            val country = file.removePrefix(BUNDLE_PREFIX).replace('_', ' ')
+            if (country.equals("Iran", ignoreCase = true)) {
+                hasIran = true
+                val combined = if (entries.any { it.url == FDEGHY_IRAN_URL }) entries else entries + fdeghyEntry
+                Bundle(country, combined)
+            } else {
+                Bundle(country, entries)
+            }
+        }.toMutableList()
+        if (!hasIran) {
+            list.add(Bundle("Iran", listOf(fdeghyEntry)))
+        }
+        return list
     }
 
-    /** The snapshot's content for a `raw.githubusercontent.com/throneproj/routeprofiles/profile/<file>` URL. */
+    /** The snapshot's content for a `raw.githubusercontent.com/throneproj/routeprofiles/profile/<file>` URL or built-in preset. */
     fun snapshot(url: String): String? {
-        val file = PROFILE_URL.matchEntire(url.trim())?.groupValues?.get(1) ?: return null
+        val trimmed = url.trim()
+        if (trimmed == FDEGHY_IRAN_URL) return FDEGHY_IRAN_SNAPSHOT
+        val file = PROFILE_URL.matchEntire(trimmed)?.groupValues?.get(1) ?: return null
         return profileFile(file)
     }
 

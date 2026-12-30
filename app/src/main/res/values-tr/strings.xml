@@ -4023,4 +4023,6 @@
     <string name="route_inspector_header">%2$d kuralda toplam %1$d etkin bağlantı</string>
     <string name="route_inspector_error">Canlı bağlantılar okunamadı: %1$s</string>
     <string name="route_inspector_refresh">Yenile</string>
+    <string name="acquire_wake_lock">İşlemciyi uyanık tut (WakeLock)</string>
+    <string name="acquire_wake_lock_summary">VPN açıkken kısmi WakeLock tutarak ekran kapalıyken arka planda kopmaları önler (biraz daha fazla pil tüketir).</string>
 </resources>

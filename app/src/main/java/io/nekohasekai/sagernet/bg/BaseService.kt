@@ -614,6 +614,14 @@ class BaseService {
             }
 
             try {
+                wakeLock?.let { if (it.isHeld) it.release() }
+            } catch (error: Throwable) {
+                recordCleanupFailure("wake-lock-release", error)
+            } finally {
+                wakeLock = null
+            }
+
+            try {
                 DefaultNetworkListener.stop(this)
             } catch (error: Throwable) {
                 recordCleanupFailure("network-listener-stop", error)
@@ -934,7 +942,15 @@ class BaseService {
             HotspotGatewayManager.startServiceMonitor()
         }
 
+        var wakeLock: android.os.PowerManager.WakeLock?
+        fun acquireWakeLock()
+
         suspend fun lateInit() {
+            runCatching { wakeLock?.let { if (it.isHeld) it.release() } }
+            wakeLock = null
+            if (DataStore.acquireWakeLock) {
+                runCatching { acquireWakeLock() }.onFailure { Logs.w("acquireWakeLock failed", it) }
+            }
             data.notification?.postConnected()
         }
 

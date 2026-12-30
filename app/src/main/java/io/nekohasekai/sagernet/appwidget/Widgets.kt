@@ -188,11 +188,31 @@ object Widgets {
             if (status.isEmpty()) speeds.reset()
             if (toggle.isEmpty() && status.isEmpty()) return
             val profile = running ?: SagerDatabase.proxyDao.getById(DataStore.selectedProxy)
-            val name = profile?.displayName() ?: context.getString(R.string.widget_no_profile)
-            val flag = profile?.testCountry?.takeIf { it.matches(Regex("[a-zA-Z]{2}")) }
-                ?.let(ProxyEntity::countryFlag).orEmpty()
+            val autoStatus = if (state.connected && profile?.type == io.nekohasekai.sagernet.bg.autoselector.AutoSelectorProfiles.TYPE) {
+                if (DataStore.baseService != null) {
+                    io.nekohasekai.sagernet.bg.autoselector.AutoSelectorRuntime.diagnosticSnapshot()
+                } else {
+                    io.nekohasekai.sagernet.bg.autoselector.AutoSelectorClient.status.value
+                }
+            } else {
+                null
+            }
+            val activeMember = autoStatus
+                ?.takeIf { it.phase == io.nekohasekai.sagernet.bg.autoselector.AutoSelectorStatus.PHASE_RUNNING && it.selectedId > 0L }
+                ?.let { SagerDatabase.proxyDao.getById(it.selectedId) }
+            val name = autoStatus?.selectedName?.takeIf { it.isNotBlank() }
+                ?: activeMember?.displayName()
+                ?: profile?.displayName()
+                ?: context.getString(R.string.widget_no_profile)
+            val countrySource = activeMember?.testCountry?.takeIf { it.matches(Regex("[a-zA-Z]{2}")) }
+                ?: profile?.testCountry?.takeIf { it.matches(Regex("[a-zA-Z]{2}")) }
+            val flag = countrySource?.let(ProxyEntity::countryFlag).orEmpty()
             val title = if (flag.isEmpty() || flag in name) name else "$flag  $name"
-            val latency = (measuredMs.takeIf { it > 0 } ?: profile?.latency)?.takeIf { it > 0 }?.let { "$it ms" }
+            val latencyMs = autoStatus?.selectedMs?.takeIf { it > 0 }
+                ?: measuredMs.takeIf { it > 0 }
+                ?: activeMember?.latency?.takeIf { it > 0 }
+                ?: profile?.latency?.takeIf { it > 0 }
+            val latency = latencyMs?.let { "$it ms" }
             val consent = state == BaseService.State.Stopped && DataStore.serviceMode == Key.MODE_VPN &&
                 VpnService.prepare(context) != null
             val cycle = status.isNotEmpty() && profile != null && ProfileOrder.canCycle(profile.id)

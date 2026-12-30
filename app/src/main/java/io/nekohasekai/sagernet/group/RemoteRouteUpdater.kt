@@ -55,6 +55,10 @@ object RemoteRouteUpdater {
         if (!p.is_remote) return "not a remote routing profile"
         val url = p.remote_url.trim()
         if (url.isEmpty()) return "remote URL is empty"
+        if (url == RouteRepo.FDEGHY_IRAN_URL) {
+            val snapshot = RouteRepo.snapshot(url) ?: return "built-in FDeghy snapshot unavailable"
+            return applyContent(p, snapshot, warnings, fetched = true)
+        }
         val viaProxy = if (DataStore.rulesetDownloadAfterVpn) {
             DataStore.serviceState.connected
         } else {

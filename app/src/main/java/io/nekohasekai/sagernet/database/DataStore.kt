@@ -113,6 +113,7 @@ object DataStore : OnPreferenceDataStoreChangeListener {
 
     var networkChangeResetConnections by configurationStore.boolean(Key.NETWORK_CHANGE_RESET_CONNECTIONS) { true }
     var wakeResetConnections by configurationStore.boolean(Key.WAKE_RESET_CONNECTIONS) { true }
+    var acquireWakeLock by configurationStore.boolean(Key.ACQUIRE_WAKE_LOCK) { false }
 
     var appTheme by configurationStore.int(Key.APP_THEME)
     var dockStyle by configurationStore.stringToInt(Key.DOCK_STYLE) { 3 }

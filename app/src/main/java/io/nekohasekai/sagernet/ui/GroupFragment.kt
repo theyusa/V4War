@@ -281,7 +281,12 @@ class GroupFragment : ToolbarFragment(R.layout.layout_group), Toolbar.OnMenuItem
         }
     }
 
-    private data class Row(val group: ProxyGroup, val count: Long, val countries: List<String>)
+    private data class Row(
+        val group: ProxyGroup,
+        val count: Long,
+        val countries: List<String>,
+        val types: List<String> = emptyList(),
+    )
 
     private inner class DragCallback : ItemTouchHelper.SimpleCallback(ItemTouchHelper.UP or ItemTouchHelper.DOWN, 0) {
 
@@ -329,7 +334,14 @@ class GroupFragment : ToolbarFragment(R.layout.layout_group), Toolbar.OnMenuItem
 
         suspend fun reload() {
             val fresh = withContext(Dispatchers.IO) {
-                GroupRepo.all().map { Row(it, SagerDatabase.proxyDao.countByGroup(it.id), SagerDatabase.proxyDao.atlasCountries(it.id)) }
+                GroupRepo.all().map {
+                    Row(
+                        it,
+                        SagerDatabase.proxyDao.countByGroup(it.id),
+                        SagerDatabase.proxyDao.atlasCountries(it.id),
+                        SagerDatabase.proxyDao.atlasTypes(it.id),
+                    )
+                }
             }
             if (dragging) {
                 reloadAfterDrag = true
@@ -459,6 +471,15 @@ class GroupFragment : ToolbarFragment(R.layout.layout_group), Toolbar.OnMenuItem
             }
             binding.groupFlags.isVisible = flags.isNotEmpty()
             binding.groupFlags.text = flags
+            val protoLabels = row.types.map(::protocolLabel).distinct()
+            val extraProtos = (protoLabels.size - 5).coerceAtLeast(0)
+            val protoText = buildString {
+                append(protoLabels.take(5).joinToString(" · "))
+                if (extraProtos > 0) append(" +$extraProtos")
+            }
+            binding.groupProtocols.isVisible = protoText.isNotEmpty()
+            binding.groupProtocols.text = protoText
+            binding.groupProtocols.setTextColor(accent)
             // Show the source without exposing query tokens or credentials on the group list.
             binding.groupUrl.isVisible = group.isSubscription && !compactCards
             binding.groupUrl.text = if (binding.groupUrl.isVisible) {
@@ -613,7 +634,36 @@ class GroupFragment : ToolbarFragment(R.layout.layout_group), Toolbar.OnMenuItem
         }
 
         /** GroupItem::refresh_data: "Basic" / "Subscription", prefixed "Archive" for archived groups. */
-        private fun typeText(group: ProxyGroup): String {
+        private fun protocolLabel(type: String): String = when (type.lowercase(java.util.Locale.ROOT)) {
+        "vless", "xray-vless" -> "VLESS"
+        "vmess" -> "VMess"
+        "trojan" -> "Trojan"
+        "shadowsocks", "ss" -> "SS"
+        "hysteria2", "hy2" -> "Hysteria2"
+        "hysteria" -> "Hysteria"
+        "tuic" -> "TUIC"
+        "wireguard", "wg" -> "WireGuard"
+        "anytls" -> "AnyTLS"
+        "byedpi" -> "ByeDPI"
+        "socks" -> "SOCKS"
+        "http" -> "HTTP"
+        "ssh" -> "SSH"
+        "masque", "masque-client" -> "MASQUE"
+        "tailscale" -> "Tailscale"
+        "openvpn" -> "OpenVPN"
+        "openconnect" -> "OpenConnect"
+        "naive" -> "Naive"
+        "mieru" -> "Mieru"
+        "juicity" -> "Juicity"
+        "snell" -> "Snell"
+        "trusttunnel" -> "TrustTunnel"
+        "shadowtls" -> "ShadowTLS"
+        "chain" -> "Chain"
+        "custom" -> "Custom"
+        else -> type.uppercase(java.util.Locale.ROOT)
+    }
+
+    private fun typeText(group: ProxyGroup): String {
             val type = getString(if (group.isSubscription) R.string.subscription else R.string.group_basic)
             return if (group.archive) getString(R.string.group_archived) + " " + type else type
         }
