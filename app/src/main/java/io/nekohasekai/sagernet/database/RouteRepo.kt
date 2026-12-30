@@ -22,8 +22,55 @@ import java.util.TreeSet
 object RouteRepo {
     const val SRS_LIST = "srslist.h"
     const val FDEGHY_IRAN_URL = "builtin://fdeghy-iran"
-    private const val FDEGHY_IRAN_NAME = "Bypass Iran (FDeghy)"
-    private val FDEGHY_IRAN_SNAPSHOT = """{"kind":"throne-route-profile","v":1,"name":"Bypass Iran (FDeghy)","default_outbound":"proxy","rules":[{"name":"Iran TLD (.ir)","type":"simple","action":"route","outbound":"direct","domain_suffix":[".ir"]},{"name":"Iran Rule-Sets (FDeghy)","type":"simple","action":"route","outbound":"direct","rule_set":["https://raw.githubusercontent.com/FDeghy/Iran-sing-box-rules/rule-set/geosite-ir.srs","https://raw.githubusercontent.com/FDeghy/Iran-sing-box-rules/rule-set/geoip-ir.srs"]}]}"""
+    const val METACUBEX_RUSSIA_URL = "builtin://metacubex-russia"
+    const val SAGERNET_RUSSIA_URL = "builtin://sagernet-russia"
+    const val METACUBEX_CHINA_URL = "builtin://metacubex-china"
+    const val METACUBEX_CHINA_GFW_URL = "builtin://metacubex-china-gfw"
+
+    private data class BuiltinPreset(
+        val country: String,
+        val url: String,
+        val name: String,
+        val snapshotJson: String,
+    )
+
+    private val BUILTIN_PRESETS = listOf(
+        BuiltinPreset(
+            country = "Iran",
+            url = FDEGHY_IRAN_URL,
+            name = "Bypass Iran (FDeghy)",
+            snapshotJson = """{"kind":"throne-route-profile","v":1,"name":"Bypass Iran (FDeghy)","default_outbound":"proxy","rules":[{"name":"Iran TLD (.ir)","type":"simple","action":"route","outbound":"direct","domain_suffix":[".ir"]},{"name":"Iran Rule-Sets (FDeghy)","type":"simple","action":"route","outbound":"direct","rule_set":["https://raw.githubusercontent.com/FDeghy/Iran-sing-box-rules/rule-set/geosite-ir.srs","https://raw.githubusercontent.com/FDeghy/Iran-sing-box-rules/rule-set/geoip-ir.srs"]}]}""",
+        ),
+        BuiltinPreset(
+            country = "Russia",
+            url = METACUBEX_RUSSIA_URL,
+            name = "Bypass Russia (MetaCubeX)",
+            snapshotJson = """{"kind":"throne-route-profile","v":1,"name":"Bypass Russia (MetaCubeX)","default_outbound":"proxy","rules":[{"name":"Russia TLD (.ru/.su/.рф)","type":"simple","action":"route","outbound":"direct","domain_suffix":[".ru",".su",".xn--p1ai"]},{"name":"Russia Rule-Sets (MetaCubeX)","type":"simple","action":"route","outbound":"direct","rule_set":["https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/sing/geo/geosite/category-ru.srs","https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/sing/geo/geoip/ru.srs"]}]}""",
+        ),
+        BuiltinPreset(
+            country = "Russia",
+            url = SAGERNET_RUSSIA_URL,
+            name = "Bypass Russia (SagerNet)",
+            snapshotJson = """{"kind":"throne-route-profile","v":1,"name":"Bypass Russia (SagerNet)","default_outbound":"proxy","rules":[{"name":"Russia TLD (.ru/.su/.рф)","type":"simple","action":"route","outbound":"direct","domain_suffix":[".ru",".su",".xn--p1ai"]},{"name":"Russia Rule-Sets (SagerNet)","type":"simple","action":"route","outbound":"direct","rule_set":["https://raw.githubusercontent.com/SagerNet/sing-geosite/rule-set/geosite-category-ru.srs","https://raw.githubusercontent.com/SagerNet/sing-geoip/rule-set/geoip-ru.srs"]}]}""",
+        ),
+        BuiltinPreset(
+            country = "China",
+            url = METACUBEX_CHINA_URL,
+            name = "Bypass China (MetaCubeX)",
+            snapshotJson = """{"kind":"throne-route-profile","v":1,"name":"Bypass China (MetaCubeX)","default_outbound":"proxy","rules":[{"name":"China TLD (.cn)","type":"simple","action":"route","outbound":"direct","domain_suffix":[".cn"]},{"name":"China Rule-Sets (MetaCubeX)","type":"simple","action":"route","outbound":"direct","rule_set":["https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/sing/geo/geosite/cn.srs","https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/sing/geo/geoip/cn.srs"]}]}""",
+        ),
+        BuiltinPreset(
+            country = "China",
+            url = METACUBEX_CHINA_GFW_URL,
+            name = "Proxy GFW (MetaCubeX)",
+            snapshotJson = """{"kind":"throne-route-profile","v":1,"name":"Proxy GFW (MetaCubeX)","default_outbound":"direct","rules":[{"name":"GFW Blocked (MetaCubeX)","type":"simple","action":"route","outbound":"proxy","rule_set":["https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/sing/geo/geosite/gfw.srs"]}]}""",
+        ),
+    )
+
+    private val BUILTIN_BY_URL = BUILTIN_PRESETS.associateBy { it.url }
+
+    fun isBuiltinUrl(url: String): Boolean = url.trim() in BUILTIN_BY_URL
+
     private const val DIR = "routeprofiles"
     private const val PROFILE_DIR = "profile"
     private const val REPO = "https://raw.githubusercontent.com/throneproj/routeprofiles"
@@ -49,8 +96,8 @@ object RouteRepo {
     }
 
     fun bundles(): List<Bundle> {
-        val fdeghyEntry = RouteShare.RemoteEntry(FDEGHY_IRAN_URL, FDEGHY_IRAN_NAME)
-        var hasIran = false
+        val byCountry = BUILTIN_PRESETS.groupBy { it.country.lowercase() }
+        val seenCountries = HashSet<String>()
         val list = profileFileNames().filter { it.startsWith(BUNDLE_PREFIX) }.mapNotNull { file ->
             val text = profileFile(file) ?: return@mapNotNull null
             val entries = try {
@@ -60,16 +107,17 @@ object RouteRepo {
                 null
             } ?: return@mapNotNull null
             val country = file.removePrefix(BUNDLE_PREFIX).replace('_', ' ')
-            if (country.equals("Iran", ignoreCase = true)) {
-                hasIran = true
-                val combined = if (entries.any { it.url == FDEGHY_IRAN_URL }) entries else entries + fdeghyEntry
-                Bundle(country, combined)
-            } else {
-                Bundle(country, entries)
-            }
+            val key = country.lowercase()
+            seenCountries.add(key)
+            val extras = byCountry[key].orEmpty()
+                .filter { preset -> entries.none { it.url == preset.url } }
+                .map { RouteShare.RemoteEntry(it.url, it.name) }
+            Bundle(country, entries + extras)
         }.toMutableList()
-        if (!hasIran) {
-            list.add(Bundle("Iran", listOf(fdeghyEntry)))
+        for ((key, presets) in byCountry) {
+            if (key !in seenCountries && presets.isNotEmpty()) {
+                list.add(Bundle(presets.first().country, presets.map { RouteShare.RemoteEntry(it.url, it.name) }))
+            }
         }
         return list
     }
@@ -77,7 +125,7 @@ object RouteRepo {
     /** The snapshot's content for a `raw.githubusercontent.com/throneproj/routeprofiles/profile/<file>` URL or built-in preset. */
     fun snapshot(url: String): String? {
         val trimmed = url.trim()
-        if (trimmed == FDEGHY_IRAN_URL) return FDEGHY_IRAN_SNAPSHOT
+        BUILTIN_BY_URL[trimmed]?.let { return it.snapshotJson }
         val file = PROFILE_URL.matchEntire(trimmed)?.groupValues?.get(1) ?: return null
         return profileFile(file)
     }
