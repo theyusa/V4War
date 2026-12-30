@@ -464,6 +464,14 @@ class Transport {
         if (isRaw()) return JsonObject()
         if (type == "xhttp") return buildSingBoxXhttp()
         val obj = exportToJson()
+        if (type == "grpc" || type == "http") {
+            if (!obj.contains("idle_timeout")) {
+                obj["idle_timeout"] = ctx.h2IdleTimeout.trim().ifEmpty { "15s" }
+            }
+            if (!obj.contains("ping_timeout")) {
+                obj["ping_timeout"] = "10s"
+            }
+        }
         val exported = obj.string("host")
         if (type == "http" && exported.contains(',')) {
             val hosts = QtStrings.splitSkipEmpty(exported, ",").map { it.trim() }

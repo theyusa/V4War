@@ -245,9 +245,9 @@ object DualCoreBuilder {
         val obj = JsonObject()
         if (t.service_name.isNotEmpty()) obj["serviceName"] = t.service_name
         val idleSecs = durationSeconds(t.idle_timeout)
-        if (idleSecs > 0) obj["idle_timeout"] = idleSecs
+        obj["idle_timeout"] = if (idleSecs > 0) idleSecs else 15
         val pingSecs = durationSeconds(t.ping_timeout)
-        if (pingSecs > 0) obj["health_check_timeout"] = pingSecs
+        obj["health_check_timeout"] = if (pingSecs > 0) pingSecs else 10
         return obj
     }
 

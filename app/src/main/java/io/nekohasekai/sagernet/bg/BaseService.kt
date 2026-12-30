@@ -166,7 +166,7 @@ class BaseService {
                     screenOffAtMs = 0L
                     if (offAt > 0L) {
                         val elapsedMs = SystemClock.elapsedRealtime() - offAt
-                        if (elapsedMs >= 60_000L) {
+                        if (elapsedMs >= 30_000L) {
                             afterStart { recoverFromScreenIdle(elapsedMs / 1000L) }
                         }
                     }
@@ -372,15 +372,18 @@ class BaseService {
                     var latencyMs = -1
                     var errorMsg = ""
                     Logs.i("UrlTest(current) start: profile='${proxy.displayProfileName}' url=${DataStore.testUrl}")
+                    val checkStall = DataStore.urlTestCheckStall && proxy.profile.type != "byedpi"
+                    val exitsViaVpn = exitsThroughVpn(proxy.profile)
+                    suspend fun runProbe(): Int = urlTestCurrent(
+                        proxy.box,
+                        proxy.core,
+                        DataStore.testUrl,
+                        DataStore.urlTestTimeoutMs,
+                        exitsViaVpn,
+                        checkStall,
+                    )
                     try {
-                        latencyMs = urlTestCurrent(
-                            proxy.box,
-                            proxy.core,
-                            DataStore.testUrl,
-                            DataStore.urlTestTimeoutMs,
-                            exitsThroughVpn(proxy.profile),
-                            DataStore.urlTestCheckStall && proxy.profile.type != "byedpi",
-                        )
+                        latencyMs = runProbe()
                     } catch (e: CancellationException) {
                         synchronized(urlTestLock) {
                             if (urlTestJob === coroutineContext[Job]) {
@@ -390,8 +393,24 @@ class BaseService {
                         }
                         throw e
                     } catch (e: Exception) {
-                        latencyMs = -1
-                        errorMsg = Protocols.genFriendlyMsg(e.readableMessage)
+                        val firstErr = Protocols.genFriendlyMsg(e.readableMessage)
+                        Logs.w("UrlTest(current) first attempt failed ($firstErr); resetting upstream connections and retrying once")
+                        runCatching { proxy.box.resetNetworkManually() }
+                        try {
+                            latencyMs = runProbe()
+                            errorMsg = ""
+                        } catch (ce: CancellationException) {
+                            synchronized(urlTestLock) {
+                                if (urlTestJob === coroutineContext[Job]) {
+                                    urlTestJob = null
+                                    pendingUrlTestRequests.clear()
+                                }
+                            }
+                            throw ce
+                        } catch (retryErr: Exception) {
+                            latencyMs = -1
+                            errorMsg = Protocols.genFriendlyMsg(retryErr.readableMessage)
+                        }
                     }
                     if (errorMsg.isEmpty() && latencyMs >= 0) {
                         Logs.i("UrlTest(current) ok: profile='${proxy.displayProfileName}' latency=${latencyMs}ms")

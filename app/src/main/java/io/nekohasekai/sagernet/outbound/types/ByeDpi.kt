@@ -61,6 +61,11 @@ class ByeDpi : Outbound("byedpi") {
         obj["type"] = "byedpi"
         obj.merge(baseBuild(ctx))
         if (args.isNotBlank()) obj["args"] = args.trim()
+        // ByeDPI dials destinations directly over the local interface; prefer IPv4 when unset
+        // so IPv4-only Wi-Fi with vpn_ipv6=true does not hit IPv6 network-unreachable stalls.
+        if (!obj.contains("domain_strategy") && ctx.defaultDomainStrategy.isBlank()) {
+            obj["domain_strategy"] = "prefer_ipv4"
+        }
         BuildResult(obj)
     }
 
