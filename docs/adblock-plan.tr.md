@@ -110,3 +110,11 @@ Kabul: Sahte saat ile süre, iptal, uyku sonrası dönüş ve yeniden bağlanma 
 Önce aşama 0 ve 1. Çalışma ağacını tekrar kontrol et. Geçici dizinlerin varlığına bağımlı olma. Her aşama sonunda bu belgeye commit, çalıştırılan testler, sonuç, açık risk ve sonraki adımı ekle. Bir aşama için cihaz doğrulaması eksikse bunu ayrı işaretle. Kullanıcı istemedikçe uzak depoya gönderme veya yayın yapma.
 
 Karşılaştırma için incelenen NekoBoxPlus sürümünde [CNAME kontrolü](https://github.com/eleutherifer/NekoBoxPlus/blob/e2f3418758e95409c70b6f0a74b68c9016000b0a/workspace/sing-box/experimental/adblock/dns.go) ve [koşullu liste güncellemesi](https://github.com/eleutherifer/NekoBoxPlus/blob/e2f3418758e95409c70b6f0a74b68c9016000b0a/workspace/sing-box/experimental/adblock/service_filter_management.go) davranış örnekleridir. Karar öncelikleri ve kapsam V4War için tasarlanmıştır.
+
+## Uygulama kaydı
+
+- İlk dilim: çekirdek `feature/adblock-policy` dalında `5ed7d32`. Uzak ve hazır izinler derlenmiş whitelist dosyasında etiketlendi, güvenlikten sonra değerlendirilir. Android derleyici v2 klasöründe yeniden derler, manuel izinleri korur. Alan adı testinde öncelik sırası düzeltildi; canlı Go sorgu API'si ve sürüm bilgisi henüz eksik.
+- Go motoru yeni kural kümesini ve sayaçlarını tek atomik referansla yayımlar. Hatalı reload ve güvenlik/uzak izin çakışması testleri dahil Go adblock testleri sabitlenmiş sing-box revizyonuyla geçti. Disk manifesti, süreçler arası yazıcı koordinasyonu ve cihaz testleri sonraki dilimde.
+- Boş ve %70 üzeri şüpheli kural kaybı olan güncellemeler eski liste korunarak reddedilir. HTTP koşullu güncelleme, bayt sınırı ve kullanıcıya yeniden deneme seçenekleri henüz eksik.
+- Güvenlik listesindeki istisna yalnız aynı listenin eşleşen engel kaydını derleme sırasında çıkarabilir. Üst alan engeli içindeki yalnız alt alan istisnasını doğru temsil etmek için liste bazlı karar verisi gerekir.
+- Yeni Android davranışı için eşleşen core AAR derlenmeli. Eski AAR etiketli izinleri tanımaz. Alt modülün başlangıçtaki kullanıcı değişikliği nedeniyle gitlink bu aşamada ayrı tutuldu; yayın öncesinde çekirdek commit ve AAR bağlantısı doğrulanacak.

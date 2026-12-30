@@ -82,7 +82,7 @@ class FilterCompilerTest {
         assertEquals(listOf("ads.example.com", "tracker.example.com"), compiled.adFile.readLines())
         assertEquals(listOf("malware.bad.org", "phishing.bad.org"), compiled.securityFile.readLines())
         assertEquals(
-            listOf("checkout.example.com", "turkiye.gov.tr", "ziraatbank.com.tr"),
+            listOf("@@||checkout.example.com^", "turkiye.gov.tr", "ziraatbank.com.tr"),
             compiled.whitelistFile.readLines(),
         )
         assertEquals(listOf("good.net"), compiled.customAllowFile.readLines())

@@ -526,11 +526,16 @@ object AdBlockController {
         return null
     }
 
-    private fun matchDomainInFile(domain: String, file: File): String? {
+    private fun matchDomainInFile(domain: String, file: File, listExceptions: Boolean = false): String? {
         if (!file.exists()) return null
         return runCatching {
             file.bufferedReader(Charsets.UTF_8).use { reader ->
-                matchDomainInLines(domain, reader.lineSequence())
+                val lines = reader.lineSequence()
+                val rules = if (listExceptions) {
+                    lines.filter { it.startsWith("@@||") && it.endsWith("^") }
+                        .map { it.removePrefix("@@||").removeSuffix("^") }
+                } else lines
+                matchDomainInLines(domain, rules)
             }
         }.getOrNull()
     }
@@ -539,13 +544,17 @@ object AdBlockController {
         val normalized = FilterParser.normalizeDomain(rawInput) ?: return null
         val compiled = FilterListUpdater.readCompiledSummary(FilterListUpdater.compiledDir(context.applicationContext))
         val priorityOrder = listOf(
-            Triple(compiled.whitelistFile, DomainMatchVerdict.ALLOWED_WHITELIST, false),
             Triple(compiled.customAllowFile, DomainMatchVerdict.ALLOWED_CUSTOM, false),
             Triple(compiled.customBlockFile, DomainMatchVerdict.BLOCKED_CUSTOM, true),
+            Triple(compiled.whitelistFile, DomainMatchVerdict.ALLOWED_WHITELIST, false),
             Triple(compiled.securityFile, DomainMatchVerdict.BLOCKED_SECURITY, true),
             Triple(compiled.adFile, DomainMatchVerdict.BLOCKED_AD, true),
         )
         for ((file, verdict, blocked) in priorityOrder) {
+            if (verdict == DomainMatchVerdict.BLOCKED_AD) {
+                val exception = matchDomainInFile(normalized, compiled.whitelistFile, listExceptions = true)
+                if (exception != null) return DomainTestResult(normalized, false, DomainMatchVerdict.ALLOWED_WHITELIST, exception)
+            }
             val matched = matchDomainInFile(normalized, file)
             if (matched != null) {
                 return DomainTestResult(

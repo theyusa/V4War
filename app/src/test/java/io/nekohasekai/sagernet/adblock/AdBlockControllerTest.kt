@@ -159,12 +159,12 @@ class AdBlockControllerTest {
     }
 
     @Test
-    fun `testDomain evaluates whitelist over custom rules over compiled blocklists`() {
+    fun `testDomain matches custom priority and security before list exceptions`() {
         val context = FakeAppContext(tempFolder.root)
         val compiledDir = FilterListUpdater.compiledDir(context)
-        File(compiledDir, FilterListUpdater.WHITELIST_FILE).writeText("trusted.ads.example.com\n")
+        File(compiledDir, FilterListUpdater.WHITELIST_FILE).writeText("trusted.ads.example.com\n@@||evil.com^\n@@||tracker.io^\n")
         File(compiledDir, FilterListUpdater.CUSTOM_ALLOW_FILE).writeText("allowed.tracker.io\n")
-        File(compiledDir, FilterListUpdater.CUSTOM_BLOCK_FILE).writeText("custom.bad.com\n")
+        File(compiledDir, FilterListUpdater.CUSTOM_BLOCK_FILE).writeText("custom.bad.com\nblocked.trusted.ads.example.com\n")
         File(compiledDir, FilterListUpdater.SECURITY_DOMAINS_FILE).writeText("phish.evil.com\n")
         File(compiledDir, FilterListUpdater.AD_DOMAINS_FILE).writeText("ads.example.com\ntracker.io\n")
 
@@ -189,6 +189,8 @@ class AdBlockControllerTest {
         assertTrue(ad!!.blocked)
         assertEquals(DomainMatchVerdict.BLOCKED_AD, ad.verdict)
 
+        assertTrue(AdBlockController.testDomain(context, "blocked.trusted.ads.example.com")!!.blocked)
+        assertFalse(AdBlockController.testDomain(context, "other.tracker.io")!!.blocked)
         val clean = AdBlockController.testDomain(context, "wikipedia.org")
         assertFalse(clean!!.blocked)
         assertEquals(DomainMatchVerdict.ALLOWED_CLEAN, clean.verdict)

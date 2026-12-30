@@ -49,7 +49,7 @@ object FilterListUpdater {
         File(context.filesDir, "adblock/raw").apply { mkdirs() }
 
     fun compiledDir(context: Context): File =
-        File(context.filesDir, "adblock/compiled").apply { mkdirs() }
+        File(context.filesDir, "adblock/compiled-v2").apply { mkdirs() }
 
     fun rawFileForList(context: Context, listId: Long): File =
         File(rawDir(context), "list_$listId.txt")
@@ -155,6 +155,12 @@ object FilterListUpdater {
                 }
             }
 
+            totalRules = parsedBlocks.size + parsedAllows.size
+            if (totalRules == 0) throw IOException("Filter list contains no supported rules")
+            if (list.ruleCount >= 1000 && totalRules.toLong() * 10 < list.ruleCount.toLong() * 3) {
+                throw IOException("Filter list unexpectedly lost more than 70% of its rules")
+            }
+
             tmpFile.bufferedWriter(Charsets.UTF_8).use { writer ->
                 for (domain in parsedBlocks) {
                     writer.write(domain)
@@ -167,7 +173,6 @@ object FilterListUpdater {
                     writer.newLine()
                 }
             }
-            totalRules = parsedBlocks.size + parsedAllows.size
         }
 
         if (!tmpFile.renameTo(rawFile)) {
@@ -189,7 +194,8 @@ object FilterListUpdater {
     ): CompiledFiles {
         val enabledLists = db.filterListDao().getEnabled()
         val customRules = db.customRuleDao().getEnabled()
-        val whitelistDomains = db.whitelistDao().getActiveDomains()
+        val activeWhitelist = db.whitelistDao().getAll().filter { it.enabled }
+        val whitelistDomains = activeWhitelist.filterNot { it.isCuratedPassthrough }.map { it.domain }
         val includeDoh = runCatching { DataStore.adblockBlockDohBypass }.getOrDefault(true)
         val dohDomains = if (includeDoh) loadAssetDomains(context, DOH_BYPASS_ASSET_PATH) else emptyList()
         val baselineAds = loadAssetDomains(context, BASELINE_ADS_ASSET_PATH)
@@ -200,7 +206,8 @@ object FilterListUpdater {
             customRules = customRules,
             whitelistDomains = whitelistDomains,
             dohBypassDomains = dohDomains,
-            baselineAdsDomains = baselineAds,
+            baselineAdsDomains = if (enabledLists.any { it.category != FilterCategory.SECURITY }) baselineAds else emptyList(),
+            curatedWhitelistDomains = activeWhitelist.filter { it.isCuratedPassthrough }.map { it.domain },
         )
     }
 
@@ -216,6 +223,7 @@ object FilterListUpdater {
         whitelistDomains: List<String>,
         dohBypassDomains: Collection<String> = emptyList(),
         baselineAdsDomains: Collection<String> = emptyList(),
+        curatedWhitelistDomains: Collection<String> = emptyList(),
     ): CompiledFiles {
         compiledDirectory.mkdirs()
 
@@ -230,8 +238,16 @@ object FilterListUpdater {
             val rawFile = rawFileProvider(list)
             val parsed = FilterParser.parseFile(rawFile)
             val targetSet = if (list.category == FilterCategory.SECURITY) securityDomains else adDomains
-            targetSet.addAll(parsed.blockDomains)
-            whitelist.addAll(parsed.allowDomains)
+            if (list.category == FilterCategory.SECURITY) {
+                // Exceptions from a security list may only remove entries in that list.
+                targetSet.addAll(parsed.blockDomains.filterNot { domain ->
+                    generateSequence(domain) { it.substringAfter('.', "").ifEmpty { null } }
+                        .any { it in parsed.allowDomains }
+                })
+            } else {
+                targetSet.addAll(parsed.blockDomains)
+                whitelist.addAll(parsed.allowDomains.map { "@@||$it^" })
+            }
         }
 
         // Fall back to curated baseline ad/tracker domains before remote lists finish downloading.
@@ -245,6 +261,10 @@ object FilterListUpdater {
             for (domain in dohBypassDomains) {
                 FilterParser.normalizeDomain(domain)?.let { adDomains.add(it) }
             }
+        }
+
+        for (rawDomain in curatedWhitelistDomains) {
+            FilterParser.normalizeDomain(rawDomain)?.let { whitelist.add("@@||$it^") }
         }
 
         for (rawDomain in whitelistDomains) {
