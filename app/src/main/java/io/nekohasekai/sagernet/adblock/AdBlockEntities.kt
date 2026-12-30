@@ -102,6 +102,8 @@ data class DnsLogEntity(
     val blocked: Boolean,
     @ColumnInfo(name = "block_reason")
     val blockReason: String = "",
+    @ColumnInfo(name = "details_json", defaultValue = "''")
+    val detailsJson: String = "",
     @ColumnInfo(name = "timestamp_ms")
     val timestampMs: Long = System.currentTimeMillis(),
 )

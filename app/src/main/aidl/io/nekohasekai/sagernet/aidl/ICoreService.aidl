@@ -57,4 +57,7 @@ interface ICoreService {
   // Bounded isolated automated diagnostics, exactly one input is nonempty.
   String runDiagnosticScenario(String token, String scenarioJson, String builtInId, boolean allowLiveTraffic, long selectedProfileId, String profileStamp);
   boolean cancelDiagnosticScenario(String token);
+
+  oneway void syncAdblockDetailedLogging();
+  String adblockTemporaryAllow(String request);
 }

@@ -20,7 +20,7 @@ import kotlinx.coroutines.launch
         WhitelistDomainEntity::class,
         DnsLogEntity::class,
     ],
-    version = 2,
+    version = 3,
     exportSchema = false,
 )
 @TypeConverters(AdBlockConverters::class)
@@ -71,6 +71,11 @@ abstract class AdBlockDatabase : RoomDatabase() {
                         db.execSQL("ALTER TABLE filter_lists ADD COLUMN last_checked INTEGER NOT NULL DEFAULT 0")
                         db.execSQL("ALTER TABLE filter_lists ADD COLUMN quality_json TEXT NOT NULL DEFAULT ''")
                         db.execSQL("ALTER TABLE filter_lists ADD COLUMN last_error TEXT NOT NULL DEFAULT ''")
+                    }
+                })
+                .addMigrations(object : Migration(2, 3) {
+                    override fun migrate(db: SupportSQLiteDatabase) {
+                        db.execSQL("ALTER TABLE dns_logs ADD COLUMN details_json TEXT NOT NULL DEFAULT ''")
                     }
                 })
                 .setQueryExecutor { GlobalScope.launch(Dispatchers.IO) { it.run() } }

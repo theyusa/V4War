@@ -351,6 +351,13 @@
                     android:alpha="0.12"
                     android:background="?android:attr/textColorSecondary" />
 
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/buttonTemporaryAllows"
+                    style="?attr/materialButtonOutlinedStyle"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="@string/adblock_temporary_title" />
+
                 <!-- Row 2: DNS Query Logging -->
                 <LinearLayout
                     android:layout_width="match_parent"

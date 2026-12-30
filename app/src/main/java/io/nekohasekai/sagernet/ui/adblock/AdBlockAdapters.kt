@@ -12,6 +12,7 @@ import io.nekohasekai.sagernet.R
 import io.nekohasekai.sagernet.adblock.CustomRuleEntity
 import io.nekohasekai.sagernet.adblock.CustomRuleType
 import io.nekohasekai.sagernet.adblock.DnsLogEntity
+import io.nekohasekai.sagernet.adblock.AdblockLogDetails
 import io.nekohasekai.sagernet.adblock.FilterCategory
 import io.nekohasekai.sagernet.adblock.FilterListEntity
 import io.nekohasekai.sagernet.adblock.FilterListUpdater
@@ -278,7 +279,7 @@ class RuleOrWhitelistAdapter(
 
 class DnsLogAdapter(
     private val onQuickToggle: (DnsLogEntity) -> Unit,
-    private val onCopyDomain: (String) -> Unit,
+    private val onDetails: (DnsLogEntity) -> Unit,
 ) : ListAdapter<DnsLogEntity, DnsLogAdapter.ViewHolder>(DIFF) {
 
     private val timeFormat = SimpleDateFormat("HH:mm:ss", Locale.getDefault())
@@ -315,15 +316,19 @@ class DnsLogAdapter(
             )
 
             val formattedTime = synchronized(timeFormat) { timeFormat.format(Date(item.timestampMs)) }
-            val reason = item.blockReason
-            val cnameReason = reason.takeIf { it.startsWith("cname:") }?.split(':', limit = 3)
-            binding.textLogMeta.text = if (cnameReason?.size == 3) {
-                "$formattedTime • " + ctx.getString(R.string.adblock_cname_log_fmt, cnameReason[2], cnameReason[1])
-            } else if (reason.isNotBlank()) {
-                "$formattedTime • $reason"
-            } else {
-                formattedTime
+            val details = AdblockLogDetails.fromLog(item)
+            val stage = when (details?.stage) {
+                "dns" -> ctx.getString(R.string.adblock_log_stage_dns)
+                "tcp" -> ctx.getString(R.string.adblock_log_stage_tcp)
+                "udp" -> ctx.getString(R.string.adblock_log_stage_udp)
+                else -> ""
             }
+            val reason = when {
+                !details?.cnameTarget.isNullOrBlank() -> ctx.getString(R.string.adblock_cname_log_fmt, details?.cnameTarget, details?.reason)
+                item.blockReason == "temporary_allow" -> ctx.getString(R.string.adblock_temporary_title)
+                else -> item.blockReason
+            }
+            binding.textLogMeta.text = listOf(formattedTime, stage, reason).filter { it.isNotBlank() }.joinToString(" • ")
 
             binding.btnLogQuickAction.text = ctx.getString(
                 if (item.blocked) R.string.adblock_log_action_allow else R.string.adblock_log_action_block,
@@ -335,7 +340,7 @@ class DnsLogAdapter(
             }
             binding.root.setOnClickListener {
                 HapticHelper.perform(ctx, it, HapticHelper.HapticKind.TAP)
-                onCopyDomain(item.domain)
+                onDetails(item)
             }
         }
     }

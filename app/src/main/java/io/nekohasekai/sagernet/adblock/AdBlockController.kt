@@ -6,6 +6,7 @@ import android.content.Intent
 import android.content.IntentFilter
 import androidx.core.content.ContextCompat
 import io.nekohasekai.sagernet.bg.SagerConnection
+import io.nekohasekai.sagernet.bg.CoreServiceClient
 import io.nekohasekai.sagernet.database.DataStore
 import io.nekohasekai.sagernet.ktx.Logs
 import kotlinx.coroutines.CoroutineScope
@@ -81,6 +82,7 @@ interface AdBlockEngineBridge {
     val policyVersion: Int get() = 4
     fun setEnabled(enabled: Boolean)
     fun setCnameEnabled(enabled: Boolean) = Unit
+    fun setDetailedLogging(enabled: Boolean) = Unit
     fun setBypassPackages(packages: List<String>)
     fun loadLists(
         adFile: String,
@@ -124,6 +126,13 @@ object MobileReflectionBridge : AdBlockEngineBridge {
         if (policyVersion < 6) return
         runCatching { cls.getMethod("adblockSetCNAMEEnabled", Boolean::class.javaPrimitiveType).invoke(null, enabled) }
             .onFailure { Logs.w("AdBlock CNAME setting could not be applied", it) }
+    }
+
+    override fun setDetailedLogging(enabled: Boolean) {
+        val cls = mobileClass ?: return
+        if (policyVersion < 7) return
+        runCatching { cls.getMethod("adblockSetDetailedLogging", Boolean::class.javaPrimitiveType).invoke(null, enabled) }
+            .onFailure { Logs.w("AdBlock log detail setting could not be applied", it) }
     }
 
     override fun setBypassPackages(packages: List<String>) {
@@ -483,6 +492,28 @@ object AdBlockController {
 
     fun setLoggingEnabled(enabled: Boolean) {
         runCatching { DataStore.adblockLoggingEnabled = enabled }
+        if (isCoreProcessBound) bridge.setDetailedLogging(enabled)
+        else if (DataStore.serviceState.connected) scope.launch {
+            runCatching { CoreServiceClient.callWithBindTimeout(3000) { it.syncAdblockDetailedLogging() } }
+        }
+    }
+
+    fun syncDetailedLogging() = bridge.setDetailedLogging(isLoggingEnabled())
+
+    fun temporaryAllowSupported(): Boolean = bridge.policyVersion >= 7
+
+    suspend fun temporaryAllows(action: String, domain: String = "", pkg: String = "", seconds: Int = 0): Result<JSONArray> = try {
+        val request = JSONObject().put("action", action).put("domain", domain).put("package", pkg).put("seconds", seconds)
+        val reply = CoreServiceClient.callWithBindTimeout(3000) { it.adblockTemporaryAllow(request.toString()) }
+        val result = JSONObject(reply)
+        if (result.has("error")) error(result.optString("error"))
+        Result.success(result.getJSONArray("entries"))
+    } catch (e: kotlinx.coroutines.TimeoutCancellationException) {
+        Result.failure(e)
+    } catch (e: kotlinx.coroutines.CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        Result.failure(e)
     }
 
     fun setLogRetentionDays(context: Context, days: Int) {
@@ -1117,17 +1148,19 @@ object AdBlockController {
     ) {
         val cleanDomain = domain.trim().ifEmpty { return }
         val ts = if (timestampMs > 0L) timestampMs else System.currentTimeMillis()
+        val loggingOn = isLoggingEnabled()
+        val details = if (loggingOn) AdblockLogDetails.decode(reason) else null
         val entry = DnsLogEntity(
             domain = cleanDomain,
             blocked = blocked,
-            blockReason = reason.trim(),
+            blockReason = details?.reason ?: reason.trim(),
+            detailsJson = details?.toJson().orEmpty(),
             timestampMs = ts,
         )
 
         localTotalQueries.incrementAndGet()
         if (blocked) localBlockedQueries.incrementAndGet()
 
-        val loggingOn = isLoggingEnabled()
         if (loggingOn) {
             synchronized(liveBufferLock) {
                 if (liveBuffer.size >= LIVE_LOG_MEMORY_CAP) {
@@ -1139,8 +1172,8 @@ object AdBlockController {
         }
 
         scope.launch {
-            val db = AdBlockDatabase.getInstance(context)
-            if (loggingOn) {
+            if (loggingOn && isLoggingEnabled()) {
+                val db = AdBlockDatabase.getInstance(context)
                 db.dnsLogDao().insert(entry)
                 if (pendingTrimCount.incrementAndGet() >= DB_TRIM_INTERVAL) {
                     pendingTrimCount.set(0)
@@ -1229,6 +1262,7 @@ object AdBlockController {
                     }
                 }
                 bridge.setCnameEnabled(runCatching { DataStore.adblockCname }.getOrDefault(false))
+                syncDetailedLogging()
                 syncEnginePolicy(effectiveBypassPackages(context.packageName, DataStore.adblockBypassApps), enabledOverride)
                 writeRuntimeStatsSnapshot(context)
             }

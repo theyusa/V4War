@@ -671,6 +671,17 @@ object FilterListUpdater {
         return null
     }
 
+    internal fun sourcesForLoggedRule(context: Context, details: AdblockLogDetails, query: String): List<String>? {
+        if (details.rule.isEmpty() || details.reason !in setOf("ad", "security")) return emptyList()
+        return withRuleLock(context) {
+            val root = compiledRoot(context)
+            val generation = details.generation.takeIf { it in generationNames(root) } ?: return@withRuleLock null
+            val directory = File(root, generation)
+            if (!validGeneration(directory, verifyDigest = true)) return@withRuleLock null
+            sourcesForRule(directory, details.rule, details.reason == "security", details.cnameTarget.ifEmpty { query })
+        }
+    }
+
     internal fun sourcesForRule(directory: File, domain: String, security: Boolean, queryDomain: String = domain): List<String> = runCatching {
         val index = JSONObject(File(directory, "sources.json").readText())
         index.keys().asSequence().mapNotNull { id ->

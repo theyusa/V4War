@@ -144,3 +144,11 @@ Karşılaştırma için incelenen NekoBoxPlus sürümünde [CNAME kontrolü](htt
 - Takma ad ilk sorgunun routing kapsamını kullanır. Kalıcı kullanıcı izinleri ve uygulama muafiyetleri korunur. Bir reklam listesinden gelen izin güvenlik hedefini geçersiz kılamaz. Bir DNS sorgusu tek AdBlock kararı üretir. Günlükte sorgulanan alan adı ve eşleşen CNAME hedefi gösterilir.
 - Ortak önbelleğe ham DNS cevabı yazılır. Politika sonucu önbelleğe yazılmaz. Go yarış denetiminde modern ve eski DNS yolu, senkron/asenkron ve IPv4/IPv6/çift yığın Lookup, soğuk/sıcak bellek önbelleği ve ayar geçişleri doğrulandı. Testlerde takma ad için ek upstream sorgusu oluşmadı.
 - Mobil core `d3f0dcc`, yerel sing-box `1a71dd273`. Derleme önceki aşamadaki yerel modül değiştirme ve `with_adblock_routing` yöntemini kullanır. Uzak depoya gönderim ve fiziksel cihazda canlı VPN testi yapılmadı.
+
+## Aşama 6 uygulama kaydı
+
+- Günlükte reklam engeline dokununca 5 dakika, 30 dakika, VPN oturumu veya kalıcı izin seçilebilir. Geçici izin tam alan adı için geçerlidir. Günlükte tek paket kimliği varsa yalnız o uygulama seçilebilir. Kimlik yoksa bütün uygulamalara izin vermek ayrı onay ister. Güvenlik ve kullanıcı engelleri geçici iznin üstündedir.
+- İzinler çalışan sing-box örneğinin belleğinde tutulur. Süre Android'de cihaz uykusunda da ilerleyen monoton BOOTTIME üzerinden hesaplanır. Ayarlardaki Geçici izinler ekranında kalan süre ve kaldırma seçeneği var. VPN yeniden başlatıldığında izinler silinir.
+- DNS, TCP ve UDP olayları ayrı görünür. Günlük ayrıntısı bulunan alanlarda eşleşen kural, paket, routing politikası, çıkış, CNAME hedefi ve filtre kaynağını gösterir. Kaynak adı olayın kural sürümünden okunur. Sürüm silinmişse eski olaya yeni listenin adı verilmez. Eski günlükler Room 2→3 geçişinde korunur.
+- Ayrıntılı alanlar günlüğün açık olduğu durumda üretilir. Adblock kararları ham DNS önbelleğini değiştirmez. Bir CNAME isteği tek günlük olayı üretir. Android sistem DNS önbelleği ve ayrı bir Xray dahili çözümleme yolu cihaz testlerinde ayrıca değerlendirilmelidir.
+- Mobil core `a03164a`, yerel sing-box `4d2e91ff3`. Masaüstü Go yarış denetimi, süre/iptal/yeni oturum, uygulama/CNAME kapsamı ve sıcak önbellek testleri başarılı. Cihazda canlı VPN, uyku, bellek ve uzun süreli kullanım ölçümleri aşama 7'de.

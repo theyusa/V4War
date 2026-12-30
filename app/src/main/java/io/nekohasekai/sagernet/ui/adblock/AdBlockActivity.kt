@@ -35,6 +35,7 @@ import io.nekohasekai.sagernet.adblock.AdBlockStats
 import io.nekohasekai.sagernet.adblock.CustomRuleEntity
 import io.nekohasekai.sagernet.adblock.CustomRuleType
 import io.nekohasekai.sagernet.adblock.DnsLogEntity
+import io.nekohasekai.sagernet.adblock.AdblockLogDetails
 import io.nekohasekai.sagernet.adblock.DomainMatchVerdict
 import io.nekohasekai.sagernet.adblock.FilterCategory
 import io.nekohasekai.sagernet.adblock.FilterListEntity
@@ -708,26 +709,167 @@ class AdBlockActivity : ThemedActivity() {
         ap.textAppsSummary.text = getString(R.string.adblock_apps_summary_fmt, filtered.size, bypassedCount)
     }
 
+    private fun setPermanentLogRule(log: DnsLogEntity) {
+        lifecycleScope.launch {
+            val added = withContext(Dispatchers.IO) {
+                runCatching {
+                    if (log.blocked) AdBlockController.quickAllowDomain(applicationContext, log.domain)
+                    else AdBlockController.quickBlockDomain(applicationContext, log.domain)
+                }.getOrDefault(false)
+            }
+            snackbar(if (added) R.string.adblock_rule_added else R.string.adblock_rule_action_failed).show()
+        }
+    }
+
+    private fun showAllowOptions(log: DnsLogEntity) {
+        val details = AdblockLogDetails.fromLog(log)
+        val reason = details?.reason ?: log.blockReason
+        val temporary = AdBlockController.temporaryAllowSupported() && reason == "ad"
+        val choices = if (temporary) intArrayOf(
+            R.string.adblock_allow_5min, R.string.adblock_allow_30min, R.string.adblock_allow_session,
+            R.string.adblock_allow_permanent,
+        ) else intArrayOf(R.string.adblock_allow_permanent)
+        val title = if (reason == "security") R.string.adblock_security_permanent_only else R.string.adblock_log_action_allow
+        MaterialAlertDialogBuilder(this)
+            .setTitle(title)
+            .setItems(choices.map { getString(it) }.toTypedArray()) { _, which ->
+                if (choices[which] == R.string.adblock_allow_permanent) {
+                    setPermanentLogRule(log)
+                } else {
+                    val seconds = listOf(300, 1800, 0)[which]
+                    val pkg = details?.packageName.orEmpty()
+                    fun grant(packageName: String) {
+                        lifecycleScope.launch {
+                            val result = withContext(Dispatchers.IO) {
+                                AdBlockController.temporaryAllows("add", log.domain, packageName, seconds)
+                            }
+                            snackbar(if (result.isSuccess) R.string.adblock_allow_retry_request else R.string.adblock_temporary_unavailable).show()
+                        }
+                    }
+                    if (pkg.isEmpty()) {
+                        MaterialAlertDialogBuilder(this)
+                            .setTitle(log.domain)
+                            .setMessage(R.string.adblock_allow_app_unknown)
+                            .setPositiveButton(R.string.adblock_allow_all_apps) { _, _ -> grant("") }
+                            .setNegativeButton(android.R.string.cancel, null)
+                            .show()
+                    } else {
+                        MaterialAlertDialogBuilder(this)
+                            .setTitle(log.domain)
+                            .setItems(arrayOf(getString(R.string.adblock_allow_this_app, pkg), getString(R.string.adblock_allow_all_apps))) { _, scope ->
+                                grant(if (scope == 0) pkg else "")
+                            }
+                            .show()
+                    }
+                }
+            }.show()
+    }
+
+    private fun showLogDetails(log: DnsLogEntity) {
+        lifecycleScope.launch {
+            val details = AdblockLogDetails.fromLog(log)
+            val sources = if (details == null) emptyList() else withContext(Dispatchers.IO) {
+                FilterListUpdater.sourcesForLoggedRule(applicationContext, details, log.domain)
+            }
+            val lines = buildList {
+                val reason = details?.reason ?: log.blockReason
+                if (reason.isNotBlank()) add(getString(R.string.adblock_log_reason_detail,
+                    if (reason == "temporary_allow") getString(R.string.adblock_temporary_title) else reason))
+                details?.let {
+                    val stage = when (it.stage) {
+                        "dns" -> R.string.adblock_log_stage_dns
+                        "tcp" -> R.string.adblock_log_stage_tcp
+                        "udp" -> R.string.adblock_log_stage_udp
+                        else -> null
+                    }
+                    if (stage != null) add(getString(stage))
+                    if (it.cnameTarget.isNotBlank()) add(getString(R.string.adblock_cname_log_fmt, it.cnameTarget, it.reason))
+                    if (it.rule.isNotBlank()) add(getString(R.string.adblock_log_rule_detail, it.rule))
+                    if (it.packageName.isNotBlank()) add(getString(R.string.adblock_log_app_detail, it.packageName))
+                    if (it.routePolicy.isNotBlank()) add(getString(R.string.adblock_log_route_detail, it.routePolicy))
+                    if (it.outbound.isNotBlank()) add(getString(R.string.adblock_log_outbound_detail, it.outbound))
+                    if (sources == null) add(getString(R.string.adblock_log_source_expired))
+                    else if (sources.isNotEmpty()) add(getString(R.string.adblock_log_source_detail, sources.joinToString(", ")))
+                }
+            }
+            MaterialAlertDialogBuilder(this@AdBlockActivity).setTitle(log.domain)
+                .setMessage(lines.joinToString("\n"))
+                .setPositiveButton(android.R.string.ok, null)
+                .setNeutralButton(R.string.adblock_log_copy_domain) { _, _ ->
+                    val clipboard = getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
+                    clipboard?.setPrimaryClip(ClipData.newPlainText("Domain", log.domain))
+                    snackbar(R.string.adblock_domain_copied).show()
+                }.show()
+        }
+    }
+
+    private fun showTemporaryAllows() {
+        lifecycleScope.launch {
+            val result = withContext(Dispatchers.IO) { AdBlockController.temporaryAllows("list") }
+            val entries = result.getOrNull()
+            if (entries == null) {
+                snackbar(R.string.adblock_temporary_unavailable).show()
+                return@launch
+            }
+            val items = (0 until entries.length()).mapNotNull { entries.optJSONObject(it) }
+            val shownAt = android.os.SystemClock.elapsedRealtime()
+            val labels = android.widget.ArrayAdapter<String>(this@AdBlockActivity, android.R.layout.simple_list_item_1)
+            fun render() {
+                val elapsed = android.os.SystemClock.elapsedRealtime() - shownAt
+                labels.clear()
+                labels.addAll(items.map { item ->
+                    val remaining = (item.optLong("remaining_ms") - elapsed).coerceAtLeast(0)
+                    val duration = when {
+                        item.optBoolean("session") -> getString(R.string.adblock_allow_session)
+                        remaining == 0L -> getString(R.string.adblock_allow_expired)
+                        else -> DateUtils.formatElapsedTime((remaining + 999) / 1000)
+                    }
+                    val app = item.optString("package").ifBlank { getString(R.string.adblock_allow_all_apps) }
+                    "${item.optString("domain")} · $app · $duration"
+                })
+            }
+            render()
+            val builder = MaterialAlertDialogBuilder(this@AdBlockActivity)
+                .setTitle(R.string.adblock_temporary_title)
+                .setPositiveButton(android.R.string.ok, null)
+            if (items.isEmpty()) builder.setMessage(R.string.adblock_temporary_empty)
+            else builder.setAdapter(labels) { _, which ->
+                val item = items[which]
+                MaterialAlertDialogBuilder(this@AdBlockActivity)
+                    .setTitle(item.optString("domain"))
+                    .setMessage(R.string.adblock_temporary_revoke)
+                    .setPositiveButton(R.string.adblock_allow_revoke) { _, _ ->
+                        lifecycleScope.launch {
+                            val revoked = withContext(Dispatchers.IO) {
+                                AdBlockController.temporaryAllows("revoke", item.optString("domain"), item.optString("package"))
+                            }
+                            if (revoked.isSuccess) showTemporaryAllows()
+                            else snackbar(R.string.adblock_temporary_unavailable).show()
+                        }
+                    }
+                    .setNegativeButton(android.R.string.cancel, null).show()
+            }
+            val dialog = builder.show()
+            if (items.isNotEmpty()) {
+                val timer = lifecycleScope.launch {
+                    while (dialog.isShowing) {
+                        kotlinx.coroutines.delay(1000)
+                        render()
+                    }
+                }
+                dialog.setOnDismissListener { timer.cancel() }
+            }
+        }
+    }
+
     private fun setupLogsTab() {
         val lg = binding.tabLogs
         dnsLogAdapter = DnsLogAdapter(
             onQuickToggle = { log ->
-                lifecycleScope.launch(Dispatchers.IO) {
-                    if (log.blocked) {
-                        AdBlockController.quickAllowDomain(applicationContext, log.domain)
-                    } else {
-                        AdBlockController.quickBlockDomain(applicationContext, log.domain)
-                    }
-                    withContext(Dispatchers.Main) {
-                        snackbar(R.string.adblock_rule_added).show()
-                    }
-                }
+                if (log.blocked) showAllowOptions(log)
+                else setPermanentLogRule(log)
             },
-            onCopyDomain = { domain ->
-                val clipboard = getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
-                clipboard?.setPrimaryClip(ClipData.newPlainText("Domain", domain))
-                snackbar(R.string.adblock_domain_copied).show()
-            },
+            onDetails = ::showLogDetails,
         )
         lg.recyclerDnsLogs.layoutManager = LinearLayoutManager(this)
         lg.recyclerDnsLogs.adapter = dnsLogAdapter
@@ -838,6 +980,9 @@ class AdBlockActivity : ThemedActivity() {
         st.switchCname.setOnCheckedChangeListener { _, checked ->
             AdBlockController.setCnameUncloaking(applicationContext, checked)
         }
+
+        st.buttonTemporaryAllows.setOnClickListener { showTemporaryAllows() }
+        st.buttonTemporaryAllows.isEnabled = AdBlockController.temporaryAllowSupported()
 
         st.switchDnsLogging.isChecked = AdBlockController.isLoggingEnabled()
         st.switchDnsLogging.setOnCheckedChangeListener { btn, checked ->
