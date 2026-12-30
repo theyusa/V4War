@@ -3740,4 +3740,20 @@
     <string name="ui_display_scale_desc">Schaalt de volledige app-interface (elementen en tekst) bovenop de systeemzoom. Wordt toegepast na tikken op Toepassen.</string>
     <string name="ui_font_scale_desc">Past alleen de tekstgrootte aan bovenop de weergaveschaal en het systeemlettertype. Wordt toegepast na tikken op Toepassen.</string>
     <string name="ui_scale_summary_default">100% van systeemstandaard</string>
+    <string name="grp_override_tls_fragment">TLS Fragment overschrijven</string>
+    <string name="grp_override_tls_fragment_tip">Blijft behouden na abonnementsupdates. Forceert TLS Fragment aan of uit voor alle TLS-servers in dit abonnement.</string>
+    <string name="grp_override_utls">uTLS-vingerafdruk overschrijven</string>
+    <string name="grp_override_utls_tip">Blijft behouden na abonnementsupdates. Forceert de gekozen uTLS-vingerafdruk op alle TLS- en REALITY-servers in dit abonnement.</string>
+    <string name="grp_override_remote_dns">Externe DNS overschrijven</string>
+    <string name="grp_override_remote_dns_tip">Blijft behouden na abonnementsupdates. Overschrijft externe DNS bij verbinding met een server in dit abonnement (bijv. https://1.1.1.1/dns-query). Laat leeg voor standaard.</string>
+    <string name="live_bg_meow_circles">Zwevende cirkels</string>
+    <string name="live_bg_meow_ripples">Rimpelingen</string>
+    <string name="live_bg_meow_mesh">Rasterverloop</string>
+    <string name="live_bg_meow_space">Sterrenvlucht</string>
+    <string name="live_bg_meow_shapes">3D-vormen</string>
+    <string name="live_bg_meow_snow">Sneeuwvlokken</string>
+    <string name="live_bg_meow_grid">Golfraster</string>
+    <string name="live_bg_meow_particles">Deeltjesverbindingen</string>
+    <string name="live_bg_meow_lava">Lava</string>
+    <string name="live_bg_meow_random">Willekeurig bij opstarten</string>
 </resources>

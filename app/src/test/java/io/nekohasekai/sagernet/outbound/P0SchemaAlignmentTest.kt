@@ -12,6 +12,7 @@ import io.nekohasekai.sagernet.outbound.types.Custom
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -72,9 +73,11 @@ class P0SchemaAlignmentTest {
     }
 
     @Test
-    fun liteXraySupportsKcpXdriveAndRejectsHttpAndLoopback() {
+    fun liteXraySupportsKcpXdriveHttpAndLoopback() {
         assertTrue("kcp" in xrayNetworks)
         assertTrue("xdrive" in xrayNetworks)
+        assertTrue("hysteria" in xrayNetworks)
+        assertTrue("masque" in xrayNetworks)
 
         assertTrue(
             OutboundFactory.useXrayVless(
@@ -93,12 +96,18 @@ class P0SchemaAlignmentTest {
             subtype = Custom.CUSTOM_XRAY_OUTBOUND
             config = JsonInput.parseObject("""{"protocol":"http","settings":{}}""").toCompact()
         }
-        assertNotNull(CoreSupport.problem(xrayHttp))
+        assertNull(CoreSupport.problem(xrayHttp))
 
         val xrayLoopback = Custom().apply {
             subtype = Custom.CUSTOM_XRAY_OUTBOUND
             config = JsonInput.parseObject("""{"protocol":"loopback","settings":{}}""").toCompact()
         }
-        assertNotNull(CoreSupport.problem(xrayLoopback))
+        assertNull(CoreSupport.problem(xrayLoopback))
+
+        val xrayUnknown = Custom().apply {
+            subtype = Custom.CUSTOM_XRAY_OUTBOUND
+            config = JsonInput.parseObject("""{"protocol":"unknown_proto","settings":{}}""").toCompact()
+        }
+        assertNotNull(CoreSupport.problem(xrayUnknown))
     }
 }

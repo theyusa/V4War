@@ -3704,4 +3704,20 @@
     <string name="ui_display_scale_desc">시스템 화면 확대에 더해 앱 전체 인터페이스(요소 및 텍스트)의 크기를 조절합니다. 적용을 누르면 반영됩니다.</string>
     <string name="ui_font_scale_desc">화면 배율과 시스템 글꼴 크기에 더해 텍스트 크기만 조절합니다. 적용을 누르면 반영됩니다.</string>
     <string name="ui_scale_summary_default">시스템 기본값의 100%</string>
+    <string name="grp_override_tls_fragment">TLS Fragment 재정의</string>
+    <string name="grp_override_tls_fragment_tip">구독 업데이트 후에도 유지됩니다. 이 구독의 모든 TLS 서버에서 TLS Fragment를 강제로 켜거나 끕니다.</string>
+    <string name="grp_override_utls">uTLS 지문 재정의</string>
+    <string name="grp_override_utls_tip">구독 업데이트 후에도 유지됩니다. 이 구독의 모든 TLS 및 REALITY 서버에 선택한 uTLS 지문을 강제 적용합니다.</string>
+    <string name="grp_override_remote_dns">원격 DNS 재정의</string>
+    <string name="grp_override_remote_dns_tip">구독 업데이트 후에도 유지됩니다. 이 구독의 서버에 연결할 때 원격 DNS를 재정의합니다(예: https://1.1.1.1/dns-query). 비워 두면 기본값을 유지합니다.</string>
+    <string name="live_bg_meow_circles">떠다니는 원</string>
+    <string name="live_bg_meow_ripples">물결</string>
+    <string name="live_bg_meow_mesh">메시</string>
+    <string name="live_bg_meow_space">별빛 비행</string>
+    <string name="live_bg_meow_shapes">3D 도형</string>
+    <string name="live_bg_meow_snow">눈송이</string>
+    <string name="live_bg_meow_grid">웨이브 그리드</string>
+    <string name="live_bg_meow_particles">파티클 링크</string>
+    <string name="live_bg_meow_lava">용암</string>
+    <string name="live_bg_meow_random">실행 시 무작위</string>
 </resources>

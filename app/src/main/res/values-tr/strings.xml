@@ -1102,6 +1102,12 @@
     <string name="grp_import_sub_route_tip">Her güncelleme, aboneliğin sağladığı rota profilini (Happ biçiminde) bu grubun kendi rota profili olarak kaydeder. Abonelikteki DNS ayarları hiçbir zaman kullanılmaz.</string>
     <string name="grp_custom_sni">Özel / Otomatik SNI</string>
     <string name="grp_custom_sni_tip">Her güncellemede bu gruptaki tüm TLS proxy\'lerinin SNI / Sunucu Adını geçersiz kılar ve bu değeri atar.</string>
+    <string name="grp_override_tls_fragment">TLS Fragment geçersiz kılma</string>
+    <string name="grp_override_tls_fragment_tip">Abonelik güncellemelerinde silinmez. Bu abonelikteki tüm TLS sunucularında TLS Fragment özelliğini zorla açar veya kapatır.</string>
+    <string name="grp_override_utls">uTLS parmak izi geçersiz kılma</string>
+    <string name="grp_override_utls_tip">Abonelik güncellemelerinde silinmez. Bu abonelikteki tüm TLS ve REALITY sunucularında seçilen uTLS parmak izini zorla uygular.</string>
+    <string name="grp_override_remote_dns">Uzak DNS geçersiz kılma</string>
+    <string name="grp_override_remote_dns_tip">Abonelik güncellemelerinde silinmez. Bu abonelikteki bir sunucuya bağlanırken uzak DNS sunucusunu geçersiz kılar (örn. https://1.1.1.1/dns-query). Varsayılanı korumak için boş bırakın.</string>
     <string name="grp_no_auto_selector">Otomatik seçici sunucuyu kendisi taşıdığı için sabit bir ön/iniş yuvası tutamaz.</string>
     <string name="grp_advanced">Gelişmiş</string>
     <string name="grp_advanced_count">Gelişmiş (%d ayarlı)</string>

@@ -1314,6 +1314,12 @@
     <string name="grp_import_sub_route_tip">Each update saves the routing profile the subscription provides (Happ format) as this group\'s own routing profile. DNS settings from the subscription are never used.</string>
     <string name="grp_custom_sni">Custom / Auto SNI</string>
     <string name="grp_custom_sni_tip">Overrides the SNI / Server Name of all TLS proxies in this group on each update.</string>
+    <string name="grp_override_tls_fragment">TLS Fragment override</string>
+    <string name="grp_override_tls_fragment_tip">Persists across subscription updates. Forces TLS Fragment on or off for every TLS server in this subscription.</string>
+    <string name="grp_override_utls">uTLS fingerprint override</string>
+    <string name="grp_override_utls_tip">Persists across subscription updates. Forces the selected uTLS fingerprint on every TLS and REALITY server in this subscription.</string>
+    <string name="grp_override_remote_dns">Remote DNS override</string>
+    <string name="grp_override_remote_dns_tip">Persists across subscription updates. Overrides remote DNS while connected to a server in this subscription (e.g. https://1.1.1.1/dns-query). Leave blank to keep default.</string>
     <string name="grp_no_auto_selector">An auto selector moves server on its own, so it cannot hold a fixed front/landing slot.</string>
 
     <!-- Advanced Subscription Settings (dialog_edit_group_advanced) -->

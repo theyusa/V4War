@@ -3751,4 +3751,20 @@
     <string name="ui_display_scale_desc">Dimensiona toda a interface do app (elementos e texto) além do zoom do sistema. Aplicado ao tocar em Aplicar.</string>
     <string name="ui_font_scale_desc">Ajusta apenas o tamanho do texto além da escala de tela e da fonte do sistema. Aplicado ao tocar em Aplicar.</string>
     <string name="ui_scale_summary_default">100% do padrão</string>
+    <string name="grp_override_tls_fragment">Substituir TLS Fragment</string>
+    <string name="grp_override_tls_fragment_tip">Persiste após atualizações da assinatura. Força ativar ou desativar o TLS Fragment em todos os servidores TLS desta assinatura.</string>
+    <string name="grp_override_utls">Substituir impressão digital uTLS</string>
+    <string name="grp_override_utls_tip">Persiste após atualizações da assinatura. Força a impressão digital uTLS selecionada em todos os servidores TLS e REALITY desta assinatura.</string>
+    <string name="grp_override_remote_dns">Substituir DNS remoto</string>
+    <string name="grp_override_remote_dns_tip">Persiste após atualizações da assinatura. Substitui o DNS remoto ao conectar a um servidor desta assinatura (ex.: https://1.1.1.1/dns-query). Deixe em branco para manter o padrão.</string>
+    <string name="live_bg_meow_circles">Círculos flutuantes</string>
+    <string name="live_bg_meow_ripples">Ondulações</string>
+    <string name="live_bg_meow_mesh">Malha</string>
+    <string name="live_bg_meow_space">Voo estelar</string>
+    <string name="live_bg_meow_shapes">Formas 3D</string>
+    <string name="live_bg_meow_snow">Flocos de neve</string>
+    <string name="live_bg_meow_grid">Grade de ondas</string>
+    <string name="live_bg_meow_particles">Conexões de partículas</string>
+    <string name="live_bg_meow_lava">Lava</string>
+    <string name="live_bg_meow_random">Aleatório ao abrir</string>
 </resources>

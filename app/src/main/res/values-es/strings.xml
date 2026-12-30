@@ -3751,4 +3751,20 @@
     <string name="ui_display_scale_desc">Escala toda la interfaz de la app (elementos y texto) sobre el zoom del sistema. Se aplica al tocar Aplicar.</string>
     <string name="ui_font_scale_desc">Ajusta solo el tamaño del texto sobre la escala de pantalla y la fuente del sistema. Se aplica al tocar Aplicar.</string>
     <string name="ui_scale_summary_default">100 % del predeterminado</string>
+    <string name="grp_override_tls_fragment">Anular TLS Fragment</string>
+    <string name="grp_override_tls_fragment_tip">Se mantiene tras las actualizaciones de la suscripción. Fuerza activar o desactivar TLS Fragment en todos los servidores TLS de esta suscripción.</string>
+    <string name="grp_override_utls">Anular huella uTLS</string>
+    <string name="grp_override_utls_tip">Se mantiene tras las actualizaciones de la suscripción. Fuerza la huella uTLS seleccionada en todos los servidores TLS y REALITY de esta suscripción.</string>
+    <string name="grp_override_remote_dns">Anular DNS remoto</string>
+    <string name="grp_override_remote_dns_tip">Se mantiene tras las actualizaciones de la suscripción. Anula el DNS remoto al conectarse a un servidor de esta suscripción (p. ej. https://1.1.1.1/dns-query). Déjalo vacío para usar el predeterminado.</string>
+    <string name="live_bg_meow_circles">Círculos flotantes</string>
+    <string name="live_bg_meow_ripples">Ondas</string>
+    <string name="live_bg_meow_mesh">Malla</string>
+    <string name="live_bg_meow_space">Vuelo estelar</string>
+    <string name="live_bg_meow_shapes">Formas 3D</string>
+    <string name="live_bg_meow_snow">Copos de nieve</string>
+    <string name="live_bg_meow_grid">Cuadrícula de ondas</string>
+    <string name="live_bg_meow_particles">Enlaces de partículas</string>
+    <string name="live_bg_meow_lava">Lava</string>
+    <string name="live_bg_meow_random">Aleatorio al iniciar</string>
 </resources>

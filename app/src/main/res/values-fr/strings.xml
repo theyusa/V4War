@@ -3751,4 +3751,20 @@
     <string name="ui_display_scale_desc">Met à l\'échelle toute l\'interface (éléments et texte) en plus du zoom système. Appliqué lorsque vous appuyez sur Appliquer.</string>
     <string name="ui_font_scale_desc">Ajuste uniquement la taille du texte en plus de l\'échelle d\'affichage et de la police système. Appliqué lorsque vous appuyez sur Appliquer.</string>
     <string name="ui_scale_summary_default">100 % par défaut</string>
+    <string name="grp_override_tls_fragment">Forcer TLS Fragment</string>
+    <string name="grp_override_tls_fragment_tip">Persiste après les mises à jour de l\'abonnement. Force l\'activation ou la désactivation de TLS Fragment pour tous les serveurs TLS de cet abonnement.</string>
+    <string name="grp_override_utls">Forcer l\'empreinte uTLS</string>
+    <string name="grp_override_utls_tip">Persiste après les mises à jour de l\'abonnement. Force l\'empreinte uTLS sélectionnée sur tous les serveurs TLS et REALITY de cet abonnement.</string>
+    <string name="grp_override_remote_dns">Forcer le DNS distant</string>
+    <string name="grp_override_remote_dns_tip">Persiste après les mises à jour de l\'abonnement. Remplace le DNS distant lors de la connexion à un serveur de cet abonnement (ex. https://1.1.1.1/dns-query). Laissez vide par défaut.</string>
+    <string name="live_bg_meow_circles">Cercles flottants</string>
+    <string name="live_bg_meow_ripples">Ondulations</string>
+    <string name="live_bg_meow_mesh">Maillage</string>
+    <string name="live_bg_meow_space">Vol stellaire</string>
+    <string name="live_bg_meow_shapes">Formes 3D</string>
+    <string name="live_bg_meow_snow">Flocons de neige</string>
+    <string name="live_bg_meow_grid">Grille ondulée</string>
+    <string name="live_bg_meow_particles">Liens de particules</string>
+    <string name="live_bg_meow_lava">Lave</string>
+    <string name="live_bg_meow_random">Aléatoire au lancement</string>
 </resources>

@@ -3705,4 +3705,20 @@
     <string name="ui_display_scale_desc">システムの表示サイズに加えてアプリ全体のUI（要素と文字）を拡大縮小します。「適用」をタップすると反映されます。</string>
     <string name="ui_font_scale_desc">表示スケールとシステムフォントに加えて文字サイズのみを調整します。「適用」をタップすると反映されます。</string>
     <string name="ui_scale_summary_default">100%（システム既定）</string>
+    <string name="grp_override_tls_fragment">TLS Fragment の上書き</string>
+    <string name="grp_override_tls_fragment_tip">サブスクリプション更新後も保持されます。このサブスクリプション内のすべての TLS サーバーで TLS Fragment を強制的にオンまたはオフにします。</string>
+    <string name="grp_override_utls">uTLS フィンガープリントの上書き</string>
+    <string name="grp_override_utls_tip">サブスクリプション更新後も保持されます。このサブスクリプション内のすべての TLS および REALITY サーバーに選択した uTLS フィンガープリントを強制適用します。</string>
+    <string name="grp_override_remote_dns">リモート DNS の上書き</string>
+    <string name="grp_override_remote_dns_tip">サブスクリプション更新後も保持されます。このサブスクリプションのサーバー接続時にリモート DNS を上書きします（例: https://1.1.1.1/dns-query）。空欄でデフォルトを使用。</string>
+    <string name="live_bg_meow_circles">浮遊する円</string>
+    <string name="live_bg_meow_ripples">波紋</string>
+    <string name="live_bg_meow_mesh">メッシュ</string>
+    <string name="live_bg_meow_space">スターフライト</string>
+    <string name="live_bg_meow_shapes">3D シェイプ</string>
+    <string name="live_bg_meow_snow">雪の結晶</string>
+    <string name="live_bg_meow_grid">ウェーブグリッド</string>
+    <string name="live_bg_meow_particles">パーティクルリンク</string>
+    <string name="live_bg_meow_lava">溶岩</string>
+    <string name="live_bg_meow_random">起動時にランダム</string>
 </resources>

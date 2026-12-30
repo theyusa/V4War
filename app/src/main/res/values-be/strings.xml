@@ -3821,4 +3821,20 @@
     <string name="ui_display_scale_desc">Маштабуе ўвесь інтэрфейс праграмы (элементы і тэкст) паверх сістэмнага маштабу. Прымяняецца пасля націску «Прымяніць».</string>
     <string name="ui_font_scale_desc">Змяняе толькі памер тэксту паверх маштабу экрана і сістэмнага шрыфту. Прымяняецца пасля націску «Прымяніць».</string>
     <string name="ui_scale_summary_default">100% ад сістэмнага</string>
+    <string name="grp_override_tls_fragment">Перавызначэнне TLS Fragment</string>
+    <string name="grp_override_tls_fragment_tip">Захоўваецца пасля абнаўленняў падпіскі. Прымусова ўключае або выключае TLS Fragment для ўсіх TLS-сервераў гэтай падпіскі.</string>
+    <string name="grp_override_utls">Перавызначэнне адбітка uTLS</string>
+    <string name="grp_override_utls_tip">Захоўваецца пасля абнаўленняў падпіскі. Прымусова ўжывае абраны адбітак uTLS для ўсіх сервераў TLS і REALITY гэтай падпіскі.</string>
+    <string name="grp_override_remote_dns">Перавызначэнне аддаленага DNS</string>
+    <string name="grp_override_remote_dns_tip">Захоўваецца пасля абнаўленняў падпіскі. Перавызначае аддалены DNS пры падключэнні да сервера з гэтай падпіскі (напр. https://1.1.1.1/dns-query). Пакіньце пустым для стандартнага.</string>
+    <string name="live_bg_meow_circles">Плывучыя колы</string>
+    <string name="live_bg_meow_ripples">Рабізна</string>
+    <string name="live_bg_meow_mesh">Сетка</string>
+    <string name="live_bg_meow_space">Палёт сярод зорак</string>
+    <string name="live_bg_meow_shapes">3D-фігуры</string>
+    <string name="live_bg_meow_snow">Сняжынкі</string>
+    <string name="live_bg_meow_grid">Хвалевая сетка</string>
+    <string name="live_bg_meow_particles">Сувязі часціц</string>
+    <string name="live_bg_meow_lava">Лава</string>
+    <string name="live_bg_meow_random">Выпадковы пры запуску</string>
 </resources>
