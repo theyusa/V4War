@@ -433,44 +433,25 @@ object SubscribeFlows {
     }
 
     /** A local file header, or the end record of an empty archive. */
-    private fun isZip(bytes: ByteArray): Boolean = bytes.size >= 4 && bytes[0] == 'P'.code.toByte() &&
-        bytes[1] == 'K'.code.toByte() && (bytes[2].toInt() == 3 && bytes[3].toInt() == 4 || bytes[2].toInt() == 5 && bytes[3].toInt() == 6)
+    private fun isZip(bytes: ByteArray): Boolean = io.nekohasekai.sagernet.group.ZipConfigExtractor.isZip(bytes)
 
-    /** Each entry of the zip [name] as a file of its own; macOS metadata is skipped. */
+    /** Each entry of the zip [name] as a file of its own, via hardened in-memory extractor. */
     private fun readZip(context: Context, bytes: ByteArray, name: String, payloads: MutableList<String>, problems: MutableList<String>) {
-        val found = ArrayList<String>()
-        val unreadable = ArrayList<String>()
-        try {
-            readZipEntries(context, bytes, name, Charsets.UTF_8, found, unreadable)
-        } catch (_: IllegalArgumentException) {
-            // Entry names in a legacy code page (no UTF-8 flag) do not decode as UTF-8; a single-byte charset reads any.
-            found.clear()
-            unreadable.clear()
-            readZipEntries(context, bytes, name, Charsets.ISO_8859_1, found, unreadable)
+        val extracted = io.nekohasekai.sagernet.group.ZipConfigExtractor.extract(
+            bytes = bytes,
+            maxArchiveBytes = MAX_IMPORT_FILE_SIZE,
+            maxTotalBytes = MAX_IMPORT_FILE_SIZE,
+        )
+        if (extracted.error != null) {
+            problems.add("$name: ${extracted.error}")
+            return
         }
-        payloads.addAll(found)
-        problems.addAll(unreadable)
-        if (found.isEmpty() && unreadable.isEmpty()) problems.add(context.getString(R.string.grp_file_not_readable, name))
-    }
-
-    private fun readZipEntries(
-        context: Context, bytes: ByteArray, name: String, charset: Charset,
-        found: MutableList<String>, unreadable: MutableList<String>,
-    ) {
-        // The cap covers the inflated total, so a zip bomb stops at it.
-        var total = 0L
-        ZipInputStream(ByteArrayInputStream(bytes), charset).use { zip ->
-            while (true) {
-                val entry = zip.nextEntry ?: break
-                val path = entry.name
-                val base = path.substringAfterLast('/').substringAfterLast('\\')
-                if (entry.isDirectory || base.isEmpty() || base.startsWith("._") || path.startsWith("__MACOSX/")) continue
-                val data = readCapped(context, zip, name, MAX_IMPORT_FILE_SIZE - total)
-                total += data.size
-                val text = decodeImportedText(data)?.trim()
-                if (text.isNullOrEmpty()) unreadable.add(context.getString(R.string.grp_file_not_readable, "$name/$path"))
-                else found.add(text)
-            }
+        for (entry in extracted.entries) payloads.add(entry.text)
+        for (skipped in extracted.skippedPaths) {
+            problems.add(context.getString(R.string.grp_file_not_readable, "$name/$skipped"))
+        }
+        if (extracted.entries.isEmpty() && extracted.skippedPaths.isEmpty()) {
+            problems.add(context.getString(R.string.grp_file_not_readable, name))
         }
     }
 

@@ -73,6 +73,7 @@ object ProfileImport {
         text: String,
         preference: OutboundFactory.XrayVlessPreference = OutboundFactory.DEFAULT_XRAY_VLESS_PREFERENCE,
         ctx: BuildContext = BuildContext.DEFAULT,
+        overrideName: String = "",
     ): Result {
         var body = Scan.trim(text)
         if (body.isEmpty()) return Result(emptyList(), emptyList())
@@ -84,7 +85,7 @@ object ProfileImport {
             Scan.decodeBase64UrlSafe(body)?.let { body = it }
         }
         val parser = Parser(preference, ctx)
-        parser.document(body, allowBase64 = false, needParse = true, depth = 0)
+        parser.document(body, allowBase64 = false, needParse = true, depth = 0, overrideName = overrideName)
         return Result(parser.produced, parser.reports)
     }
 
@@ -460,7 +461,7 @@ object ProfileImport {
             }
 
             if (looksLikeOvpnConfig(text)) {
-                openVpnFile(text)
+                openVpnFile(text, overrideName)
                 return
             }
 
@@ -904,11 +905,14 @@ object ProfileImport {
         }
 
         /** Parser::openVpnFile (SubscriptionParser.cpp). */
-        private fun openVpnFile(text: String) {
+        private fun openVpnFile(text: String, overrideName: String = "") {
             val problems = ArrayList<String>()
             val openVpn = OpenVpn()
             val issues = ArrayList<Issue>()
             val ok = guarded(issues) { openVpn.parseOvpnConfig(text, problems) }
+            if (overrideName.isNotEmpty() && (openVpn.name.isBlank() || openVpn.name == openVpn.server || openVpn.name == "${openVpn.server}:${openVpn.serverPort}")) {
+                openVpn.name = overrideName
+            }
             appendImporterNotes(issues, problems, ok)
             accept(openVpn, ok, issues) { namedFileSource(vtr(R.string.validation_import_kind_openvpn), openVpn.name) }
         }

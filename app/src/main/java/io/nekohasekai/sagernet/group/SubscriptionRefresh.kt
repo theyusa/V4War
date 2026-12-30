@@ -342,7 +342,11 @@ internal object SubscriptionRefresh {
         // A body without a single profile is far likelier a broken or blocked response than an emptied subscription:
         // abort before the first write (no deletion, no update time). Parsing writes nothing, so it runs first.
         val info = fetched.subInfo
-        val result = parse(fetched.body)
+        val result = if (fetched.zipEntries.isNotEmpty()) {
+            parseZipEntries(fetched.zipEntries)
+        } else {
+            parse(fetched.body)
+        }
         val pending = result.outbounds.filterIsInstance<Shadowsocks>().filter { it.needsShadowTls }
         if (pending.isNotEmpty() && url.startsWith("https://", true) &&
             url.substringBefore('?').trimEnd('/').endsWith("/auto") && identity.userAgent.startsWith("V4War/")
@@ -648,8 +652,16 @@ internal object SubscriptionRefresh {
         SubscriptionQueue.error(gid, message)
     }
 
-    private fun parse(body: String): ProfileImport.Result =
-        ProfileImport.parse(body, SettingsMapper.xrayVlessPreference(), SettingsMapper.buildContext())
+    private fun parse(body: String, overrideName: String = ""): ProfileImport.Result =
+        ProfileImport.parse(body, SettingsMapper.xrayVlessPreference(), SettingsMapper.buildContext(), overrideName)
+
+    private fun parseZipEntries(entries: List<ZipConfigExtractor.Entry>): ProfileImport.Result {
+        val results = entries.map { parse(it.text, it.name) }
+        return ProfileImport.Result(
+            results.flatMap { it.outbounds },
+            results.flatMap { it.reports },
+        )
+    }
 
     /** The stored JSON of a type this build cannot parse is kept as is (re-exporting would drop its fields). */
     internal fun contentKey(profile: ProxyEntity): String = SubscriptionReconcile.contentKey(

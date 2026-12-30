@@ -150,7 +150,6 @@ import kotlinx.coroutines.withTimeout
 import okhttp3.Request
 import org.json.JSONObject
 import java.net.InetAddress
-import java.util.zip.ZipInputStream
 import kotlin.math.hypot
 
 /**
@@ -2705,60 +2704,8 @@ class HomeFragment : ToolbarFragment(R.layout.layout_home) {
 
     private fun importFileUri(uri: Uri) {
         val act = activity ?: return
-        val ctx = context ?: return
         val groupId = resolveHomeTargetGroupId()
-        val resolver = ctx.contentResolver
-        viewLifecycleOwner.lifecycleScope.launch {
-            try {
-                val handledNonZip = withContext(Dispatchers.IO) {
-                    val fileName = resolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use {
-                        if (it.moveToFirst()) it.getString(0) else null
-                    }
-                    fileName?.endsWith(".zip", ignoreCase = true) != true
-                }
-                if (handledNonZip) {
-                    SubscribeFlows.importUri(act, uri, groupId)
-                    return@launch
-                }
-
-                val (outbounds, report) = withContext(Dispatchers.IO) {
-                    val list = mutableListOf<Outbound>()
-                    val impReport = ImportReport()
-                    val preference = SettingsMapper.xrayVlessPreference()
-                    val importCtx = SettingsMapper.buildContext()
-                    ZipInputStream(resolver.openInputStream(uri)!!).use { zip ->
-                        while (true) {
-                            val entry = zip.nextEntry ?: break
-                            if (entry.isDirectory) continue
-                            val result = ProfileImport.parse(zip.bufferedReader().readText(), preference, importCtx)
-                            for (message in result.messages) Logs.w(message)
-                            impReport.addAll(result.reports)
-                            list.addAll(result.outbounds)
-                            zip.closeEntry()
-                        }
-                    }
-                    if (list.isNotEmpty()) ProfileManager.addProfileBatch(list, groupId)
-                    impReport.setImported(list.size)
-                    list to impReport
-                }
-                if (view == null) return@launch
-                val currentCtx = context ?: return@launch
-                when {
-                    report.hasProblems() -> {
-                        report.offerLinkedSubscriptions()
-                        SubscriptionReportDialog.show(currentCtx, getString(R.string.validation_import_title), report.text(), report.actions)
-                    }
-
-                    outbounds.isEmpty() -> snackbar(R.string.no_proxies_found_in_file).show()
-                    else -> snackbar(resources.getQuantityString(R.plurals.added, outbounds.size, outbounds.size)).show()
-                }
-                lastObservedProfileId = activeTargetProfileId()
-        refreshAllCards()
-            } catch (e: Exception) {
-                Logs.w(e)
-                if (view != null) snackbar(e.readableMessage).show()
-            }
-        }
+        SubscribeFlows.importUri(act, uri, groupId)
     }
 
     private fun openActiveProfileEditor() {

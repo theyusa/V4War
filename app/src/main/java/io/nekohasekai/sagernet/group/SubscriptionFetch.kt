@@ -30,6 +30,7 @@ object SubscriptionFetch {
         @JvmField val error: String?,
         @JvmField val routing: String = "",
         @JvmField val hwid: HwidAnswer = HwidAnswer(),
+        @JvmField val zipEntries: List<ZipConfigExtractor.Entry> = emptyList(),
     )
 
     /** HwidAnswer (GroupUpdater.hpp): what the panel said about this device's ID. */
@@ -104,6 +105,20 @@ object SubscriptionFetch {
         if (!response.ok) {
             return Result("", SubUserInfo(), response.error, hwid = hwid)
         }
+        if (ZipConfigExtractor.isZip(response.data)) {
+            val extracted = ZipConfigExtractor.extract(response.data)
+            if (extracted.error != null) {
+                return Result("", SubUserInfo(), extracted.error, hwid = hwid)
+            }
+            return Result(
+                "",
+                SubscriptionMetadata.read(response::header, ""),
+                null,
+                response.header(SubscriptionRoute.HEADER).trim(),
+                hwid = hwid,
+                zipEntries = extracted.entries,
+            )
+        }
         val body = String(response.data, Charsets.UTF_8)
         return Result(
             body, SubscriptionMetadata.read(response::header, body), null, response.header(SubscriptionRoute.HEADER).trim(),
@@ -137,8 +152,18 @@ object SubscriptionFetch {
                 if (out.size() > MAX_BYTES) error(app.getString(R.string.subs_response_too_large, MAX_BYTES / (1024 * 1024)))
             }
         }
-        val body = out.toString(Charsets.UTF_8.name())
-        Result(body, SubscriptionMetadata.read({ "" }, body), null)
+        val rawBytes = out.toByteArray()
+        if (ZipConfigExtractor.isZip(rawBytes)) {
+            val extracted = ZipConfigExtractor.extract(rawBytes)
+            if (extracted.error != null) {
+                Result("", SubUserInfo(), extracted.error)
+            } else {
+                Result("", SubscriptionMetadata.read({ "" }, ""), null, zipEntries = extracted.entries)
+            }
+        } else {
+            val body = String(rawBytes, Charsets.UTF_8)
+            Result(body, SubscriptionMetadata.read({ "" }, body), null)
+        }
     } catch (e: Exception) {
         Result("", SubUserInfo(), e.readableMessage)
     }
