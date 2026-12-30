@@ -40,7 +40,7 @@ class LiveBackgroundView @JvmOverloads constructor(
 ) : View(context, attrs, defStyleAttr) {
 
     enum class Category(@StringRes val titleRes: Int) {
-        MEOWBOX(R.string.live_bg_cat_meow),
+        MOTION(R.string.live_bg_cat_motion),
         GEOMETRY(R.string.live_bg_cat_geometry),
         DIGITAL(R.string.live_bg_cat_digital),
         NATURE(R.string.live_bg_cat_nature),
@@ -72,33 +72,33 @@ class LiveBackgroundView @JvmOverloads constructor(
         const val STYLE_MATRIX = 15
         const val STYLE_CIRCUITS = 16
 
-        const val STYLE_MEOW_CIRCLES = 17
-        const val STYLE_MEOW_RIPPLES = 18
-        const val STYLE_MEOW_MESH = 19
-        const val STYLE_MEOW_SPACE = 20
-        const val STYLE_MEOW_SHAPES = 21
-        const val STYLE_MEOW_SNOW = 22
-        const val STYLE_MEOW_GRID = 23
-        const val STYLE_MEOW_PARTICLES = 24
-        const val STYLE_MEOW_LAVA = 25
-        const val STYLE_MEOW_RANDOM = 26
+        const val STYLE_MOTION_CIRCLES = 17
+        const val STYLE_MOTION_RIPPLES = 18
+        const val STYLE_MOTION_MESH = 19
+        const val STYLE_MOTION_SPACE = 20
+        const val STYLE_MOTION_SHAPES = 21
+        const val STYLE_MOTION_SNOW = 22
+        const val STYLE_MOTION_GRID = 23
+        const val STYLE_MOTION_PARTICLES = 24
+        const val STYLE_MOTION_LAVA = 25
+        const val STYLE_MOTION_RANDOM = 26
 
         // Share one choice across all activities and overlays for the app session.
-        private val sessionStyle by lazy { (STYLE_MEOW_CIRCLES..STYLE_MEOW_LAVA).random() }
+        private val sessionStyle by lazy { (STYLE_MOTION_CIRCLES..STYLE_MOTION_LAVA).random() }
 
         private const val GLYPHS = "01ABCDEF23789<>+/アイウエカキクケサシスセナニハミラ"
 
         val ALL_STYLES: List<StyleSpec> = listOf(
-            StyleSpec(STYLE_MEOW_CIRCLES, R.string.live_bg_meow_circles, Category.MEOWBOX),
-            StyleSpec(STYLE_MEOW_RIPPLES, R.string.live_bg_meow_ripples, Category.MEOWBOX),
-            StyleSpec(STYLE_MEOW_MESH, R.string.live_bg_meow_mesh, Category.MEOWBOX),
-            StyleSpec(STYLE_MEOW_SPACE, R.string.live_bg_meow_space, Category.MEOWBOX),
-            StyleSpec(STYLE_MEOW_SHAPES, R.string.live_bg_meow_shapes, Category.MEOWBOX),
-            StyleSpec(STYLE_MEOW_SNOW, R.string.live_bg_meow_snow, Category.MEOWBOX),
-            StyleSpec(STYLE_MEOW_GRID, R.string.live_bg_meow_grid, Category.MEOWBOX),
-            StyleSpec(STYLE_MEOW_PARTICLES, R.string.live_bg_meow_particles, Category.MEOWBOX),
-            StyleSpec(STYLE_MEOW_LAVA, R.string.live_bg_meow_lava, Category.MEOWBOX),
-            StyleSpec(STYLE_MEOW_RANDOM, R.string.live_bg_meow_random, Category.MEOWBOX),
+            StyleSpec(STYLE_MOTION_CIRCLES, R.string.live_bg_motion_circles, Category.MOTION),
+            StyleSpec(STYLE_MOTION_RIPPLES, R.string.live_bg_motion_ripples, Category.MOTION),
+            StyleSpec(STYLE_MOTION_MESH, R.string.live_bg_motion_mesh, Category.MOTION),
+            StyleSpec(STYLE_MOTION_SPACE, R.string.live_bg_motion_space, Category.MOTION),
+            StyleSpec(STYLE_MOTION_SHAPES, R.string.live_bg_motion_shapes, Category.MOTION),
+            StyleSpec(STYLE_MOTION_SNOW, R.string.live_bg_motion_snow, Category.MOTION),
+            StyleSpec(STYLE_MOTION_GRID, R.string.live_bg_motion_grid, Category.MOTION),
+            StyleSpec(STYLE_MOTION_PARTICLES, R.string.live_bg_motion_particles, Category.MOTION),
+            StyleSpec(STYLE_MOTION_LAVA, R.string.live_bg_motion_lava, Category.MOTION),
+            StyleSpec(STYLE_MOTION_RANDOM, R.string.live_bg_motion_random, Category.MOTION),
             StyleSpec(STYLE_CIRCLES, R.string.live_background_circles, Category.GEOMETRY),
             StyleSpec(STYLE_RINGS, R.string.live_background_rings, Category.GEOMETRY),
             StyleSpec(STYLE_SHAPES, R.string.live_background_shapes, Category.GEOMETRY),
@@ -311,7 +311,7 @@ class LiveBackgroundView @JvmOverloads constructor(
         refreshThemeColors()
     }
 
-    private var meow: MeowBackground? = null
+    private var motion: MotionBackground? = null
     private var inViewport = true
 
     fun setInViewport(visible: Boolean) {
@@ -321,7 +321,7 @@ class LiveBackgroundView @JvmOverloads constructor(
     }
 
     fun refreshThemeColors() {
-        meow = null
+        motion = null
         primaryColor = MaterialColors.getColor(this, androidx.appcompat.R.attr.colorPrimary, Color.CYAN)
         secondaryColor = MaterialColors.getColor(this, com.google.android.material.R.attr.colorSecondary, primaryColor)
         tertiaryColor = MaterialColors.getColor(this, com.google.android.material.R.attr.colorTertiary, primaryColor)
@@ -396,13 +396,13 @@ class LiveBackgroundView @JvmOverloads constructor(
     override fun onDraw(canvas: Canvas) {
         if (styleMode == STYLE_OFF || width <= 0 || height <= 0) return
         when (styleMode) {
-            in STYLE_MEOW_CIRCLES..STYLE_MEOW_RANDOM -> {
-                val renderer = meow ?: MeowBackground(
+            in STYLE_MOTION_CIRCLES..STYLE_MOTION_RANDOM -> {
+                val renderer = motion ?: MotionBackground(
                     intArrayOf(primaryColor, secondaryColor, tertiaryColor),
                     ColorUtils.calculateLuminance(MaterialColors.getColor(this, android.R.attr.colorBackground, Color.BLACK)) < 0.5,
-                ).also { meow = it }
+                ).also { motion = it }
                 renderer.draw(
-                    canvas, if (styleMode == STYLE_MEOW_RANDOM) sessionStyle else styleMode,
+                    canvas, if (styleMode == STYLE_MOTION_RANDOM) sessionStyle else styleMode,
                     width.toFloat(), height.toFloat(), resources.displayMetrics.density, phase,
                 )
             }

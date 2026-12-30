@@ -3746,14 +3746,15 @@
     <string name="grp_override_utls_tip">Bleibt bei Abo-Updates erhalten. Erzwingt den gewählten uTLS-Fingerabdruck für alle TLS- und REALITY-Server in diesem Abonnement.</string>
     <string name="grp_override_remote_dns">Remote-DNS überschreiben</string>
     <string name="grp_override_remote_dns_tip">Bleibt bei Abo-Updates erhalten. Überschreibt den Remote-DNS bei Verbindungen über dieses Abonnement (z. B. https://1.1.1.1/dns-query). Für Standard leer lassen.</string>
-    <string name="live_bg_meow_circles">Schwebende Kreise</string>
-    <string name="live_bg_meow_ripples">Wellenringe</string>
-    <string name="live_bg_meow_mesh">Netzverlauf</string>
-    <string name="live_bg_meow_space">Sternenflug</string>
-    <string name="live_bg_meow_shapes">3D-Formen</string>
-    <string name="live_bg_meow_snow">Schneeflocken</string>
-    <string name="live_bg_meow_grid">Wellengitter</string>
-    <string name="live_bg_meow_particles">Partikelverbindungen</string>
-    <string name="live_bg_meow_lava">Lava</string>
-    <string name="live_bg_meow_random">Zufällig beim Start</string>
+    <string name="live_bg_motion_circles">Schwebende Kreise</string>
+    <string name="live_bg_motion_ripples">Wellenringe</string>
+    <string name="live_bg_motion_mesh">Netzverlauf</string>
+    <string name="live_bg_motion_space">Sternenflug</string>
+    <string name="live_bg_motion_shapes">3D-Formen</string>
+    <string name="live_bg_motion_snow">Schneeflocken</string>
+    <string name="live_bg_motion_grid">Wellengitter</string>
+    <string name="live_bg_motion_particles">Partikelverbindungen</string>
+    <string name="live_bg_motion_lava">Lava</string>
+    <string name="live_bg_motion_random">Zufällig beim Start</string>
+    <string name="live_bg_cat_motion">Bewegung &amp; Ambiente</string>
 </resources>

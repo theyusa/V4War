@@ -3909,14 +3909,15 @@
     <string name="grp_override_utls_tip">يبقى محفوظاً بعد تحديثات الاشتراك. يفرض بصمة uTLS المختارة على جميع خوادم TLS و REALITY في هذا الاشتراك.</string>
     <string name="grp_override_remote_dns">تجاوز DNS البعيد</string>
     <string name="grp_override_remote_dns_tip">يبقى محفوظاً بعد تحديثات الاشتراك. يتجاوز خادم DNS البعيد عند الاتصال بخادم من هذا الاشتراك (مثل https://1.1.1.1/dns-query). اتركه فارغاً للافتراضي.</string>
-    <string name="live_bg_meow_circles">دوائر عائمة</string>
-    <string name="live_bg_meow_ripples">تموجات</string>
-    <string name="live_bg_meow_mesh">شبكة متدرجة</string>
-    <string name="live_bg_meow_space">رحلة النجوم</string>
-    <string name="live_bg_meow_shapes">أشكال ثلاثية الأبعاد</string>
-    <string name="live_bg_meow_snow">ندف الثلج</string>
-    <string name="live_bg_meow_grid">شبكة موجية</string>
-    <string name="live_bg_meow_particles">روابط الجسيمات</string>
-    <string name="live_bg_meow_lava">حمم بركانية</string>
-    <string name="live_bg_meow_random">عشوائي عند التشغيل</string>
+    <string name="live_bg_motion_circles">دوائر عائمة</string>
+    <string name="live_bg_motion_ripples">تموجات</string>
+    <string name="live_bg_motion_mesh">شبكة متدرجة</string>
+    <string name="live_bg_motion_space">رحلة النجوم</string>
+    <string name="live_bg_motion_shapes">أشكال ثلاثية الأبعاد</string>
+    <string name="live_bg_motion_snow">ندف الثلج</string>
+    <string name="live_bg_motion_grid">شبكة موجية</string>
+    <string name="live_bg_motion_particles">روابط الجسيمات</string>
+    <string name="live_bg_motion_lava">حمم بركانية</string>
+    <string name="live_bg_motion_random">عشوائي عند التشغيل</string>
+    <string name="live_bg_cat_motion">الحركة والأجواء</string>
 </resources>

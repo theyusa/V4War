@@ -14,6 +14,9 @@ import androidx.preference.EditTextPreference
 import androidx.preference.Preference
 import androidx.preference.PreferenceFragmentCompat
 import androidx.preference.PreferenceGroup
+import androidx.preference.PreferenceGroupAdapter
+import androidx.preference.PreferenceScreen
+import androidx.preference.PreferenceViewHolder
 import androidx.preference.TwoStatePreference
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import io.nekohasekai.sagernet.R
@@ -29,11 +32,25 @@ import io.nekohasekai.sagernet.ktx.getColorAttr
 import io.nekohasekai.sagernet.utils.HapticHelper
 import io.nekohasekai.sagernet.utils.Theme
 
+// Apply row decorations on every bind, including visible rows updated by a preference change.
+@Suppress("RestrictedApi")
+internal class SettingsRowAdapter(screen: PreferenceScreen) : PreferenceGroupAdapter(screen) {
+    var decorate: ((View, Preference) -> Unit)? = null
+
+    override fun onBindViewHolder(holder: PreferenceViewHolder, position: Int) {
+        super.onBindViewHolder(holder, position)
+        getItem(position)?.let { decorate?.invoke(holder.itemView, it) }
+    }
+}
+
 /**
  * One settings sub-screen bound to the configuration store. Sub-classes wire their preferences in [bind]; values
  * that shape the generated config prompt a service reload after a change.
  */
 abstract class SettingsScreenFragment(@XmlRes private val preferences: Int) : PreferenceFragmentCompat() {
+
+    override fun onCreateAdapter(preferenceScreen: PreferenceScreen): androidx.recyclerview.widget.RecyclerView.Adapter<*> =
+        SettingsRowAdapter(preferenceScreen)
 
     private var resumedWithThisView = false
 

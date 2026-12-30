@@ -3726,14 +3726,15 @@
     <string name="grp_override_utls_tip">订阅更新后仍然保留。强制为此订阅中的所有 TLS 和 REALITY 服务器应用所选 uTLS 指纹。</string>
     <string name="grp_override_remote_dns">覆盖远程 DNS</string>
     <string name="grp_override_remote_dns_tip">订阅更新后仍然保留。连接此订阅中的服务器时覆盖远程 DNS（例如 https://1.1.1.1/dns-query）。留空则保持默认。</string>
-    <string name="live_bg_meow_circles">漂浮圆环</string>
-    <string name="live_bg_meow_ripples">涟漪</string>
-    <string name="live_bg_meow_mesh">渐变网格</string>
-    <string name="live_bg_meow_space">星际穿梭</string>
-    <string name="live_bg_meow_shapes">3D 几何体</string>
-    <string name="live_bg_meow_snow">雪花</string>
-    <string name="live_bg_meow_grid">波浪网格</string>
-    <string name="live_bg_meow_particles">粒子连线</string>
-    <string name="live_bg_meow_lava">熔岩</string>
-    <string name="live_bg_meow_random">启动时随机</string>
+    <string name="live_bg_motion_circles">漂浮圆环</string>
+    <string name="live_bg_motion_ripples">涟漪</string>
+    <string name="live_bg_motion_mesh">渐变网格</string>
+    <string name="live_bg_motion_space">星际穿梭</string>
+    <string name="live_bg_motion_shapes">3D 几何体</string>
+    <string name="live_bg_motion_snow">雪花</string>
+    <string name="live_bg_motion_grid">波浪网格</string>
+    <string name="live_bg_motion_particles">粒子连线</string>
+    <string name="live_bg_motion_lava">熔岩</string>
+    <string name="live_bg_motion_random">启动时随机</string>
+    <string name="live_bg_cat_motion">动态与氛围</string>
 </resources>

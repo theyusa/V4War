@@ -3711,14 +3711,15 @@
     <string name="grp_override_utls_tip">サブスクリプション更新後も保持されます。このサブスクリプション内のすべての TLS および REALITY サーバーに選択した uTLS フィンガープリントを強制適用します。</string>
     <string name="grp_override_remote_dns">リモート DNS の上書き</string>
     <string name="grp_override_remote_dns_tip">サブスクリプション更新後も保持されます。このサブスクリプションのサーバー接続時にリモート DNS を上書きします（例: https://1.1.1.1/dns-query）。空欄でデフォルトを使用。</string>
-    <string name="live_bg_meow_circles">浮遊する円</string>
-    <string name="live_bg_meow_ripples">波紋</string>
-    <string name="live_bg_meow_mesh">メッシュ</string>
-    <string name="live_bg_meow_space">スターフライト</string>
-    <string name="live_bg_meow_shapes">3D シェイプ</string>
-    <string name="live_bg_meow_snow">雪の結晶</string>
-    <string name="live_bg_meow_grid">ウェーブグリッド</string>
-    <string name="live_bg_meow_particles">パーティクルリンク</string>
-    <string name="live_bg_meow_lava">溶岩</string>
-    <string name="live_bg_meow_random">起動時にランダム</string>
+    <string name="live_bg_motion_circles">浮遊する円</string>
+    <string name="live_bg_motion_ripples">波紋</string>
+    <string name="live_bg_motion_mesh">メッシュ</string>
+    <string name="live_bg_motion_space">スターフライト</string>
+    <string name="live_bg_motion_shapes">3D シェイプ</string>
+    <string name="live_bg_motion_snow">雪の結晶</string>
+    <string name="live_bg_motion_grid">ウェーブグリッド</string>
+    <string name="live_bg_motion_particles">パーティクルリンク</string>
+    <string name="live_bg_motion_lava">溶岩</string>
+    <string name="live_bg_motion_random">起動時にランダム</string>
+    <string name="live_bg_cat_motion">モーションとアンビエント</string>
 </resources>

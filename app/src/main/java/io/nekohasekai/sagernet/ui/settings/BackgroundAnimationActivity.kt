@@ -123,7 +123,7 @@ class BackgroundAnimationActivity : ThemedActivity() {
             selectStyle(LiveBackgroundView.STYLE_OFF)
         }
         cardRandom = buildQuickActionCard(R.drawable.ic_baseline_shuffle_24, R.string.live_background_random) {
-            val others = LiveBackgroundView.ALL_STYLES.map { it.id }.filter { it != DataStore.liveBackground && it != LiveBackgroundView.STYLE_MEOW_RANDOM }
+            val others = LiveBackgroundView.ALL_STYLES.map { it.id }.filter { it != DataStore.liveBackground && it != LiveBackgroundView.STYLE_MOTION_RANDOM }
             selectStyle(others.randomOrNull() ?: LiveBackgroundView.STYLE_WIREFRAME)
         }
         quickRow.addView(

@@ -3757,14 +3757,15 @@
     <string name="grp_override_utls_tip">Persiste tra gli aggiornamenti dell\'abbonamento. Forza l\'impronta uTLS selezionata su tutti i server TLS e REALITY in questo abbonamento.</string>
     <string name="grp_override_remote_dns">Sovrascrivi DNS remoto</string>
     <string name="grp_override_remote_dns_tip">Persiste tra gli aggiornamenti dell\'abbonamento. Sovrascrive il DNS remoto durante la connessione a un server di questo abbonamento (es. https://1.1.1.1/dns-query). Lascia vuoto per il valore predefinito.</string>
-    <string name="live_bg_meow_circles">Cerchi fluttuanti</string>
-    <string name="live_bg_meow_ripples">Increspature</string>
-    <string name="live_bg_meow_mesh">Rete sfumata</string>
-    <string name="live_bg_meow_space">Volo stellare</string>
-    <string name="live_bg_meow_shapes">Forme 3D</string>
-    <string name="live_bg_meow_snow">Fiocchi di neve</string>
-    <string name="live_bg_meow_grid">Griglia a onde</string>
-    <string name="live_bg_meow_particles">Connessioni particelle</string>
-    <string name="live_bg_meow_lava">Lava</string>
-    <string name="live_bg_meow_random">Casuale all\'avvio</string>
+    <string name="live_bg_motion_circles">Cerchi fluttuanti</string>
+    <string name="live_bg_motion_ripples">Increspature</string>
+    <string name="live_bg_motion_mesh">Rete sfumata</string>
+    <string name="live_bg_motion_space">Volo stellare</string>
+    <string name="live_bg_motion_shapes">Forme 3D</string>
+    <string name="live_bg_motion_snow">Fiocchi di neve</string>
+    <string name="live_bg_motion_grid">Griglia a onde</string>
+    <string name="live_bg_motion_particles">Connessioni particelle</string>
+    <string name="live_bg_motion_lava">Lava</string>
+    <string name="live_bg_motion_random">Casuale all\'avvio</string>
+    <string name="live_bg_cat_motion">Movimento e atmosfera</string>
 </resources>

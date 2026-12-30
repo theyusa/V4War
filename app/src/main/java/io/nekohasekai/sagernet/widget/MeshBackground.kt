@@ -1,4 +1,4 @@
-// Adapted from MeowBox ui/background/presets for Android Canvas (GPL-3.0-or-later).
+// Canvas motion background presets (GPL-3.0-or-later).
 package io.nekohasekai.sagernet.widget
 
 import android.graphics.Canvas
@@ -6,7 +6,7 @@ import android.graphics.Paint
 import android.graphics.Path
 import kotlin.math.*
 
-internal class MeowMesh {
+internal class MeshBackground {
     private val meshNodes = generateMeshGrid()
     private val projected = MeshProjection(meshNodes.size)
     private val trianglePath = Path()

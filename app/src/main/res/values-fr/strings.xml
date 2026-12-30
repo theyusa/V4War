@@ -3757,14 +3757,15 @@
     <string name="grp_override_utls_tip">Persiste après les mises à jour de l\'abonnement. Force l\'empreinte uTLS sélectionnée sur tous les serveurs TLS et REALITY de cet abonnement.</string>
     <string name="grp_override_remote_dns">Forcer le DNS distant</string>
     <string name="grp_override_remote_dns_tip">Persiste après les mises à jour de l\'abonnement. Remplace le DNS distant lors de la connexion à un serveur de cet abonnement (ex. https://1.1.1.1/dns-query). Laissez vide par défaut.</string>
-    <string name="live_bg_meow_circles">Cercles flottants</string>
-    <string name="live_bg_meow_ripples">Ondulations</string>
-    <string name="live_bg_meow_mesh">Maillage</string>
-    <string name="live_bg_meow_space">Vol stellaire</string>
-    <string name="live_bg_meow_shapes">Formes 3D</string>
-    <string name="live_bg_meow_snow">Flocons de neige</string>
-    <string name="live_bg_meow_grid">Grille ondulée</string>
-    <string name="live_bg_meow_particles">Liens de particules</string>
-    <string name="live_bg_meow_lava">Lave</string>
-    <string name="live_bg_meow_random">Aléatoire au lancement</string>
+    <string name="live_bg_motion_circles">Cercles flottants</string>
+    <string name="live_bg_motion_ripples">Ondulations</string>
+    <string name="live_bg_motion_mesh">Maillage</string>
+    <string name="live_bg_motion_space">Vol stellaire</string>
+    <string name="live_bg_motion_shapes">Formes 3D</string>
+    <string name="live_bg_motion_snow">Flocons de neige</string>
+    <string name="live_bg_motion_grid">Grille ondulée</string>
+    <string name="live_bg_motion_particles">Liens de particules</string>
+    <string name="live_bg_motion_lava">Lave</string>
+    <string name="live_bg_motion_random">Aléatoire au lancement</string>
+    <string name="live_bg_cat_motion">Mouvement et ambiance</string>
 </resources>

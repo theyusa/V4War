@@ -52,6 +52,7 @@ import com.google.android.material.navigation.NavigationView
 import com.google.android.material.shape.CornerFamily
 import com.google.android.material.shape.ShapeAppearanceModel
 import com.google.android.material.tabs.TabLayout
+import io.nekohasekai.sagernet.Key
 import io.nekohasekai.sagernet.R
 import io.nekohasekai.sagernet.database.DataStore
 import io.nekohasekai.sagernet.ktx.FixedLinearLayoutManager
@@ -1724,6 +1725,64 @@ private class ExpressiveMultiSelectSummaryProvider(
 private const val TAG_INFO_LISTENER_ATTACHED = 0x56415701
 private const val TAG_INFO_BUTTON = "v4war_pref_info_btn"
 
+private const val TAG_CHOICE_BADGE = "v4war_choice_badge"
+
+private fun Preference.isDisplayedChoice(summary: String): Boolean = when (this) {
+    is ListPreference -> entry?.toString()?.trim() == summary
+    else -> when (key) {
+        Key.LIVE_BACKGROUND, Key.DOCK_STYLE, Key.UI_DISPLAY_SCALE, Key.UI_FONT_SCALE -> true
+        else -> false
+    }
+}
+
+/** Keep the full summary below the title whenever the selected label would crowd the row. */
+private fun bindChoiceBadge(
+    row: android.view.ViewGroup,
+    widget: View?,
+    value: String,
+    listWidth: Int,
+    hasHelp: Boolean,
+    enabled: Boolean,
+): Boolean {
+    val existing = row.findViewWithTag<TextView>(TAG_CHOICE_BADGE)
+    existing?.visibility = View.GONE
+    val host = widget?.parent as? LinearLayout ?: return false
+    if (host.orientation != LinearLayout.HORIZONTAL || value.isBlank() || '\n' in value) return false
+
+    val badge = existing ?: TextView(row.context).apply {
+        tag = TAG_CHOICE_BADGE
+        textSize = 12.5f
+        typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+        includeFontPadding = false
+        gravity = Gravity.CENTER
+        setPadding(dp2px(10), dp2px(5), dp2px(10), dp2px(5))
+        val accent = ExpressiveSettingsHelper.resolveAccentColor(context)
+        val foreground = context.getColorAttr(android.R.attr.textColorPrimary)
+        setTextColor(ColorUtils.blendARGB(foreground, accent, 0.58f))
+        background = GradientDrawable().apply {
+            cornerRadius = dp2px(24).toFloat()
+            setColor(ColorUtils.setAlphaComponent(accent, 40))
+        }
+    }
+    // Account for card margins, icon, row padding, title and optional help action.
+    val available = listWidth - dp2px(if (hasHelp) 256 else 216)
+    val required = android.text.Layout.getDesiredWidth(value, badge.paint) + badge.paddingLeft + badge.paddingRight
+    if (required > minOf(available.toFloat(), listWidth * 0.37f)) return false
+    if (existing == null) {
+        host.addView(badge, host.indexOfChild(widget), LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT,
+        ).apply {
+            gravity = Gravity.CENTER_VERTICAL
+            marginStart = dp2px(8)
+        })
+    }
+    badge.isEnabled = enabled
+    badge.alpha = if (enabled) 1f else 0.5f
+    badge.text = value
+    badge.visibility = View.VISIBLE
+    return true
+}
+
 private fun attachPreferenceInfoHelper(
     list: androidx.recyclerview.widget.RecyclerView, expandText: Boolean, groupForm: Boolean,
     onHelp: ((String, String) -> Unit)?,
@@ -1731,10 +1790,10 @@ private fun attachPreferenceInfoHelper(
     if (list.getTag(TAG_INFO_LISTENER_ATTACHED) == true) return
     list.setTag(TAG_INFO_LISTENER_ATTACHED, true)
 
-    fun updateRowInfoButton(view: View) {
+    fun updateRowInfoButton(view: View, bound: Preference? = null) {
         val adapter = list.adapter as? androidx.preference.PreferenceGroupAdapter ?: return
         val pos = list.getChildAdapterPosition(view)
-        val pref = if (pos != androidx.recyclerview.widget.RecyclerView.NO_POSITION && pos in 0 until adapter.itemCount) {
+        val pref = bound ?: if (pos != androidx.recyclerview.widget.RecyclerView.NO_POSITION && pos in 0 until adapter.itemCount) {
             adapter.getItem(pos)
         } else null
 
@@ -1756,6 +1815,7 @@ private fun attachPreferenceInfoHelper(
             rootRow == null || summaryView == null
         ) {
             existingBtn?.visibility = View.GONE
+            rootRow?.findViewWithTag<View>(TAG_CHOICE_BADGE)?.visibility = View.GONE
             return
         }
 
@@ -1796,7 +1856,13 @@ private fun attachPreferenceInfoHelper(
         }
         val multiline = expandText || !dynamicValue
         val empty = if (groupForm && pref is androidx.preference.TwoStatePreference) summaryView.text.isNullOrEmpty() else summary.isEmpty()
-        summaryView.visibility = if (empty) View.GONE else View.VISIBLE
+        val showBadge = adapter is SettingsRowAdapter && bindChoiceBadge(
+            rootRow, widgetFrame,
+            if (!empty && !isSensitiveValue && pref.isDisplayedChoice(summary)) summary else "",
+            list.measuredWidth - list.paddingLeft - list.paddingRight,
+            helpMessage.isNotEmpty(), pref.isEnabled,
+        )
+        summaryView.visibility = if (empty || showBadge) View.GONE else View.VISIBLE
         summaryView.isSingleLine = false
         summaryView.maxLines = if (multiline) Int.MAX_VALUE else if (isUrl) 1 else 2
         summaryView.ellipsize = if (multiline) {
@@ -1868,6 +1934,13 @@ private fun attachPreferenceInfoHelper(
                 iconDrawable = pref?.icon,
             )
         }
+    }
+
+    val settingsAdapter = list.adapter as? SettingsRowAdapter
+    if (settingsAdapter != null) {
+        settingsAdapter.decorate = ::updateRowInfoButton
+        for (index in 0 until list.childCount) updateRowInfoButton(list.getChildAt(index))
+        return
     }
 
     list.addOnChildAttachStateChangeListener(object : androidx.recyclerview.widget.RecyclerView.OnChildAttachStateChangeListener {

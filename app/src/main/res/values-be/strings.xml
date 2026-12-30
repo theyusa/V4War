@@ -3827,14 +3827,15 @@
     <string name="grp_override_utls_tip">Захоўваецца пасля абнаўленняў падпіскі. Прымусова ўжывае абраны адбітак uTLS для ўсіх сервераў TLS і REALITY гэтай падпіскі.</string>
     <string name="grp_override_remote_dns">Перавызначэнне аддаленага DNS</string>
     <string name="grp_override_remote_dns_tip">Захоўваецца пасля абнаўленняў падпіскі. Перавызначае аддалены DNS пры падключэнні да сервера з гэтай падпіскі (напр. https://1.1.1.1/dns-query). Пакіньце пустым для стандартнага.</string>
-    <string name="live_bg_meow_circles">Плывучыя колы</string>
-    <string name="live_bg_meow_ripples">Рабізна</string>
-    <string name="live_bg_meow_mesh">Сетка</string>
-    <string name="live_bg_meow_space">Палёт сярод зорак</string>
-    <string name="live_bg_meow_shapes">3D-фігуры</string>
-    <string name="live_bg_meow_snow">Сняжынкі</string>
-    <string name="live_bg_meow_grid">Хвалевая сетка</string>
-    <string name="live_bg_meow_particles">Сувязі часціц</string>
-    <string name="live_bg_meow_lava">Лава</string>
-    <string name="live_bg_meow_random">Выпадковы пры запуску</string>
+    <string name="live_bg_motion_circles">Плывучыя колы</string>
+    <string name="live_bg_motion_ripples">Рабізна</string>
+    <string name="live_bg_motion_mesh">Сетка</string>
+    <string name="live_bg_motion_space">Палёт сярод зорак</string>
+    <string name="live_bg_motion_shapes">3D-фігуры</string>
+    <string name="live_bg_motion_snow">Сняжынкі</string>
+    <string name="live_bg_motion_grid">Хвалевая сетка</string>
+    <string name="live_bg_motion_particles">Сувязі часціц</string>
+    <string name="live_bg_motion_lava">Лава</string>
+    <string name="live_bg_motion_random">Выпадковы пры запуску</string>
+    <string name="live_bg_cat_motion">Рух і атмасфера</string>
 </resources>

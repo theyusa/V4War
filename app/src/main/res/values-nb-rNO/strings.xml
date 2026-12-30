@@ -3750,14 +3750,15 @@
     <string name="grp_override_utls_tip">Bevares på tvers av abonnementsoppdateringer. Tvinger valgt uTLS-fingeravtrykk på alle TLS- og REALITY-servere i dette abonnementet.</string>
     <string name="grp_override_remote_dns">Overstyr ekstern DNS</string>
     <string name="grp_override_remote_dns_tip">Bevares på tvers av abonnementsoppdateringer. Overstyrer ekstern DNS ved tilkobling til en server i dette abonnementet (f.eks. https://1.1.1.1/dns-query). La stå tom for standard.</string>
-    <string name="live_bg_meow_circles">Svevende sirkler</string>
-    <string name="live_bg_meow_ripples">Ringer i vann</string>
-    <string name="live_bg_meow_mesh">Nett</string>
-    <string name="live_bg_meow_space">Stjerneflukt</string>
-    <string name="live_bg_meow_shapes">3D-former</string>
-    <string name="live_bg_meow_snow">Snøfnugg</string>
-    <string name="live_bg_meow_grid">Bølgerutenett</string>
-    <string name="live_bg_meow_particles">Partikkellenker</string>
-    <string name="live_bg_meow_lava">Lava</string>
-    <string name="live_bg_meow_random">Tilfeldig ved oppstart</string>
+    <string name="live_bg_motion_circles">Svevende sirkler</string>
+    <string name="live_bg_motion_ripples">Ringer i vann</string>
+    <string name="live_bg_motion_mesh">Nett</string>
+    <string name="live_bg_motion_space">Stjerneflukt</string>
+    <string name="live_bg_motion_shapes">3D-former</string>
+    <string name="live_bg_motion_snow">Snøfnugg</string>
+    <string name="live_bg_motion_grid">Bølgerutenett</string>
+    <string name="live_bg_motion_particles">Partikkellenker</string>
+    <string name="live_bg_motion_lava">Lava</string>
+    <string name="live_bg_motion_random">Tilfeldig ved oppstart</string>
+    <string name="live_bg_cat_motion">Bevegelse og stemning</string>
 </resources>

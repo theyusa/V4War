@@ -3723,14 +3723,15 @@
     <string name="grp_override_utls_tip">訂閱更新後仍然保留。強制為此訂閱中的所有 TLS 與 REALITY 伺服器套用所選 uTLS 指紋。</string>
     <string name="grp_override_remote_dns">覆寫遠端 DNS</string>
     <string name="grp_override_remote_dns_tip">訂閱更新後仍然保留。連線此訂閱中的伺服器時覆寫遠端 DNS（例如 https://1.1.1.1/dns-query）。留空則保持預設。</string>
-    <string name="live_bg_meow_circles">漂浮圓環</string>
-    <string name="live_bg_meow_ripples">漣漪</string>
-    <string name="live_bg_meow_mesh">漸層網格</string>
-    <string name="live_bg_meow_space">星際穿梭</string>
-    <string name="live_bg_meow_shapes">3D 幾何體</string>
-    <string name="live_bg_meow_snow">雪花</string>
-    <string name="live_bg_meow_grid">波浪網格</string>
-    <string name="live_bg_meow_particles">粒子連線</string>
-    <string name="live_bg_meow_lava">熔岩</string>
-    <string name="live_bg_meow_random">啟動時隨機</string>
+    <string name="live_bg_motion_circles">漂浮圓環</string>
+    <string name="live_bg_motion_ripples">漣漪</string>
+    <string name="live_bg_motion_mesh">漸層網格</string>
+    <string name="live_bg_motion_space">星際穿梭</string>
+    <string name="live_bg_motion_shapes">3D 幾何體</string>
+    <string name="live_bg_motion_snow">雪花</string>
+    <string name="live_bg_motion_grid">波浪網格</string>
+    <string name="live_bg_motion_particles">粒子連線</string>
+    <string name="live_bg_motion_lava">熔岩</string>
+    <string name="live_bg_motion_random">啟動時隨機</string>
+    <string name="live_bg_cat_motion">動態與氛圍</string>
 </resources>

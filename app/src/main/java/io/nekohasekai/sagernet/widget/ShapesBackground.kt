@@ -1,4 +1,4 @@
-// Adapted from MeowBox ui/background/presets for Android Canvas (GPL-3.0-or-later).
+// Canvas motion background presets (GPL-3.0-or-later).
 package io.nekohasekai.sagernet.widget
 
 import android.graphics.Canvas
@@ -6,7 +6,7 @@ import android.graphics.Paint
 import android.graphics.Path
 import kotlin.math.*
 
-internal class MeowShapes {
+internal class ShapesBackground {
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val configs =
         listOf(

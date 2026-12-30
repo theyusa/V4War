@@ -1,4 +1,4 @@
-// Adapted from MeowBox ui/background/presets for Android Canvas (GPL-3.0-or-later).
+// Canvas motion background presets (GPL-3.0-or-later).
 package io.nekohasekai.sagernet.widget
 
 import android.graphics.Canvas
@@ -38,7 +38,7 @@ half4 main(float2 p) {
 
 private const val BLOB_COUNT = 8
 
-internal class MeowLava(private val colors: IntArray, dark: Boolean) {
+internal class LavaBackground(private val colors: IntArray, dark: Boolean) {
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val blobs = LavaBlobs()
     private val alpha = if (dark) 0.14f else 0.11f

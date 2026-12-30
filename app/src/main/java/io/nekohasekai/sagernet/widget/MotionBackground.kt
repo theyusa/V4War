@@ -1,4 +1,4 @@
-// Adapted from MeowBox ui/background/presets for Android Canvas (GPL-3.0-or-later).
+// Canvas motion background presets (GPL-3.0-or-later).
 package io.nekohasekai.sagernet.widget
 
 import android.graphics.Canvas
@@ -7,12 +7,12 @@ import android.graphics.Paint
 import android.graphics.Path
 import kotlin.math.*
 
-internal class MeowBackground(private val colors: IntArray, dark: Boolean) {
+internal class MotionBackground(private val colors: IntArray, dark: Boolean) {
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val snowColor = if (dark) Color.WHITE else 0xff4a5f7a.toInt()
-    private val mesh by lazy { MeowMesh() }
-    private val shapes by lazy { MeowShapes() }
-    private val lava by lazy { MeowLava(colors, dark) }
+    private val mesh by lazy { MeshBackground() }
+    private val shapes by lazy { ShapesBackground() }
+    private val lava by lazy { LavaBackground(colors, dark) }
     private val twoPi = 2f * PI.toFloat()
 
     fun draw(canvas: Canvas, style: Int, width: Float, height: Float, dp: Float, seconds: Float) {
@@ -20,15 +20,15 @@ internal class MeowBackground(private val colors: IntArray, dark: Boolean) {
         val density = minOf(dp, width / 340f, height / 480f)
         val ms = seconds * 1000f
         when (style) {
-            LiveBackgroundView.STYLE_MEOW_CIRCLES -> circles(canvas, width, height, density, seconds)
-            LiveBackgroundView.STYLE_MEOW_RIPPLES -> rings(canvas, width, height, density, ms)
-            LiveBackgroundView.STYLE_MEOW_MESH -> mesh.draw(canvas, width, height, density, ms, colors)
-            LiveBackgroundView.STYLE_MEOW_SPACE -> space(canvas, width, height, density, seconds)
-            LiveBackgroundView.STYLE_MEOW_SHAPES -> shapes.draw(canvas, width, height, density, ms, colors)
-            LiveBackgroundView.STYLE_MEOW_SNOW -> snow(canvas, width, height, density, seconds)
-            LiveBackgroundView.STYLE_MEOW_GRID -> grid(canvas, width, height, max(density, dp * 0.4f), ms)
-            LiveBackgroundView.STYLE_MEOW_PARTICLES -> particles(canvas, width, height, density, seconds)
-            LiveBackgroundView.STYLE_MEOW_LAVA -> lava.draw(canvas, width, height, density, ms)
+            LiveBackgroundView.STYLE_MOTION_CIRCLES -> circles(canvas, width, height, density, seconds)
+            LiveBackgroundView.STYLE_MOTION_RIPPLES -> rings(canvas, width, height, density, ms)
+            LiveBackgroundView.STYLE_MOTION_MESH -> mesh.draw(canvas, width, height, density, ms, colors)
+            LiveBackgroundView.STYLE_MOTION_SPACE -> space(canvas, width, height, density, seconds)
+            LiveBackgroundView.STYLE_MOTION_SHAPES -> shapes.draw(canvas, width, height, density, ms, colors)
+            LiveBackgroundView.STYLE_MOTION_SNOW -> snow(canvas, width, height, density, seconds)
+            LiveBackgroundView.STYLE_MOTION_GRID -> grid(canvas, width, height, max(density, dp * 0.4f), ms)
+            LiveBackgroundView.STYLE_MOTION_PARTICLES -> particles(canvas, width, height, density, seconds)
+            LiveBackgroundView.STYLE_MOTION_LAVA -> lava.draw(canvas, width, height, density, ms)
         }
     }
 

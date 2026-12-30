@@ -1,0 +1,13 @@
+<resources>
+    <string name="live_bg_cat_motion">Motion &amp; ambient</string>
+    <string name="live_bg_motion_circles">Floating circles</string>
+    <string name="live_bg_motion_ripples">Ripples</string>
+    <string name="live_bg_motion_mesh">Mesh</string>
+    <string name="live_bg_motion_space">Star flight</string>
+    <string name="live_bg_motion_shapes">3D shapes</string>
+    <string name="live_bg_motion_snow">Snowflakes</string>
+    <string name="live_bg_motion_grid">Wave grid</string>
+    <string name="live_bg_motion_particles">Particle links</string>
+    <string name="live_bg_motion_lava">Lava</string>
+    <string name="live_bg_motion_random">Random on launch</string>
+</resources>

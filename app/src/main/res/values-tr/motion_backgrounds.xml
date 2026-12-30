@@ -1,0 +1,13 @@
+<resources>
+    <string name="live_bg_cat_motion">Hareket ve ambiyans</string>
+    <string name="live_bg_motion_circles">Yüzen daireler</string>
+    <string name="live_bg_motion_ripples">Su halkaları</string>
+    <string name="live_bg_motion_mesh">Üçgen ağ</string>
+    <string name="live_bg_motion_space">Yıldız yolculuğu</string>
+    <string name="live_bg_motion_shapes">3B şekiller</string>
+    <string name="live_bg_motion_snow">Kar taneleri</string>
+    <string name="live_bg_motion_grid">Dalgalı ızgara</string>
+    <string name="live_bg_motion_particles">Parçacık ağı</string>
+    <string name="live_bg_motion_lava">Lav</string>
+    <string name="live_bg_motion_random">Açılışta rastgele</string>
+</resources>
