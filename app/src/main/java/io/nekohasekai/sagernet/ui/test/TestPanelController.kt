@@ -128,6 +128,8 @@ class TestPanelController(
     private val stopOtherAction: Chip = root.findViewById(R.id.test_panel_action_stop_other)
     private val body: TestPanelScrollView = root.findViewById(R.id.test_panel_body)
     private val okCount: TextView = root.findViewById(R.id.test_panel_ok_count)
+    private val stalledColumn: View = root.findViewById(R.id.test_panel_stalled_column)
+    private val stalledCount: TextView = root.findViewById(R.id.test_panel_stalled_count)
     private val failedCount: TextView = root.findViewById(R.id.test_panel_failed_count)
     private val pendingCount: TextView = root.findViewById(R.id.test_panel_pending_count)
     private val pendingLabel: TextView = root.findViewById(R.id.test_panel_pending_label)
@@ -164,6 +166,9 @@ class TestPanelController(
 
     @ColorInt
     private val okColor = TestFormat.latencyColor(1)
+
+    @ColorInt
+    private val stalledColor = TestFormat.latencyColor(io.nekohasekai.sagernet.database.ProxyEntity.LATENCY_STALLED)
 
     @ColorInt
     private val uploadColor = companionColor(accent)
@@ -288,6 +293,7 @@ class TestPanelController(
         if (!side || rtl) shape.setTopRightCorner(CornerFamily.ROUNDED, radius)
         root.shapeAppearanceModel = shape.build()
         progress.okColor = okColor
+        progress.stalledColor = stalledColor
         progress.failedColor = FAILED_COLOR
         progress.testingColor = ColorUtils.setAlphaComponent(accent, 0x73)
         progress.trackColor = trackColor
@@ -298,6 +304,7 @@ class TestPanelController(
         chart.gridColor = trackColor
         chart.labelColor = textSecondary
         okCount.setTextColor(okColor)
+        stalledCount.setTextColor(stalledColor)
         failedCount.setTextColor(FAILED_COLOR)
         latencyTitle.setTextColor(accent)
         countryTitle.setTextColor(accent)
@@ -514,6 +521,7 @@ class TestPanelController(
     private fun renderProgress(s: TestUiState) {
         progress.setCounts(
             s.ok, s.failed, if (s.running) s.testing else 0, s.total, s.running && s.total == 0, s.testingProgress,
+            stalled = s.stalled,
         )
         progress.contentDescription =
             context.getString(R.string.test_panel_progress_description, s.done, s.total, s.ok, s.failed)
@@ -554,6 +562,8 @@ class TestPanelController(
 
     private fun renderBody(s: TestUiState) {
         okCount.setTextIfChanged(s.ok.toString())
+        stalledColumn.isVisible = s.kind == TestSpec.KIND_URL || s.stalled > 0
+        if (stalledColumn.isVisible) stalledCount.setTextIfChanged(s.stalled.toString())
         failedCount.setTextIfChanged(s.failed.toString())
         pendingCount.setTextIfChanged(s.pending.toString())
         pendingLabel.setTextIfChanged(
@@ -591,6 +601,9 @@ class TestPanelController(
         item(TestFormat.latencyColor(1), context.getString(R.string.test_panel_band_fast), bands[0])
         item(TestFormat.latencyColor(101), context.getString(R.string.test_panel_band_medium), bands[1])
         item(TestFormat.latencyColor(301), context.getString(R.string.test_panel_band_slow), bands[2])
+        if (data.stalled > 0) {
+            item(stalledColor, context.getString(R.string.test_panel_stalled), data.stalled)
+        }
         item(TestFormat.latencyColor(-1), context.getString(R.string.test_panel_failed), data.failed)
         if (data.connectOnly > 0) {
             item(TestFormat.latencyColor(-2), context.getString(R.string.test_panel_band_connect_only), data.connectOnly)
@@ -747,7 +760,7 @@ class TestPanelController(
     private fun summaryText(s: TestUiState): String {
         if (s.testCurrent) return currentSummary(s)
         val elapsed = TestFormat.duration(context, s.finishedAt - s.startedAt)
-        val tested = s.ok + s.failed
+        val tested = s.ok + s.stalled + s.failed
         val head = if (s.cancelled) {
             context.getString(R.string.test_panel_summary_stopped, tested, s.total, elapsed)
         } else {
@@ -774,8 +787,9 @@ class TestPanelController(
     }
 
     private fun currentSummary(s: TestUiState): String {
-        val row = s.rows.values.firstOrNull { it.ok || it.failed }
+        val row = s.rows.values.firstOrNull { it.ok || it.stalled || it.failed }
             ?: return context.getString(R.string.test_panel_stage_cancelled)
+        if (row.stalled) return context.getString(R.string.test_stalled)
         if (row.failed) return context.getString(R.string.test_panel_current_unavailable, row.error)
         return when {
             s.kind == TestSpec.KIND_IP -> listOf(TestFormat.flag(row.country), row.ip).filter { it.isNotEmpty() }

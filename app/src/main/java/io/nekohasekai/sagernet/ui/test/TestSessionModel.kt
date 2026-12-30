@@ -43,12 +43,14 @@ internal class TestSessionModel(
 
     private var done = 0
     private var ok = 0
+    private var stalled = 0
     private var failed = 0
     private var testing = 0
 
     private val bins = IntArray(LatencyHistogram.BIN_COUNT)
     private var binsFailed = 0
     private var binsConnectOnly = 0
+    private var binsStalled = 0
     private var histogram = LatencyHistogram()
     private var histogramDirty = false
 
@@ -136,8 +138,19 @@ internal class TestSessionModel(
 
     fun onUrlResult(profileId: Long, latency: Int, error: String) {
         val ok = ProxyEntity.isWorking(latency)
-        val aborted = !ok && (latency == 0 || ProxyEntity.isTestAborted(error))
-        put(profileId, RowState(RowPhase.DONE, latency = latency, error = error, ok = ok, failed = !ok && !aborted))
+        val isStalled = latency == ProxyEntity.LATENCY_STALLED
+        val aborted = !ok && !isStalled && (latency == 0 || ProxyEntity.isTestAborted(error))
+        put(
+            profileId,
+            RowState(
+                RowPhase.DONE,
+                latency = latency,
+                error = error,
+                ok = ok,
+                stalled = isStalled,
+                failed = !ok && !isStalled && !aborted,
+            ),
+        )
     }
 
     fun onIpResult(profileId: Long, ip: String, country: String, error: String) {
@@ -261,7 +274,7 @@ internal class TestSessionModel(
             rowsDirty = false
         }
         if (histogramDirty) {
-            histogram = LatencyHistogram(bins.toList(), binsFailed, binsConnectOnly)
+            histogram = LatencyHistogram(bins.toList(), binsFailed, binsConnectOnly, binsStalled)
             histogramDirty = false
         }
         if (countriesDirty) {
@@ -296,6 +309,7 @@ internal class TestSessionModel(
             total = total,
             done = done,
             ok = ok,
+            stalled = stalled,
             failed = failed,
             rows = rowsSnapshot,
             startedAt = startedAt,
@@ -415,12 +429,13 @@ internal class TestSessionModel(
 
     private fun count(id: Long, row: RowState) {
         done++
-        if (row.ok) ok++ else if (row.failed) failed++
+        if (row.ok) ok++ else if (row.stalled) stalled++ else if (row.failed) failed++
         when (kind) {
             TestSpec.KIND_URL -> {
                 when {
                     row.ok && row.latency > 0 -> bins[LatencyHistogram.binOf(row.latency)]++
                     row.ok -> binsConnectOnly++
+                    row.stalled -> binsStalled++
                     row.failed -> binsFailed++
                 }
                 histogramDirty = true
@@ -457,10 +472,12 @@ internal class TestSessionModel(
     private fun recount() {
         done = 0
         ok = 0
+        stalled = 0
         failed = 0
         bins.fill(0)
         binsFailed = 0
         binsConnectOnly = 0
+        binsStalled = 0
         countryCounts.clear()
         ips.clear()
         working.clear()

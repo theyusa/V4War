@@ -34,8 +34,10 @@ class LatencyHistogramView @JvmOverloads constructor(
     private val binColors = IntArray(LatencyHistogram.BIN_COUNT) {
         TestFormat.latencyColor(LatencyHistogram.sampleOf(it))
     }
+    private val stalledColor = TestFormat.latencyColor(ProxyEntity.LATENCY_STALLED)
     private val failedColor = TestFormat.latencyColor(-1)
     private val connectOnlyColor = TestFormat.latencyColor(ProxyEntity.LATENCY_CONNECT_ONLY)
+    private val stalledLabel = context.getString(R.string.test_panel_axis_stalled)
     private val failedLabel = context.getString(R.string.test_panel_axis_failed)
     private val connectOnlyLabel = context.getString(R.string.test_panel_axis_connect_only)
 
@@ -79,11 +81,13 @@ class LatencyHistogramView @JvmOverloads constructor(
         val topY = paddingTop + textHeight + 4 * density
         if (right <= left || baseY <= topY) return
 
-        val extraSlots = if (data.connectOnly > 0) 2 else 1
+        val showStalled = data.stalled > 0
+        val showConnectOnly = data.connectOnly > 0
+        val extraSlots = 1 + (if (showStalled) 1 else 0) + (if (showConnectOnly) 1 else 0)
         val slotW = (right - left) / (n + GAP_SLOTS + extraSlots)
         val barW = slotW * 0.74f
         val radius = min(barW / 2, 2 * density)
-        var maxCount = max(data.failed, data.connectOnly)
+        var maxCount = max(max(data.failed, data.stalled), data.connectOnly)
         for (count in bins) maxCount = max(maxCount, count)
         maxCount = max(maxCount, 1)
         val plotH = baseY - topY
@@ -104,13 +108,18 @@ class LatencyHistogramView @JvmOverloads constructor(
         }
 
         for (i in 0 until n) drawBar(i.toFloat(), bins[i], binColors[i])
-        val failedSlot = n + GAP_SLOTS
+        val extraStart = n + GAP_SLOTS
+        var nextSlot = extraStart
+        val stalledSlot = if (showStalled) nextSlot++ else -1f
+        val failedSlot = nextSlot++
+        val connectSlot = if (showConnectOnly) nextSlot else -1f
+        if (showStalled) drawBar(stalledSlot, data.stalled, stalledColor)
         drawBar(failedSlot, data.failed, failedColor)
-        if (data.connectOnly > 0) drawBar(failedSlot + 1, data.connectOnly, connectOnlyColor)
+        if (showConnectOnly) drawBar(connectSlot, data.connectOnly, connectOnlyColor)
 
         axisPaint.color = axisColor
         canvas.drawLine(left, baseY, left + n * slotW, baseY, axisPaint)
-        canvas.drawLine(left + failedSlot * slotW, baseY, right, baseY, axisPaint)
+        canvas.drawLine(left + extraStart * slotW, baseY, right, baseY, axisPaint)
 
         // Ticks at the band edges (bins 5 and 10) and at 1 s; the last bin is open ("2s+").
         val labelY = baseY + 4 * density + textHeight
@@ -124,9 +133,12 @@ class LatencyHistogramView @JvmOverloads constructor(
             canvas.drawText(text, x, labelY, labelPaint)
         }
         canvas.drawText(OPEN_BIN_LABEL, left + (n - 0.5f) * slotW, labelY, labelPaint)
+        if (showStalled) {
+            canvas.drawText(stalledLabel, left + (stalledSlot + 0.5f) * slotW, labelY, labelPaint)
+        }
         canvas.drawText(failedLabel, left + (failedSlot + 0.5f) * slotW, labelY, labelPaint)
-        if (data.connectOnly > 0) {
-            canvas.drawText(connectOnlyLabel, left + (failedSlot + 1.5f) * slotW, labelY, labelPaint)
+        if (showConnectOnly) {
+            canvas.drawText(connectOnlyLabel, left + (connectSlot + 0.5f) * slotW, labelY, labelPaint)
         }
     }
 

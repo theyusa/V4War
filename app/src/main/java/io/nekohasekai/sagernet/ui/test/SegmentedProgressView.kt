@@ -32,6 +32,9 @@ class SegmentedProgressView @JvmOverloads constructor(
     var okColor = 0xFF43A047.toInt()
 
     @ColorInt
+    var stalledColor = 0xFFF9A825.toInt()
+
+    @ColorInt
     var failedColor = 0xFFE53935.toInt()
 
     @ColorInt
@@ -41,6 +44,7 @@ class SegmentedProgressView @JvmOverloads constructor(
     var trackColor = 0x1F808080
 
     private var ok = 0
+    private var stalled = 0
     private var failed = 0
     private var testing = 0
     private var total = 0
@@ -48,12 +52,19 @@ class SegmentedProgressView @JvmOverloads constructor(
     private var progress: TestingProgress? = null
 
     fun setCounts(
-        ok: Int, failed: Int, testing: Int, total: Int, indeterminate: Boolean, progress: TestingProgress? = null,
+        ok: Int,
+        failed: Int,
+        testing: Int,
+        total: Int,
+        indeterminate: Boolean,
+        progress: TestingProgress? = null,
+        stalled: Int = 0,
     ) {
-        if (this.ok == ok && this.failed == failed && this.testing == testing && this.total == total &&
-            this.indeterminate == indeterminate && this.progress == progress
+        if (this.ok == ok && this.stalled == stalled && this.failed == failed && this.testing == testing &&
+            this.total == total && this.indeterminate == indeterminate && this.progress == progress
         ) return
         this.ok = ok
+        this.stalled = stalled
         this.failed = failed
         this.testing = testing
         this.total = total
@@ -96,6 +107,7 @@ class SegmentedProgressView @JvmOverloads constructor(
         } else if (total > 0) {
             var x = left
             x = segment(canvas, x, right, top, bottom, ok, w * ok / total, okColor)
+            x = segment(canvas, x, right, top, bottom, stalled, w * stalled / total, stalledColor)
             x = segment(canvas, x, right, top, bottom, failed, w * failed / total, failedColor)
             val slot = w * testing / total
             val p = progress

@@ -31,9 +31,6 @@ internal class UrlTestRunner(session: TestSession) : LatencySweep(session) {
         Mobile.startURLTest(null, CoreRuntime.platform, request, Handler(probe::profileOf, emit, done))
     }
 
-    override fun retry(result: ProbeResult): Boolean =
-        result.measured && !result.connectOnly && isProbeTimeout(result.error)
-
     override fun report(results: List<ProbeResult>) {
         for (r in results) {
             if (r.profileId <= 0L || ProxyEntity.isTestAborted(r.error)) continue

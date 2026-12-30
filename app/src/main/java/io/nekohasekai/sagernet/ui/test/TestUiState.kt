@@ -18,9 +18,10 @@ data class RowState(
     val country: String = "",
     val ip: String = "",
     val ok: Boolean = false,
+    val stalled: Boolean = false,
     val failed: Boolean = false,
 ) {
-    val aborted: Boolean get() = phase == RowPhase.DONE && !ok && !failed
+    val aborted: Boolean get() = phase == RowPhase.DONE && !ok && !stalled && !failed
 }
 
 /** Why a session ended without (all of) its results. */
@@ -40,11 +41,12 @@ data class RankedResult(
 
 data class CountryCount(val code: String, val count: Int)
 
-/** Latency counts per bin (upper bounds [EDGES], the last bin is open) plus failures and VPN connect-only results. */
+/** Latency counts per bin (upper bounds [EDGES], the last bin is open) plus stalled, failed, and VPN connect-only results. */
 data class LatencyHistogram(
     val bins: List<Int> = List(BIN_COUNT) { 0 },
     val failed: Int = 0,
     val connectOnly: Int = 0,
+    val stalled: Int = 0,
 ) {
     /** Counts of the desktop colour bands ≤100 ms, ≤300 ms, >300 ms. */
     fun bandCounts(): IntArray {
@@ -117,6 +119,7 @@ data class TestUiState(
     val total: Int = 0,
     val done: Int = 0,
     val ok: Int = 0,
+    val stalled: Int = 0,
     val failed: Int = 0,
     val rows: Map<Long, RowState> = emptyMap(),
     val startedAt: Long = 0L,
@@ -150,7 +153,7 @@ data class TestUiState(
 
     val pending: Int get() = (total - done).coerceAtLeast(0)
 
-    val aborted: Int get() = (done - ok - failed).coerceAtLeast(0)
+    val aborted: Int get() = (done - ok - stalled - failed).coerceAtLeast(0)
 
     /** Speed sessions ranked by latency (country lookups only). */
     val countryMode: Boolean get() = kind == TestSpec.KIND_SPEED && speedMode == SPEED_MODE_COUNTRY
