@@ -1,3 +1,14 @@
+#### 3.1.4
+
+* Bump release version to `3.1.4` (`VERSION_CODE=141`).
+* **AdBlock Engine & Diagnostics:** Separate filter exceptions (`@@||`) and reject invalid list updates with resilient filter generations, add routing rule policies and diagnostics, add optional **CNAME uncloaking**, and expose temporary exceptions with contextual logs.
+* **TLS `skip-cert-verify` Across All Protocols:** Parse `skip-cert-verify`, `skip_cert_verify`, `allow-insecure`, and `insecure` aliases consistently across VMess (v2rayN), sing-box TLS, Xray TLS, and MASQUE imports, fixing `x509` IP certificate verification errors on public subscriptions.
+* **Hardened In-Memory `.zip` Subscriptions & File Import:** Add `ZipConfigExtractor` to safely unpack `.zip` subscription feeds (e.g., Hiddify Manager `/wireguard/` & `/openvpn/` bundles) and local `.zip` archives entirely in memory with zip-bomb, path-traversal, nested-archive, executable, and binary-payload protection.
+* **Faster URL Tests & Stalls Panel:** Raise default `test_concurrent` from `4` to `10` and remove the redundant timeout retry pass in `UrlTestRunner`; add a dedicated **Stalls** column, progress bar segment, and histogram bar so stalled servers are tracked separately from failures and excluded from "Remove unavailable".
+* **Profile List, Toolbar & Card Polish:** Synchronize Profile list display toggles 1:1 between **Settings → Appearance → Profile list** and **Profiles → Menu → Show**; fix the clipped `+` pill button and `PillToolbar` layout loop; eliminate the empty gap when addresses are hidden and keep traffic/speed indicators neatly aligned across multi-badge cards.
+* **Route Settings & Active Rule Matches:** Rename the Route Settings tile and screen title to **Route settings**, fix `SettingsFragment` toolbar title synchronization, and switch **Active Rule Matches** (`RouteInspector`) to `SingBoxApiClient` gRPC-web with clear guidance for ByeDPI and disabled API states.
+* **Clean Log Export & Manual Sync Hygiene:** Deduplicate exported logs in `LogExport` by exporting `core.log` once instead of duplicating `sing-box.log`/`xray.log`/`app.log`, and switch `sync-core.yml` to manual-only dispatch without automatic Pre-release publishing.
+
 #### 3.1.3
 
 * **Hotfix (Root Mode Crash):** Fix `CannotPostForegroundServiceNotificationException: Bad notification for startForeground` when starting VPN in Root Mode by replacing the deleted legacy `"service-proxy"` notification channel ID in `RootTunService` with `SagerNet.CHANNEL_SERVICE_PROXY` (`service-proxy-v2`).
