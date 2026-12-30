@@ -29,9 +29,14 @@ class TypeLineLayout @JvmOverloads constructor(
     private lateinit var result: TextView
     private lateinit var traffic: TextView
 
+    /** Where [traffic] is placed relative to [type] (badges) and [result] (latency/exit IP). */
+    private enum class TrafficSlot { NONE, WITH_BADGES, WITH_RESULT, OWN_LINE }
+
     /** The last measure kept the result beside the type; else its own line is [resultLineHeight] tall. */
     private var inline = true
+    private var trafficSlot = TrafficSlot.NONE
     private var resultLineHeight = 0
+    private var badgeLineHeight = 0
 
     override fun onFinishInflate() {
         super.onFinishInflate()
@@ -53,24 +58,58 @@ class TypeLineLayout @JvmOverloads constructor(
             if (bounded) MeasureSpec.makeMeasureSpec(size.coerceAtLeast(0), MeasureSpec.AT_MOST) else free
 
         type.measure(upTo(content), free)
-        if (!traffic.isGone) traffic.measure(upTo(content - type.measuredWidth - gap), free)
+        if (!traffic.isGone) traffic.measure(upTo(content), free)
         if (!progress.isGone) progress.measure(free, free)
         if (!result.isGone) result.measure(free, free)
-        val trafficWidth = if (traffic.isGone) 0 else gap + traffic.measuredWidth
-        val resultWidth = resultWidth()
-        inline = resultWidth == 0 || type.measuredWidth + gap + resultWidth + trafficWidth <= content
+
+        val hasTraffic = !traffic.isGone
+        val trafficW = if (hasTraffic) traffic.measuredWidth else 0
+        val trafficGapW = if (hasTraffic) gap + trafficW else 0
+        val resultW = resultWidth()
+
+        val allOnOneLine = resultW == 0 || type.measuredWidth + gap + resultW + trafficGapW <= content
+        val badgesAndTrafficFit = !hasTraffic || type.measuredWidth + gap + trafficW <= content
+        inline = allOnOneLine && badgesAndTrafficFit
 
         val width: Int
         val height: Int
         if (inline) {
+            trafficSlot = if (hasTraffic) TrafficSlot.WITH_BADGES else TrafficSlot.NONE
             resultLineHeight = 0
-            width = type.measuredWidth + (if (resultWidth > 0) gap + resultWidth else 0) + trafficWidth
-            height = max(textHeight(type, result, traffic), heightOf(progress))
+            badgeLineHeight = max(textHeight(type, result, traffic), heightOf(progress))
+            width = type.measuredWidth + (if (resultW > 0) gap + resultW else 0) + trafficGapW
+            height = badgeLineHeight
         } else {
-            if (!result.isGone) result.measure(upTo(content - leadWidth()), free)
-            resultLineHeight = max(heightOf(progress), heightOf(result))
-            width = max(resultWidth(), type.measuredWidth + trafficWidth)
-            height = resultLineHeight + lineGap + textHeight(type, traffic)
+            val resultAndTrafficFit = hasTraffic && resultW > 0 && resultW + gap + trafficW <= content
+            trafficSlot = when {
+                !hasTraffic -> TrafficSlot.NONE
+                badgesAndTrafficFit -> TrafficSlot.WITH_BADGES
+                resultAndTrafficFit -> TrafficSlot.WITH_RESULT
+                else -> TrafficSlot.OWN_LINE
+            }
+            if (!result.isGone) {
+                val maxResultW = if (trafficSlot == TrafficSlot.WITH_RESULT) {
+                    content - leadWidth() - gap - trafficW
+                } else {
+                    content - leadWidth()
+                }
+                result.measure(upTo(maxResultW), free)
+            }
+            val measuredResultW = resultWidth()
+            resultLineHeight = when {
+                measuredResultW == 0 -> 0
+                trafficSlot == TrafficSlot.WITH_RESULT -> max(heightOf(progress), textHeight(result, traffic))
+                else -> max(heightOf(progress), heightOf(result))
+            }
+            badgeLineHeight = if (trafficSlot == TrafficSlot.WITH_BADGES) textHeight(type, traffic) else heightOf(type)
+            val topLineW = if (trafficSlot == TrafficSlot.WITH_RESULT) measuredResultW + gap + trafficW else measuredResultW
+            val midLineW = if (trafficSlot == TrafficSlot.WITH_BADGES) type.measuredWidth + gap + trafficW else type.measuredWidth
+            val botLineW = if (trafficSlot == TrafficSlot.OWN_LINE) trafficW else 0
+            width = max(topLineW, max(midLineW, botLineW))
+            var totalH = badgeLineHeight
+            if (resultLineHeight > 0) totalH += resultLineHeight + lineGap
+            if (trafficSlot == TrafficSlot.OWN_LINE) totalH += lineGap + heightOf(traffic)
+            height = totalH
         }
         setMeasuredDimension(
             resolveSize(width + paddingLeft + paddingRight, widthMeasureSpec),
@@ -93,21 +132,31 @@ class TypeLineLayout @JvmOverloads constructor(
         val resultHeight = if (inline) contentHeight else resultLineHeight
         if (!progress.isGone) place(progress, resultX, paddingTop + (resultHeight - progress.measuredHeight) / 2)
         if (!result.isGone) {
-            val offset = if (inline) {
-                textTop(result, resultHeight, type, result, traffic)
-            } else {
-                (resultHeight - result.measuredHeight) / 2
+            val offset = when {
+                inline -> textTop(result, resultHeight, type, result, traffic)
+                trafficSlot == TrafficSlot.WITH_RESULT -> textTop(result, resultHeight, result, traffic)
+                else -> (resultHeight - result.measuredHeight) / 2
             }
             place(result, resultX + leadWidth(), paddingTop + offset)
         }
 
-        val lineTop = if (inline) paddingTop else paddingTop + resultLineHeight + lineGap
-        val lineHeight = if (inline) contentHeight else contentHeight - resultLineHeight - lineGap
-        val line = if (inline) arrayOf(type, result, traffic) else arrayOf(type, traffic)
-        place(type, 0, lineTop + textTop(type, lineHeight, *line))
+        val badgeTop = if (inline || resultLineHeight == 0) paddingTop else paddingTop + resultLineHeight + lineGap
+        val badgeH = if (inline) contentHeight else badgeLineHeight
+        val badgeLine = when {
+            inline -> arrayOf(type, result, traffic)
+            trafficSlot == TrafficSlot.WITH_BADGES -> arrayOf(type, traffic)
+            else -> arrayOf(type)
+        }
+        place(type, 0, badgeTop + textTop(type, badgeH, *badgeLine))
+
         if (!traffic.isGone) {
-            val x = end - paddingLeft - traffic.measuredWidth
-            place(traffic, x, lineTop + textTop(traffic, lineHeight, *line))
+            val endX = (end - paddingLeft - traffic.measuredWidth).coerceAtLeast(0)
+            when (trafficSlot) {
+                TrafficSlot.WITH_BADGES -> place(traffic, endX, badgeTop + textTop(traffic, badgeH, *badgeLine))
+                TrafficSlot.WITH_RESULT -> place(traffic, endX, paddingTop + textTop(traffic, resultHeight, result, traffic))
+                TrafficSlot.OWN_LINE -> place(traffic, endX, badgeTop + badgeH + lineGap)
+                TrafficSlot.NONE -> Unit
+            }
         }
     }
 
