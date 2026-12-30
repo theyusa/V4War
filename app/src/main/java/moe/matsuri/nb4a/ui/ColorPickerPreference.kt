@@ -366,16 +366,20 @@ constructor(
     override fun onBindViewHolder(holder: PreferenceViewHolder) {
         super.onBindViewHolder(holder)
         val root = holder.itemView as? ViewGroup ?: return
-        root.removeAllViews()
 
         val activeThemeId = Theme.activeThemeId()
         val isNight = Theme.usingNightMode(context)
         val isAmoled = Theme.isBlackTheme(context)
         val isAmoledBorder = Theme.isAnyAmoled(context) || Theme.isMonochromeBlack(context)
-        val textPrimary = context.getColorAttr(android.R.attr.textColorPrimary)
-        val textSecondary = context.getColorAttr(android.R.attr.textColorSecondary)
         val activeColor = resolveSwatchColor(activeThemeId)
         val effectiveRing = Theme.getSeedPrimaryColor(context)
+        val stateKey = "$activeThemeId|$isNight|$isAmoled|${DataStore.appearancePaletteExpanded}|${DataStore.materialPaletteStyle}|${DataStore.materialSeedColor}|${DataStore.customThemeColor}|${DataStore.tintPreferenceIcons}|$activeColor|$effectiveRing"
+        if (root.childCount > 0 && root.tag == stateKey) return
+        root.tag = stateKey
+        root.removeAllViews()
+
+        val textPrimary = context.getColorAttr(android.R.attr.textColorPrimary)
+        val textSecondary = context.getColorAttr(android.R.attr.textColorSecondary)
 
         val container = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
@@ -683,7 +687,11 @@ constructor(
         familyToggleRow.addView(customTabBtn)
         familyToggleRow.addView(materialTabBtn)
         updateFamilyTabs()
-        renderActiveFamily()
+        var familyRendered = false
+        if (DataStore.appearancePaletteExpanded) {
+            familyRendered = true
+            renderActiveFamily()
+        }
 
         gridContainer.addView(familyToggleRow)
         gridContainer.addView(presetsGrid)
@@ -722,6 +730,11 @@ constructor(
                 HapticHelper.perform(context, this, HapticHelper.HapticKind.TAP)
                 isExpanded = !isExpanded
                 DataStore.appearancePaletteExpanded = isExpanded
+                root.tag = "$activeThemeId|$isNight|$isAmoled|$isExpanded|${DataStore.materialPaletteStyle}|${DataStore.materialSeedColor}|${DataStore.customThemeColor}|${DataStore.tintPreferenceIcons}|$activeColor|$effectiveRing"
+                if (isExpanded && !familyRendered) {
+                    familyRendered = true
+                    renderActiveFamily()
+                }
                 updateChevron(isExpanded)
                 TransitionManager.endTransitions(container)
                 if (container.isAttachedToWindow && container.isLaidOut) {

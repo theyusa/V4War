@@ -125,12 +125,15 @@ class ThemeStudioPreference @JvmOverloads constructor(
     override fun onBindViewHolder(holder: PreferenceViewHolder) {
         super.onBindViewHolder(holder)
         val root = holder.itemView as? ViewGroup ?: return
-        root.removeAllViews()
 
         val activeTheme = Theme.activeThemeId()
         val seedColor = resolveEffectiveAccent(activeTheme)
         val isNight = Theme.usingNightMode(context)
         val isAmoled = Theme.isBlackTheme(context)
+        val stateKey = "$activeTheme|${Theme.currentNightMode}|${DataStore.nightTheme}|$isNight|$isAmoled|${DataStore.liveBackground}|${DataStore.appearanceModeExpanded}|${DataStore.tintPreferenceIcons}|$seedColor"
+        if (root.childCount > 0 && root.tag == stateKey) return
+        root.tag = stateKey
+        root.removeAllViews()
         val textPrimary = context.getColorAttr(android.R.attr.textColorPrimary)
         val textSecondary = context.getColorAttr(android.R.attr.textColorSecondary)
         val activeLabel = resolveActiveModeBadgeText(activeTheme, isNight)
@@ -190,7 +193,10 @@ class ThemeStudioPreference @JvmOverloads constructor(
                 subtitle = activeLabel,
                 expanded = DataStore.appearanceModeExpanded,
                 collapsible = true,
-                onToggle = { DataStore.appearanceModeExpanded = it },
+                onToggle = {
+                    DataStore.appearanceModeExpanded = it
+                    root.tag = "$activeTheme|${Theme.currentNightMode}|${DataStore.nightTheme}|$isNight|$isAmoled|${DataStore.liveBackground}|$it|${DataStore.tintPreferenceIcons}|$seedColor"
+                },
                 isNight = isNight,
                 isAmoled = isAmoled,
                 textPrimary = textPrimary,

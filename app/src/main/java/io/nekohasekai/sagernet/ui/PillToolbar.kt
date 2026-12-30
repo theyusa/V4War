@@ -32,10 +32,14 @@ internal fun Toolbar.stylePillActions() {
     }
     fun styleButton(button: View) {
         if (button is TextView) {
+            button.gravity = Gravity.CENTER
+            button.compoundDrawablePadding = 0
+            button.setPadding(dp2px(13), dp2px(15), dp2px(13), dp2px(15))
             button.compoundDrawables[0]?.let { icon ->
-                if (icon.bounds.width() == dp2px(18)) return@let
-                icon.setBounds(0, 0, dp2px(18), dp2px(18))
-                button.setCompoundDrawables(icon, null, null, null)
+                if (icon.bounds.width() != dp2px(18) || icon.bounds.height() != dp2px(18)) {
+                    icon.setBounds(0, 0, dp2px(18), dp2px(18))
+                    button.setCompoundDrawables(icon, null, null, null)
+                }
             }
         }
         if (button.getTag(R.id.pill_styled) == true) return
