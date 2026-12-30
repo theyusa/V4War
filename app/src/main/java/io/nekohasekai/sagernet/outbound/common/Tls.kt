@@ -392,7 +392,10 @@ class UTls {
     fun build(ctx: BuildContext): JsonObject {
         if (!supported) return JsonObject()
         val obj = exportToJson()
-        if ((obj.isEmpty() || !obj.bool("enabled") || fingerPrint.isEmpty()) && ctx.utlsFingerprint.isNotEmpty()) {
+        if (ctx.forceUtlsFingerprint && ctx.utlsFingerprint.isNotEmpty()) {
+            obj["enabled"] = true
+            obj["fingerprint"] = ctx.utlsFingerprint
+        } else if ((obj.isEmpty() || !obj.bool("enabled") || fingerPrint.isEmpty()) && ctx.utlsFingerprint.isNotEmpty()) {
             obj["enabled"] = true
             obj["fingerprint"] = ctx.utlsFingerprint
         }
@@ -660,6 +663,7 @@ class Tls {
 
     /** TLS::FragmentEffectivelyOn (TLS.cpp). */
     fun fragmentEffectivelyOn(ctx: BuildContext): Boolean {
+        ctx.forceFragmentOverride?.let { return it }
         if (fragment) return true
         if (fragment_unspecified) return ctx.fragmentDefaultOn
         return false

@@ -6,7 +6,9 @@ import io.nekohasekai.sagernet.database.ProxyGroup
 import io.nekohasekai.sagernet.database.RouteManager
 import io.nekohasekai.sagernet.database.SagerDatabase
 import io.nekohasekai.sagernet.database.SettingsMapper
+import io.nekohasekai.sagernet.database.SubscriptionOptions
 import io.nekohasekai.sagernet.ktx.Logs
+import io.nekohasekai.sagernet.outbound.BuildContext
 import io.nekohasekai.sagernet.outbound.Outbound
 import io.nekohasekai.sagernet.outbound.config.ChainStepBuild
 import io.nekohasekai.sagernet.outbound.config.ConfigGenerator
@@ -49,7 +51,8 @@ object CoreConfigs {
         routing: RoutingInput = RoutingInput.DEFAULT,
         settings: GeneratorSettings = SettingsMapper.generatorSettings(),
         dns: RouteDns? = null,
-    ): ConfigGenerator = ConfigGenerator(DatabaseProfiles(), settings, SettingsMapper.buildContext(dns), routing)
+        buildContext: BuildContext = SettingsMapper.buildContext(dns),
+    ): ConfigGenerator = ConfigGenerator(DatabaseProfiles(), settings, buildContext, routing)
 
     /**
      * The main config of [profile]; throws with the generator's message when it cannot be built. [deferRuleSets]
@@ -64,17 +67,26 @@ object CoreConfigs {
         route: RouteProfile = RouteManager.routeFor(profile.groupId),
     ): GeneratedConfig {
         val (landing, front, groupName) = groupProxies(profile.groupId)
+        val subOverrides = groupOverrides(profile.groupId)
         val routing = SettingsMapper.routingInput(route)
         val dns = routing.profile?.activeDns()
+        val remoteDnsOverride = subOverrides?.overrideRemoteDns?.trim().orEmpty()
         var settings = SettingsMapper.generatorSettings(dns).copy(
             deferRuleSets = deferRuleSets,
             prefetchedRuleSetPaths = RuleSetPrefetcher.availablePaths(),
         )
+        if (remoteDnsOverride.isNotEmpty()) {
+            settings = settings.copy(remoteDns = remoteDnsOverride)
+        }
         if (settings.enableWarp && WarpHop.missing(settings)) {
             Logs.w("WARP is enabled but its config has not been generated; disabling WARP for this start")
             settings = settings.copy(enableWarp = false)
         }
-        val generated = generator(routing, settings, dns).build(profile.id, landing, front, ports, groupName)
+        val buildCtx = SettingsMapper.buildContext(dns).withOverrides(
+            tlsFragment = subOverrides?.overrideTlsFragment,
+            utls = subOverrides?.overrideUtls.orEmpty(),
+        )
+        val generated = generator(routing, settings, dns, buildCtx).build(profile.id, landing, front, ports, groupName)
         if (!generated.ok) error(generated.error ?: "config generation failed")
         if (settings.vpnMode) {
             val root = io.nekohasekai.sagernet.outbound.json.JsonInput.parseObject(generated.coreConfig)
@@ -98,13 +110,25 @@ object CoreConfigs {
      */
     fun buildTest(profileIds: List<Long>, ports: PortLease? = null): GeneratedConfig {
         val groups = HashMap<Long, Triple<Long, Long, String>>()
+        val groupIds = HashSet<Long>()
         val candidates = profileIds.map { id ->
             val groupId = SagerDatabase.proxyDao.getById(id)?.groupId ?: -1L
+            if (groupId > 0L) groupIds.add(groupId)
             val (landing, front, groupName) = groups.getOrPut(groupId) { groupProxies(groupId) }
             TestCandidate(id, landing, front, groupName)
         }
         val dns = RouteManager.customDns(DataStore.currentRouteId)
-        return generator(settings = SettingsMapper.generatorSettings(dns), dns = dns).buildTest(candidates, ports)
+        val sharedOverrides = if (groupIds.size == 1) groupOverrides(groupIds.first()) else null
+        var settings = SettingsMapper.generatorSettings(dns)
+        val remoteDnsOverride = sharedOverrides?.overrideRemoteDns?.trim().orEmpty()
+        if (remoteDnsOverride.isNotEmpty()) {
+            settings = settings.copy(remoteDns = remoteDnsOverride)
+        }
+        val buildCtx = SettingsMapper.buildContext(dns).withOverrides(
+            tlsFragment = sharedOverrides?.overrideTlsFragment,
+            utls = sharedOverrides?.overrideUtls.orEmpty(),
+        )
+        return generator(settings = settings, dns = dns, buildContext = buildCtx).buildTest(candidates, ports)
     }
 
     /**
@@ -124,6 +148,13 @@ object CoreConfigs {
     private fun groupProxies(groupId: Long): Triple<Long, Long, String> {
         val group = group(groupId) ?: return Triple(-1L, -1L, "")
         return Triple(group.landingProxyId, group.frontProxyId, group.name)
+    }
+
+    /** Persistent per-subscription local overrides (TLS Fragment / uTLS / Remote DNS), null when unset or non-subscription. */
+    private fun groupOverrides(groupId: Long): SubscriptionOptions? {
+        if (groupId <= 0L) return null
+        val group = SagerDatabase.groupDao.getById(groupId) ?: return null
+        return group.subOptions
     }
 
     /** The landing / front proxy (-1 when unset) and name of a group, null when it does not exist. */

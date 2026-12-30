@@ -1249,7 +1249,9 @@ class XrayTls {
     /** xrayTLS::Build. */
     fun build(ctx: BuildContext): JsonObject {
         val obj = exportToJson()
-        if (fingerprint.isEmpty() && ctx.utlsFingerprint.isNotEmpty()) obj["fingerprint"] = ctx.utlsFingerprint
+        if (ctx.utlsFingerprint.isNotEmpty() && (ctx.forceUtlsFingerprint || fingerprint.isEmpty())) {
+            obj["fingerprint"] = ctx.utlsFingerprint
+        }
         if (allowInsecure || ctx.skipCert) obj["allowInsecure"] = true
         return obj
     }
@@ -1350,7 +1352,9 @@ class XrayReality {
     /** xrayReality::Build: REALITY needs a uTLS hello and fails on "unsafe"; Xray's own default (chrome) takes over. */
     fun build(ctx: BuildContext): JsonObject {
         val obj = exportToJson()
-        if (fingerprint.isEmpty() && ctx.utlsFingerprint.isNotEmpty()) obj["fingerprint"] = ctx.utlsFingerprint
+        if (ctx.utlsFingerprint.isNotEmpty() && (ctx.forceUtlsFingerprint || fingerprint.isEmpty())) {
+            obj["fingerprint"] = ctx.utlsFingerprint
+        }
         if (obj.string("fingerprint").lowercase() == TLS_UNSAFE_FINGERPRINT) obj.remove("fingerprint")
         return obj
     }

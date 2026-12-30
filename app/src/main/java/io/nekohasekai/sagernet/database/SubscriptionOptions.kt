@@ -115,6 +115,10 @@ data class SubscriptionOptions(
     /** Exit countries by IP test ("HK,JP" keeps, "!RU" drops), stored normalized; see CountryRules. */
     var countryFilter: String = "",
     var customSni: String = "",
+    /** Persistent local overrides that survive subscription refreshes: null/empty inherits global/profile. */
+    var overrideTlsFragment: Boolean? = null,
+    var overrideUtls: String = "",
+    var overrideRemoteDns: String = "",
     /** Android-only: the subscription info card above the profiles; stored only when off. */
     var showInfoCard: Boolean = true,
     var resolveDomains: Boolean = false,
@@ -145,6 +149,9 @@ data class SubscriptionOptions(
         if (typeExclude.isNotEmpty()) json["type_exclude"] = JsonArray().also { a -> typeExclude.forEach { a.add(it) } }
         if (countryFilter.isNotEmpty()) json["country_filter"] = countryFilter
         if (customSni.isNotEmpty()) json["custom_sni"] = customSni
+        overrideTlsFragment?.let { json["override_tls_fragment"] = it }
+        if (overrideUtls.isNotEmpty()) json["override_utls"] = overrideUtls
+        if (overrideRemoteDns.isNotEmpty()) json["override_remote_dns"] = overrideRemoteDns
         if (!showInfoCard) json["show_info_card"] = false
         return json
     }
@@ -188,6 +195,9 @@ data class SubscriptionOptions(
                 typeExclude = typeIds(json.array("type_exclude").strings()),
                 countryFilter = json.string("country_filter"),
                 customSni = json.string("custom_sni"),
+                overrideTlsFragment = if (json.isBool("override_tls_fragment")) json.bool("override_tls_fragment") else null,
+                overrideUtls = json.string("override_utls"),
+                overrideRemoteDns = json.string("override_remote_dns"),
                 showInfoCard = !json.isBool("show_info_card") || json.bool("show_info_card"),
             )
         }

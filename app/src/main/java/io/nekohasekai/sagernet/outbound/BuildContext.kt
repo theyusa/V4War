@@ -64,7 +64,24 @@ data class BuildContext(
     val routeOwnsDns: Boolean = false,
     /** Global default core backend for dual-core protocols: "auto", "sing-box", or "xray". */
     val defaultCore: String = "auto",
+    /** Per-subscription local override: forces uTLS fingerprint even when a profile already specifies one. */
+    val forceUtlsFingerprint: Boolean = false,
+    /** Per-subscription local override: non-null forces TLS fragment on (true) or off (false) for all TLS outbounds. */
+    val forceFragmentOverride: Boolean? = null,
 ) {
+    /** Applies persistent per-subscription local overrides without mutating stored profile records. */
+    fun withOverrides(
+        tlsFragment: Boolean? = null,
+        utls: String = "",
+    ): BuildContext {
+        val fp = utls.trim()
+        if (tlsFragment == null && fp.isEmpty()) return this
+        return copy(
+            utlsFingerprint = if (fp.isNotEmpty()) fp else utlsFingerprint,
+            forceUtlsFingerprint = if (fp.isNotEmpty()) true else forceUtlsFingerprint,
+            forceFragmentOverride = tlsFragment ?: forceFragmentOverride,
+        )
+    }
     /**
      * getDirectDomainStrategy (xrayStreamSetting.cpp:1342-1349).
      * During URL tests ([buildingTestConfig]), downgrade strict `ipv4_only` to `prefer_ipv4` so IPv6-only
