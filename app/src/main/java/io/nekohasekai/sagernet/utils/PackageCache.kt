@@ -73,28 +73,33 @@ object PackageCache {
     // called from init (suspend)
     fun register() {
         if (registerd.getAndSet(true)) return
-        app.registerReceiver(object : BroadcastReceiver() {
-            override fun onReceive(context: Context, intent: Intent) {
-                // An update sends REMOVED (replacing) and then ADDED: the ADDED one is enough.
-                if (intent.action == Intent.ACTION_PACKAGE_REMOVED &&
-                    intent.getBooleanExtra(Intent.EXTRA_REPLACING, false)
-                ) return
-                // A burst (store updates) costs one reload, off the main thread, once it settles.
-                pendingReload?.cancel()
-                pendingReload = runOnIoDispatcher {
-                    delay(RELOAD_DELAY_MS)
-                    try {
-                        reload()
-                    } catch (e: Exception) {
-                        Logs.w(e)
+        androidx.core.content.ContextCompat.registerReceiver(
+            app,
+            object : BroadcastReceiver() {
+                override fun onReceive(context: Context, intent: Intent) {
+                    // An update sends REMOVED (replacing) and then ADDED: the ADDED one is enough.
+                    if (intent.action == Intent.ACTION_PACKAGE_REMOVED &&
+                        intent.getBooleanExtra(Intent.EXTRA_REPLACING, false)
+                    ) return
+                    // A burst (store updates) costs one reload, off the main thread, once it settles.
+                    pendingReload?.cancel()
+                    pendingReload = runOnIoDispatcher {
+                        delay(RELOAD_DELAY_MS)
+                        try {
+                            reload()
+                        } catch (e: Exception) {
+                            Logs.w(e)
+                        }
                     }
                 }
-            }
-        }, IntentFilter().apply {
-            addAction(Intent.ACTION_PACKAGE_ADDED)
-            addAction(Intent.ACTION_PACKAGE_REMOVED)
-            addDataScheme("package")
-        })
+            },
+            IntentFilter().apply {
+                addAction(Intent.ACTION_PACKAGE_ADDED)
+                addAction(Intent.ACTION_PACKAGE_REMOVED)
+                addDataScheme("package")
+            },
+            androidx.core.content.ContextCompat.RECEIVER_NOT_EXPORTED,
+        )
         try {
             reload()
         } finally {

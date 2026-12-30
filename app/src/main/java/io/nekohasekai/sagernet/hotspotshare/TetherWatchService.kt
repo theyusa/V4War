@@ -9,6 +9,7 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import android.content.pm.ServiceInfo
 import android.os.Build
 import android.os.IBinder
 import android.text.format.Formatter
@@ -231,13 +232,13 @@ class TetherWatchService : Service(), SagerConnection.Callback {
             }
             ACTION_RESTART -> {
                 val fgState = if (lastState is ShareState.Active) lastState else ShareState.Starting
-                startForeground(NOTIFICATION_ID, buildNotification(fgState, HotspotTrafficMonitor.stats.value))
+                promoteToForeground(buildNotification(fgState, HotspotTrafficMonitor.stats.value))
                 startSharingSession(restart = true)
                 return START_STICKY
             }
             ACTION_START -> {
                 val fgState = if (lastState is ShareState.Active) lastState else ShareState.Starting
-                startForeground(NOTIFICATION_ID, buildNotification(fgState, HotspotTrafficMonitor.stats.value))
+                promoteToForeground(buildNotification(fgState, HotspotTrafficMonitor.stats.value))
                 startSharingSession(restart = false)
                 return START_STICKY
             }
@@ -247,10 +248,27 @@ class TetherWatchService : Service(), SagerConnection.Callback {
                     return START_NOT_STICKY
                 }
                 val fgState = if (lastState is ShareState.Active) lastState else ShareState.Starting
-                startForeground(NOTIFICATION_ID, buildNotification(fgState, HotspotTrafficMonitor.stats.value))
+                promoteToForeground(buildNotification(fgState, HotspotTrafficMonitor.stats.value))
                 startSharingSession(restart = false)
                 return START_STICKY
             }
+        }
+    }
+
+    private fun promoteToForeground(notification: Notification) {
+        try {
+            if (Build.VERSION.SDK_INT >= 34) {
+                startForeground(
+                    NOTIFICATION_ID,
+                    notification,
+                    ServiceInfo.FOREGROUND_SERVICE_TYPE_SYSTEM_EXEMPTED,
+                )
+            } else {
+                startForeground(NOTIFICATION_ID, notification)
+            }
+        } catch (e: Exception) {
+            io.nekohasekai.sagernet.ktx.Logs.w("TetherWatchService startForeground failed", e)
+            runCatching { startForeground(NOTIFICATION_ID, notification) }
         }
     }
 
