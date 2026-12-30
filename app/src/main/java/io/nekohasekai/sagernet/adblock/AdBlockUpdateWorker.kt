@@ -2,6 +2,7 @@ package io.nekohasekai.sagernet.adblock
 
 import android.content.Context
 import androidx.work.Constraints
+import androidx.work.BackoffPolicy
 import androidx.work.CoroutineWorker
 import androidx.work.ExistingPeriodicWorkPolicy
 import androidx.work.ExistingWorkPolicy
@@ -27,7 +28,7 @@ class AdBlockUpdateWorker(
                 "AdBlockUpdateWorker finished: updated=${summary.updatedCount}, " +
                     "failed=${summary.failedLists.size}, totalRules=${summary.compiled.totalBlockRules}",
             )
-            if (summary.updatedCount == 0 && summary.failedLists.isNotEmpty() && runAttemptCount < 2) {
+            if (summary.retryableFailures > 0 && runAttemptCount < 2) {
                 Result.retry()
             } else {
                 Result.success()
@@ -58,6 +59,7 @@ class AdBlockUpdateWorker(
                 .build()
             val request = PeriodicWorkRequestBuilder<AdBlockUpdateWorker>(intervalHours, TimeUnit.HOURS)
                 .setConstraints(constraints)
+                .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, 30, TimeUnit.SECONDS)
                 .build()
             val policy = if (replaceExisting) {
                 ExistingPeriodicWorkPolicy.UPDATE
@@ -81,6 +83,7 @@ class AdBlockUpdateWorker(
                 .build()
             val request = OneTimeWorkRequestBuilder<AdBlockUpdateWorker>()
                 .setConstraints(constraints)
+                .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, 30, TimeUnit.SECONDS)
                 .build()
             WorkManager.getInstance(context.applicationContext).enqueueUniqueWork(
                 IMMEDIATE_WORK_NAME,

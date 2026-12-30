@@ -44,6 +44,7 @@ data class DomainTestResult(
     val blocked: Boolean,
     val verdict: DomainMatchVerdict,
     val matchedRule: String?,
+    val sourceLists: List<String> = emptyList(),
 )
 
 data class AdBlockAnalytics(
@@ -67,6 +68,8 @@ data class AdBlockStats(
     val customBlockCount: Int = 0,
     val lastUpdatedMs: Long = 0L,
     val coreBound: Boolean = false,
+    val rulesPending: Boolean = false,
+    val ruleLoadFailed: Boolean = false,
 ) {
     val activeBlockRuleCount: Int get() = adRuleCount + securityRuleCount + customBlockCount
     val blockRatePercent: Int
@@ -75,6 +78,7 @@ data class AdBlockStats(
 
 interface AdBlockEngineBridge {
     val isAvailable: Boolean
+    val policyVersion: Int get() = 4
     fun setEnabled(enabled: Boolean)
     fun setBypassPackages(packages: List<String>)
     fun loadLists(
@@ -108,6 +112,11 @@ object MobileReflectionBridge : AdBlockEngineBridge {
 
     override val isAvailable: Boolean
         get() = mobileClass != null
+
+    override val policyVersion: Int
+        get() = runCatching {
+            (mobileClass?.getMethod("adblockPolicyVersion")?.invoke(null) as? Number)?.toInt() ?: 0
+        }.getOrDefault(0)
 
     override fun setBypassPackages(packages: List<String>) {
         val cls = mobileClass ?: return
@@ -157,7 +166,7 @@ object MobileReflectionBridge : AdBlockEngineBridge {
                 String::class.java,
             )
             method.invoke(null, adFile, securityFile, whitelistFile, customAllowFile, customBlockFile)
-        }.onFailure { Logs.w("Mobile.adblockLoadLists failed", it) }
+        }.getOrThrow()
     }
 
     override fun setLogCallback(
@@ -411,12 +420,14 @@ object AdBlockController {
             val db = AdBlockDatabase.getInstance(appContext)
             FilterListSeeder.seedIfNeeded(appContext, db)
             val targets = presetListNames(normalized)
-            val allLists = db.filterListDao().getAll()
-            for (list in allLists) {
-                if (!list.isBuiltIn) continue
-                val shouldEnable = list.name in targets
-                if (list.enabled != shouldEnable) {
-                    db.filterListDao().setEnabled(list.id, shouldEnable)
+            FilterListUpdater.withRuleLock(appContext) {
+                val allLists = db.filterListDao().getAll()
+                for (list in allLists) {
+                    if (!list.isBuiltIn) continue
+                    val shouldEnable = list.name in targets
+                    if (list.enabled != shouldEnable) {
+                        db.filterListDao().setEnabled(list.id, shouldEnable)
+                    }
                 }
             }
             val needsDownload = db.filterListDao().getEnabled().any {
@@ -526,15 +537,13 @@ object AdBlockController {
         return null
     }
 
-    private fun matchDomainInFile(domain: String, file: File, listExceptions: Boolean = false): String? {
+    private fun matchDomainInFile(domain: String, file: File, prefix: String = "", suffix: String = ""): String? {
         if (!file.exists()) return null
         return runCatching {
             file.bufferedReader(Charsets.UTF_8).use { reader ->
-                val lines = reader.lineSequence()
-                val rules = if (listExceptions) {
-                    lines.filter { it.startsWith("@@||") && it.endsWith("^") }
-                        .map { it.removePrefix("@@||").removeSuffix("^") }
-                } else lines
+                val rules = reader.lineSequence()
+                    .filter { it.startsWith(prefix) && it.endsWith(suffix) }
+                    .map { it.removePrefix(prefix).removeSuffix(suffix) }
                 matchDomainInLines(domain, rules)
             }
         }.getOrNull()
@@ -542,35 +551,30 @@ object AdBlockController {
 
     fun testDomain(context: Context, rawInput: String): DomainTestResult? {
         val normalized = FilterParser.normalizeDomain(rawInput) ?: return null
-        val compiled = FilterListUpdater.readCompiledSummary(FilterListUpdater.compiledDir(context.applicationContext))
-        val priorityOrder = listOf(
-            Triple(compiled.customAllowFile, DomainMatchVerdict.ALLOWED_CUSTOM, false),
-            Triple(compiled.customBlockFile, DomainMatchVerdict.BLOCKED_CUSTOM, true),
-            Triple(compiled.whitelistFile, DomainMatchVerdict.ALLOWED_WHITELIST, false),
-            Triple(compiled.securityFile, DomainMatchVerdict.BLOCKED_SECURITY, true),
-            Triple(compiled.adFile, DomainMatchVerdict.BLOCKED_AD, true),
-        )
-        for ((file, verdict, blocked) in priorityOrder) {
-            if (verdict == DomainMatchVerdict.BLOCKED_AD) {
-                val exception = matchDomainInFile(normalized, compiled.whitelistFile, listExceptions = true)
-                if (exception != null) return DomainTestResult(normalized, false, DomainMatchVerdict.ALLOWED_WHITELIST, exception)
-            }
-            val matched = matchDomainInFile(normalized, file)
-            if (matched != null) {
-                return DomainTestResult(
-                    normalizedDomain = normalized,
-                    blocked = blocked,
-                    verdict = verdict,
-                    matchedRule = matched,
-                )
-            }
+        return FilterListUpdater.withRuleLock(context) {
+            val compiled = FilterListUpdater.readCompiledSummary(FilterListUpdater.compiledDir(context.applicationContext))
+            fun match(file: File, verdict: DomainMatchVerdict, blocked: Boolean, prefix: String = "", suffix: String = ""): DomainTestResult? =
+                matchDomainInFile(normalized, file, prefix, suffix)?.let {
+                    val sources = if (verdict == DomainMatchVerdict.BLOCKED_AD || verdict == DomainMatchVerdict.BLOCKED_SECURITY) {
+                        FilterListUpdater.sourcesForRule(compiled.adFile.parentFile!!, it, verdict == DomainMatchVerdict.BLOCKED_SECURITY)
+                    } else emptyList()
+                    DomainTestResult(normalized, blocked, verdict, it, sources)
+                }
+
+            match(compiled.customAllowFile, DomainMatchVerdict.ALLOWED_CUSTOM, false)
+                ?: match(compiled.customBlockFile, DomainMatchVerdict.BLOCKED_CUSTOM, true)
+                ?: match(compiled.whitelistFile, DomainMatchVerdict.ALLOWED_WHITELIST, false)
+                ?: FilterListUpdater.securityMatch(compiled.securityFile, normalized)?.let {
+                    DomainTestResult(normalized, true, DomainMatchVerdict.BLOCKED_SECURITY, it,
+                        FilterListUpdater.sourcesForRule(compiled.adFile.parentFile!!, it, true, normalized))
+                }
+                ?: match(compiled.whitelistFile, DomainMatchVerdict.ALLOWED_WHITELIST, false, "@curated:")
+                ?: match(compiled.whitelistFile, DomainMatchVerdict.ALLOWED_WHITELIST, false, "@@||", "^\$important")
+                ?: match(compiled.whitelistFile, DomainMatchVerdict.BLOCKED_AD, true, "||", "^\$important")
+                ?: match(compiled.whitelistFile, DomainMatchVerdict.ALLOWED_WHITELIST, false, "@@||", "^")
+                ?: match(compiled.adFile, DomainMatchVerdict.BLOCKED_AD, true)
+                ?: DomainTestResult(normalized, false, DomainMatchVerdict.ALLOWED_CLEAN, null)
         }
-        return DomainTestResult(
-            normalizedDomain = normalized,
-            blocked = false,
-            verdict = DomainMatchVerdict.ALLOWED_CLEAN,
-            matchedRule = null,
-        )
     }
 
     internal fun parseBulkRulesLines(rawText: String): List<CustomRuleEntity> {
@@ -600,11 +604,13 @@ object AdBlockController {
         if (entries.isEmpty()) return 0
         val appContext = context.applicationContext
         val db = AdBlockDatabase.getInstance(appContext)
-        val dao = db.customRuleDao()
-        for (entry in entries) {
-            dao.insert(entry)
+        FilterListUpdater.withRuleLock(appContext) {
+            val dao = db.customRuleDao()
+            for (entry in entries) {
+                dao.insert(entry)
+            }
+            FilterListUpdater.recompileFromDatabase(appContext, db)
         }
-        FilterListUpdater.recompileFromDatabase(appContext, db)
         hotReload(appContext)
         return entries.size
     }
@@ -671,11 +677,17 @@ object AdBlockController {
         val appContext = context.applicationContext
         scope.launch {
             val db = AdBlockDatabase.getInstance(appContext)
-            db.customRuleDao().clearAll()
-            db.whitelistDao().deleteUserWhitelist()
-            db.whitelistDao().setCuratedEnabled(true)
-            db.filterListDao().deleteCustomLists()
-            db.dnsLogDao().clearAll()
+            FilterListUpdater.withRuleLock(appContext) {
+                val removed = db.filterListDao().getAll().filterNot { it.isBuiltIn }
+                db.runInTransaction {
+                    db.customRuleDao().clearAll()
+                    db.whitelistDao().deleteUserWhitelist()
+                    db.whitelistDao().setCuratedEnabled(true)
+                    db.filterListDao().deleteCustomLists()
+                    db.dnsLogDao().clearAll()
+                }
+                removed.forEach { FilterListUpdater.rawFileForList(appContext, it.id).delete() }
+            }
             synchronized(liveBufferLock) { liveBuffer.clear() }
             _liveLogs.value = emptyList()
             localTotalQueries.set(0L)
@@ -727,8 +739,10 @@ object AdBlockController {
         val appContext = context.applicationContext
         scope.launch {
             val db = AdBlockDatabase.getInstance(appContext)
-            db.filterListDao().setEnabled(id, enabled)
-            FilterListUpdater.recompileFromDatabase(appContext, db)
+            FilterListUpdater.withRuleLock(appContext) {
+                db.filterListDao().setEnabled(id, enabled)
+                FilterListUpdater.recompileFromDatabase(appContext, db)
+            }
             hotReload(appContext)
         }
     }
@@ -752,28 +766,30 @@ object AdBlockController {
             _isUpdating.value = true
             try {
                 val db = AdBlockDatabase.getInstance(appContext)
-                val existing = db.filterListDao().getByUrl(cleanUrl)
-                val entity = if (existing != null) {
-                    val updated = existing.copy(name = cleanName, category = category, enabled = true)
-                    db.filterListDao().update(updated)
-                    updated
-                } else {
-                    val inserted = FilterListEntity(
-                        name = cleanName,
-                        url = cleanUrl,
-                        category = category,
-                        enabled = true,
-                        isBuiltIn = false,
-                        description = "Custom filter list",
-                    )
-                    val id = db.filterListDao().insert(inserted)
-                    inserted.copy(id = id)
+                val entity = FilterListUpdater.withRuleLock(appContext) {
+                    val existing = db.filterListDao().getByUrl(cleanUrl)
+                    if (existing != null) {
+                        val updated = existing.copy(name = cleanName, category = category, enabled = true)
+                        db.filterListDao().update(updated)
+                        updated
+                    } else {
+                        val inserted = FilterListEntity(
+                            name = cleanName,
+                            url = cleanUrl,
+                            category = category,
+                            enabled = true,
+                            isBuiltIn = false,
+                            description = "Custom filter list",
+                        )
+                        val id = db.filterListDao().insert(inserted)
+                        inserted.copy(id = id)
+                    }
                 }
 
                 FilterListUpdater.updateSingleList(appContext, db, entity)
                 FilterListUpdater.recompileFromDatabase(appContext, db)
                 hotReload(appContext)
-                _lastUpdateMessage.value = "Added & synced $cleanName"
+                _lastUpdateMessage.value = "Downloaded $cleanName"
                 onComplete?.invoke(Result.success(db.filterListDao().getById(entity.id) ?: entity))
             } catch (e: Exception) {
                 Logs.w("Failed to add custom filter list", e)
@@ -791,10 +807,32 @@ object AdBlockController {
             val db = AdBlockDatabase.getInstance(appContext)
             val target = db.filterListDao().getById(id) ?: return@launch
             if (target.isBuiltIn) return@launch
-            db.filterListDao().deleteById(id)
-            runCatching { FilterListUpdater.rawFileForList(appContext, id).delete() }
-            FilterListUpdater.recompileFromDatabase(appContext, db)
+            FilterListUpdater.withRuleLock(appContext) {
+                db.filterListDao().deleteById(id)
+                runCatching { FilterListUpdater.rawFileForList(appContext, id).delete() }
+                FilterListUpdater.recompileFromDatabase(appContext, db)
+            }
             hotReload(appContext)
+        }
+    }
+
+    fun acceptSmallerFilterList(context: Context, id: Long, reviewedCount: Int) {
+        val appContext = context.applicationContext
+        if (_isUpdating.value) return
+        scope.launch {
+            _isUpdating.value = true
+            try {
+                val db = AdBlockDatabase.getInstance(appContext)
+                val current = db.filterListDao().getById(id) ?: return@launch
+                if (!current.enabled || FilterListUpdater.reviewedRuleCount(current.lastError) != reviewedCount) return@launch
+                FilterListUpdater.updateSingleList(appContext, db, current, reviewedCount)
+                FilterListUpdater.ensureCompiledFilesExist(appContext, db)
+                hotReload(appContext)
+            } catch (e: Exception) {
+                Logs.w("Reviewed AdBlock list download failed", e)
+            } finally {
+                _isUpdating.value = false
+            }
         }
     }
 
@@ -830,14 +868,16 @@ object AdBlockController {
         val parsed = FilterParser.parseCustomRule(rawPattern, requestedType) ?: return false
         val appContext = context.applicationContext
         val db = AdBlockDatabase.getInstance(appContext)
-        db.customRuleDao().insert(
-            CustomRuleEntity(
-                pattern = parsed.canonicalPattern,
-                type = parsed.type,
-                enabled = true,
-            ),
-        )
-        FilterListUpdater.recompileFromDatabase(appContext, db)
+        FilterListUpdater.withRuleLock(appContext) {
+            db.customRuleDao().insert(
+                CustomRuleEntity(
+                    pattern = parsed.canonicalPattern,
+                    type = parsed.type,
+                    enabled = true,
+                ),
+            )
+            FilterListUpdater.recompileFromDatabase(appContext, db)
+        }
         hotReload(appContext)
         return true
     }
@@ -846,8 +886,10 @@ object AdBlockController {
         val appContext = context.applicationContext
         scope.launch {
             val db = AdBlockDatabase.getInstance(appContext)
-            db.customRuleDao().setEnabled(id, enabled)
-            FilterListUpdater.recompileFromDatabase(appContext, db)
+            FilterListUpdater.withRuleLock(appContext) {
+                db.customRuleDao().setEnabled(id, enabled)
+                FilterListUpdater.recompileFromDatabase(appContext, db)
+            }
             hotReload(appContext)
         }
     }
@@ -856,8 +898,10 @@ object AdBlockController {
         val appContext = context.applicationContext
         scope.launch {
             val db = AdBlockDatabase.getInstance(appContext)
-            db.customRuleDao().deleteById(id)
-            FilterListUpdater.recompileFromDatabase(appContext, db)
+            FilterListUpdater.withRuleLock(appContext) {
+                db.customRuleDao().deleteById(id)
+                FilterListUpdater.recompileFromDatabase(appContext, db)
+            }
             hotReload(appContext)
         }
     }
@@ -866,15 +910,17 @@ object AdBlockController {
         val domain = FilterParser.normalizeDomain(rawDomain) ?: return false
         val appContext = context.applicationContext
         val db = AdBlockDatabase.getInstance(appContext)
-        db.whitelistDao().upsert(
-            WhitelistDomainEntity(
-                domain = domain,
-                isCuratedPassthrough = false,
-                enabled = true,
-                note = note.trim(),
-            ),
-        )
-        FilterListUpdater.recompileFromDatabase(appContext, db)
+        FilterListUpdater.withRuleLock(appContext) {
+            db.whitelistDao().upsert(
+                WhitelistDomainEntity(
+                    domain = domain,
+                    isCuratedPassthrough = false,
+                    enabled = true,
+                    note = note.trim(),
+                ),
+            )
+            FilterListUpdater.recompileFromDatabase(appContext, db)
+        }
         hotReload(appContext)
         return true
     }
@@ -883,8 +929,10 @@ object AdBlockController {
         val appContext = context.applicationContext
         scope.launch {
             val db = AdBlockDatabase.getInstance(appContext)
-            db.whitelistDao().setCuratedEnabled(enabled)
-            FilterListUpdater.recompileFromDatabase(appContext, db)
+            FilterListUpdater.withRuleLock(appContext) {
+                db.whitelistDao().setCuratedEnabled(enabled)
+                FilterListUpdater.recompileFromDatabase(appContext, db)
+            }
             hotReload(appContext)
         }
     }
@@ -893,8 +941,10 @@ object AdBlockController {
         val appContext = context.applicationContext
         scope.launch {
             val db = AdBlockDatabase.getInstance(appContext)
-            db.whitelistDao().setEnabled(domain, enabled)
-            FilterListUpdater.recompileFromDatabase(appContext, db)
+            FilterListUpdater.withRuleLock(appContext) {
+                db.whitelistDao().setEnabled(domain, enabled)
+                FilterListUpdater.recompileFromDatabase(appContext, db)
+            }
             hotReload(appContext)
         }
     }
@@ -903,8 +953,10 @@ object AdBlockController {
         val appContext = context.applicationContext
         scope.launch {
             val db = AdBlockDatabase.getInstance(appContext)
-            db.whitelistDao().deleteByDomain(domain)
-            FilterListUpdater.recompileFromDatabase(appContext, db)
+            FilterListUpdater.withRuleLock(appContext) {
+                db.whitelistDao().deleteByDomain(domain)
+                FilterListUpdater.recompileFromDatabase(appContext, db)
+            }
             hotReload(appContext)
         }
     }
@@ -917,17 +969,19 @@ object AdBlockController {
         val domain = FilterParser.normalizeDomain(rawDomain) ?: return false
         val appContext = context.applicationContext
         val db = AdBlockDatabase.getInstance(appContext)
-        db.customRuleDao().deleteByPattern("||$domain^")
-        db.customRuleDao().deleteByPattern(domain)
-        db.customRuleDao().deleteByPattern("*.$domain")
-        db.customRuleDao().insert(
-            CustomRuleEntity(
-                pattern = "@@||$domain^",
-                type = CustomRuleType.ALLOW,
-                enabled = true,
-            ),
-        )
-        FilterListUpdater.recompileFromDatabase(appContext, db)
+        FilterListUpdater.withRuleLock(appContext) {
+            db.customRuleDao().deleteByPattern("||$domain^")
+            db.customRuleDao().deleteByPattern(domain)
+            db.customRuleDao().deleteByPattern("*.$domain")
+            db.customRuleDao().insert(
+                CustomRuleEntity(
+                    pattern = "@@||$domain^",
+                    type = CustomRuleType.ALLOW,
+                    enabled = true,
+                ),
+            )
+            FilterListUpdater.recompileFromDatabase(appContext, db)
+        }
         hotReload(appContext)
         return true
     }
@@ -940,16 +994,18 @@ object AdBlockController {
         val domain = FilterParser.normalizeDomain(rawDomain) ?: return false
         val appContext = context.applicationContext
         val db = AdBlockDatabase.getInstance(appContext)
-        db.customRuleDao().deleteByPattern("@@||$domain^")
-        db.whitelistDao().setEnabled(domain, false)
-        db.customRuleDao().insert(
-            CustomRuleEntity(
-                pattern = "||$domain^",
-                type = CustomRuleType.BLOCK,
-                enabled = true,
-            ),
-        )
-        FilterListUpdater.recompileFromDatabase(appContext, db)
+        FilterListUpdater.withRuleLock(appContext) {
+            db.customRuleDao().deleteByPattern("@@||$domain^")
+            db.whitelistDao().setEnabled(domain, false)
+            db.customRuleDao().insert(
+                CustomRuleEntity(
+                    pattern = "||$domain^",
+                    type = CustomRuleType.BLOCK,
+                    enabled = true,
+                ),
+            )
+            FilterListUpdater.recompileFromDatabase(appContext, db)
+        }
         hotReload(appContext)
         return true
     }
@@ -984,11 +1040,18 @@ object AdBlockController {
         }
         val appContext = context.applicationContext
         val db = AdBlockDatabase.getInstance(appContext)
-        val compiled = FilterListUpdater.readCompiledSummary(FilterListUpdater.compiledDir(appContext))
+        val compiled = FilterListUpdater.withRuleLock(appContext) {
+            FilterListUpdater.readCompiledSummary(FilterListUpdater.compiledDir(appContext))
+        }
         val lists = db.filterListDao().getAll()
         val lastUpdated = lists.maxOfOrNull { it.lastUpdated } ?: 0L
 
         val (total, blocked, bound) = readQueryCounters(appContext, db)
+        val runtime = if (isCoreProcessBound) null else runCatching {
+            JSONObject(File(appContext.filesDir, RUNTIME_STATS_FILE).readText())
+        }.getOrNull()
+        val loadedGeneration = if (isCoreProcessBound) appliedGeneration else runtime?.optString("generation").orEmpty()
+        val failed = if (isCoreProcessBound) ruleLoadFailed else runtime?.optBoolean("rule_load_failed") == true
         _stats.value = AdBlockStats(
             enabled = isEnabled(),
             totalQueries = total,
@@ -1000,6 +1063,8 @@ object AdBlockController {
             customBlockCount = compiled.customBlockCount,
             lastUpdatedMs = lastUpdated,
             coreBound = bound || coreAttached,
+            rulesPending = compiled.adFile.parentFile?.name != loadedGeneration,
+            ruleLoadFailed = failed,
         )
         refreshAnalyticsWithDb(db)
     }
@@ -1103,26 +1168,49 @@ object AdBlockController {
         bridge.setEnabled(enabled)
     }
 
+    @Volatile private var appliedGeneration: String = ""
+    @Volatile private var ruleLoadFailed: Boolean = false
+
     private fun seedAndSyncCore(context: Context, enabledOverride: Boolean) {
         val db = AdBlockDatabase.getInstance(context)
         FilterListSeeder.seedIfNeeded(context, db)
-        val compiled = FilterListUpdater.ensureCompiledFilesExist(context, db)
         _stats.value = _stats.value.copy(enabled = enabledOverride)
-        if (isCoreProcessBound) {
-            bridge.loadLists(
-                adFile = compiled.adFile.absolutePath,
-                securityFile = compiled.securityFile.absolutePath,
-                whitelistFile = compiled.whitelistFile.absolutePath,
-                customAllowFile = compiled.customAllowFile.absolutePath,
-                customBlockFile = compiled.customBlockFile.absolutePath,
-            )
-            syncEnginePolicy(effectiveBypassPackages(context.packageName, DataStore.adblockBypassApps), enabledOverride)
-            Logs.i(
-                "AdBlock core synced: enabled=$enabledOverride, ad=${compiled.adCount}, " +
-                    "security=${compiled.securityCount}, whitelist=${compiled.whitelistCount}, " +
-                    "customAllow=${compiled.customAllowCount}, customBlock=${compiled.customBlockCount}",
-            )
-            writeRuntimeStatsSnapshot(context)
+        FilterListUpdater.withRuleLock(context) {
+            val prepared = runCatching { FilterListUpdater.ensureCompiledFilesExist(context, db) }
+            ruleLoadFailed = prepared.isFailure
+            prepared.exceptionOrNull()?.let { Logs.w("AdBlock compilation failed", it) }
+            if (isCoreProcessBound) {
+                val compiled = prepared.getOrNull() ?: runCatching {
+                    val dir = FilterListUpdater.compiledDir(context, verifyDigest = true)
+                    FilterListUpdater.readCompiledSummary(dir).takeIf { it.adFile.isFile && it.securityFile.isFile }
+                }.getOrNull()
+                if (compiled != null) {
+                    runCatching {
+                        bridge.loadLists(
+                            adFile = compiled.adFile.absolutePath,
+                            securityFile = compiled.securityFile.absolutePath,
+                            whitelistFile = compiled.whitelistFile.absolutePath,
+                            customAllowFile = compiled.customAllowFile.absolutePath,
+                            customBlockFile = compiled.customBlockFile.absolutePath,
+                        )
+                        if (bridge.policyVersion >= 4) {
+                            appliedGeneration = compiled.adFile.parentFile?.name.orEmpty()
+                        } else {
+                            // Legacy cores retain plain block entries but cannot honor scoped/important exceptions.
+                            ruleLoadFailed = true
+                            Logs.w("AdBlock core needs a policy version 4 update")
+                        }
+                    }.onFailure {
+                        ruleLoadFailed = true
+                        Logs.w("AdBlock core rejected new rule generation", it)
+                        runCatching {
+                            FilterListUpdater.rollbackRejectedGeneration(context, compiled.adFile.parentFile?.name.orEmpty())
+                        }.onFailure { error -> Logs.w("AdBlock generation rollback failed", error) }
+                    }
+                }
+                syncEnginePolicy(effectiveBypassPackages(context.packageName, DataStore.adblockBypassApps), enabledOverride)
+                writeRuntimeStatsSnapshot(context)
+            }
         }
         refreshStats(context)
     }
@@ -1157,9 +1245,19 @@ object AdBlockController {
             put("total_queries", total)
             put("blocked_queries", blocked)
             put("core_bound", isCoreProcessBound)
+            put("generation", appliedGeneration)
+            put("rule_load_failed", ruleLoadFailed)
             put("updated_at_ms", System.currentTimeMillis())
         }
-        runCatching { file.writeText(obj.toString(), Charsets.UTF_8) }
+        runCatching {
+            val tmp = File.createTempFile("adblock-stats-", ".tmp", file.parentFile)
+            try {
+                tmp.writeText(obj.toString(), Charsets.UTF_8)
+                if (!tmp.renameTo(file)) android.system.Os.rename(tmp.absolutePath, file.absolutePath)
+            } finally {
+                tmp.delete()
+            }
+        }
     }
 
     private fun writeLocalClearedSnapshot(context: Context) {

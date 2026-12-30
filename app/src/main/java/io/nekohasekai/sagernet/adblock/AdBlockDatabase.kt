@@ -5,6 +5,8 @@ import android.util.Log
 import androidx.room.Database
 import androidx.room.Room
 import androidx.room.RoomDatabase
+import androidx.room.migration.Migration
+import androidx.sqlite.db.SupportSQLiteDatabase
 import androidx.room.TypeConverters
 import kotlinx.coroutines.DelicateCoroutinesApi
 import kotlinx.coroutines.Dispatchers
@@ -18,7 +20,7 @@ import kotlinx.coroutines.launch
         WhitelistDomainEntity::class,
         DnsLogEntity::class,
     ],
-    version = 1,
+    version = 2,
     exportSchema = false,
 )
 @TypeConverters(AdBlockConverters::class)
@@ -52,10 +54,9 @@ abstract class AdBlockDatabase : RoomDatabase() {
                 db.openHelper.writableDatabase
                 db
             } catch (e: Exception) {
-                Log.e(TAG, "Failed to open adblock.db, rebuilding", e)
+                Log.e(TAG, "Failed to open adblock.db", e)
                 runCatching { db.close() }
-                appContext.deleteDatabase(DB_NAME)
-                createBuilder(appContext).build()
+                throw e
             }
         }
 
@@ -65,8 +66,13 @@ abstract class AdBlockDatabase : RoomDatabase() {
                 .setJournalMode(JournalMode.WRITE_AHEAD_LOGGING)
                 .allowMainThreadQueries()
                 .enableMultiInstanceInvalidation()
-                .fallbackToDestructiveMigration()
-                .fallbackToDestructiveMigrationOnDowngrade()
+                .addMigrations(object : Migration(1, 2) {
+                    override fun migrate(db: SupportSQLiteDatabase) {
+                        db.execSQL("ALTER TABLE filter_lists ADD COLUMN last_checked INTEGER NOT NULL DEFAULT 0")
+                        db.execSQL("ALTER TABLE filter_lists ADD COLUMN quality_json TEXT NOT NULL DEFAULT ''")
+                        db.execSQL("ALTER TABLE filter_lists ADD COLUMN last_error TEXT NOT NULL DEFAULT ''")
+                    }
+                })
                 .setQueryExecutor { GlobalScope.launch(Dispatchers.IO) { it.run() } }
     }
 }

@@ -39,6 +39,15 @@ interface FilterListDao {
     @Query("UPDATE filter_lists SET rule_count = :ruleCount, last_updated = :lastUpdated WHERE id = :id")
     fun updateSyncStats(id: Long, ruleCount: Int, lastUpdated: Long)
 
+    @Query("UPDATE filter_lists SET rule_count = :ruleCount, last_updated = :lastUpdated, last_checked = :lastChecked, quality_json = :qualityJson, last_error = '' WHERE id = :id AND url = :url")
+    fun updateDownload(id: Long, url: String, ruleCount: Int, lastUpdated: Long, lastChecked: Long, qualityJson: String)
+
+    @Query("UPDATE filter_lists SET last_checked = :checked, last_error = :error WHERE id = :id AND url = :url")
+    fun updateCheck(id: Long, url: String, checked: Long, error: String)
+
+    @Query("UPDATE filter_lists SET quality_json = :quality WHERE id = :id AND url = :url AND last_updated = :lastUpdated AND quality_json != :quality")
+    fun updateQuality(id: Long, url: String, lastUpdated: Long, quality: String)
+
     @Query("DELETE FROM filter_lists WHERE id = :id")
     fun deleteById(id: Long)
 

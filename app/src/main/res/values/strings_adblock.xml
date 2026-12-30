@@ -171,4 +171,19 @@
     <string name="adblock_reset_confirm_title">Reset AdBlock?</string>
     <string name="adblock_reset_confirm_msg">This will clear DNS logs, stats, custom rules, user whitelist, and restore Standard protection defaults.</string>
     <string name="adblock_reset_done">AdBlock reset to defaults</string>
+
+    <string name="adblock_list_quality_fmt">%1$d/%2$d compatible lines • %3$d duplicate rules</string>
+    <string name="adblock_list_quality_legacy">Compatibility unknown until next sync</string>
+    <string name="adblock_list_update_failed">Last update failed; previous list retained</string>
+    <string name="adblock_list_unique_fmt">%1$d rules exclusive to this list</string>
+    <string name="adblock_rule_load_failed">Rules could not be applied</string>
+    <string name="adblock_rule_load_pending">Waiting for core to apply rules</string>
+    <string name="adblock_list_checked_fmt">Last check %1$s</string>
+    <string name="adblock_quality_cosmetic">Cosmetic rules skipped: %1$d</string>
+    <string name="adblock_quality_regex">Regular expressions skipped: %1$d</string>
+    <string name="adblock_quality_modifier">Unsupported modifiers: %1$d</string>
+    <string name="adblock_quality_pattern">Unsupported patterns: %1$d</string>
+    <string name="adblock_quality_invalid">Invalid or ignored domains: %1$d</string>
+    <string name="adblock_list_shrink_fmt">The list dropped from %1$d to %2$d rules. The previous list is retained.</string>
+    <string name="adblock_list_accept_smaller">Accept smaller list</string>
 </resources>

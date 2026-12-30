@@ -171,4 +171,19 @@
     <string name="adblock_reset_confirm_title">AdBlock Sıfırlansın mı?</string>
     <string name="adblock_reset_confirm_msg">DNS günlükleri, istatistikler, özel kurallar ve kullanıcı güvenli listesi temizlenir; Standart ayarlar geri yüklenir.</string>
     <string name="adblock_reset_done">AdBlock varsayılan ayarlara sıfırlandı</string>
+
+    <string name="adblock_list_quality_fmt">%1$d/%2$d uyumlu satır • %3$d tekrar eden kural</string>
+    <string name="adblock_list_quality_legacy">Uyumluluk sonraki güncellemede ölçülecek</string>
+    <string name="adblock_list_update_failed">Son güncelleme başarısız; varsa önceki liste korundu</string>
+    <string name="adblock_list_unique_fmt">Bu listeye özel %1$d kural</string>
+    <string name="adblock_rule_load_failed">Kurallar uygulanamadı</string>
+    <string name="adblock_rule_load_pending">Çekirdeğin kuralları uygulaması bekleniyor</string>
+    <string name="adblock_list_checked_fmt">Son kontrol %1$s</string>
+    <string name="adblock_quality_cosmetic">Atlanan kozmetik kurallar: %1$d</string>
+    <string name="adblock_quality_regex">Atlanan düzenli ifadeler: %1$d</string>
+    <string name="adblock_quality_modifier">Desteklenmeyen değiştiriciler: %1$d</string>
+    <string name="adblock_quality_pattern">Desteklenmeyen kalıplar: %1$d</string>
+    <string name="adblock_quality_invalid">Geçersiz veya yok sayılan alanlar: %1$d</string>
+    <string name="adblock_list_shrink_fmt">Liste %1$d kuraldan %2$d kurala düştü. Önceki liste korunuyor.</string>
+    <string name="adblock_list_accept_smaller">Küçük listeyi kabul et</string>
 </resources>

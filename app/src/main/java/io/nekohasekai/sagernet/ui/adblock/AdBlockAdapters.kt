@@ -14,6 +14,7 @@ import io.nekohasekai.sagernet.adblock.CustomRuleType
 import io.nekohasekai.sagernet.adblock.DnsLogEntity
 import io.nekohasekai.sagernet.adblock.FilterCategory
 import io.nekohasekai.sagernet.adblock.FilterListEntity
+import io.nekohasekai.sagernet.adblock.FilterListUpdater
 import io.nekohasekai.sagernet.adblock.WhitelistDomainEntity
 import io.nekohasekai.sagernet.databinding.ItemAdblockAppBinding
 import io.nekohasekai.sagernet.databinding.ItemAdblockDnsLogBinding
@@ -21,7 +22,6 @@ import io.nekohasekai.sagernet.databinding.ItemAdblockFilterListBinding
 import io.nekohasekai.sagernet.databinding.ItemAdblockRuleBinding
 import io.nekohasekai.sagernet.ui.settings.ExpressiveSettingsHelper
 import io.nekohasekai.sagernet.utils.HapticHelper
-import java.text.NumberFormat
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -29,6 +29,7 @@ import java.util.Locale
 class FilterListAdapter(
     private val onToggle: (FilterListEntity, Boolean) -> Unit,
     private val onDelete: (FilterListEntity) -> Unit,
+    private val onAcceptSmaller: (FilterListEntity, Int) -> Unit,
 ) : ListAdapter<FilterListEntity, FilterListAdapter.ViewHolder>(DIFF) {
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): ViewHolder {
@@ -77,7 +78,6 @@ class FilterListAdapter(
             ExpressiveSettingsHelper.styleExpressiveBadge(binding.badgeListCategory, badgeAccent, cornerRadiusDp = 8f)
 
             binding.textListDesc.text = item.description.ifBlank { item.url }
-            val numFmt = NumberFormat.getIntegerInstance()
             val rulesText = ctx.getString(R.string.adblock_list_rules_fmt, item.ruleCount)
             val updatedText = if (item.lastUpdated > 0L) {
                 DateUtils.getRelativeTimeSpanString(
@@ -88,10 +88,55 @@ class FilterListAdapter(
             } else {
                 ctx.getString(R.string.adblock_never_updated)
             }
-            binding.textListMeta.text = if (item.ruleCount > 0) {
-                "${numFmt.format(item.ruleCount)} rules • $updatedText"
-            } else {
-                "$rulesText • $updatedText"
+            val quality = runCatching { org.json.JSONObject(item.qualityJson) }.getOrNull()
+            val details = buildList {
+                add("$rulesText • $updatedText")
+                if (quality != null) {
+                    val total = quality.optInt("dataLines")
+                    val supported = quality.optInt("supportedLines")
+                    add(ctx.getString(R.string.adblock_list_quality_fmt, supported, total,
+                        quality.optInt("duplicateRules")))
+                    if (item.enabled && quality.has("uniqueContribution")) {
+                        add(ctx.getString(R.string.adblock_list_unique_fmt, quality.optInt("uniqueContribution")))
+                    }
+                } else if (item.lastUpdated > 0) {
+                    add(ctx.getString(R.string.adblock_list_quality_legacy))
+                }
+                if (item.lastError.isNotBlank()) add(ctx.getString(R.string.adblock_list_update_failed))
+            }
+            binding.textListMeta.text = details.joinToString("\n")
+            binding.textListMeta.setOnClickListener {
+                val reviewedCount = FilterListUpdater.reviewedRuleCount(item.lastError)
+                val breakdown = buildList {
+                    addAll(details)
+                    if (item.lastChecked > 0) add(ctx.getString(R.string.adblock_list_checked_fmt,
+                        DateUtils.getRelativeTimeSpanString(item.lastChecked, System.currentTimeMillis(), DateUtils.MINUTE_IN_MILLIS)))
+                    quality?.optJSONObject("skipped")?.let { skipped ->
+                        val labels = mapOf(
+                            "cosmetic" to R.string.adblock_quality_cosmetic,
+                            "regex" to R.string.adblock_quality_regex,
+                            "modifier" to R.string.adblock_quality_modifier,
+                            "pattern" to R.string.adblock_quality_pattern,
+                            "invalid_domain" to R.string.adblock_quality_invalid,
+                        )
+                        labels.forEach { (reason, label) ->
+                            val count = skipped.optInt(reason)
+                            if (count > 0) add(ctx.getString(label, count))
+                        }
+                    }
+                    if (reviewedCount != null) {
+                        add(ctx.getString(R.string.adblock_list_shrink_fmt, item.ruleCount, reviewedCount))
+                    } else if (item.lastError.isNotBlank()) add(item.lastError)
+                }
+                val dialog = com.google.android.material.dialog.MaterialAlertDialogBuilder(ctx)
+                    .setTitle(item.name).setMessage(breakdown.joinToString("\n"))
+                    .setPositiveButton(android.R.string.ok, null)
+                if (reviewedCount != null && item.enabled) {
+                    dialog.setNeutralButton(R.string.adblock_list_accept_smaller) { _, _ ->
+                        onAcceptSmaller(item, reviewedCount)
+                    }
+                }
+                dialog.show()
             }
 
             binding.btnDeleteList.visibility = if (item.isBuiltIn) View.GONE else View.VISIBLE

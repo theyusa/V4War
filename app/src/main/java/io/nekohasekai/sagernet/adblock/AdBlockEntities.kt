@@ -56,6 +56,12 @@ data class FilterListEntity(
     @ColumnInfo(name = "last_updated")
     val lastUpdated: Long = 0L,
     val description: String = "",
+    @ColumnInfo(name = "last_checked", defaultValue = "0")
+    val lastChecked: Long = 0L,
+    @ColumnInfo(name = "quality_json", defaultValue = "''")
+    val qualityJson: String = "",
+    @ColumnInfo(name = "last_error", defaultValue = "''")
+    val lastError: String = "",
 )
 
 @Entity(

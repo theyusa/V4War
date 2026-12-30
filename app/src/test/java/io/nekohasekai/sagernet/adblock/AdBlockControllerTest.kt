@@ -288,4 +288,19 @@ class AdBlockControllerTest {
         )
         assertEquals(listOf("com.alpha.app", "com.example.app", "tr.theyusa.v4war"), result)
     }
+    @Test
+    fun `corrupt generation falls back to previous complete generation`() {
+        val context = FakeAppContext(tempFolder.root)
+        val root = FilterListUpdater.compiledDir(context)
+        val old = File(root, "gen-111").apply { mkdirs() }
+        val current = File(root, "gen-222").apply { mkdirs() }
+        for (dir in listOf(old, current)) {
+            FilterListUpdater.compileLists(dir, emptyList(), { error("No list") }, emptyList(), emptyList())
+            File(dir, "manifest.json").writeText(FilterListUpdater.writeManifest(dir).toString())
+        }
+        File(root, "current").writeText("gen-222\ngen-111")
+        assertEquals(current, FilterListUpdater.compiledDir(context, verifyDigest = true))
+        File(current, FilterListUpdater.AD_DOMAINS_FILE).writeText("corrupt.example\n")
+        assertEquals(old, FilterListUpdater.compiledDir(context, verifyDigest = true))
+    }
 }

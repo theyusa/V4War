@@ -96,4 +96,28 @@ class FilterParserTest {
         assertNull(FilterParser.parseCustomRule("invalid domain with spaces", CustomRuleType.BLOCK))
         assertFalse(FilterParser.normalizeDomain("127.0.0.1") != null)
     }
+    @Test
+    fun `counts compatible lines and retains importance without widening document rules`() {
+        val parsed = FilterParser.parseLines(sequenceOf(
+            "\uFEFF! ignored",
+            "||example.org^\$important",
+            "||example.org^\$important",
+            "@@||safe.example.org^\$important",
+            "@@||bank.example.org^\$document",
+            "||example.com",
+            "||example.net^\$all",
+            "example.com##.banner",
+            "0.0.0.0 a.example.net b.example.net",
+            "b\u00fccher.example",
+        ))
+        assertEquals(setOf("example.org"), parsed.importantBlocks)
+        assertEquals(setOf("safe.example.org"), parsed.importantAllows)
+        assertFalse("bank.example.org" in parsed.allowDomains)
+        assertFalse("example.com" in parsed.blockDomains)
+        assertTrue("xn--bcher-kva.example" in parsed.blockDomains)
+        assertEquals(9, parsed.dataLines)
+        assertEquals(6, parsed.supportedLines)
+        assertEquals(1, parsed.duplicateRules)
+        assertEquals(3, parsed.skipped.values.sum())
+    }
 }

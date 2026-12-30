@@ -100,10 +100,14 @@ object FilterListSeeder {
         val jsonText = context.assets.open(ASSET_PATH).bufferedReader(Charsets.UTF_8).use { it.readText() }
         val lang = context.resources.configuration.locales.get(0)?.language ?: Locale.getDefault().language
         val config = parseSeedConfig(jsonText, lang)
-        db.filterListDao().insertAll(config.filters)
-        if (config.excludedCuratedDomains.isNotEmpty()) {
-            db.whitelistDao().deleteCuratedByDomains(config.excludedCuratedDomains)
+        FilterListUpdater.withRuleLock(context) {
+            db.runInTransaction {
+                db.filterListDao().insertAll(config.filters)
+                if (config.excludedCuratedDomains.isNotEmpty()) {
+                    db.whitelistDao().deleteCuratedByDomains(config.excludedCuratedDomains)
+                }
+                db.whitelistDao().insertIgnoreAll(config.whitelist)
+            }
         }
-        db.whitelistDao().insertIgnoreAll(config.whitelist)
     }
 }

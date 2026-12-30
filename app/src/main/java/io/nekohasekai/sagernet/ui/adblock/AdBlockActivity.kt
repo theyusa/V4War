@@ -466,6 +466,9 @@ class AdBlockActivity : ThemedActivity() {
             onDelete = { item ->
                 AdBlockController.deleteCustomFilterList(applicationContext, item.id)
             },
+            onAcceptSmaller = { item, count ->
+                AdBlockController.acceptSmallerFilterList(applicationContext, item.id, count)
+            },
         )
         lt.recyclerFilterLists.layoutManager = LinearLayoutManager(this)
         lt.recyclerFilterLists.adapter = filterListAdapter
@@ -912,7 +915,7 @@ class AdBlockActivity : ThemedActivity() {
                     ExpressiveSettingsHelper.SemanticRole.SUCCESS
                 }
                 val color = ExpressiveSettingsHelper.resolveSemanticColor(this@AdBlockActivity, role)
-                st.textDomainTestResult.text = text
+                st.textDomainTestResult.text = (listOf(text) + result.sourceLists).joinToString("\n")
                 ExpressiveSettingsHelper.styleExpressiveBadge(st.textDomainTestResult, color, cornerRadiusDp = 12f)
                 st.textDomainTestResult.visibility = View.VISIBLE
             }
@@ -1119,7 +1122,11 @@ class AdBlockActivity : ThemedActivity() {
         ov.textBlockRate.text = getString(R.string.adblock_stat_block_rate, stats.blockRatePercent)
         ov.progressBlockRate.progress = stats.blockRatePercent.coerceIn(0, 100)
         ov.textTotalQueries.text = numFmt.format(stats.totalQueries)
-        ov.textCoreEngineStatus.text = if (stats.enabled && stats.coreBound && vpnConnected) {
+        ov.textCoreEngineStatus.text = if (stats.enabled && vpnConnected && stats.ruleLoadFailed) {
+            getString(R.string.adblock_rule_load_failed)
+        } else if (stats.enabled && vpnConnected && stats.rulesPending) {
+            getString(R.string.adblock_rule_load_pending)
+        } else if (stats.enabled && stats.coreBound && vpnConnected) {
             getString(R.string.adblock_vpn_guard)
         } else if (vpnConnected) {
             getString(R.string.adblock_vpn_connected)
