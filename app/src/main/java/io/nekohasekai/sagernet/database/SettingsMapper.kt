@@ -119,7 +119,7 @@ object SettingsMapper {
             rootHideInterface = DataStore.rootHideInterface,
             rootTproxy = DataStore.rootTproxy,
             rootVpnRedirect = DataStore.rootVpnRedirect,
-            tunMtu = DataStore.vpnMtu,
+            tunMtu = io.nekohasekai.sagernet.bg.AutoMtuResolver.effectiveTunMtu(),
             tunStack = DataStore.vpnTunStack,
             ownPackageName = SagerNet.application.packageName,
             // strict_route is fixed on Android (decision D7).

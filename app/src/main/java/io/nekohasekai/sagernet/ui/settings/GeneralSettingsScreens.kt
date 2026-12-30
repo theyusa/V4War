@@ -322,6 +322,7 @@ class VpnSettingsFragment : SettingsScreenFragment(R.xml.settings_vpn) {
     }
 
     private fun bindTunnel() {
+        val autoMtu = pref<SwitchPreference>(SettingsRegistry.VPN_AUTO_MTU.key)
         val mtu = pref<EditTextPreference>(SettingsRegistry.VPN_MTU.key)
         val vpnIpv6 = pref<SwitchPreference>(SettingsRegistry.VPN_IPV6.key)
         mtu.setOnBindEditTextListener(EditTextPreferenceModifiers.Number)
@@ -329,8 +330,33 @@ class VpnSettingsFragment : SettingsScreenFragment(R.xml.settings_vpn) {
         validation.bind(mtu.key, Validation.Rules.int(MIN_MTU.toLong(), MAX_MTU.toLong(), Empty.Required)).gate()
         validation.addRule(listOf(mtu.key, vpnIpv6.key), Severity.Warning, mtu.title?.toString()) {
             val value = Validation.toInt(mtu.text.orEmpty())
-            if (!vpnIpv6.isChecked || value == null || value >= MIN_IPV6_MTU || value < MIN_MTU) ""
+            if (autoMtu.isChecked || !vpnIpv6.isChecked || value == null || value >= MIN_IPV6_MTU || value < MIN_MTU) ""
             else vtr(R.string.validation_mtu_ipv6, MIN_IPV6_MTU.toString())
+        }
+        fun syncAutoMtuUi(enabled: Boolean, ipv6: Boolean) {
+            mtu.isEnabled = !enabled
+            if (enabled) {
+                val resolved = io.nekohasekai.sagernet.bg.AutoMtuResolver.resolveCurrent(ipv6Enabled = ipv6)
+                val netLabel = getString(
+                    when (resolved.networkKind) {
+                        io.nekohasekai.sagernet.bg.AutoMtuResolver.NetworkKind.WIFI -> R.string.vpn_auto_mtu_net_wifi
+                        io.nekohasekai.sagernet.bg.AutoMtuResolver.NetworkKind.CELLULAR -> R.string.vpn_auto_mtu_net_cellular
+                        io.nekohasekai.sagernet.bg.AutoMtuResolver.NetworkKind.ETHERNET -> R.string.vpn_auto_mtu_net_ethernet
+                        io.nekohasekai.sagernet.bg.AutoMtuResolver.NetworkKind.OTHER -> R.string.vpn_auto_mtu_net_other
+                    }
+                )
+                mtu.summaryProvider = Preference.SummaryProvider<EditTextPreference> {
+                    getString(R.string.vpn_auto_mtu_active_summary, resolved.mtu, netLabel)
+                }
+            } else {
+                mtu.summaryProvider = EditTextPreference.SimpleSummaryProvider.getInstance()
+            }
+        }
+        syncAutoMtuUi(autoMtu.isChecked, vpnIpv6.isChecked)
+        autoMtu.setOnPreferenceChangeListener { _, newValue ->
+            syncAutoMtuUi(newValue as Boolean, vpnIpv6.isChecked)
+            needReload()
+            true
         }
 
         proxyApps = pref(Key.PROXY_APPS)
@@ -384,6 +410,7 @@ class VpnSettingsFragment : SettingsScreenFragment(R.xml.settings_vpn) {
         }
 
         reloadOn(
+            SettingsRegistry.VPN_AUTO_MTU.key,
             SettingsRegistry.VPN_MTU.key,
             SettingsRegistry.VPN_TUN_STACK.key,
             SettingsRegistry.VPN_IPV6.key,

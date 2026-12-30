@@ -26,6 +26,11 @@
             app:title="@string/kill_switch" />
     </PreferenceCategory>
     <PreferenceCategory app:title="@string/settings_tun">
+        <SwitchPreference
+            app:icon="@drawable/ic_baseline_tune_24"
+            app:key="vpn_auto_mtu"
+            app:summary="@string/vpn_auto_mtu_sum"
+            app:title="@string/vpn_auto_mtu" />
         <EditTextPreference
             app:icon="@drawable/baseline_public_24"
             app:key="vpn_mtu"

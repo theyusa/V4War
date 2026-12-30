@@ -1,7 +1,7 @@
 #### 3.1.4
 
 * Bump release version to `3.1.4` (`VERSION_CODE=141`).
-* **AdBlock Engine & Diagnostics:** Separate filter exceptions (`@@||`) and reject invalid list updates with resilient filter generations, add routing rule policies and diagnostics, add optional **CNAME uncloaking**, and expose temporary exceptions with contextual logs.
+* **Automatic MTU Optimization:** Add an optional **Automatic MTU optimization** switch under **Settings → VPN / TUN** (`AutoMtuResolver`) that detects the active physical link's MTU and transport (`Wi-Fi`, `Cellular`, `Ethernet`), subtracts protocol encapsulation overhead (`WireGuard`, `QUIC/Hysteria2/MASQUE/TUIC`, `OpenVPN/OpenConnect`, TCP proxies), and enforces IPv6's 1280-byte floor to prevent fragmentation and PMTU blackholes on mobile and restricted networks.
 * **TLS `skip-cert-verify` Across All Protocols:** Parse `skip-cert-verify`, `skip_cert_verify`, `allow-insecure`, and `insecure` aliases consistently across VMess (v2rayN), sing-box TLS, Xray TLS, and MASQUE imports, fixing `x509` IP certificate verification errors on public subscriptions.
 * **Hardened In-Memory `.zip` Subscriptions & File Import:** Add `ZipConfigExtractor` to safely unpack `.zip` subscription feeds (e.g., Hiddify Manager `/wireguard/` & `/openvpn/` bundles) and local `.zip` archives entirely in memory with zip-bomb, path-traversal, nested-archive, executable, and binary-payload protection.
 * **Faster URL Tests & Stalls Panel:** Raise default `test_concurrent` from `4` to `10` and remove the redundant timeout retry pass in `UrlTestRunner`; add a dedicated **Stalls** column, progress bar segment, and histogram bar so stalled servers are tracked separately from failures and excluded from "Remove unavailable".

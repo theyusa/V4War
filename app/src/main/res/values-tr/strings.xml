@@ -4040,4 +4040,11 @@
     <string name="acquire_wake_lock">İşlemciyi uyanık tut (WakeLock)</string>
     <string name="acquire_wake_lock_summary">VPN açıkken kısmi WakeLock tutarak ekran kapalıyken arka planda kopmaları önler (biraz daha fazla pil tüketir).</string>
     <string name="export_conf">.conf olarak dışa aktar</string>
+    <string name="vpn_auto_mtu">Otomatik MTU optimizasyonu</string>
+    <string name="vpn_auto_mtu_sum">Aktif ağa (Wi-Fi / Mobil) ve protokol ek yüküne göre en uygun TUN MTU değerini otomatik seçer</string>
+    <string name="vpn_auto_mtu_active_summary">%1$d (Otomatik · %2$s)</string>
+    <string name="vpn_auto_mtu_net_wifi">Wi-Fi</string>
+    <string name="vpn_auto_mtu_net_cellular">Mobil</string>
+    <string name="vpn_auto_mtu_net_ethernet">Ethernet</string>
+    <string name="vpn_auto_mtu_net_other">Ağ</string>
 </resources>

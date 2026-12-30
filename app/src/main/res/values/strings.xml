@@ -396,6 +396,13 @@
         see if it solves your issues. Strongly recommend against using more than 4 connections here.</string>
 
     <string name="mtu" translatable="false">MTU</string>
+    <string name="vpn_auto_mtu">Automatic MTU optimization</string>
+    <string name="vpn_auto_mtu_sum">Automatically pick the safest TUN MTU from the active network (Wi-Fi / Cellular) and protocol overhead</string>
+    <string name="vpn_auto_mtu_active_summary">%1$d (Auto · %2$s)</string>
+    <string name="vpn_auto_mtu_net_wifi">Wi-Fi</string>
+    <string name="vpn_auto_mtu_net_cellular">Cellular</string>
+    <string name="vpn_auto_mtu_net_ethernet">Ethernet</string>
+    <string name="vpn_auto_mtu_net_other">Network</string>
 
     <string name="backup">Backup</string>
 
