@@ -1,5 +1,6 @@
 package io.nekohasekai.sagernet.ui
 
+import io.nekohasekai.sagernet.utils.setHapticClickListener
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
@@ -101,22 +102,22 @@ class IpLookupActivity : ThemedActivity(), SagerConnection.Callback {
                 false
             }
         }
-        binding.boxProxyExit.setOnClickListener {
+        binding.boxProxyExit.setHapticClickListener {
             if (proxyExitIp.isNotBlank()) copyText("Proxy Exit IP", proxyExitIp)
         }
-        binding.btnProxyCopy.setOnClickListener {
+        binding.btnProxyCopy.setHapticClickListener {
             if (proxyExitIp.isNotBlank()) copyText("Proxy Exit IP", proxyExitIp)
         }
-        binding.btnProxyRisk.setOnClickListener {
+        binding.btnProxyRisk.setHapticClickListener {
             if (proxyExitIp.isNotBlank()) openRiskDialog(proxyExitIp, viaProxy = true)
         }
-        binding.boxDirectExit.setOnClickListener {
+        binding.boxDirectExit.setHapticClickListener {
             if (directExitIp.isNotBlank()) copyText("Direct Exit IP", directExitIp)
         }
-        binding.btnDirectCopy.setOnClickListener {
+        binding.btnDirectCopy.setHapticClickListener {
             if (directExitIp.isNotBlank()) copyText("Direct Exit IP", directExitIp)
         }
-        binding.btnDirectRisk.setOnClickListener {
+        binding.btnDirectRisk.setHapticClickListener {
             if (directExitIp.isNotBlank()) openRiskDialog(directExitIp, viaProxy = false)
         }
 
@@ -767,7 +768,7 @@ class IpLookupActivity : ThemedActivity(), SagerConnection.Callback {
         }
 
         card.addView(root)
-        card.setOnClickListener { copyText("IP Lookup", info.ip) }
+        card.setHapticClickListener { copyText("IP Lookup", info.ip) }
         return card
     }
 

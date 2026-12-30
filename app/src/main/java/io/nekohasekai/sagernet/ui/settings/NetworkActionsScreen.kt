@@ -87,12 +87,12 @@ class NetworkActionsFragment : SettingsScreenFragment(R.xml.settings_network_act
         }
         asksForAction(cellular, NetworkActions.CELLULAR)
         asksForAction(wifi, NetworkActions.WIFI)
-        refresh()
     }
+
+    override fun refreshScreenState() = refresh()
 
     override fun onResume() {
         super.onResume()
-        refresh()
         if (adding) askForNetwork()
     }
 

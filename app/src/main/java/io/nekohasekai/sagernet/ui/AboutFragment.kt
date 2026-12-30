@@ -20,6 +20,8 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import io.nekohasekai.sagernet.BuildConfig
 import io.nekohasekai.sagernet.R
+import io.nekohasekai.sagernet.utils.HapticHelper
+import io.nekohasekai.sagernet.utils.setHapticClickListener
 import io.nekohasekai.sagernet.SagerNet
 import io.nekohasekai.sagernet.bg.CoreRuntime
 import io.nekohasekai.sagernet.bg.CoreServiceClient
@@ -104,7 +106,7 @@ class AboutFragment : ToolbarFragment(R.layout.layout_about) {
             abi, Build.VERSION.RELEASE, Build.VERSION.SDK_INT,
         )
         binding.aboutVersionRow.copyOnHold { appDetails }
-        binding.aboutVersionRow.setOnClickListener {
+        binding.aboutVersionRow.setHapticClickListener {
             showDetails(R.string.about_details, appDetails, action = R.string.about_releases) {
                 openLink(UpdateChecker.RELEASES_PAGE)
             }
@@ -118,7 +120,7 @@ class AboutFragment : ToolbarFragment(R.layout.layout_about) {
             )
             fun updateDetails() = "${binding.textAboutUpdateChannel.text}\n${UpdateChecker.RELEASES_PAGE}"
             binding.aboutUpdateRow.copyOnHold { updateDetails() }
-            binding.aboutUpdateRow.setOnClickListener {
+            binding.aboutUpdateRow.setHapticClickListener {
                 showDetails(R.string.settings_app_update, updateDetails(), action = R.string.about_update_settings) {
                     (activity as? MainActivity)?.openSettingsScreen(
                         AppUpdateSettingsFragment::class.java.name,
@@ -136,7 +138,7 @@ class AboutFragment : ToolbarFragment(R.layout.layout_about) {
         fun coreDetails() = "$resolvedCoreVersions\n${getString(R.string.about_ref)} · $ref"
         binding.textAboutCoreValue.text = resolvedCoreVersions
         binding.aboutCoreRow.copyOnHold { ref }
-        binding.aboutCoreRow.setOnClickListener {
+        binding.aboutCoreRow.setHapticClickListener {
             val sections = resolvedCoreVersions.split(" · ").map { part ->
                 val item = part.trim()
                 when {
@@ -171,20 +173,20 @@ class AboutFragment : ToolbarFragment(R.layout.layout_about) {
             it.title + "\n" + it.value
         } + "\n\n" + coreDetails() + "\n\n" + appDetails
         binding.aboutProtocolsRow.copyOnHold { report(protocols()) }
-        binding.aboutProtocolsRow.setOnClickListener {
+        binding.aboutProtocolsRow.setHapticClickListener {
             val sections = protocols()
             showAboutDialog(ctx, R.string.about_protocols_title, sections, onCopy = { copyText(report(sections)) })
         }
 
         fun directLink(row: View, url: String) {
             row.copyOnHold { url }
-            row.setOnClickListener { openLink(url) }
+            row.setHapticClickListener { openLink(url) }
         }
         directLink(binding.aboutGithubRow, REPOSITORY)
         directLink(binding.aboutWebsiteRow, "https://v4war.theyusa.tr")
         binding.aboutTelegramHandle.text = TELEGRAM.removePrefix("https://")
         binding.aboutTelegramRow.copyOnHold { TELEGRAM }
-        binding.aboutTelegramRow.setOnClickListener {
+        binding.aboutTelegramRow.setHapticClickListener {
             try {
                 startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("tg://resolve?domain=${TELEGRAM.substringAfterLast('/')}")))
             } catch (_: ActivityNotFoundException) {
@@ -192,7 +194,7 @@ class AboutFragment : ToolbarFragment(R.layout.layout_about) {
             }
         }
         binding.aboutSupportRow.copyOnHold { REPOSITORY }
-        binding.aboutSupportRow.setOnClickListener {
+        binding.aboutSupportRow.setHapticClickListener {
             val message = "${getString(R.string.about_support_hint)}\n\n$REPOSITORY"
             showDetails(R.string.support_throne, message, REPOSITORY, R.string.about_open) {
                 openLink(REPOSITORY)
@@ -204,6 +206,7 @@ class AboutFragment : ToolbarFragment(R.layout.layout_about) {
         binding.licenseToggle.setOnClickListener {
             val scrollY = binding.aboutScroll.scrollY
             isLicenseExpanded = !isLicenseExpanded
+            HapticHelper.switchChanged(it, isLicenseExpanded)
             binding.license.maxLines = if (isLicenseExpanded) {
                 Int.MAX_VALUE
             } else {
@@ -247,7 +250,7 @@ class AboutFragment : ToolbarFragment(R.layout.layout_about) {
             if (license.isNotEmpty()) {
                 binding.license.text = license
                 binding.copyLicense.visibility = View.VISIBLE
-                binding.copyLicense.setOnClickListener { copyText(license) }
+                binding.copyLicense.setHapticClickListener { copyText(license) }
                 binding.licenseToggle.copyOnHold { license }
                 Linkify.addLinks(binding.license, Linkify.EMAIL_ADDRESSES or Linkify.WEB_URLS)
             }

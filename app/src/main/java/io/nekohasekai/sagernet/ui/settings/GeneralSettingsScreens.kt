@@ -186,8 +186,7 @@ class GeneralSettingsFragment : SettingsScreenFragment(R.xml.settings_general) {
         dialog.show()
     }
 
-    override fun onResume() {
-        super.onResume()
+    override fun refreshScreenState() {
         val context = requireContext()
         if (::battery.isInitialized) {
             battery.setSummary(
@@ -318,7 +317,6 @@ class VpnSettingsFragment : SettingsScreenFragment(R.xml.settings_vpn) {
         bindTunnel()
         if (Build.VERSION.SDK_INT < 28) pref<Preference>(Key.METERED_NETWORK).remove()
         reloadOn(Key.METERED_NETWORK, Key.ALLOW_BYPASS)
-        showRootSettings()
     }
 
     private fun bindTunnel() {
@@ -476,16 +474,15 @@ class VpnSettingsFragment : SettingsScreenFragment(R.xml.settings_vpn) {
 
     override fun onResume() {
         super.onResume()
-        if (::proxyApps.isInitialized) proxyApps.isChecked = DataStore.proxyApps
         val before = appsBefore
         if (before != null) {
             appsBefore = null
             if (before != appsState()) needReload()
         }
-        refreshStates()
     }
 
-    private fun refreshStates() {
+    override fun refreshScreenState() {
+        if (::proxyApps.isInitialized) proxyApps.isChecked = DataStore.proxyApps
         if (!::alwaysOn.isInitialized) return
         showRootSettings()
         val alwaysOnState = AlwaysOnVpn.state()
@@ -716,9 +713,7 @@ class AppearanceSettingsFragment : SettingsScreenFragment(R.xml.settings_appeara
             }
             true
         }
-        updateScaleSummaries()
         findPreference<Preference>(Key.LIVE_BACKGROUND)?.apply {
-            summary = getString(io.nekohasekai.sagernet.widget.LiveBackgroundView.nameResFor(DataStore.liveBackground))
             setOnPreferenceClickListener {
                 startActivity(android.content.Intent(requireContext(), BackgroundAnimationActivity::class.java))
                 true
@@ -764,16 +759,12 @@ class AppearanceSettingsFragment : SettingsScreenFragment(R.xml.settings_appeara
         }
     }
 
-    override fun onResume() {
-        super.onResume()
+    override fun refreshScreenState() {
         updateScaleSummaries()
         findPreference<Preference>(Key.DOCK_STYLE)?.summary =
             getString(io.nekohasekai.sagernet.widget.DockStyle.saved().title)
         findPreference<Preference>(Key.LIVE_BACKGROUND)?.summary =
             getString(io.nekohasekai.sagernet.widget.LiveBackgroundView.nameResFor(DataStore.liveBackground))
-        findPreference<moe.matsuri.nb4a.ui.ThemeStudioPreference>("themeStudio")?.let {
-            listView?.adapter?.notifyItemChanged(0)
-        }
     }
 
     private fun updateScaleSummaries() {

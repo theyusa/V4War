@@ -82,6 +82,25 @@
             app:title="@string/grp_custom_sni"
             app:useSimpleSummaryProvider="true" />
 
+        <io.nekohasekai.sagernet.ui.AtlasMenuPreference
+            app:defaultValue="0"
+            app:entryValues="@array/int_array_3"
+            app:icon="@drawable/ic_baseline_tune_24"
+            app:key="groupSubOverrideTlsFragment"
+            app:title="@string/grp_override_tls_fragment" />
+
+        <io.nekohasekai.sagernet.ui.AtlasMenuPreference
+            app:defaultValue=""
+            app:icon="@drawable/ic_baseline_fingerprint_24"
+            app:key="groupSubOverrideUtls"
+            app:title="@string/grp_override_utls" />
+
+        <EditTextPreference
+            app:dialogMessage="@string/grp_override_remote_dns_tip"
+            app:icon="@drawable/ic_action_dns"
+            app:key="groupSubOverrideRemoteDns"
+            app:title="@string/grp_override_remote_dns" />
+
         <Preference
             app:icon="@drawable/ic_baseline_expand_more_24"
             app:key="groupAdvancedToggle"

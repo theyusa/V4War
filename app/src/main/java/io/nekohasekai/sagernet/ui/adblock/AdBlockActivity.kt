@@ -47,6 +47,8 @@ import io.nekohasekai.sagernet.databinding.ActivityAdblockDialogAddListBinding
 import io.nekohasekai.sagernet.ui.ThemedActivity
 import io.nekohasekai.sagernet.ui.settings.ExpressiveSettingsHelper
 import io.nekohasekai.sagernet.utils.HapticHelper
+import io.nekohasekai.sagernet.ui.revealSection
+import io.nekohasekai.sagernet.ui.switchSection
 import io.nekohasekai.sagernet.widget.applyListInsets
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -308,17 +310,31 @@ class AdBlockActivity : ThemedActivity() {
 
         binding.toggleFiltersSubTab.addOnButtonCheckedListener { _, checkedId, isChecked ->
             if (!isChecked) return@addOnButtonCheckedListener
-            HapticHelper.perform(this, binding.toggleFiltersSubTab, HapticHelper.HapticKind.SELECTION)
+            val previous = showRulesSubTab
             showRulesSubTab = checkedId == R.id.btnSubTabRules
             binding.tabLists.root.visibility = if (showRulesSubTab) View.GONE else View.VISIBLE
             binding.tabRules.root.visibility = if (showRulesSubTab) View.VISIBLE else View.GONE
+            if (previous != showRulesSubTab && hasWindowFocus()) {
+                HapticHelper.perform(this, binding.toggleFiltersSubTab, HapticHelper.HapticKind.SELECTION)
+                val content = if (showRulesSubTab) binding.tabRules.root else binding.tabLists.root
+                content.revealSection(showRulesSubTab)
+            }
         }
 
         tabs.addOnTabSelectedListener(object : TabLayout.OnTabSelectedListener {
+            private var previous = 0
+
             override fun onTabSelected(tab: TabLayout.Tab) {
-                HapticHelper.perform(this@AdBlockActivity, tabs, HapticHelper.HapticKind.SELECTION)
                 isShowingAppsSubView = false
                 showTab(tab.position)
+                val content = when (tab.position) {
+                    0 -> binding.tabOverview.root
+                    1 -> binding.tabFiltersContainer
+                    2 -> binding.tabLogs.root
+                    else -> binding.tabSettings.root
+                }
+                if (hasWindowFocus()) content.switchSection(tab.view, previous, tab.position)
+                previous = tab.position
             }
 
             override fun onTabUnselected(tab: TabLayout.Tab) = Unit
@@ -346,6 +362,7 @@ class AdBlockActivity : ThemedActivity() {
     private fun openAppsSubView() {
         isShowingAppsSubView = true
         showTab(3)
+        binding.tabApps.root.revealSection(forward = true)
         if (!appsLoaded) {
             loadInstalledApps()
         }
@@ -355,6 +372,7 @@ class AdBlockActivity : ThemedActivity() {
         isShowingAppsSubView = false
         updateAppsBypassBadge()
         showTab(3)
+        binding.tabSettings.root.revealSection(forward = false)
     }
 
     private fun setupOverviewTab() {

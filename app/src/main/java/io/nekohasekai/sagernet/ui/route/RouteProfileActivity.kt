@@ -1,5 +1,7 @@
 package io.nekohasekai.sagernet.ui.route
 
+import io.nekohasekai.sagernet.utils.HapticHelper
+import io.nekohasekai.sagernet.utils.setHapticClickListener
 import io.nekohasekai.sagernet.ui.showUserMessage
 import android.annotation.SuppressLint
 import android.content.Intent
@@ -837,8 +839,8 @@ class RouteProfileActivity : ThemedActivity(R.layout.layout_route_profile) {
                     setTint(color)
                 },null,null)
                 isFocusable = true
-                setOnClickListener {
-                    val profile = model.profile ?: return@setOnClickListener
+                setHapticClickListener {
+                    val profile = model.profile ?: return@setHapticClickListener
                     if (!profile.is_raw && profile.default_outbound_id != value) {
                         profile.default_outbound_id = value
                         renderSelection(value)
@@ -861,9 +863,9 @@ class RouteProfileActivity : ThemedActivity(R.layout.layout_route_profile) {
         }
 
         init {
-            binding.presets.setOnClickListener { openPresets() }
-            binding.quickAdd.setOnClickListener { addRule() }
-            binding.quickTest.setOnClickListener { openTester() }
+            binding.presets.setHapticClickListener { openPresets() }
+            binding.quickAdd.setHapticClickListener { addRule() }
+            binding.quickTest.setHapticClickListener { openTester() }
             val narrow = resources.configuration.run { screenWidthDp / fontScale < 390 }
             binding.defaultOutbound.columnCount = if (narrow) 2 else 4
             buttons.forEach { button ->
@@ -909,7 +911,7 @@ class RouteProfileActivity : ThemedActivity(R.layout.layout_route_profile) {
                 model.profile?.auto_update = checked
                 markDirty()
             }
-            binding.fetch.setOnClickListener { fetch() }
+            binding.fetch.setHapticClickListener { fetch() }
         }
 
         fun bind() {
@@ -980,7 +982,7 @@ class RouteProfileActivity : ThemedActivity(R.layout.layout_route_profile) {
 
         init {
             binding.dnsToggle.background = roundedRouteSurface(FlowExit.PROXY.color(this@RouteProfileActivity), 14)
-            binding.dnsToggle.setOnClickListener {
+            binding.dnsToggle.setHapticClickListener(HapticHelper.HapticKind.HEADER) {
                 model.dnsExpanded = !model.dnsExpanded
                 showFields()
             }
@@ -1160,9 +1162,9 @@ class RouteProfileActivity : ThemedActivity(R.layout.layout_route_profile) {
         private val surface = binding.root.cardBackgroundColor.defaultColor
 
         init {
-            binding.root.setOnClickListener {
+            binding.root.setHapticClickListener {
                 val index = bindingAdapterPosition
-                val rule = model.profile?.rules?.getOrNull(index) ?: return@setOnClickListener
+                val rule = model.profile?.rules?.getOrNull(index) ?: return@setHapticClickListener
                 if (selecting) toggleSelected(rule) else editRule(index)
             }
             binding.root.setOnLongClickListener {
@@ -1179,6 +1181,7 @@ class RouteProfileActivity : ThemedActivity(R.layout.layout_route_profile) {
             // RouteItem.cpp:274-283: restyled in place, the list is not rebuilt.
             binding.ruleEnabled.setOnClickListener {
                 val rule = model.profile?.rules?.getOrNull(bindingAdapterPosition) ?: return@setOnClickListener
+                HapticHelper.switchChanged(binding.ruleEnabled, binding.ruleEnabled.isChecked)
                 rule.disabled = !binding.ruleEnabled.isChecked
                 markDirty()
                 bindDisabled(rule)

@@ -66,7 +66,9 @@ class SettingsFragment : ToolbarFragment(R.layout.layout_config_settings),
         override fun onFragmentViewCreated(fm: FragmentManager, f: Fragment, v: View, savedInstanceState: Bundle?) {
             (f as? PreferenceFragmentCompat)?.let { prefFrag ->
                 prefFrag.listView?.applyListInsets()
-                prefFrag.applyExpressiveSettingsStyle()
+                if (prefFrag !is SettingsScreenFragment && prefFrag !is SettingsPreferenceFragment) {
+                    prefFrag.applyExpressiveSettingsStyle()
+                }
             }
         }
 
@@ -253,10 +255,8 @@ class SettingsFragment : ToolbarFragment(R.layout.layout_config_settings),
         childFragmentManager.beginTransaction()
             .setReorderingAllowed(true)
             .setCustomAnimations(
-                androidx.appcompat.R.anim.abc_fade_in,
-                androidx.appcompat.R.anim.abc_fade_out,
-                androidx.appcompat.R.anim.abc_fade_in,
-                androidx.appcompat.R.anim.abc_fade_out,
+                requireView().screenEnter(forward = true), 0,
+                requireView().screenEnter(forward = false), 0,
             )
             .replace(R.id.settings, fragment)
             .addToBackStack(null)

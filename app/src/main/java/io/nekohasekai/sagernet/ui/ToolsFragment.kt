@@ -108,12 +108,10 @@ class ToolsFragment : ToolbarFragment(R.layout.layout_tools) {
         }
         binding.toolsTab.addOnTabSelectedListener(object : com.google.android.material.tabs.TabLayout.OnTabSelectedListener {
             override fun onTabSelected(tab: com.google.android.material.tabs.TabLayout.Tab) {
-                HapticHelper.perform(ctx, binding.toolsTab, HapticHelper.HapticKind.HEADER)
+                if (isResumed) HapticHelper.perform(ctx, tab.view, HapticHelper.HapticKind.SELECTION)
             }
             override fun onTabUnselected(tab: com.google.android.material.tabs.TabLayout.Tab) = Unit
-            override fun onTabReselected(tab: com.google.android.material.tabs.TabLayout.Tab) {
-                HapticHelper.perform(ctx, binding.toolsTab, HapticHelper.HapticKind.SELECTION)
-            }
+            override fun onTabReselected(tab: com.google.android.material.tabs.TabLayout.Tab) = Unit
         })
     }
 

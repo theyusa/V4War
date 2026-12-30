@@ -1,5 +1,6 @@
 package io.nekohasekai.sagernet.ui
 
+import io.nekohasekai.sagernet.utils.setHapticClickListener
 import android.app.Dialog
 import android.content.Context
 import android.content.res.ColorStateList
@@ -394,7 +395,7 @@ fun showExpressiveChoiceSheet(
             }
             isClickable = true
             isFocusable = true
-            setOnClickListener {
+            setHapticClickListener {
                 pendingIndex = index
                 refreshRowStates()
             }
@@ -496,7 +497,7 @@ fun showExpressiveChoiceSheet(
             ViewGroup.LayoutParams.WRAP_CONTENT,
             ViewGroup.LayoutParams.WRAP_CONTENT,
         )
-        setOnClickListener { dialog.dismiss() }
+        setHapticClickListener { dialog.dismiss() }
     }
     val applyBtn = createExpressiveActionButton(
         context = context,
@@ -509,7 +510,7 @@ fun showExpressiveChoiceSheet(
         ).apply {
             marginStart = px(10)
         }
-        setOnClickListener {
+        setHapticClickListener {
             if (options.isNotEmpty()) {
                 onSelected(pendingIndex)
             }
@@ -628,7 +629,7 @@ fun showExpressiveActionListSheet(
                 ).apply {
                     if (index < options.lastIndex) bottomMargin = px(8)
                 }
-                setOnClickListener {
+                setHapticClickListener {
                     dialog.dismiss()
                     onSelected(index)
                 }
@@ -720,7 +721,7 @@ fun showExpressiveActionListSheet(
                 ViewGroup.LayoutParams.WRAP_CONTENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT,
             )
-            setOnClickListener { dialog.dismiss() }
+            setHapticClickListener { dialog.dismiss() }
         },
     )
     root.addView(actionRow)
@@ -814,7 +815,7 @@ fun showExpressiveInfoSheet(
                         if (idx > 0) marginStart = px(8)
                     }
                 }
-                setOnClickListener {
+                setHapticClickListener {
                     action.onClick()
                     if (action.dismissOnClick) dialog.dismiss()
                 }

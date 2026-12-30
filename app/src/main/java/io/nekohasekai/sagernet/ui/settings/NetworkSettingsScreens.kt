@@ -185,16 +185,17 @@ class RoutingSettingsFragment : SettingsScreenFragment(R.xml.settings_routing) {
         validation.bind(interval.key, SettingChecks.autoUpdateMinutes).gate()
     }
 
-    override fun onResume() {
-        super.onResume()
+    override fun refreshScreenState() {
         showCurrentRoute()
         refreshLocalRuleSetSummary()
     }
 
     private fun showCurrentRoute() {
-        lifecycleScope.launch {
+        val route = findPreference<Preference>(KEY_CURRENT_ROUTE) ?: return
+        if (route.summary.isNullOrEmpty()) route.summary = "…"
+        viewLifecycleOwner.lifecycleScope.launch {
             val name = withContext(Dispatchers.IO) { RouteManager.current().name }
-            findPreference<Preference>(KEY_CURRENT_ROUTE)?.summary = name
+            route.summary = name
         }
     }
 

@@ -163,8 +163,7 @@ class DnsSettingsFragment : SettingsScreenFragment(R.xml.settings_dns) {
         }
     }
 
-    override fun onResume() {
-        super.onResume()
+    override fun refreshScreenState() {
         findPreference<EditTextPreference>(SettingsRegistry.REMOTE_DNS.key)?.text = DataStore.remoteDns
         findPreference<EditTextPreference>(SettingsRegistry.DIRECT_DNS.key)?.text = DataStore.directDns
         showRouteOverride()
@@ -172,7 +171,7 @@ class DnsSettingsFragment : SettingsScreenFragment(R.xml.settings_dns) {
 
     private fun showRouteOverride() {
         val note = findPreference<Preference>(KEY_ROUTE_OVERRIDE) ?: return
-        lifecycleScope.launch {
+        viewLifecycleOwner.lifecycleScope.launch {
             val name = withContext(Dispatchers.IO) {
                 val id = RouteManager.activeRouteId()
                 if (RouteManager.customDns(id) == null) null else SagerDatabase.routeDao.getProfile(id)?.name

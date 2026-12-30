@@ -112,7 +112,7 @@ class RouteFragment : ToolbarFragment(R.layout.layout_route), Toolbar.OnMenuItem
         toolbar?.setTitle(R.string.menu_route)
         toolbar?.inflateMenu(R.menu.route_menu)
         toolbar?.menu?.findItem(R.id.route_more)?.let { more ->
-            more.actionView?.setOnClickListener { anchor ->
+            more.actionView?.setHapticClickListener { anchor ->
                 more.subMenu?.let { actions -> anchor.profileOverflow(actions) { handleAction(it.itemId) } }
             }
         }
@@ -1012,7 +1012,7 @@ class RouteFragment : ToolbarFragment(R.layout.layout_route), Toolbar.OnMenuItem
             val (icon, color) = badge
             binding.activeMark.setColorFilter(color)
             binding.profileBadge.contentDescription = getString(R.string.route_ui_appearance)
-            binding.profileBadge.setOnClickListener { customize(profile) }
+            binding.profileBadge.setHapticClickListener { customize(profile) }
             context.getDrawable(icon)?.let { drawable ->
                 binding.profileBadge.setImageDrawable(io.nekohasekai.sagernet.ui.settings.ExpressiveSettingsHelper.createMaskedIcon(
                     context,drawable,ColorUtils.setAlphaComponent(color,36),color,sizeDp=38,iconSizeDp=21,

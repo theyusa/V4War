@@ -1048,8 +1048,7 @@ class HomeFragment : ToolbarFragment(R.layout.layout_home) {
 
     private fun wireClicks() {
         statusPowerBtn?.setOnClickListener { v ->
-            context?.let { c -> HapticHelper.perform(c, v, HapticHelper.HapticKind.HEAVY) }
-            (activity as? MainActivity)?.toggleService()
+            (activity as? MainActivity)?.toggleService(v)
         }
         statusEditBtn?.setOnClickListener { v ->
             context?.let { c -> HapticHelper.perform(c, v, HapticHelper.HapticKind.TAP) }
@@ -1060,11 +1059,14 @@ class HomeFragment : ToolbarFragment(R.layout.layout_home) {
             (activity as? MainActivity)?.displayFragmentWithId(R.id.nav_configuration)
         }
         statusTestBar?.setOnClickListener { v ->
-            context?.let { c -> HapticHelper.perform(c, v, HapticHelper.HapticKind.TAP) }
+            val host = activity as? MainActivity ?: return@setOnClickListener
             when {
-                currentState == BaseService.State.Connected -> runConnectionTest()
-                activeTargetProfileId() > 0L -> (activity as? MainActivity)?.toggleService()
-                else -> (activity as? MainActivity)?.displayFragmentWithId(R.id.nav_configuration)
+                currentState == BaseService.State.Connected -> {
+                    HapticHelper.perform(host, v, HapticHelper.HapticKind.TAP)
+                    runConnectionTest()
+                }
+                activeTargetProfileId() > 0L -> host.toggleService(v)
+                else -> host.selectDockDestination(R.id.nav_configuration, v)
             }
         }
 

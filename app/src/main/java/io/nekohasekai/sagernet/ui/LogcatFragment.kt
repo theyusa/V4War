@@ -29,6 +29,8 @@ import androidx.recyclerview.widget.RecyclerView
 import com.google.android.material.color.MaterialColors
 import com.google.android.material.tabs.TabLayout
 import io.nekohasekai.sagernet.R
+import io.nekohasekai.sagernet.utils.HapticHelper
+import io.nekohasekai.sagernet.utils.setHapticClickListener
 import io.nekohasekai.sagernet.adblock.AdBlockController
 import io.nekohasekai.sagernet.adblock.AdBlockDatabase
 import io.nekohasekai.sagernet.database.DataStore
@@ -228,9 +230,11 @@ class LogcatFragment : ToolbarFragment(R.layout.layout_logcat),
     private fun setupTabs() {
         binding.logTabs.addOnTabSelectedListener(object : TabLayout.OnTabSelectedListener {
             override fun onTabSelected(tab: TabLayout.Tab) {
+                val previous = activeTab
                 activeTab = tab.position
                 updateControlsForTab()
                 refreshNow()
+                if (isResumed) binding.logContent.switchSection(tab.view, previous, activeTab)
             }
 
             override fun onTabUnselected(tab: TabLayout.Tab) = Unit
@@ -241,8 +245,12 @@ class LogcatFragment : ToolbarFragment(R.layout.layout_logcat),
     }
 
     private fun setupControls() {
-        binding.logSourceGroup.addOnButtonCheckedListener { _, checkedId, isChecked ->
+        fun filterSelected(group: View) {
+            if (isResumed && group.isShown) HapticHelper.perform(context, group, HapticHelper.HapticKind.SELECTION)
+        }
+        binding.logSourceGroup.addOnButtonCheckedListener { group, checkedId, isChecked ->
             if (!isChecked) return@addOnButtonCheckedListener
+            filterSelected(group)
             logSourceFilter = when (checkedId) {
                 R.id.btn_source_singbox -> LogSourceFilter.SINGBOX
                 R.id.btn_source_xray -> LogSourceFilter.XRAY
@@ -252,8 +260,9 @@ class LogcatFragment : ToolbarFragment(R.layout.layout_logcat),
             refreshNow()
         }
 
-        binding.dnsVerdictGroup.addOnButtonCheckedListener { _, checkedId, isChecked ->
+        binding.dnsVerdictGroup.addOnButtonCheckedListener { group, checkedId, isChecked ->
             if (!isChecked) return@addOnButtonCheckedListener
+            filterSelected(group)
             dnsVerdictFilter = when (checkedId) {
                 R.id.btn_dns_blocked -> DnsVerdictFilter.BLOCKED
                 R.id.btn_dns_allowed -> DnsVerdictFilter.ALLOWED
@@ -262,8 +271,9 @@ class LogcatFragment : ToolbarFragment(R.layout.layout_logcat),
             refreshNow()
         }
 
-        binding.shareSourceGroup.addOnButtonCheckedListener { _, checkedId, isChecked ->
+        binding.shareSourceGroup.addOnButtonCheckedListener { group, checkedId, isChecked ->
             if (!isChecked) return@addOnButtonCheckedListener
+            filterSelected(group)
             shareSourceFilter = when (checkedId) {
                 R.id.btn_share_shizuku -> HotspotShareLogger.LogSource.SHIZUKU
                 R.id.btn_share_root -> HotspotShareLogger.LogSource.ROOT
@@ -275,8 +285,9 @@ class LogcatFragment : ToolbarFragment(R.layout.layout_logcat),
 
         fun bindLevelChip(chipId: Int, level: AppLog.Level) {
             binding.logLevelChips.findViewById<com.google.android.material.chip.Chip>(chipId)
-                .setOnCheckedChangeListener { _, checked ->
+                .setOnCheckedChangeListener { chip, checked ->
                     if (syncingChips) return@setOnCheckedChangeListener
+                    if (isResumed) HapticHelper.switchChanged(chip, checked)
                     if (checked) selectedLevels.add(level) else selectedLevels.remove(level)
                     refreshNow()
                 }
@@ -302,9 +313,11 @@ class LogcatFragment : ToolbarFragment(R.layout.layout_logcat),
 
         binding.logFollowFab.setOnClickListener {
             if (activeTab == TAB_CRASHES) {
+                HapticHelper.perform(context, it)
                 refreshNow()
             } else {
                 follow = !follow
+                HapticHelper.switchChanged(it, follow)
                 updateFabIcon()
                 if (follow) {
                     refreshNow()
@@ -430,9 +443,9 @@ class LogcatFragment : ToolbarFragment(R.layout.layout_logcat),
             hideDestinations = checked
             toolbar?.menu?.findItem(R.id.action_hide_destinations)?.isChecked = checked
         }
-        panel.btnSettingsShareDump.setOnClickListener { shareDiagnosticDump() }
-        panel.btnSettingsSaveDump.setOnClickListener { saveLogs.launch(LogExport.fileName()) }
-        panel.btnSettingsClearAll.setOnClickListener {
+        panel.btnSettingsShareDump.setHapticClickListener { shareDiagnosticDump() }
+        panel.btnSettingsSaveDump.setHapticClickListener { saveLogs.launch(LogExport.fileName()) }
+        panel.btnSettingsClearAll.setHapticClickListener {
             val ctx = requireContext().applicationContext
             runOnDefaultDispatcher {
                 CoreLog.clear()
@@ -470,7 +483,7 @@ class LogcatFragment : ToolbarFragment(R.layout.layout_logcat),
                 }
             }
         }
-        panel.btnOpenCoreSettings.setOnClickListener {
+        panel.btnOpenCoreSettings.setHapticClickListener {
             (activity as? MainActivity)?.openSettingsScreen(
                 CoreSettingsFragment::class.java.name,
                 getString(R.string.settings_core),
@@ -925,7 +938,7 @@ class LogcatFragment : ToolbarFragment(R.layout.layout_logcat),
                 )
                 binding.logEntryMessage.text = highlight(row.message, query, regex, caseSensitive, hitBg, hitFg)
                 binding.logEntryMeta.text = row.meta
-                binding.root.setOnClickListener { onClick(row) }
+                binding.root.setHapticClickListener { onClick(row) }
             }
 
             private fun highlight(

@@ -201,6 +201,8 @@ class DockController(
             button.scaleY = 1f
             button.isVisible = !compact
             button.isCheckable = true
+            // Only select() changes the checked tab, including on repeated taps.
+            button.setToggleCheckedStateOnClick(false)
             button.isSingleLine = true
             button.ellipsize = TextUtils.TruncateAt.END
             button.isAllCaps = false

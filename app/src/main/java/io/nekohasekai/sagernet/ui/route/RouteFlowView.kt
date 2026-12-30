@@ -129,7 +129,7 @@ class RouteFlowView(context: Context, attrs: AttributeSet?) : LinearLayout(conte
                 gravity = Gravity.CENTER
                 addView(image,size,size)
                 addView(view.apply { setText(title); setPadding(0,d(3),0,0) })
-            }, flex(1f))
+            }, LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT, 1f))
         }
         node(phone, R.drawable.ic_communication_phonelink_ring, R.string.route_flow_phone, secondary)
         node(hub, R.drawable.ic_ui_route, R.string.route_flow_via, mint)
@@ -144,8 +144,10 @@ class RouteFlowView(context: Context, attrs: AttributeSet?) : LinearLayout(conte
             }, LayoutParams(-2, -2).apply { topMargin = d(5) })
         }
         leftColumn.addView(metaRow, LayoutParams(-1, -2).apply { topMargin = d(8) })
-        graph.addView(leftColumn, flex(1.48f))
-        graph.addView(View(context), flex(.48f))
+        // Give the node labels more of the connector space at larger font sizes.
+        val extra = ((resources.configuration.fontScale - 1f) * .6f).coerceIn(0f, .3f)
+        graph.addView(leftColumn, flex(1.48f + extra))
+        graph.addView(View(context), flex(.48f - extra))
         graph.addView(exits, flex(2.14f))
         for (exit in FlowExit.entries.dropLast(1)) {
             val color = exit.color(context)
@@ -161,7 +163,7 @@ class RouteFlowView(context: Context, attrs: AttributeSet?) : LinearLayout(conte
                     compoundDrawablePadding = d(5)
                     setCompoundDrawablesRelative(icon(exit.icon,15,color),null,null,null)
                 }, flex())
-                addView(count)
+                addView(count, LayoutParams(-2, -2).apply { marginStart = d(4) })
             }
             exits.addView(item, LayoutParams(-1,-2).apply { topMargin = d(3) })
         }

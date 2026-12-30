@@ -332,8 +332,7 @@ class AppUpdateSettingsFragment : SettingsScreenFragment(R.xml.settings_app_upda
         super.onDestroyView()
     }
 
-    override fun onResume() {
-        super.onResume()
+    override fun refreshScreenState() {
         appUpdateBinder.refreshRuntimeStates()
     }
 }

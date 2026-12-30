@@ -1872,7 +1872,8 @@ private fun attachPreferenceInfoHelper(
 
     list.addOnChildAttachStateChangeListener(object : androidx.recyclerview.widget.RecyclerView.OnChildAttachStateChangeListener {
         override fun onChildViewAttachedToWindow(view: View) {
-            view.post { updateRowInfoButton(view) }
+            // Bind text metrics and help affordances before RecyclerView measures the row.
+            updateRowInfoButton(view)
         }
 
         override fun onChildViewDetachedFromWindow(view: View) = Unit
@@ -1888,5 +1889,5 @@ private fun attachPreferenceInfoHelper(
         override fun onItemRangeChanged(positionStart: Int, itemCount: Int) = refreshAttachedRows()
         override fun onItemRangeChanged(positionStart: Int, itemCount: Int, payload: Any?) = refreshAttachedRows()
     })
-    refreshAttachedRows()
+    for (index in 0 until list.childCount) updateRowInfoButton(list.getChildAt(index))
 }

@@ -27,6 +27,7 @@ import androidx.core.view.isInvisible
 import androidx.core.view.isVisible
 import io.nekohasekai.sagernet.BuildConfig
 import io.nekohasekai.sagernet.R
+import io.nekohasekai.sagernet.utils.setHapticClickListener
 import io.nekohasekai.sagernet.bg.BaseService
 import io.nekohasekai.sagernet.bg.SingBoxDashboard
 import io.nekohasekai.sagernet.database.DataStore
@@ -258,11 +259,11 @@ class DashboardFragment : ToolbarFragment(R.layout.layout_dashboard), Toolbar.On
         binding.dashboardMessageTitle.setText(title)
         binding.dashboardMessageText.text = text
         binding.dashboardMessageAction.setText(action)
-        binding.dashboardMessageAction.setOnClickListener { onAction() }
+        binding.dashboardMessageAction.setHapticClickListener { onAction() }
         binding.dashboardMessageSecondary.isVisible = onSecondary != null
         if (onSecondary != null) {
             binding.dashboardMessageSecondary.setText(secondaryAction)
-            binding.dashboardMessageSecondary.setOnClickListener { onSecondary() }
+            binding.dashboardMessageSecondary.setHapticClickListener { onSecondary() }
         }
         syncBack()
     }
@@ -307,10 +308,12 @@ class DashboardFragment : ToolbarFragment(R.layout.layout_dashboard), Toolbar.On
 
     private fun showDashboard() {
         val binding = binding ?: return
+        val entering = !shown
         shown = true
         binding.dashboardProgress.isVisible = false
         binding.dashboardMessage.isVisible = false
         binding.dashboardWeb.isInvisible = false
+        if (entering && isResumed) binding.dashboardWeb.revealSection(forward = true)
         syncBack()
     }
 

@@ -14,6 +14,7 @@ import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import com.google.android.material.color.MaterialColors
 import io.nekohasekai.sagernet.R
+import io.nekohasekai.sagernet.utils.HapticHelper
 import io.nekohasekai.sagernet.aidl.LiveStatsBatch
 import io.nekohasekai.sagernet.bg.BaseService
 import io.nekohasekai.sagernet.bg.LiveSeries
@@ -149,7 +150,10 @@ class LiveGraphsFragment : ToolbarFragment(R.layout.layout_live_graphs), Toolbar
         for (row in rows) {
             val item = LayoutLiveLegendRowBinding.inflate(layoutInflater, binding.liveLegend, true)
             item.liveLegendName.text = row.label
-            item.root.setOnClickListener { toggleRow(row.key) }
+            item.root.setOnClickListener {
+                toggleRow(row.key)
+                HapticHelper.switchChanged(it, row.key !in hiddenRows)
+            }
             item.root.setOnLongClickListener {
                 soloRow(row.key)
                 true
@@ -161,14 +165,15 @@ class LiveGraphsFragment : ToolbarFragment(R.layout.layout_live_graphs), Toolbar
         binding.liveColumnUp.text = "↑ " + getString(R.string.live_graph_up)
         binding.liveColumnDown.setCompoundDrawablesRelativeWithIntrinsicBounds(lineKey(secondary, false), null, null, null)
         binding.liveColumnUp.setCompoundDrawablesRelativeWithIntrinsicBounds(lineKey(secondary, true), null, null, null)
-        binding.liveColumnDown.setOnClickListener { toggleColumn(COLUMN_DOWN) }
-        binding.liveColumnUp.setOnClickListener { toggleColumn(COLUMN_UP) }
+        binding.liveColumnDown.setOnClickListener { toggleColumn(COLUMN_DOWN, it) }
+        binding.liveColumnUp.setOnClickListener { toggleColumn(COLUMN_UP, it) }
 
         binding.liveRange.check(RANGES[range].button)
         binding.liveRange.addOnButtonCheckedListener { _, id, checked ->
             if (!checked) return@addOnButtonCheckedListener
             val index = RANGES.indexOfFirst { it.button == id }
             if (index < 0 || index == range) return@addOnButtonCheckedListener
+            if (isResumed) binding.liveTrafficChart.switchSection(binding.liveRange, range, index)
             range = index
             savedRange = index
             applyState()
@@ -241,8 +246,9 @@ class LiveGraphsFragment : ToolbarFragment(R.layout.layout_live_graphs), Toolbar
         applyState()
     }
 
-    private fun toggleColumn(key: String) {
+    private fun toggleColumn(key: String, source: View) {
         if (!hiddenColumns.remove(key)) hiddenColumns.add(key)
+        HapticHelper.switchChanged(source, key !in hiddenColumns)
         saveHidden()
         applyState()
     }

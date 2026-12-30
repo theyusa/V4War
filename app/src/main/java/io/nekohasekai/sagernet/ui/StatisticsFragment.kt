@@ -43,6 +43,8 @@ import com.google.android.material.tabs.TabLayout
 import com.google.android.material.textfield.TextInputEditText
 import com.google.android.material.textfield.TextInputLayout
 import io.nekohasekai.sagernet.R
+import io.nekohasekai.sagernet.utils.HapticHelper
+import io.nekohasekai.sagernet.utils.setHapticClickListener
 import io.nekohasekai.sagernet.adblock.AdBlockDatabase
 import io.nekohasekai.sagernet.aidl.LiveStatsBatch
 import io.nekohasekai.sagernet.bg.BaseService
@@ -379,8 +381,11 @@ class StatisticsFragment : ToolbarFragment(R.layout.layout_statistics) {
     private fun setupControls() {
         binding.statsTabs.addOnTabSelectedListener(object : TabLayout.OnTabSelectedListener {
             override fun onTabSelected(tab: TabLayout.Tab) {
+                val previous = activeTab
                 activeTab = tab.position
                 updateTabVisibility()
+                val content = if (activeTab == TAB_OVERVIEW) binding.statsOverviewScroll else binding.statsListContainer
+                if (isResumed) content.switchSection(tab.view, previous, activeTab)
             }
 
             override fun onTabUnselected(tab: TabLayout.Tab) = Unit
@@ -388,17 +393,19 @@ class StatisticsFragment : ToolbarFragment(R.layout.layout_statistics) {
         })
 
         binding.statsCardConnsTap.setOnClickListener { binding.statsTabs.getTabAt(TAB_CONNS)?.select() }
-        binding.statsCardMemoryTap.setOnClickListener { showMemorySheet() }
+        binding.statsCardMemoryTap.setHapticClickListener { showMemorySheet() }
 
         binding.btnConnsHistory.setOnClickListener {
             showClosedConns = !showClosedConns
+            HapticHelper.switchChanged(it, showClosedConns)
             updateHistoryButtonTint()
             renderActiveTab()
         }
         updateHistoryButtonTint()
 
-        binding.statsConnsSort.addOnButtonCheckedListener { _, checkedId, isChecked ->
+        binding.statsConnsSort.addOnButtonCheckedListener { group, checkedId, isChecked ->
             if (!isChecked) return@addOnButtonCheckedListener
+            if (isResumed) HapticHelper.perform(context, group, HapticHelper.HapticKind.SELECTION)
             sortByTraffic = checkedId == R.id.btn_sort_traffic
             renderActiveTab()
         }
@@ -408,10 +415,11 @@ class StatisticsFragment : ToolbarFragment(R.layout.layout_statistics) {
             renderActiveTab()
         }
 
-        binding.btnCloseAllConns.setOnClickListener { closeAllConnections() }
+        binding.btnCloseAllConns.setHapticClickListener { closeAllConnections() }
 
         binding.btnProfilerToggle.setOnClickListener {
             profilerRecording = !profilerRecording
+            HapticHelper.switchChanged(it, profilerRecording)
             if (profilerRecording) {
                 profilerStartedAtMs = System.currentTimeMillis()
                 lastDnsTimestampSeen = System.currentTimeMillis() - 10_000L
@@ -425,6 +433,7 @@ class StatisticsFragment : ToolbarFragment(R.layout.layout_statistics) {
 
         binding.btnProfilerPause.setOnClickListener {
             paused = !paused
+            HapticHelper.switchChanged(it, paused)
             binding.btnProfilerPause.setImageResource(
                 if (paused) R.drawable.ic_baseline_play_arrow_24 else R.drawable.ic_baseline_pause_24
             )
@@ -499,9 +508,9 @@ class StatisticsFragment : ToolbarFragment(R.layout.layout_statistics) {
         }
         updateProfilerModeLabel()
 
-        binding.btnProfilerFilter.setOnClickListener { showProfilerFilterSheet() }
+        binding.btnProfilerFilter.setHapticClickListener { showProfilerFilterSheet() }
 
-        binding.btnProfilerExport.setOnClickListener {
+        binding.btnProfilerExport.setHapticClickListener {
             val snapshot = synchronized(profilerEvents) { profilerEvents.toList() }
             val text = snapshot.joinToString("\n") {
                 "${it.timeText} [${it.proto}] ${it.title} (${it.pkgName.ifEmpty { "system" }}) -> ${it.subtitle}"
@@ -777,7 +786,7 @@ class StatisticsFragment : ToolbarFragment(R.layout.layout_statistics) {
                     cardBinding.ruleCardDivider.isVisible = expanded
                     cardBinding.ruleCardChildren.isVisible = expanded
 
-                    cardBinding.ruleCardHeader.setOnClickListener {
+                    cardBinding.ruleCardHeader.setHapticClickListener {
                         if (!expandedRules.add(ruleName)) expandedRules.remove(ruleName)
                         renderActiveTab()
                     }
@@ -792,7 +801,7 @@ class StatisticsFragment : ToolbarFragment(R.layout.layout_statistics) {
                             rowBinding.statRowPkg.isVisible = pkg.isNotEmpty()
                             rowBinding.statRowPkg.text = pkg
                             bindRowIcon(rowBinding.statRowIcon, loadAppIcon(pkg))
-                            rowBinding.root.setOnClickListener { showConnDetailsSheet(c) }
+                            rowBinding.root.setHapticClickListener { showConnDetailsSheet(c) }
                             cardBinding.ruleCardChildren.addView(rowBinding.root)
                         }
                     }
@@ -1012,7 +1021,7 @@ class StatisticsFragment : ToolbarFragment(R.layout.layout_statistics) {
                 setImageResource(R.drawable.ic_baseline_manage_search_24)
                 background = null
                 setPadding(12, 4, 4, 4)
-                setOnClickListener { onQuickFilter() }
+                setHapticClickListener { onQuickFilter() }
             }
             row.addView(btn)
         }
@@ -1023,7 +1032,7 @@ class StatisticsFragment : ToolbarFragment(R.layout.layout_statistics) {
         val ctx = context ?: return
         val sb = SheetProfilerFilterBinding.inflate(layoutInflater)
         val sheet = createExpressiveFloatingDialog(ctx, sb.root)
-        sb.btnFilterDone.setOnClickListener { sheet.dismiss() }
+        sb.btnFilterDone.setHapticClickListener { sheet.dismiss() }
 
         sb.filterSearchInput.setText(searchQuery)
         sb.filterSearchInput.doAfterTextChanged {
@@ -1031,7 +1040,7 @@ class StatisticsFragment : ToolbarFragment(R.layout.layout_statistics) {
             renderActiveTab()
         }
 
-        sb.btnFilterReset.setOnClickListener {
+        sb.btnFilterReset.setHapticClickListener {
             searchQuery = ""
             profilerProtoFilter.clear()
             profilerProtoFilter.addAll(listOf("DNS", "TCP", "UDP"))
@@ -1125,7 +1134,7 @@ class StatisticsFragment : ToolbarFragment(R.layout.layout_statistics) {
             }
         }
 
-        sb.btnAddAppFullList.setOnClickListener {
+        sb.btnAddAppFullList.setHapticClickListener {
             showAppPickerSheet {
                 populateChips(1)
                 renderActiveTab()
@@ -1146,7 +1155,7 @@ class StatisticsFragment : ToolbarFragment(R.layout.layout_statistics) {
         val ctx = context ?: return
         val pb = SheetAppPickerBinding.inflate(layoutInflater)
         val sheet = createExpressiveFloatingDialog(ctx, pb.root)
-        pb.btnAppPickerDone.setOnClickListener { sheet.dismiss() }
+        pb.btnAppPickerDone.setHapticClickListener { sheet.dismiss() }
         var showSystem = false
         var query = ""
 
@@ -1204,7 +1213,7 @@ class StatisticsFragment : ToolbarFragment(R.layout.layout_statistics) {
             applyFilter()
         }
 
-        pb.btnToggleSystemApps.setOnClickListener {
+        pb.btnToggleSystemApps.setHapticClickListener {
             showSystem = !showSystem
             val tint = if (showSystem) {
                 resolveThemeColor(ctx, androidx.appcompat.R.attr.colorPrimary, Color.GRAY)
@@ -1633,12 +1642,12 @@ class StatisticsFragment : ToolbarFragment(R.layout.layout_statistics) {
 
                 if (row.closeConnId != null) {
                     binding.statRowClose.isVisible = true
-                    binding.statRowClose.setOnClickListener { onCloseClick(row.closeConnId) }
+                    binding.statRowClose.setHapticClickListener { onCloseClick(row.closeConnId) }
                 } else {
                     binding.statRowClose.isVisible = false
                 }
 
-                binding.root.setOnClickListener { onClick(row) }
+                binding.root.setHapticClickListener { onClick(row) }
             }
         }
 

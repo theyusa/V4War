@@ -324,8 +324,7 @@ class WarpSettingsFragment : SettingsScreenFragment(R.xml.settings_warp) {
         fallbackDelay.summaryProvider = DefaultSummaryProvider("500ms")
     }
 
-    override fun onResume() {
-        super.onResume()
+    override fun refreshScreenState() {
         val wgEp = findPreference<EditTextPreference>(SettingsRegistry.WARP_EP.key)
         val storedWgEp = DataStore.warpEp
         if (wgEp != null && wgEp.text != storedWgEp) {

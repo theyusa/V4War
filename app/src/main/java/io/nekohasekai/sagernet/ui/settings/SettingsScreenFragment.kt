@@ -19,7 +19,6 @@ import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import io.nekohasekai.sagernet.R
 import io.nekohasekai.sagernet.database.DataStore
 import io.nekohasekai.sagernet.database.preference.EditTextPreferenceModifiers
-import io.nekohasekai.sagernet.ktx.FixedLinearLayoutManager
 import io.nekohasekai.sagernet.ktx.needReload
 import io.nekohasekai.sagernet.ui.ValidationForm
 import io.nekohasekai.sagernet.validation.Rule
@@ -36,9 +35,15 @@ import io.nekohasekai.sagernet.utils.Theme
  */
 abstract class SettingsScreenFragment(@XmlRes private val preferences: Int) : PreferenceFragmentCompat() {
 
+    private var resumedWithThisView = false
+
+    // Fragment enter animations can delay onResume until after the first visible frames.
+    protected open fun refreshScreenState() {}
+
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
+        resumedWithThisView = false
+        refreshScreenState()
         super.onViewCreated(view, savedInstanceState)
-        listView.layoutManager = FixedLinearLayoutManager(listView)
         listView.itemAnimator = null
         applyExpressiveSettingsStyle()
         val highlightKey = arguments?.getString(ARG_HIGHLIGHT_KEY)
@@ -109,6 +114,11 @@ abstract class SettingsScreenFragment(@XmlRes private val preferences: Int) : Pr
 
     override fun onResume() {
         super.onResume()
+        if (!resumedWithThisView) {
+            resumedWithThisView = true
+            return
+        }
+        refreshScreenState()
         // The JSON editors write from their own activity.
         preferenceScreen?.let { screen ->
             for (i in 0 until screen.preferenceCount) refreshEditors(screen.getPreference(i))

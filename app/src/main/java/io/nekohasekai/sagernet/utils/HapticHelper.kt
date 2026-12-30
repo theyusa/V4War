@@ -1,6 +1,7 @@
 package io.nekohasekai.sagernet.utils
 
 import android.content.Context
+import android.media.AudioAttributes
 import android.os.Build
 import android.os.VibrationAttributes
 import android.os.VibrationEffect
@@ -41,6 +42,10 @@ object HapticHelper {
     }
 
     private const val TAG_HAPTIC_KIND = 0x56415711
+    private val touchAudio by lazy {
+        AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ASSISTANCE_SONIFICATION)
+            .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build()
+    }
 
     @JvmStatic
     @JvmOverloads
@@ -67,7 +72,10 @@ object HapticHelper {
                     val native = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
                         nativeEffect(vibrator, kind, amplitude)
                     } else null
-                    val predefined = if (native == null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                    // Fixed effects collapse light and medium into the same pulse on some motors.
+                    val scaledPulse = amp > 0 && (kind == HapticKind.TOGGLE ||
+                        kind == HapticKind.TOGGLE_OFF || kind == HapticKind.SELECTION)
+                    val predefined = if (native == null && !scaledPulse && Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
                         predefinedEffect(vibrator, kind, strength)
                     } else null
                     val effect = native ?: predefined ?: if (kind == HapticKind.CONFIRM) {
@@ -84,13 +92,13 @@ object HapticHelper {
                             VibrationAttributes.createForUsage(VibrationAttributes.USAGE_TOUCH),
                         )
                     } else {
-                        vibrator.vibrate(effect)
+                        vibrator.vibrate(effect, touchAudio)
                     }
                 } else {
                     @Suppress("DEPRECATION")
                     if (kind == HapticKind.CONFIRM) {
-                        vibrator.vibrate(longArrayOf(0, durationMs / 2, 32, durationMs), -1)
-                    } else vibrator.vibrate(durationMs)
+                        vibrator.vibrate(longArrayOf(0, durationMs / 2, 32, durationMs), -1, touchAudio)
+                    } else vibrator.vibrate(durationMs, touchAudio)
                 }
                 return
             } catch (_: SecurityException) {

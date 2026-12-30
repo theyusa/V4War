@@ -1,5 +1,6 @@
 package io.nekohasekai.sagernet.ui
 
+import io.nekohasekai.sagernet.utils.setHapticClickListener
 import android.content.Context
 import android.content.res.ColorStateList
 import android.graphics.Typeface
@@ -77,7 +78,7 @@ internal fun Context.atlasSheet(
     fun View.touch(action: () -> Unit) {
         isFocusable = true
         foreground = RippleDrawable(ColorStateList.valueOf(ColorUtils.setAlphaComponent(primary, 50)), null, shape(-1, 18))
-        setOnClickListener { action() }
+        setHapticClickListener { action() }
     }
     val root = box().apply {
         background = shape(surface, 28)
@@ -347,7 +348,7 @@ internal fun View.atlasOverflow(
             background = RippleDrawable(ColorStateList.valueOf(ColorUtils.setAlphaComponent(tint, 35)), null,
                 GradientDrawable().apply { setColor(-1); cornerRadius = dp(12).toFloat() })
             isFocusable = true
-            setOnClickListener { popup.dismiss(); choose(i) }
+            setHapticClickListener { popup.dismiss(); choose(i) }
             isEnabled = entry?.isEnabled != false
             if (!isEnabled) alpha = .42f
         }, -1, -2)

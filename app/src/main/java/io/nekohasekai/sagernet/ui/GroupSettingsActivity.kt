@@ -29,6 +29,7 @@ import androidx.preference.PreferenceDataStore
 import androidx.preference.PreferenceFragmentCompat
 import io.nekohasekai.sagernet.Key
 import io.nekohasekai.sagernet.R
+import io.nekohasekai.sagernet.utils.setHapticClickListener
 import io.nekohasekai.sagernet.database.DataStore
 import io.nekohasekai.sagernet.database.GroupRepo
 import io.nekohasekai.sagernet.database.ProfileManager
@@ -102,6 +103,9 @@ class GroupSettingsActivity : ThemedActivity(R.layout.layout_config_settings), O
         private const val KEY_IMPORT_ROUTE = "groupImportSubRoute"
         private const val KEY_SHOW_INFO_CARD = "groupSubShowInfoCard"
         private const val KEY_CUSTOM_SNI = "groupSubCustomSni"
+        private const val KEY_OVERRIDE_TLS_FRAGMENT = "groupSubOverrideTlsFragment"
+        private const val KEY_OVERRIDE_UTLS = "groupSubOverrideUtls"
+        private const val KEY_OVERRIDE_REMOTE_DNS = "groupSubOverrideRemoteDns"
         private const val KEY_ADVANCED_TOGGLE = "groupAdvancedToggle"
         private val ADVANCED_CATEGORIES = listOf("groupAdvancedRequest", "groupAdvancedUpdate", "groupAdvancedAfterUpdate")
         private const val KEY_USER_AGENT = "groupSubUserAgent"
@@ -178,7 +182,7 @@ class GroupSettingsActivity : ThemedActivity(R.layout.layout_config_settings), O
             iconTint = android.content.res.ColorStateList.valueOf(tint)
             setBackgroundColor(context.getColorAttr(com.google.android.material.R.attr.colorSecondaryContainer))
             visibility = View.GONE
-            setOnClickListener {
+            setHapticClickListener {
                 context.atlasSheet(getString(R.string.atlas_choose_section),
                     sections.map { AtlasChoice(getString(it.title), it.icon, getString(it.description)) },
                     sections.indexOfFirst { it.key == activeSection }) { openForm(sections[it].key) }
@@ -209,13 +213,12 @@ class GroupSettingsActivity : ThemedActivity(R.layout.layout_config_settings), O
         fragment?.listView?.scrollToPosition(0)
         form.animate().cancel()
         form.alpha = 0f
-        form.translationY = 8 * resources.displayMetrics.density
         // PreferenceGroupAdapter posts its visibility update. Keep the old section hidden
         // until the new rows have been laid out, then animate the form as a single unit.
         form.post {
             if (activeSection == key && form.visibility == View.VISIBLE) {
                 form.doOnPreDraw {
-                    form.animate().alpha(1f).translationY(0f).setDuration(180).start()
+                    if (activeSection == key) form.revealSection(forward = true)
                 }
             }
         }
@@ -237,6 +240,9 @@ class GroupSettingsActivity : ThemedActivity(R.layout.layout_config_settings), O
     private var globalAutoUpdate = 0
     private var globalRespectServerInterval = false
     private var serverIntervalHours = 0
+    private var globalFragmentDefaultOn = false
+    private var globalUtlsFingerprint = ""
+    private var globalRemoteDns = ""
 
     /** "[group] name" of the profiles the front/landing menus offer. */
     private val proxyLabels = HashMap<Long, String>()
@@ -320,6 +326,9 @@ class GroupSettingsActivity : ThemedActivity(R.layout.layout_config_settings), O
                 globalAutoUpdate = DataStore.subAutoUpdate
                 globalRespectServerInterval = DataStore.subRespectServerInterval
                 serverIntervalHours = group.subInfo.serverInterval
+                globalFragmentDefaultOn = DataStore.fragmentDefaultOn
+                globalUtlsFingerprint = DataStore.utlsFingerprint
+                globalRemoteDns = DataStore.remoteDns
                 for (key in listOf(KEY_FRONT, KEY_LANDING)) {
                     val id = proxyId(key)
                     if (id > 0) proxyLabel(id)?.let { proxyLabels[id] = it }
@@ -439,8 +448,7 @@ class GroupSettingsActivity : ThemedActivity(R.layout.layout_config_settings), O
             it.visibility = View.VISIBLE
             sectionBar?.visibility = View.GONE
             it.refreshSummaries()
-            it.alpha = .4f
-            it.animate().alpha(1f).setDuration(180).start()
+            it.revealSection(forward = false)
             supportActionBar?.title = DataStore.groupName.ifBlank { it.data.group.displayName() }
             return
         }
@@ -496,6 +504,16 @@ class GroupSettingsActivity : ThemedActivity(R.layout.layout_config_settings), O
         store.putBoolean(KEY_SHOW_INFO_CARD, group.subOptions.showInfoCard)
         store.putString(KEY_CUSTOM_SNI, group.subOptions.customSni)
         val options = group.subOptions
+        store.putString(
+            KEY_OVERRIDE_TLS_FRAGMENT,
+            when (options.overrideTlsFragment) {
+                null -> "0"
+                true -> "1"
+                false -> "2"
+            },
+        )
+        store.putString(KEY_OVERRIDE_UTLS, options.overrideUtls)
+        store.putString(KEY_OVERRIDE_REMOTE_DNS, options.overrideRemoteDns)
         store.putString(KEY_USER_AGENT, options.userAgent)
         store.putString(KEY_TLS_VERSION, overrideIndex(options.tlsVersion?.value))
         store.putString(KEY_HTTP_VERSION, overrideIndex(options.httpVersion?.value))
@@ -563,6 +581,9 @@ class GroupSettingsActivity : ThemedActivity(R.layout.layout_config_settings), O
             typeExclude = (SubscriptionNameFilter.PROTOCOLS.map { it.id } + unknownTypes).filter { it in ticked },
             countryFilter = CountryRules.normalize(text(KEY_COUNTRY_FILTER)),
             customSni = text(KEY_CUSTOM_SNI),
+            overrideTlsFragment = overrideAt(KEY_OVERRIDE_TLS_FRAGMENT)?.let { it == 0 },
+            overrideUtls = text(KEY_OVERRIDE_UTLS),
+            overrideRemoteDns = text(KEY_OVERRIDE_REMOTE_DNS),
             showInfoCard = store.getBoolean(KEY_SHOW_INFO_CARD, true),
         )
     }
@@ -611,17 +632,21 @@ class GroupSettingsActivity : ThemedActivity(R.layout.layout_config_settings), O
             val options = optionsFromCache()
             // DialogEditGroup::accept: new filters apply to an existing subscription right away.
             refreshNeeded = editingId > 0 && newUrl.isNotEmpty() && !group.archive && !group.subOptions.sameFilters(options)
+            val overridesChanged = group.subOptions.overrideTlsFragment != options.overrideTlsFragment ||
+                group.subOptions.overrideUtls != options.overrideUtls ||
+                group.subOptions.overrideRemoteDns != options.overrideRemoteDns
             group.subOptions = options
             group.frontProxyId = proxyId(KEY_FRONT)
             group.landingProxyId = proxyId(KEY_LANDING)
             val pickedRoute = store.getString(KEY_ROUTE) ?: initialRoute
             if (pickedRoute != initialRoute) group.routeId = pickedRoute.toLongOrNull()?.takeIf { it > 0 } ?: -1L
             group.importSubRoute = newUrl.isNotEmpty() && store.getBoolean(KEY_IMPORT_ROUTE, false)
-            // dialog_edit_group.cpp: the running profile of this group now resolves to another routing profile.
+            // dialog_edit_group.cpp: the running profile of this group now resolves to another routing profile or override.
             val running = RouteManager.runningRouteId()
-            val restart = editingId > 0 && running > 0L &&
-                ProfileManager.getProfile(ProfileManager.runningProfileId())?.groupId == editingId &&
-                RouteManager.resolveRouteId(group.routeId) != running
+            val runningInGroup = editingId > 0 &&
+                ProfileManager.getProfile(ProfileManager.runningProfileId())?.groupId == editingId
+            val restart = runningInGroup &&
+                ((running > 0L && RouteManager.resolveRouteId(group.routeId) != running) || overridesChanged)
             if (editingId > 0) {
                 GroupRepo.save(group)
                 if (group.subOptions.customSni.isNotBlank()) {
@@ -724,6 +749,29 @@ class GroupSettingsActivity : ThemedActivity(R.layout.layout_config_settings), O
             findPreference<Preference>(KEY_SHOW_INFO_CARD)?.apply {
                 setExpressiveHelpText(getString(R.string.grp_show_info_card_tip))
             }
+            overrideMenu(
+                KEY_OVERRIDE_TLS_FRAGMENT,
+                listOf(getString(R.string.on), getString(R.string.off)),
+                if (host.globalFragmentDefaultOn) 0 else 1,
+                getString(R.string.grp_override_tls_fragment_tip),
+            )
+            findPreference<SimpleMenuPreference>(KEY_OVERRIDE_UTLS)?.apply {
+                val presetEntries = resources.getStringArray(R.array.utls_fingerprint_preset_entries)
+                val fpValues = presetEntries.drop(1).toList()
+                val resolvedGlobal = host.globalUtlsFingerprint.ifBlank { getString(R.string.off) }
+                val keepLabel = getString(R.string.grp_keep_default_state, resolvedGlobal)
+                entries = (listOf<CharSequence>(keepLabel) + fpValues).toTypedArray()
+                entryValues = (listOf<CharSequence>("") + fpValues).toTypedArray()
+                if (value !in entryValues.map { it.toString() }) value = ""
+                summaryProvider = Preference.SummaryProvider<SimpleMenuPreference> {
+                    it.entry?.toString()?.takeIf(String::isNotBlank) ?: keepLabel
+                }
+                setExpressiveHelpText(getString(R.string.grp_override_utls_tip))
+            }
+            findPreference<EditTextPreference>(KEY_OVERRIDE_REMOTE_DNS)?.apply {
+                placeholder(host.globalRemoteDns)
+                setExpressiveHelpText(getString(R.string.grp_override_remote_dns_tip))
+            }
 
             findPreference<EditTextPreference>(KEY_USER_AGENT)!!.placeholder(host.defaultUserAgent)
             val device = host.defaultDevice
@@ -789,6 +837,14 @@ class GroupSettingsActivity : ThemedActivity(R.layout.layout_config_settings), O
         private fun attachValidation() {
             val validation = ValidationForm(this)
             validation.bind(Key.SUBSCRIPTION_LINK, ::subscriptionUrlError).onlyIf { DataStore.groupType == TYPE_SUBSCRIPTION }
+            validation.bind(KEY_OVERRIDE_REMOTE_DNS) { text ->
+                val trimmed = text.trim()
+                if (trimmed.isEmpty()) ""
+                else {
+                    val parsed = io.nekohasekai.sagernet.outbound.config.DnsServers.parseDnsAddress(trimmed)
+                    if (parsed.address != null) "" else parsed.why
+                }
+            }.onlyIf { DataStore.groupType == TYPE_SUBSCRIPTION }
             for (key in NAME_FILTERS) {
                 validation.bind(key) { pattern -> SubscriptionNameFilter.error(pattern)?.let { vtr(R.string.validation_regex, it) }.orEmpty() }
             }

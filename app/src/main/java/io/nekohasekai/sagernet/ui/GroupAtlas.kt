@@ -1,5 +1,7 @@
 package io.nekohasekai.sagernet.ui
 
+import io.nekohasekai.sagernet.utils.setHapticClickListener
+
 import android.content.Context
 import android.net.ConnectivityManager
 import android.net.Network
@@ -72,7 +74,7 @@ internal class GroupAtlas(
     }
     private fun View.action(block: () -> Unit) {
         isFocusable = true
-        setOnClickListener { block() }
+        setHapticClickListener { block() }
         val radius = (background as? GradientDrawable)?.cornerRadius ?: dp(18).toFloat()
         foreground = io.nekohasekai.sagernet.ktx.shapeRipple(ColorUtils.setAlphaComponent(primary, 45), radius)
     }

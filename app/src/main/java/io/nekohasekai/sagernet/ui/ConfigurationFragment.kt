@@ -323,7 +323,9 @@ class ConfigurationFragment : ToolbarFragment(R.layout.layout_group_list),
         mediator = TabLayoutMediator(tabLayout, pager, true, animationsEnabled()) { tab, position ->
             pagerAdapter.groups.getOrNull(position)?.let { tab.text = tabLabel(it) }
             // TabView selects itself in performClick. Only give feedback for direct clicks.
-            tab.view.setOnClickListener { HapticHelper.perform(it.context, it, HapticKind.SELECTION) }
+            tab.view.setOnClickListener {
+                if (!tab.isSelected) HapticHelper.perform(it.context, it, HapticKind.SELECTION)
+            }
             tab.view.setOnLongClickListener {
                 if (!select) pagerAdapter.groups.getOrNull(tab.position)?.let(::editGroup)
                 true
@@ -495,8 +497,8 @@ class ConfigurationFragment : ToolbarFragment(R.layout.layout_group_list),
             toolbar.menu.findItem(R.id.action_add)?.isVisible = false
             toolbar.menu.findItem(R.id.action_misc)?.let { more ->
                 more.isVisible = switching
-                if (switching) more.actionView?.setOnClickListener { anchor ->
-                    val menu = more.subMenu ?: return@setOnClickListener
+                if (switching) more.actionView?.setHapticClickListener { anchor ->
+                    val menu = more.subMenu ?: return@setHapticClickListener
                     menu.children.forEach { item ->
                         item.isVisible = when (item.itemId) {
                             R.id.profile_favorites, R.id.profile_recents -> true
@@ -524,7 +526,7 @@ class ConfigurationFragment : ToolbarFragment(R.layout.layout_group_list),
                 }
             }
             toolbar.menu.findItem(R.id.action_misc)?.let { more ->
-                more.actionView?.setOnClickListener { anchor ->
+                more.actionView?.setHapticClickListener { anchor ->
                     toolbar.menu.findItem(R.id.action_go_to_running)?.isEnabled = serviceStarted && currentProfile > 0L
                     groupMenu.prepare(toolbar.menu)
                     more.subMenu?.let { menu ->

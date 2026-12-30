@@ -7,7 +7,6 @@ import androidx.preference.Preference
 import androidx.preference.PreferenceFragmentCompat
 import io.nekohasekai.sagernet.R
 import io.nekohasekai.sagernet.database.DataStore
-import io.nekohasekai.sagernet.ktx.FixedLinearLayoutManager
 import io.nekohasekai.sagernet.ktx.confirmAction
 import io.nekohasekai.sagernet.ktx.triggerFullRestart
 import io.nekohasekai.sagernet.plugin.PluginManager
@@ -25,7 +24,7 @@ class SettingsPreferenceFragment : PreferenceFragmentCompat() {
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
 
-        listView.layoutManager = FixedLinearLayoutManager(listView)
+        listView.itemAnimator = null
         applyExpressiveSettingsStyle()
     }
 
@@ -40,8 +39,6 @@ class SettingsPreferenceFragment : PreferenceFragmentCompat() {
                 true
             }
         }
-        refreshPluginSummary()
-
         findPreference<Preference>(KEY_BACKUP)?.setOnPreferenceClickListener {
             HapticHelper.perform(context, view, HapticHelper.HapticKind.HEADER)
             (activity as? MainActivity)?.displayTools(ToolsFragment.TAB_BACKUP)
@@ -62,10 +59,9 @@ class SettingsPreferenceFragment : PreferenceFragmentCompat() {
         }
     }
 
-    override fun onResume() {
-        super.onResume()
+    override fun onStart() {
+        super.onStart()
         refreshPluginSummary()
-        applyExpressiveSettingsStyle()
     }
 
     private fun refreshPluginSummary() {

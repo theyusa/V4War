@@ -29,6 +29,7 @@ import androidx.core.view.ViewCompat
 import androidx.core.view.isVisible
 import androidx.core.view.updatePaddingRelative
 import androidx.core.view.WindowCompat
+import androidx.fragment.app.Fragment
 import androidx.preference.PreferenceDataStore
 import com.google.android.material.behavior.HideViewOnScrollBehavior
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
@@ -56,6 +57,7 @@ import io.nekohasekai.sagernet.database.preference.OnPreferenceDataStoreChangeLi
 import io.nekohasekai.sagernet.database.backup.BackupEntry
 import io.nekohasekai.sagernet.databinding.LayoutMainBinding
 import io.nekohasekai.sagernet.ktx.alert
+import io.nekohasekai.sagernet.ktx.animationsEnabled
 import io.nekohasekai.sagernet.ktx.closeNavigation
 import io.nekohasekai.sagernet.plugin.PluginManager
 import io.nekohasekai.sagernet.ktx.isPreview
@@ -113,6 +115,9 @@ class MainActivity : ThemedActivity(),
     lateinit var binding: LayoutMainBinding
     lateinit var navigation: NavigationView
     private var currentMainFragment: ToolbarFragment? = null
+    private var screenCommitInFlight = false
+    private val screensBeingRemoved = mutableSetOf<Fragment>()
+    private var discardDockCache = false
     private var resumeCheckJob: Job? = null
     private var appliedLocaleTags: String = ""
 
@@ -156,10 +161,8 @@ class MainActivity : ThemedActivity(),
         binding.root.findViewById<com.google.android.material.navigationrail.NavigationRailView>(R.id.navigation_rail)?.let { rail ->
             rail.setOnItemSelectedListener { item ->
                 when (item.itemId) {
-                    R.id.nav_home -> displayFragmentWithId(R.id.nav_home)
-                    R.id.nav_configuration -> displayFragmentWithId(R.id.nav_configuration)
-                    R.id.nav_route -> displayFragmentWithId(R.id.nav_route)
-                    R.id.nav_tools -> displayFragmentWithId(R.id.nav_tools)
+                    R.id.nav_home, R.id.nav_configuration, R.id.nav_route, R.id.nav_tools ->
+                        selectDockDestination(item.itemId, rail.findViewById<View>(item.itemId) ?: rail)
                     else -> false
                 }
             }
@@ -208,7 +211,7 @@ class MainActivity : ThemedActivity(),
         onBackPressedDispatcher.addCallback {
             when {
                 binding.drawerLayout.isOpen -> binding.drawerLayout.closeNavigation()
-                visibleScreen() is HomeFragment -> moveTaskToBack(true)
+                (currentMainFragment ?: visibleScreen()) is HomeFragment -> moveTaskToBack(true)
                 else -> displayFragmentWithId(R.id.nav_home)
             }
         }
@@ -218,28 +221,19 @@ class MainActivity : ThemedActivity(),
         TooltipCompat.setTooltipText(controls.toolbarNavRoute, getString(R.string.menu_route))
         TooltipCompat.setTooltipText(controls.toolbarNavTools, getString(R.string.menu_tools))
         controls.toolbarNavHome.setOnClickListener {
-            if (visibleScreen() is HomeFragment) return@setOnClickListener
-            HapticHelper.perform(this, controls.toolbarNavHome, HapticHelper.HapticKind.NAVIGATION)
-            displayFragmentWithId(R.id.nav_home)
+            selectDockDestination(R.id.nav_home, it)
         }
         controls.toolbarNavProfiles.setOnClickListener {
-            if (visibleScreen() is ConfigurationFragment) return@setOnClickListener
-            HapticHelper.perform(this, controls.toolbarNavProfiles, HapticHelper.HapticKind.NAVIGATION)
-            displayFragmentWithId(R.id.nav_configuration)
+            selectDockDestination(R.id.nav_configuration, it)
         }
         controls.toolbarNavRoute.setOnClickListener {
-            if (visibleScreen() is RouteFragment) return@setOnClickListener
-            HapticHelper.perform(this, controls.toolbarNavRoute, HapticHelper.HapticKind.NAVIGATION)
-            displayFragmentWithId(R.id.nav_route)
+            selectDockDestination(R.id.nav_route, it)
         }
         controls.toolbarNavTools.setOnClickListener {
-            if (visibleScreen() is ToolsFragment) return@setOnClickListener
-            HapticHelper.perform(this, controls.toolbarNavTools, HapticHelper.HapticKind.NAVIGATION)
-            displayFragmentWithId(R.id.nav_tools)
+            selectDockDestination(R.id.nav_tools, it)
         }
         controls.fab.setOnClickListener {
-            HapticHelper.perform(this, controls.fab, HapticHelper.HapticKind.HEAVY)
-            toggleService()
+            toggleService(it)
         }
 
         setContentView(binding.root)
@@ -381,7 +375,7 @@ class MainActivity : ThemedActivity(),
         super.onPostResume()
         val restoredFragment =
             visibleScreen() as? ToolbarFragment
-        if (restoredFragment != null && restoredFragment !== currentMainFragment) {
+        if (!screenCommitInFlight && restoredFragment != null && restoredFragment !== currentMainFragment) {
             currentMainFragment = restoredFragment
             syncMainControls(
                 fragment = restoredFragment,
@@ -389,7 +383,7 @@ class MainActivity : ThemedActivity(),
                 animate = false,
             )
         }
-        syncDrawerCheckedItem(restoredFragment ?: currentMainFragment)
+        syncDrawerCheckedItem()
     }
 
     fun applyHideFromRecentApps(hide: Boolean) {
@@ -470,7 +464,9 @@ class MainActivity : ThemedActivity(),
             TooltipCompat.setTooltipText(controls.toolbarNavTools, getString(R.string.menu_tools))
         }
 
-        when (val current = visibleScreen()) {
+        val screen = visibleScreen()
+        discardDockCache = screen is ToolbarFragment && screen.isDockScreen()
+        when (val current = screen) {
             is SettingsFragment -> current.reloadForLocale()
             is HomeFragment -> displayFragmentWithId(R.id.nav_home)
             is ConfigurationFragment -> displayFragmentWithId(R.id.nav_configuration)
@@ -668,11 +664,19 @@ class MainActivity : ThemedActivity(),
     }
 
     override fun onNavigationItemSelected(item: MenuItem): Boolean {
-        if (item.isChecked) binding.drawerLayout.closeNavigation() else {
-            HapticHelper.perform(this, binding.navView, HapticHelper.HapticKind.NAVIGATION)
-            return displayFragmentWithId(item.itemId)
+        if (item.isChecked) {
+            binding.drawerLayout.closeNavigation()
+            return true
         }
-        return true
+        val source = navigation.findViewById<View>(item.itemId) ?: navigation
+        HapticHelper.perform(this, source, HapticHelper.HapticKind.SELECTION)
+        return displayFragmentWithId(item.itemId)
+    }
+
+    internal fun selectDockDestination(@IdRes id: Int, source: View): Boolean {
+        if (drawerMenuIdForFragment(currentMainFragment ?: visibleScreen()) == id) return true
+        HapticHelper.perform(this, source, HapticHelper.HapticKind.SELECTION)
+        return displayFragmentWithId(id)
     }
 
 
@@ -681,63 +685,72 @@ class MainActivity : ThemedActivity(),
         it.id == R.id.fragment_holder && !it.isHidden
     }
 
-    private fun ToolbarFragment.isDockScreen() = this is HomeFragment || this is ConfigurationFragment ||
-        this is RouteFragment || this is ToolsFragment
+    private fun dockIndex(fragment: Any?) = when (fragment) {
+        is HomeFragment -> 0
+        is ConfigurationFragment -> 1
+        is RouteFragment -> 2
+        is ToolsFragment -> 3
+        else -> -1
+    }
+
+    private fun ToolbarFragment.isDockScreen() = dockIndex(this) >= 0
 
     private fun commitScreen(target: ToolbarFragment) {
-        val previous = visibleScreen() as? ToolbarFragment
-        val transaction = supportFragmentManager.beginTransaction().setReorderingAllowed(true)
-        // Keep only this frequently switched pair. Leaving it releases both via replace().
-        val pair = previous is HomeFragment && target is ConfigurationFragment ||
-            previous is ConfigurationFragment && target is HomeFragment
-        if (pair && !supportFragmentManager.isStateSaved &&
-            (previous !is HomeFragment || !previous.editingCards) &&
-            (previous !is ConfigurationFragment || !previous.selection.active)) {
-            transaction.hide(previous).setMaxLifecycle(previous, Lifecycle.State.STARTED)
-            if (target.isAdded) transaction.show(target).setMaxLifecycle(target, Lifecycle.State.RESUMED)
-            else transaction.add(R.id.fragment_holder, target)
-        } else {
-            if (previous?.isDockScreen() == false || !target.isDockScreen()) {
-                transaction.setCustomAnimations(R.anim.m3_expressive_enter, R.anim.m3_expressive_exit)
+        val manager = supportFragmentManager
+        if (screenCommitInFlight || isFinishing || isDestroyed || manager.isDestroyed) return
+        val previous = visibleScreen()
+        if (previous === target) return
+
+        val transaction = manager.beginTransaction().setReorderingAllowed(true)
+        if (previous != null) {
+            val forward = when {
+                !target.isDockScreen() -> true
+                dockIndex(previous) < 0 -> false
+                else -> dockIndex(target) > dockIndex(previous)
             }
-            transaction.replace(R.id.fragment_holder, target)
-            if (target.isAdded) transaction.show(target).setMaxLifecycle(target, Lifecycle.State.RESUMED)
+            transaction.setCustomAnimations(binding.root.screenEnter(forward), 0)
         }
-        transaction.commitAllowingStateLoss()
-        syncMainControls(target, showWhenConnected = false, animate = true)
+
+        val retainTabs = target.isDockScreen() && !discardDockCache
+        discardDockCache = false
+        for (fragment in manager.fragments) {
+            if (fragment.id != R.id.fragment_holder || fragment === target) continue
+            val canKeep = retainTabs && fragment is ToolbarFragment && fragment.isDockScreen() &&
+                fragment.javaClass != target.javaClass &&
+                (fragment !is HomeFragment || !fragment.editingCards) &&
+                (fragment !is ConfigurationFragment || !fragment.selection.active)
+            if (canKeep) {
+                if (!fragment.isHidden) transaction.hide(fragment).setMaxLifecycle(fragment, Lifecycle.State.STARTED)
+            } else {
+                transaction.remove(fragment)
+                screensBeingRemoved.add(fragment)
+            }
+        }
+        if (target.isAdded) {
+            transaction.show(target).setMaxLifecycle(target, Lifecycle.State.RESUMED)
+        } else {
+            transaction.add(R.id.fragment_holder, target)
+        }
+        screenCommitInFlight = true
+        transaction.runOnCommit {
+            screenCommitInFlight = false
+            screensBeingRemoved.clear()
+            val next = currentMainFragment
+            if (next != null && next !== target) commitScreen(next)
+        }.commitAllowingStateLoss()
     }
 
     fun displayFragment(fragment: ToolbarFragment) {
         currentMainFragment = fragment
         syncDrawerCheckedItem(fragment)
-        val drawer = if (::binding.isInitialized) binding.drawerLayout else null
-        if (drawer != null && (drawer.isDrawerOpen(GravityCompat.START) || drawer.isDrawerOpen(GravityCompat.END))) {
-            var committed = false
-            val commitAction = Runnable {
-                if (committed || isFinishing || isDestroyed || supportFragmentManager.isDestroyed) return@Runnable
-                committed = true
-                if (currentMainFragment === fragment) {
-                    commitScreen(fragment)
-                }
+        if (::binding.isInitialized) {
+            syncMainControls(fragment, showWhenConnected = false, animate = visibleScreen() != null)
+            val drawer = binding.drawerLayout
+            for (edge in intArrayOf(GravityCompat.START, GravityCompat.END)) {
+                if (drawer.isDrawerVisible(edge)) drawer.closeDrawer(edge, animationsEnabled())
             }
-            lateinit var fallbackRunnable: Runnable
-            val closeListener = object : DrawerLayout.SimpleDrawerListener() {
-                override fun onDrawerClosed(drawerView: View) {
-                    drawer.removeDrawerListener(this)
-                    drawer.removeCallbacks(fallbackRunnable)
-                    commitAction.run()
-                }
-            }
-            fallbackRunnable = Runnable {
-                drawer.removeDrawerListener(closeListener)
-                commitAction.run()
-            }
-            drawer.addDrawerListener(closeListener)
-            drawer.postDelayed(fallbackRunnable, 260L)
-            drawer.closeNavigation()
-        } else {
-            commitScreen(fragment)
         }
+        commitScreen(fragment)
     }
 
     private fun clearMenuChecks(menu: android.view.Menu) {
@@ -773,13 +786,8 @@ class MainActivity : ThemedActivity(),
 
     private fun syncFloatingToolbarSelection(fragment: Any?) {
         controls.fab.setHomeActionMode(false)
-        dock.select(when (fragment) {
-            is HomeFragment -> 0
-            is ConfigurationFragment -> 1
-            is RouteFragment -> 2
-            is ToolsFragment -> 3
-            else -> return
-        })
+        val index = dockIndex(fragment)
+        if (index >= 0) dock.select(index)
     }
 
     private fun syncMainControls(
@@ -788,10 +796,7 @@ class MainActivity : ThemedActivity(),
         @Suppress("UNUSED_PARAMETER") showWhenConnected: Boolean,
         animate: Boolean,
     ) {
-        val showToolbar = fragment is HomeFragment ||
-            fragment is ConfigurationFragment ||
-            fragment is RouteFragment ||
-            fragment is ToolsFragment
+        val showToolbar = dockIndex(fragment) >= 0
         syncFloatingToolbarSelection(fragment)
         binding.root.findViewById<com.google.android.material.navigationrail.NavigationRailView>(R.id.navigation_rail)?.let { rail ->
             val targetId = when (fragment) {
@@ -846,21 +851,22 @@ class MainActivity : ThemedActivity(),
     }
 
     fun displayTools(tab: Int = ToolsFragment.TAB_NETWORK) {
-        displayFragment(ToolsFragment.newInstance(tab))
-        syncDrawerCheckedItem(currentMainFragment)
+        displayFragmentWithId(R.id.nav_tools, tab)
     }
 
-    private inline fun <reified T : ToolbarFragment> cachedTab(): T? =
-        supportFragmentManager.fragments.filterIsInstance<T>().firstOrNull {
-            it.id == R.id.fragment_holder && it.isHidden && it.isAdded && !it.isRemoving
+    private inline fun <reified T : ToolbarFragment> cachedTab(): T? {
+        if (discardDockCache) return null
+        return supportFragmentManager.fragments.filterIsInstance<T>().firstOrNull {
+            it.id == R.id.fragment_holder && it.isAdded && !it.isRemoving && it !in screensBeingRemoved
         }
+    }
 
     fun displayFragmentWithId(@IdRes id: Int, tab: Int = -1): Boolean {
         when (id) {
             R.id.nav_home -> displayFragment(cachedTab<HomeFragment>() ?: HomeFragment())
             R.id.nav_configuration -> displayFragment(cachedTab<ConfigurationFragment>() ?: ConfigurationFragment())
             R.id.nav_group -> displayFragment(GroupFragment())
-            R.id.nav_route -> displayFragment(RouteFragment())
+            R.id.nav_route -> displayFragment(cachedTab<RouteFragment>() ?: RouteFragment())
             R.id.nav_adblock -> {
                 if (::binding.isInitialized) binding.drawerLayout.closeNavigation()
                 startActivity(Intent().setClassName(this, "io.nekohasekai.sagernet.ui.adblock.AdBlockActivity"))
@@ -868,7 +874,9 @@ class MainActivity : ThemedActivity(),
             }
             R.id.nav_settings -> displayFragment(SettingsFragment())
             R.id.nav_traffic -> displayFragment(DashboardFragment())
-            R.id.nav_tools -> displayFragment(if (tab >= 0) ToolsFragment.newInstance(tab) else ToolsFragment())
+            R.id.nav_tools -> displayFragment(
+                if (tab >= 0) ToolsFragment.newInstance(tab) else cachedTab<ToolsFragment>() ?: ToolsFragment(),
+            )
             R.id.nav_logcat -> displayFragment(LogcatFragment())
             R.id.nav_live_graphs -> displayFragment(LiveGraphsFragment())
             R.id.nav_statistics -> displayFragment(StatisticsFragment())
@@ -881,9 +889,6 @@ class MainActivity : ThemedActivity(),
 
             else -> return false
         }
-        clearMenuChecks(navigation.menu)
-        navigation.setCheckedItem(id)
-        navigation.menu.findItem(id)?.isChecked = true
         return true
     }
 
@@ -1073,10 +1078,14 @@ class MainActivity : ThemedActivity(),
     private val firstStart = FirstStartPrompts(this)
     private val wifiFlow = WifiPermissionFlow(this)
 
-    internal fun toggleService() {
+    internal fun toggleService(source: View? = null) {
+        val state = DataStore.serviceState
+        val stopping = state.canStop || state == BaseService.State.Stopping
+        if (!stopping && startFromUiJob?.isActive == true) return
+        if (source != null) HapticHelper.switchChanged(source, checked = !stopping)
         when {
-            DataStore.serviceState.canStop -> SagerNet.stopService()
-            DataStore.serviceState == BaseService.State.Stopping -> {
+            state.canStop -> SagerNet.stopService()
+            state == BaseService.State.Stopping -> {
                 SagerNet.stopService()
                 changeState(BaseService.State.Idle)
             }

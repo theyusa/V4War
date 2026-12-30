@@ -157,7 +157,12 @@ class GroupFragment : ToolbarFragment(R.layout.layout_group), Toolbar.OnMenuItem
                 gravity = Gravity.CENTER
                 minHeight = dp(40)
                 isFocusable = true
-                setHapticClickListener { selectTab(i) }
+                setOnClickListener {
+                    val previous = groupAdapter.kind
+                    if (previous == i) return@setOnClickListener
+                    selectTab(i)
+                    groupListView.switchSection(it, previous, i)
+                }
             }
             tabViews.add(tv)
             tabs.addView(tv, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
