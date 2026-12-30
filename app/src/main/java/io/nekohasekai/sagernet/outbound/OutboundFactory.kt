@@ -171,6 +171,7 @@ object OutboundFactory {
     /** typeForClash (SubscriptionParser.cpp:87-94): the factory string for a Clash proxy `type`. */
     @JvmStatic
     fun typeForClash(type: String): String? {
+        if (type.equals("naive", ignoreCase = true)) return "plugin"
         for (p in PROTOCOLS) for (name in p.clash) if (type == name) return p.type
         return null
     }

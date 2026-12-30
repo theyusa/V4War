@@ -238,4 +238,22 @@ class BackendArchitectureTest {
         assertTrue(conf.contains("[Peer]"))
         assertTrue(conf.contains("Endpoint = 1.2.3.4:51820"))
     }
+
+    @Test
+    fun clashNaiveImportsAsNaivePluginOutbound() {
+        assertEquals("plugin", io.nekohasekai.sagernet.outbound.OutboundFactory.typeForClash("naive"))
+        val node = io.nekohasekai.sagernet.outbound.json.JsonInput.parseObject(
+            """{"name":"Naive RU","type":"naive","server":"naive.example.com","port":443,"username":"u1","password":"p@1","sni":"cdn.example.com","udp-over-tcp":true,"insecure-concurrency":2}"""
+        )
+        val out = io.nekohasekai.sagernet.outbound.OutboundFactory.newByType("plugin") as io.nekohasekai.sagernet.plugin.PluginOutbound
+        assertTrue(out.parseFromClash(node))
+        assertEquals("naive", out.protocolType)
+        assertEquals("Naive RU", out.name)
+        assertEquals("naive.example.com", out.server)
+        assertEquals(443, out.serverPort)
+        assertTrue(out.supportsUdp())
+        assertTrue(out.linkUri.startsWith("naive+https://u1:p%401@naive.example.com:443?"))
+        assertTrue(out.linkUri.contains("sni=cdn.example.com"))
+        assertTrue(out.linkUri.contains("uot=1"))
+    }
 }

@@ -138,6 +138,52 @@ class PluginOutbound : Outbound("plugin") {
 
     override fun exportToLink(): String = linkUri
 
+    /** Imports Clash `type: naive` entries as a NaiveProxy plugin outbound. */
+    override fun parseFromClash(obj: JsonObject): Boolean {
+        val proxy = io.nekohasekai.sagernet.outbound.import.ClashProxy(obj)
+        if (!proxy.type.equals("naive", ignoreCase = true)) return false
+        val host = proxy.string("server").trim()
+        val port = proxy.int("port")
+        if (host.isEmpty() || port !in 1..65535) return false
+
+        protocolType = "naive"
+        PluginManager.findByProtocolOrNull("naive")?.let { pluginPackage = it.packageName }
+        name = proxy.string("name").trim().ifEmpty { host }
+        server = host
+        serverPort = port
+
+        val user = proxy.string("username")
+        val pass = proxy.string("password")
+        val rawProto = proxy.string("protocol").trim().lowercase()
+        val scheme = if (rawProto == "quic") "naive+quic" else "naive+https"
+        val sni = proxy.string("sni").ifEmpty { proxy.string("servername") }.trim()
+        val uot = proxy.bool("udp-over-tcp") || proxy.bool("uot")
+        val insecureConcurrency = proxy.int("insecure-concurrency")
+
+        fun encodePart(value: String): String =
+            java.net.URLEncoder.encode(value, "UTF-8").replace("+", "%20")
+
+        val sb = StringBuilder(scheme).append("://")
+        if (user.isNotEmpty() || pass.isNotEmpty()) {
+            sb.append(encodePart(user))
+            if (pass.isNotEmpty()) sb.append(':').append(encodePart(pass))
+            sb.append('@')
+        }
+        sb.append(Hosts.displayAddress(Hosts.toAceHost(host), port))
+        val query = ArrayList<String>()
+        if (sni.isNotEmpty()) query.add("sni=${encodePart(sni)}")
+        if (uot) query.add("uot=1")
+        if (insecureConcurrency > 0) query.add("insecure-concurrency=$insecureConcurrency")
+        if (query.isNotEmpty()) sb.append('?').append(query.joinToString("&"))
+        if (name.isNotEmpty()) sb.append('#').append(encodePart(name))
+        linkUri = sb.toString()
+
+        if (uot) extraConfig["uot"] = true
+        if (sni.isNotEmpty()) extraConfig["sni"] = sni
+        if (insecureConcurrency > 0) extraConfig["insecure_concurrency"] = insecureConcurrency
+        return true
+    }
+
     override fun exportToJson(): JsonObject {
         val obj = JsonObject()
         obj["type"] = "plugin"
