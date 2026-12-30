@@ -40,17 +40,31 @@ Profilinizi veya aboneliğinizi içe aktarın, VPN kullanacak uygulamaları seç
 <table>
     <tr>
       <th width="25%" align="center">Bento Ana Ekran</th>
-      <th width="25%" align="center">Profiller ve Gecikme</th>
+      <th width="25%" align="center">Profiller ve çekirdek rozetleri</th>
       <th width="25%" align="center">Protokol Eklentileri (7 Motor)</th>
       <th width="25%" align="center">AdBlock ve DNS Koruması</th>
     </tr>
     <tr>
-      <td width="25%" align="center"><img src=".github/assets/home-screen.png" alt="V4War Ana Ekran" width="200" /></td>
-      <td width="25%" align="center"><img src=".github/assets/profiles-list.png" alt="V4War Profiller Listesi" width="200" /></td>
-      <td width="25%" align="center"><img src=".github/assets/protocol-plugins.png" alt="V4War Protokol Eklentileri" width="200" /></td>
-      <td width="25%" align="center"><img src=".github/assets/adblock-overview.png" alt="V4War AdBlock ve DNS Koruması" width="200" /></td>
+      <td width="25%" align="center"><img src=".github/assets/tr/home-screen.png" alt="V4War Ana Ekran" width="200" /></td>
+      <td width="25%" align="center"><img src=".github/assets/tr/profiles-list.png" alt="V4War Profiller Listesi" width="200" /></td>
+      <td width="25%" align="center"><img src=".github/assets/tr/protocol-plugins.png" alt="V4War Protokol Eklentileri" width="200" /></td>
+      <td width="25%" align="center"><img src=".github/assets/tr/adblock-overview.png" alt="V4War AdBlock ve DNS Koruması" width="200" /></td>
     </tr>
 </table>
+
+**3.1.2 · Pure AMOLED** · Bu ekranlar çevrimdışı emülatörde örnek profillerle çekildi. **Profiller → ⋮ → Göster** menüsünde güvenlik durumu ve çekirdek seçeneklerini açarak aynı rozetleri görebilirsiniz. [Sürüm notları](https://v4war.theyusa.tr/changelog)
+
+<details>
+<summary>Yerel abonelik ayarları · Canlı arka plan</summary>
+
+<table>
+  <tr><th>Yerel abonelik ayarları</th><th>Canlı arka plan</th></tr>
+  <tr>
+    <td><a href="https://v4war.theyusa.tr/docs/subscription-overrides"><img src=".github/assets/tr/subscription-overrides.png" alt="Yerel abonelik ayarları" width="250" /></a></td>
+    <td><a href="https://v4war.theyusa.tr/docs/appearance-theme-studio"><img src=".github/assets/tr/live-background.png" alt="Canlı arka plan" width="250" /></a></td>
+  </tr>
+</table>
+</details>
 
 ---
 
@@ -59,7 +73,7 @@ Profilinizi veya aboneliğinizi içe aktarın, VPN kullanacak uygulamaları seç
 - [Mimari ve Çift Çekirdek Motoru](#-mimari-ve-%C3%A7ift-%C3%A7ekirdek-motoru)
 - [Desteklenen Protokoller ve Akıllı Yönlendirme](#-desteklenen-protokoller-ve-ak%C4%B1ll%C4%B1-y%C3%B6nlendirme)
 - [Harici Protokol Eklentileri Ekosistemi](#-harici-protokol-eklentileri-ekosistemi)
-- [16'sı 1 Arada Ağ Araç Kutusu ve Tanılama](#-16s%C4%B1-1-arada-a%C4%9F-ara%C3%A7-kutusu-ve-tan%C4%B1lama)
+- [18'i 1 Arada Ağ Araç Kutusu ve Tanılama](#-18i-1-arada-a%C4%9F-ara%C3%A7-kutusu-ve-tan%C4%B1lama)
 - [Hotspot ve Proxy Paylaşım Paketi](#-hotspot-ve-proxy-payla%C5%9F%C4%B1m-paketi)
 - [Material 3 Expressive Arayüz, Theme Studio ve Araçlar](#-material-3-expressive-aray%C3%BCz-theme-studio-ve-ara%C3%A7lar)
 - [Varyantlar ve derleme](#varyantlar-ve-derleme)
@@ -136,8 +150,8 @@ Ana APK'yı hafif tutmak için özel ve üçüncü taraf protokol motorları **[
     <th width="50%" align="center">Profiller ve Servis Rozetleri</th>
   </tr>
   <tr>
-    <td width="50%" align="center"><img src=".github/assets/protocol-plugins.png" alt="V4War Protokol Eklentileri Merkezi" width="240" /></td>
-    <td width="50%" align="center"><img src=".github/assets/profiles-list.png" alt="V4War Profiller Ekranı" width="240" /></td>
+    <td width="50%" align="center"><img src=".github/assets/tr/protocol-plugins.png" alt="V4War Protokol Eklentileri Merkezi" width="240" /></td>
+    <td width="50%" align="center"><img src=".github/assets/tr/profiles-list.png" alt="V4War Profiller Ekranı" width="240" /></td>
   </tr>
 </table>
 
@@ -145,14 +159,14 @@ Ana APK'yı hafif tutmak için özel ve üçüncü taraf protokol motorları **[
 
 ---
 
-## 🧰 16'sı 1 Arada Ağ Araç Kutusu ve Tanılama
+## 🧰 18'i 1 Arada Ağ Araç Kutusu ve Tanılama
 
-**Araçlar → Ağ** bölümünde Material 3 Expressive tasarımla dört kategoride **16 yerleşik araç** bulunur:
+**Araçlar → Ağ** bölümünde Material 3 Expressive tasarımla dört kategoride **18 yerleşik araç** bulunur:
 
 ### Paylaşım ve İzleme
 | Araç | Özellikler |
 |---|---|
-| **Hotspot ve Proxy Paylaşımı** | Wi-Fi Hotspot, USB RNDIS ve Bluetooth PAN üzerinden Auto / Shizuku TUN / Root `iptables` / LAN Proxy yönetimi, bağlı cihaz listesi ve canlı log çekmecesi |
+| **Hotspot ve Proxy Paylaşımı** | Wi-Fi Hotspot, USB RNDIS ve Ethernet üzerinden Auto / Shizuku TUN / Root `iptables` / LAN Proxy yönetimi, bağlı cihaz listesi ve canlı log çekmecesi |
 | **Trafik Kullanımı** | Anlık proxy ve doğrudan yükleme/indirme hızı, oturum / uygulama UID / cihaz toplamları, görsel trafik çubukları ve profil/grup bazlı kullanım geçmişi |
 
 ### Tanılama ve Testler
@@ -167,6 +181,8 @@ Ana APK'yı hafif tutmak için özel ve üçüncü taraf protokol motorları **[
 | **DNS Benchmark** | Birden fazla DoH, DoT, DoQ ve UDP DNS çözümleyicisinin yanıt sürelerini eşzamanlı kıyaslar ve sıralı grafikle gösterir |
 | **SNI Zero-Rating Tarayıcı** | Kısıtlı mobil ağlarda ücretsiz (zero-rated), beyaz listeye alınmış veya CDN-fronted alan adlarını tespit etmek için TLS/HTTPS SNI taraması yapar |
 | **Port Tarayıcı** | Servis ön ayarları ve özelleştirilebilir port aralıklarıyla hızlı eşzamanlı TCP port tarayıcısı |
+| **DNS çözümleyici taraması** | DNSTT, SlipNet ve MasterDNS için çözümleyici uyumluluğunu karşılaştırın |
+| **WARP uç noktası bulucu** | Uç noktaların gecikmelerini karşılaştırıp uyumlu profil düzenleyicisinde bir sonuç seçin |
 
 ### Sorgulama
 | Araç | Özellikler |
@@ -182,7 +198,7 @@ Ana APK'yı hafif tutmak için özel ve üçüncü taraf protokol motorları **[
 | **GPS Konum Belirleyici** | Gerçek zamanlı GNSS/ağ koordinatları, doğruluk/yükseklik/yön metrikleri ve konum tanılama aracı |
 
 <details>
-<summary>📸 Önizleme: 16'sı 1 Arada Ağ Araçları ve Yedekleme Paketi</summary>
+<summary>📸 Önizleme: 18'i 1 Arada Ağ Araçları ve Yedekleme Paketi</summary>
 
 <table>
   <tr>
@@ -191,9 +207,9 @@ Ana APK'yı hafif tutmak için özel ve üçüncü taraf protokol motorları **[
     <th width="33%" align="center">Yerel Yedek ve WebDAV</th>
   </tr>
   <tr>
-    <td width="33%" align="center"><img src=".github/assets/tools-network.png" alt="V4War Ağ Araçları Üst" width="220" /></td>
-    <td width="33%" align="center"><img src=".github/assets/tools-network-more.png" alt="V4War Ağ Araçları Alt" width="220" /></td>
-    <td width="33%" align="center"><img src=".github/assets/backup-webdav.png" alt="V4War Yedekleme ve WebDAV" width="220" /></td>
+    <td width="33%" align="center"><img src=".github/assets/tr/tools-network.png" alt="V4War Ağ Araçları Üst" width="220" /></td>
+    <td width="33%" align="center"><img src=".github/assets/tr/tools-network-more.png" alt="V4War Ağ Araçları Alt" width="220" /></td>
+    <td width="33%" align="center"><img src=".github/assets/tr/backup-webdav.png" alt="V4War Yedekleme ve WebDAV" width="220" /></td>
   </tr>
 </table>
 
@@ -224,8 +240,8 @@ Aktif VPN tünelinizi **Wi-Fi Hotspot**, **USB RNDIS Paylaşımı** veya **Bluet
     <th width="50%" align="center">Yerel Ağ Proxy (HTTP / SOCKS5)</th>
   </tr>
   <tr>
-    <td width="50%" align="center"><img src=".github/assets/hotspot-share.png" alt="V4War LAN Paylaşımı ve Hotspot Ağ Geçidi Arayüzü" width="250" /></td>
-    <td width="50%" align="center"><img src=".github/assets/hotspot-local-proxy.png" alt="V4War Yerel Ağ Proxy (HTTP / SOCKS5)" width="250" /></td>
+    <td width="50%" align="center"><img src=".github/assets/tr/hotspot-share.png" alt="V4War LAN Paylaşımı ve Hotspot Ağ Geçidi Arayüzü" width="250" /></td>
+    <td width="50%" align="center"><img src=".github/assets/tr/hotspot-local-proxy.png" alt="V4War Yerel Ağ Proxy (HTTP / SOCKS5)" width="250" /></td>
   </tr>
 </table>
 
@@ -252,10 +268,10 @@ Aktif VPN tünelinizi **Wi-Fi Hotspot**, **USB RNDIS Paylaşımı** veya **Bluet
     <th width="25%" align="center">Çok Çekirdekli Günlükler</th>
   </tr>
   <tr>
-    <td width="25%" align="center"><img src=".github/assets/appearance-theme-studio.png" alt="V4War Theme Studio Görünüm Ayarları" width="200" /></td>
-    <td width="25%" align="center"><img src=".github/assets/adblock-overview.png" alt="V4War AdBlock Genel Bakış" width="200" /></td>
-    <td width="25%" align="center"><img src=".github/assets/adblock-filters.png" alt="V4War AdBlock 103 Filtre Listesi" width="200" /></td>
-    <td width="25%" align="center"><img src=".github/assets/logs-viewer.png" alt="V4War Çok Çekirdekli Günlük Görüntüleyici" width="200" /></td>
+    <td width="25%" align="center"><img src=".github/assets/tr/appearance-theme-studio.png" alt="V4War Theme Studio Görünüm Ayarları" width="200" /></td>
+    <td width="25%" align="center"><img src=".github/assets/tr/adblock-overview.png" alt="V4War AdBlock Genel Bakış" width="200" /></td>
+    <td width="25%" align="center"><img src=".github/assets/tr/adblock-filters.png" alt="V4War AdBlock 103 Filtre Listesi" width="200" /></td>
+    <td width="25%" align="center"><img src=".github/assets/tr/logs-viewer.png" alt="V4War Çok Çekirdekli Günlük Görüntüleyici" width="200" /></td>
   </tr>
 </table>
 

@@ -40,7 +40,7 @@ Import a profile or subscription, choose which apps use the VPN, and compare con
 <table>
     <tr>
       <th width="25%" align="center">Bento Home Dashboard</th>
-      <th width="25%" align="center">Profiles &amp; Latency</th>
+      <th width="25%" align="center">Profiles &amp; core badges</th>
       <th width="25%" align="center">Protocol Plugins (7 Engines)</th>
       <th width="25%" align="center">AdBlock &amp; DNS Guard</th>
     </tr>
@@ -52,6 +52,20 @@ Import a profile or subscription, choose which apps use the VPN, and compare con
     </tr>
 </table>
 
+**3.1.2 · Pure AMOLED** · Captured on an offline emulator with sample profiles. To see the same badges, open **Profiles → ⋮ → Show** and enable **Security status** and **Core engine**. [Release history](https://v4war.theyusa.tr/changelog)
+
+<details>
+<summary>Subscription overrides · Live background</summary>
+
+<table>
+  <tr><th>Subscription overrides</th><th>Live background</th></tr>
+  <tr>
+    <td><a href="https://v4war.theyusa.tr/docs/subscription-overrides"><img src=".github/assets/subscription-overrides.png" alt="Subscription overrides" width="250" /></a></td>
+    <td><a href="https://v4war.theyusa.tr/docs/appearance-theme-studio"><img src=".github/assets/live-background.png" alt="Live background" width="250" /></a></td>
+  </tr>
+</table>
+</details>
+
 ---
 
 ## 📑 Contents
@@ -59,7 +73,7 @@ Import a profile or subscription, choose which apps use the VPN, and compare con
 - [Architecture & Dual-Core Engine](#-architecture--dual-core-engine)
 - [Supported Protocols & Smart Routing](#-supported-protocols--smart-routing)
 - [External Protocol Plugins Ecosystem](#-external-protocol-plugins-ecosystem)
-- [16-in-1 Network Toolbox & Diagnostics](#-16-in-1-network-toolbox--diagnostics)
+- [18-in-1 Network Toolbox & Diagnostics](#-18-in-1-network-toolbox--diagnostics)
 - [Hotspot & Proxy Share Suite](#-hotspot--proxy-share-suite)
 - [Material 3 Expressive UI, Theme Studio & Tools](#-material-3-expressive-ui-theme-studio--tools)
 - [Build variants and tests](#-build-variants-and-tests)
@@ -145,14 +159,14 @@ To keep the main APK lean, specialized and heavy third-party protocol engines ar
 
 ---
 
-## 🧰 16-in-1 Network Toolbox & Diagnostics
+## 🧰 18-in-1 Network Toolbox & Diagnostics
 
-Accessible from **Tools → Network**, V4War organizes **16 built-in tools** across four expressive categories:
+Accessible from **Tools → Network**, V4War organizes **18 built-in tools** across four expressive categories:
 
 ### Sharing & Monitoring
 | Tool | Capabilities |
 |---|---|
-| **Hotspot & Proxy Share** | Unified control center for Auto / Shizuku TUN / Root `iptables` / LAN Proxy sharing over Wi-Fi Hotspot, USB RNDIS, and Bluetooth PAN, plus client list & live diagnostic logs |
+| **Hotspot & Proxy Share** | Unified control center for Auto / Shizuku TUN / Root `iptables` / LAN Proxy sharing over Wi-Fi Hotspot, USB RNDIS, and Ethernet, plus client list & live diagnostic logs |
 | **Traffic Usage** | Live proxy vs direct upload/download speed, session vs per-app UID vs device totals, visual usage bars, and per-profile / per-group history |
 
 ### Diagnostics & Testing
@@ -167,6 +181,8 @@ Accessible from **Tools → Network**, V4War organizes **16 built-in tools** acr
 | **DNS Benchmark** | Benchmarks response times across multiple DoH, DoT, DoQ, and UDP resolvers concurrently with ranked charts |
 | **SNI Zero-Rating Scanner** | Tests candidate SNI/hostnames over TLS/HTTPS to detect zero-rated, whitelisted, or CDN-fronted endpoints on restrictive mobile networks |
 | **Port Scanner** | Fast concurrent TCP port scanner with service presets and customizable port ranges |
+| **DNS Tunnel Resolver Scanner** | Compare DNS resolver compatibility for DNSTT, SlipNet and MasterDNS |
+| **WARP Endpoint Finder** | Compare endpoint latency and select a result in a compatible profile editor |
 
 ### Lookup
 | Tool | Capabilities |
@@ -182,7 +198,7 @@ Accessible from **Tools → Network**, V4War organizes **16 built-in tools** acr
 | **GPS Locator** | Real-time GNSS/network coordinate readout, accuracy/altitude/bearing metrics, and location inspection utility |
 
 <details>
-<summary>📸 Preview: 16-in-1 Network Tools &amp; Backup Suite</summary>
+<summary>📸 Preview: 18-in-1 Network Tools &amp; Backup Suite</summary>
 
 <table>
   <tr>
