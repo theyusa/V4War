@@ -10,6 +10,23 @@ import java.io.BufferedReader
 import java.io.StringReader
 
 class FilterParserTest {
+    @Test
+    fun badfilterOnlyCancelsAnchoredRulesAndRespectsImportance() {
+        val parsed = FilterParser.parseLines(sequenceOf(
+            "0.0.0.0 blocked.example # \$badfilter",
+            "plain.example\$badfilter",
+            "plain.example",
+            "||ads.example^\$important",
+            "||ads.example^\$Important, BADFILTER",
+            "||ads.example^",
+            "@@||safe.example^\$BADFILTER",
+            "@@||safe.example^",
+        ))
+        assertEquals(setOf("blocked.example", "plain.example", "ads.example"), parsed.blockDomains)
+        assertTrue(parsed.importantBlocks.isEmpty())
+        assertTrue(parsed.allowDomains.isEmpty())
+    }
+
 
     @Test
     fun `parses hosts lines and ignores localhost and comments`() {
@@ -95,5 +112,29 @@ class FilterParserTest {
         assertNull(FilterParser.parseCustomRule("http://bad/path", CustomRuleType.BLOCK))
         assertNull(FilterParser.parseCustomRule("invalid domain with spaces", CustomRuleType.BLOCK))
         assertFalse(FilterParser.normalizeDomain("127.0.0.1") != null)
+    }
+    @Test
+    fun `counts compatible lines and retains importance without widening document rules`() {
+        val parsed = FilterParser.parseLines(sequenceOf(
+            "\uFEFF! ignored",
+            "||example.org^\$important",
+            "||example.org^\$important",
+            "@@||safe.example.org^\$important",
+            "@@||bank.example.org^\$document",
+            "||example.com",
+            "||example.net^\$all",
+            "example.com##.banner",
+            "0.0.0.0 a.example.net b.example.net",
+            "b\u00fccher.example",
+        ))
+        assertEquals(setOf("example.org"), parsed.importantBlocks)
+        assertEquals(setOf("safe.example.org"), parsed.importantAllows)
+        assertFalse("bank.example.org" in parsed.allowDomains)
+        assertFalse("example.com" in parsed.blockDomains)
+        assertTrue("xn--bcher-kva.example" in parsed.blockDomains)
+        assertEquals(9, parsed.dataLines)
+        assertEquals(6, parsed.supportedLines)
+        assertEquals(1, parsed.duplicateRules)
+        assertEquals(3, parsed.skipped.values.sum())
     }
 }

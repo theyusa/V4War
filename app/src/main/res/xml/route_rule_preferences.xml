@@ -15,6 +15,13 @@
             app:title="@string/route_rule_action"
             app:useSimpleSummaryProvider="true" />
         <moe.matsuri.nb4a.ui.SimpleMenuPreference
+            app:entries="@array/route_adblock_policy_entries"
+            app:entryValues="@array/route_adblock_policy_values"
+            app:key="adblock_policy"
+            app:title="@string/route_adblock_policy"
+            app:defaultValue="inherit"
+            app:useSimpleSummaryProvider="true" />
+        <moe.matsuri.nb4a.ui.SimpleMenuPreference
             app:entries="@array/route_rule_outbound_entries"
             app:entryValues="@array/route_rule_outbound_values"
             app:icon="@drawable/ic_baseline_compare_arrows_24"

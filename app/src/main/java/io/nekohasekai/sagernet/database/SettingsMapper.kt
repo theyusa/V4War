@@ -167,6 +167,7 @@ object SettingsMapper {
             blockQuic = DataStore.blockQuic,
             rulesetUpdateInterval = DataStore.rulesetUpdateInterval,
             adblockEnable = DataStore.adblockEnable,
+            adblockRoutingOnly = DataStore.adblockRoutingOnly,
             enableDnsRouting = routeDns.enableDnsRouting,
             enableTunRouting = DataStore.enableTunRouting,
             killSwitch = DataStore.killSwitch,

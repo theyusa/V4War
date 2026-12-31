@@ -11,6 +11,8 @@ enum class DiagnosticCategory {
 
 /** Initial DSL supports isolated configuration checks only. Runtime actions require a session owner. */
 sealed class DiagnosticStep {
+    data class AssertAdblock(val check: DiagnosticAdblockCheck) : DiagnosticStep()
+    object AssertAdblockEngine : DiagnosticStep()
     object AssertCoreConfig : DiagnosticStep()
     object AssertVpnHttps : DiagnosticStep()
     object AssertVpnHttp3 : DiagnosticStep()
@@ -81,7 +83,7 @@ val DiagnosticStep.evidence: DiagnosticEvidence
         DiagnosticStep.AssertDirectDoq, DiagnosticStep.AssertVpnDnsA, DiagnosticStep.AssertVpnDnsAaaa, is DiagnosticStep.AssertVpnDnsTransport -> DiagnosticEvidence.DNS_RESOLUTION
         DiagnosticStep.AssertVpnHttps, DiagnosticStep.AssertVpnHttp3, DiagnosticStep.AssertNetworkRecovery, DiagnosticStep.AssertSelectorTransition, DiagnosticStep.AssertCoreRestart -> DiagnosticEvidence.VPN_TRAFFIC
         DiagnosticStep.AssertCurrentOutboundHttps, DiagnosticStep.AssertDirectHttps, DiagnosticStep.AssertSelectedProfileHttps -> DiagnosticEvidence.EXTERNAL_NETWORK
-        DiagnosticStep.AssertCoreConfig, is DiagnosticStep.AssertRoute, is DiagnosticStep.AssertRouteQuery -> DiagnosticEvidence.LOCAL_RUNTIME
+        DiagnosticStep.AssertAdblockEngine, DiagnosticStep.AssertCoreConfig, is DiagnosticStep.AssertRoute, is DiagnosticStep.AssertRouteQuery -> DiagnosticEvidence.LOCAL_RUNTIME
         else -> DiagnosticEvidence.CONFIGURATION
     }
 

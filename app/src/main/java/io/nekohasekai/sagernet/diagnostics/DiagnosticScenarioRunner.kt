@@ -135,6 +135,11 @@ object DiagnosticScenarioRunner {
                     val added = status { DiagnosticRouteMetadata.append(profile, step.rule, step.target) }
                     result(added, "Append isolated ${step.target.wireName} route rule")
                 }
+                is DiagnosticStep.AssertAdblock -> result(
+                    status { step.check.verify() }, "AdBlock configuration: ${step.check.name}")
+                DiagnosticStep.AssertAdblockEngine -> result(
+                    nativeStatus { it.checkAdblockEngine() },
+                    "Isolated AdBlock engine: block, allow, route and app exceptions (no traffic)", DiagnosticEvidence.LOCAL_RUNTIME)
                 DiagnosticStep.AssertCoreConfig -> result(
                     nativeStatus { it.checkConfig(config()) },
                     "Native generated-config check (cache disabled for isolation)", DiagnosticEvidence.LOCAL_RUNTIME)

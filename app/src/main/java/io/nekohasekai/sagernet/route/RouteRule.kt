@@ -64,6 +64,8 @@ class RouteRule {
     @JvmField var type: Int = RuleType.CUSTOM.id
     /** Kept in the profile but left out of the generated config. */
     @JvmField var disabled: Boolean = false
+    @JvmField var adblock_policy: String = RoutingAdblockPolicy.INHERIT
+    @JvmField var adblock_rule_id: String = ""
     @JvmField var ip_version: String = ""
     @JvmField var network: String = ""
     @JvmField var protocol: String = ""
@@ -533,6 +535,7 @@ class RouteRule {
             RouteRule::ip_version, RouteRule::network, RouteRule::protocol, RouteRule::reject_method,
             RouteRule::override_address, RouteRule::override_port, RouteRule::tls_fragment_fallback_delay,
             RouteRule::tls_spoof, RouteRule::tls_spoof_method, RouteRule::strategy,
+            RouteRule::adblock_policy, RouteRule::adblock_rule_id,
         )
 
         /** List members; each is the desktop column `<name>_json`. */

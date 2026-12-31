@@ -42,6 +42,7 @@ class GeneratedConfig(
     @JvmField val outboundNames: Map<String, String> = emptyMap(),
     /** What the root helper captures for a started config of Root mode without an interface (TPROXY), else null. */
     @JvmField val rootTproxy: RootTproxyCapture? = null,
+    @JvmField val adblockRoutingPolicy: String = "",
 ) {
     val ok: Boolean get() = error == null
 

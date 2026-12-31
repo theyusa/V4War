@@ -32,7 +32,7 @@ object RouteShare {
         "package_name", "package_name_regex", "network_type", "network_is_expensive", "wifi_ssid", "wifi_bssid",
         "rule_set", "match_any", "invert", "method", "reject_method", "no_drop", "override_address", "override_port", "tls_fragment",
         "tls_fragment_fallback_delay", "tls_record_fragment", "tls_spoof", "tls_spoof_method", "override_destination",
-        "strategy", "sniffers", "disabled",
+        "strategy", "sniffers", "disabled", "adblock_policy",
     )
 
     class Imported(val profile: RouteProfile?, val fatal: String, val warnings: List<String>, val legacyArray: Boolean)
@@ -57,6 +57,9 @@ object RouteShare {
             obj["name"] = rule.name
             obj["type"] = type.token
             if (rule.disabled) obj["disabled"] = true
+            if (RoutingAdblockPolicy.normalize(rule.adblock_policy) != RoutingAdblockPolicy.INHERIT) {
+                obj["adblock_policy"] = rule.adblock_policy
+            }
             rules.add(obj)
         }
         root["rules"] = rules
@@ -392,6 +395,7 @@ object RouteShare {
             "sniffers" -> rule.sniffers = list
             "rule_set" -> rule.rule_set = list
             "match_any" -> rule.match_any = scalar == "true"
+            "adblock_policy" -> rule.adblock_policy = RoutingAdblockPolicy.normalize(scalar)
             "invert" -> rule.invert = scalar == "true"
             // The core reads an empty action as route, which get_rule_json would emit without its outbound.
             "action" -> rule.action = scalar.ifEmpty { "route" }

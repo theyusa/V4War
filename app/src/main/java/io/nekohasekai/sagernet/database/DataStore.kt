@@ -322,6 +322,8 @@ object DataStore : OnPreferenceDataStoreChangeListener {
     var blockQuic by SettingsRegistry.BLOCK_QUIC
     var rulesetUpdateInterval by SettingsRegistry.RULESET_UPDATE_INTERVAL
     var adblockEnable by SettingsRegistry.ADBLOCK_ENABLE
+    var adblockRoutingOnly by SettingsRegistry.ADBLOCK_ROUTING_ONLY
+    var adblockCname by SettingsRegistry.ADBLOCK_CNAME
     var adblockProtectionLevel by SettingsRegistry.ADBLOCK_PROTECTION_LEVEL
     var adblockBlockDohBypass by SettingsRegistry.ADBLOCK_BLOCK_DOH_BYPASS
     var adblockUpdateIntervalHours by SettingsRegistry.ADBLOCK_UPDATE_INTERVAL_HOURS

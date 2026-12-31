@@ -5,6 +5,7 @@ import android.content.Intent
 import android.os.IBinder
 import io.nekohasekai.sagernet.aidl.IChainStepCallback
 import io.nekohasekai.sagernet.aidl.ICoreService
+import io.nekohasekai.sagernet.adblock.AdBlockController
 import io.nekohasekai.sagernet.aidl.ISubscriptionCallback
 import io.nekohasekai.sagernet.aidl.ITestSessionCallback
 import io.nekohasekai.sagernet.bg.proto.CoreConfigs
@@ -79,6 +80,19 @@ class CoreService : Service() {
         )
 
         override fun stopDiagnostics() = CoreDiagnostics.stop()
+
+        override fun clearAdblockLogs() = AdBlockController.clearLogsInCore(applicationContext)
+
+        override fun syncAdblockDetailedLogging() = AdBlockController.syncDetailedLogging()
+
+        override fun adblockTemporaryAllow(request: String?): String = runCatching {
+            val instance = CoreRuntime.running?.instance ?: error("No running VPN session")
+            val response = instance.javaClass.getMethod("adblockTemporaryAllow", String::class.java)
+                .invoke(instance, request.orEmpty()) as String
+            JSONObject().put("entries", JSONArray(response)).toString()
+        }.getOrElse { error ->
+            JSONObject().put("error", (error.cause ?: error).message ?: "Temporary exception unavailable").toString()
+        }
 
         override fun testRoute(requestJson: String?): String = RouteTester.test(requestJson.orEmpty())
 

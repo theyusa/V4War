@@ -159,12 +159,12 @@ class AdBlockControllerTest {
     }
 
     @Test
-    fun `testDomain evaluates whitelist over custom rules over compiled blocklists`() {
+    fun `testDomain matches custom priority and security before list exceptions`() {
         val context = FakeAppContext(tempFolder.root)
         val compiledDir = FilterListUpdater.compiledDir(context)
-        File(compiledDir, FilterListUpdater.WHITELIST_FILE).writeText("trusted.ads.example.com\n")
+        File(compiledDir, FilterListUpdater.WHITELIST_FILE).writeText("trusted.ads.example.com\n@@||evil.com^\n@@||tracker.io^\n")
         File(compiledDir, FilterListUpdater.CUSTOM_ALLOW_FILE).writeText("allowed.tracker.io\n")
-        File(compiledDir, FilterListUpdater.CUSTOM_BLOCK_FILE).writeText("custom.bad.com\n")
+        File(compiledDir, FilterListUpdater.CUSTOM_BLOCK_FILE).writeText("custom.bad.com\nblocked.trusted.ads.example.com\n")
         File(compiledDir, FilterListUpdater.SECURITY_DOMAINS_FILE).writeText("phish.evil.com\n")
         File(compiledDir, FilterListUpdater.AD_DOMAINS_FILE).writeText("ads.example.com\ntracker.io\n")
 
@@ -189,6 +189,8 @@ class AdBlockControllerTest {
         assertTrue(ad!!.blocked)
         assertEquals(DomainMatchVerdict.BLOCKED_AD, ad.verdict)
 
+        assertTrue(AdBlockController.testDomain(context, "blocked.trusted.ads.example.com")!!.blocked)
+        assertFalse(AdBlockController.testDomain(context, "other.tracker.io")!!.blocked)
         val clean = AdBlockController.testDomain(context, "wikipedia.org")
         assertFalse(clean!!.blocked)
         assertEquals(DomainMatchVerdict.ALLOWED_CLEAN, clean.verdict)
@@ -285,5 +287,20 @@ class AdBlockControllerTest {
             listOf("com.example.app", " tr.theyusa.v4war ", "", "   ", "com.alpha.app"),
         )
         assertEquals(listOf("com.alpha.app", "com.example.app", "tr.theyusa.v4war"), result)
+    }
+    @Test
+    fun `corrupt generation falls back to previous complete generation`() {
+        val context = FakeAppContext(tempFolder.root)
+        val root = FilterListUpdater.compiledDir(context)
+        val old = File(root, "gen-111").apply { mkdirs() }
+        val current = File(root, "gen-222").apply { mkdirs() }
+        for (dir in listOf(old, current)) {
+            FilterListUpdater.compileLists(dir, emptyList(), { error("No list") }, emptyList(), emptyList())
+            File(dir, "manifest.json").writeText(FilterListUpdater.writeManifest(dir).toString())
+        }
+        File(root, "current").writeText("gen-222\ngen-111")
+        assertEquals(current, FilterListUpdater.compiledDir(context, verifyDigest = true))
+        File(current, FilterListUpdater.AD_DOMAINS_FILE).writeText("corrupt.example\n")
+        assertEquals(old, FilterListUpdater.compiledDir(context, verifyDigest = true))
     }
 }

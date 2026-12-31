@@ -396,6 +396,22 @@ class RouteTesterActivity : ThemedActivity() {
         result.array("addresses").strings().takeIf { it.isNotEmpty() }?.let {
             summary.add(getString(R.string.route_tester_addresses, it.joinToString(", ")))
         }
+        val adblock = result.obj("adblock")
+        if (adblock.isNotEmpty()) {
+            val policy = adblock.string("rule_name").ifBlank {
+                when (adblock.string("mode")) {
+                    "app_exempt", "bypass" -> getString(R.string.route_adblock_bypass)
+                    "apply" -> getString(R.string.route_adblock_apply)
+                    else -> getString(R.string.route_adblock_inherit)
+                }
+            }
+            summary.add(getString(R.string.adblock_route_test_scope, policy))
+            summary.add(when {
+                adblock.bool("blocked") -> getString(R.string.adblock_route_test_blocked, adblock.string("reason"))
+                adblock.bool("evaluated") -> getString(R.string.adblock_route_test_allowed)
+                else -> getString(R.string.adblock_route_test_skipped)
+            })
+        }
         if (names.builtWith.isNotEmpty()) summary.add(getString(R.string.route_tester_built_with, names.builtWith))
         binding.summary.text = summary.joinToString("\n")
         binding.summary.isVisible = summary.isNotEmpty()

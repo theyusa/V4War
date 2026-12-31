@@ -162,6 +162,8 @@ object DesktopSchema {
             network_is_expensive INTEGER NOT NULL DEFAULT 0,
             package_name_regex_json TEXT,
             match_any INTEGER NOT NULL DEFAULT 0,
+            adblock_policy TEXT NOT NULL DEFAULT 'inherit',
+            adblock_rule_id TEXT NOT NULL DEFAULT '',
             PRIMARY KEY (route_profile_id, rule_order),
             FOREIGN KEY(route_profile_id) REFERENCES route_profiles(id) ON DELETE CASCADE
         )

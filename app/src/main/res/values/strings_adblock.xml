@@ -171,4 +171,73 @@
     <string name="adblock_reset_confirm_title">Reset AdBlock?</string>
     <string name="adblock_reset_confirm_msg">This will clear DNS logs, stats, custom rules, user whitelist, and restore Standard protection defaults.</string>
     <string name="adblock_reset_done">AdBlock reset to defaults</string>
+
+    <string name="adblock_list_quality_fmt">%1$d/%2$d compatible lines • %3$d duplicate rules</string>
+    <string name="adblock_list_quality_legacy">Compatibility unknown until next sync</string>
+    <string name="adblock_list_update_failed">Last update failed; previous list retained</string>
+    <string name="adblock_list_unique_fmt">%1$d rules exclusive to this list</string>
+    <string name="adblock_rule_load_failed">Rules could not be applied</string>
+    <string name="adblock_rule_load_pending">Waiting for core to apply rules</string>
+    <string name="adblock_list_checked_fmt">Last check %1$s</string>
+    <string name="adblock_quality_cosmetic">Cosmetic rules skipped: %1$d</string>
+    <string name="adblock_quality_regex">Regular expressions skipped: %1$d</string>
+    <string name="adblock_quality_modifier">Unsupported modifiers: %1$d</string>
+    <string name="adblock_quality_pattern">Unsupported patterns: %1$d</string>
+    <string name="adblock_quality_invalid">Invalid or ignored domains: %1$d</string>
+    <string name="adblock_list_shrink_fmt">The list dropped from %1$d to %2$d rules. The previous list is retained.</string>
+    <string name="adblock_list_accept_smaller">Accept smaller list</string>
+    <string name="route_adblock_policy">AdBlock policy</string>
+    <string name="route_adblock_inherit">Inherit global setting</string>
+    <string name="route_adblock_apply">Apply AdBlock</string>
+    <string name="route_adblock_bypass">Exempt from AdBlock</string>
+    <string name="route_adblock_unsupported">AdBlock routing supports domain, package and tun-in or mixed-in conditions. IP, ports, protocol, rule sets, inversion and destination overrides are unavailable in DNS decisions. Set this rule to Inherit or remove the unsupported conditions.</string>
+    <string name="adblock_routing_only">Only selected routing rules</string>
+    <string name="adblock_routing_only_summary">Filter only rules explicitly set to Apply AdBlock. An earlier terminal route can take priority. Reconnect to apply changes.</string>
+    <string name="adblock_routing_reconnect">Reconnect the VPN to apply the routing policy.</string>
+    <string name="adblock_route_test_scope">AdBlock policy: %1$s</string>
+    <string name="adblock_route_test_blocked">AdBlock: blocked (%1$s)</string>
+    <string name="adblock_route_test_allowed">AdBlock: allowed</string>
+    <string name="adblock_route_test_skipped">AdBlock: outside filtering scope</string>
+    <string-array name="route_adblock_policy_entries">
+        <item>@string/route_adblock_inherit</item>
+        <item>@string/route_adblock_apply</item>
+        <item>@string/route_adblock_bypass</item>
+    </string-array>
+    <string-array name="route_adblock_policy_values" translatable="false">
+        <item>inherit</item><item>apply</item><item>bypass</item>
+    </string-array>
+    <string name="adblock_routing_rules">Routing policies</string>
+    <string name="adblock_routing_none">No explicit AdBlock policies in this profile.</string>
+    <string name="adblock_routing_unsupported_short">Unsupported conditions</string>
+    <string name="adblock_cname_title">CNAME Uncloaking</string>
+    <string name="adblock_cname_description">Check for blocked domains hidden behind DNS aliases.</string>
+    <string name="adblock_cname_core_required">Update the core to enable CNAME Uncloaking.</string>
+    <string name="adblock_cname_log_fmt">CNAME target %1$s (%2$s)</string>
+    <string name="adblock_allow_5min">Allow for 5 minutes</string>
+    <string name="adblock_allow_30min">Allow for 30 minutes</string>
+    <string name="adblock_allow_session">Allow until VPN disconnects</string>
+    <string name="adblock_allow_permanent">Allow permanently</string>
+    <string name="adblock_temporary_title">Temporary exceptions</string>
+    <string name="adblock_allow_retry_request">Temporary exception applied. Retry the request.</string>
+    <string name="adblock_temporary_unavailable">Temporary exception unavailable in this session</string>
+    <string name="adblock_allow_all_apps">All apps for this domain</string>
+    <string name="adblock_allow_this_app">Only %1$s</string>
+    <string name="adblock_allow_app_unknown">The app could not be identified. Apply the exception to all apps for this domain?</string>
+    <string name="adblock_security_permanent_only">Security block requires an explicit permanent exception</string>
+    <string name="adblock_rule_action_failed">The rule could not be applied</string>
+    <string name="adblock_temporary_empty">No active temporary exceptions</string>
+    <string name="adblock_temporary_revoke">Remove this temporary exception?</string>
+    <string name="adblock_allow_revoke">Remove exception</string>
+    <string name="adblock_allow_expired">Expired</string>
+    <string name="adblock_log_stage_dns">DNS query</string>
+    <string name="adblock_log_stage_tcp">TCP connection</string>
+    <string name="adblock_log_stage_udp">UDP connection</string>
+    <string name="adblock_log_reason_detail">Reason %1$s</string>
+    <string name="adblock_log_rule_detail">Matched rule %1$s</string>
+    <string name="adblock_log_app_detail">App %1$s</string>
+    <string name="adblock_log_route_detail">Routing policy %1$s</string>
+    <string name="adblock_log_outbound_detail">Outbound %1$s</string>
+    <string name="adblock_log_source_detail">Filter list %1$s</string>
+    <string name="adblock_log_source_expired">This rule snapshot is no longer available</string>
+    <string name="adblock_log_copy_domain">Copy domain</string>
 </resources>

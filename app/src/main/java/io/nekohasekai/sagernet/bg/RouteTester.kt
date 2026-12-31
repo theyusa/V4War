@@ -1,6 +1,9 @@
 package io.nekohasekai.sagernet.bg
 
 import io.nekohasekai.sagernet.bg.proto.CoreConfigs
+import io.nekohasekai.sagernet.SagerNet
+import io.nekohasekai.sagernet.adblock.AdBlockController
+import io.nekohasekai.sagernet.adblock.FilterListUpdater
 import io.nekohasekai.sagernet.database.DataStore
 import io.nekohasekai.sagernet.database.ProxyEntity
 import io.nekohasekai.sagernet.database.RouteManager
@@ -82,6 +85,31 @@ object RouteTester {
         val coreRequest = coreRequest(request, config.routeRuleOrigins)
         coreRequest.setConfig(config.coreConfig)
         val result = JsonInput.parseObject(Mobile.testRoute(CoreRuntime.platform, coreRequest))
+        if (result.string("error").isEmpty()) {
+            val context = SagerNet.application
+            runCatching {
+                val previewMethod = Mobile::class.java.getMethod("adblockRoutePreview", String::class.java)
+                FilterListUpdater.withRuleLock(context) {
+                    val files = FilterListUpdater.ensureCompiledFilesExist(context)
+                    val preview = jsonObjectOf(
+                        "policy" to config.adblockRoutingPolicy,
+                        "enabled" to DataStore.adblockEnable,
+                        "domain" to result.string("domain").ifEmpty { request.string("domain") },
+                        "package_name" to request.string("package_name"),
+                        "inbound" to result.string("inbound"),
+                        "bypass_packages" to io.nekohasekai.sagernet.outbound.json.JsonValues.stringArray(
+                            AdBlockController.effectiveBypassPackages(context.packageName, DataStore.adblockBypassApps)),
+                        "ad_file" to files.adFile.absolutePath,
+                        "security_file" to files.securityFile.absolutePath,
+                        "whitelist_file" to files.whitelistFile.absolutePath,
+                        "custom_allow_file" to files.customAllowFile.absolutePath,
+                        "custom_block_file" to files.customBlockFile.absolutePath,
+                    )
+                    val answer = previewMethod.invoke(null, preview.toCompact()) as String
+                    result["adblock"] = JsonInput.parseObject(answer)
+                }
+            }.onFailure { Logs.w("AdBlock route preview unavailable", it) }
+        }
         return response(result, config.routeRuleOrigins, config.outboundNames, route.id, built.profile.displayName())
     }
 
@@ -128,6 +156,9 @@ object RouteTester {
         setProtocol(request.string("protocol"))
         val needsApp = SettingsMapper.excludedAppsUnidentified && origins.any { it.kind == RouteRuleOriginKind.EXCLUDED_APPS }
         setPackageName(request.string("package_name").ifEmpty { if (needsApp) ANY_APP else "" })
+        runCatching {
+            javaClass.getMethod("setAdblockPackageName", String::class.java).invoke(this, request.string("package_name"))
+        }
     }
 
     private fun response(

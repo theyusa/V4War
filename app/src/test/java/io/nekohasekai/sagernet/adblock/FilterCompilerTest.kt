@@ -82,7 +82,7 @@ class FilterCompilerTest {
         assertEquals(listOf("ads.example.com", "tracker.example.com"), compiled.adFile.readLines())
         assertEquals(listOf("malware.bad.org", "phishing.bad.org"), compiled.securityFile.readLines())
         assertEquals(
-            listOf("checkout.example.com", "turkiye.gov.tr", "ziraatbank.com.tr"),
+            listOf("@@||checkout.example.com^", "turkiye.gov.tr", "ziraatbank.com.tr"),
             compiled.whitelistFile.readLines(),
         )
         assertEquals(listOf("good.net"), compiled.customAllowFile.readLines())
@@ -131,5 +131,43 @@ class FilterCompilerTest {
         assertTrue("remote-ad.example.com" in linesWithRemote)
         assertTrue("dns.google" in linesWithRemote)
         assertFalse("fallback-only.example.org" in linesWithRemote)
+    }
+    @Test
+    fun `source contribution is independent of list order and important rules survive compilation`() {
+        val first = tempFolder.newFile("first.txt").apply {
+            writeText("||shared.example^\n||first.example^\$important\n")
+        }
+        val second = tempFolder.newFile("second.txt").apply {
+            writeText("||shared.example^\n@@||allowed.example^\$important\n")
+        }
+        val lists = listOf(
+            FilterListEntity(id = 1, name = "First", url = "https://a", category = FilterCategory.ADS),
+            FilterListEntity(id = 2, name = "Second", url = "https://b", category = FilterCategory.ADS),
+        )
+        val output = tempFolder.newFolder("sources")
+        val result = FilterListUpdater.compileLists(output, lists.reversed(),
+            { if (it.id == 1L) first else second }, emptyList(), emptyList())
+        val sources = org.json.JSONObject(File(output, "sources.json").readText())
+        assertEquals(1, sources.getJSONObject("1").getInt("uniqueContribution"))
+        assertEquals(1, sources.getJSONObject("2").getInt("uniqueContribution"))
+        assertEquals(listOf("First", "Second"), FilterListUpdater.sourcesForRule(output, "shared.example", false))
+        assertTrue("||first.example^\$important" in result.whitelistFile.readLines())
+        assertTrue("@@||allowed.example^\$important" in result.whitelistFile.readLines())
+    }
+    @Test
+    fun `security exception remains scoped to its own source`() {
+        val first = tempFolder.newFile("security-one.txt").apply {
+            writeText("||example.org^\n@@||safe.example.org^\n")
+        }
+        val second = tempFolder.newFile("security-two.txt").apply { writeText("||bad.safe.example.org^\n") }
+        val lists = listOf(
+            FilterListEntity(id = 1, name = "One", url = "https://a", category = FilterCategory.SECURITY),
+            FilterListEntity(id = 2, name = "Two", url = "https://b", category = FilterCategory.SECURITY),
+        )
+        val compiled = FilterListUpdater.compileLists(tempFolder.newFolder("scoped"), lists,
+            { if (it.id == 1L) first else second }, emptyList(), emptyList())
+        assertEquals(null, FilterListUpdater.securityMatch(compiled.securityFile, "safe.example.org"))
+        assertEquals("bad.safe.example.org", FilterListUpdater.securityMatch(compiled.securityFile, "bad.safe.example.org"))
+        assertEquals("example.org", FilterListUpdater.securityMatch(compiled.securityFile, "other.example.org"))
     }
 }

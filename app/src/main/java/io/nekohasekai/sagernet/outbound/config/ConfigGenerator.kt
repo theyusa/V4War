@@ -83,6 +83,7 @@ class ConfigGenerator @JvmOverloads constructor(
                 tunIPv4Cidr = tunIPv4CidrOf(core),
                 error = null,
                 involvedProfileIds = reads.ids,
+                adblockRoutingPolicy = io.nekohasekai.sagernet.route.RoutingAdblockPolicy.compile(null, settings.adblockRoutingOnly),
             )
         }
         val route = routing.profile?.let(::routeProfileForBuild)
@@ -142,6 +143,7 @@ class ConfigGenerator @JvmOverloads constructor(
             routeRuleOrigins = ArrayList(state.routeRuleOrigins),
             outboundNames = outboundNames(state, profile),
             rootTproxy = if (settings.tproxyRoot) rootTproxyCapture(state) else null,
+            adblockRoutingPolicy = state.adblockRoutingPolicy,
         )
     }
 
@@ -1786,6 +1788,14 @@ class ConfigGenerator @JvmOverloads constructor(
         val sourceIndexes = ArrayList<Int>()
         val profileRules = getRouteRules(state, route, sourceIndexes)
         if (state.failed) return
+        if (!state.forTest) {
+            try {
+                state.adblockRoutingPolicy = io.nekohasekai.sagernet.route.RoutingAdblockPolicy.compile(route, settings.adblockRoutingOnly, sourceIndexes)
+            } catch (e: IllegalArgumentException) {
+                state.error = e.message.orEmpty()
+                return
+            }
+        }
         val mismatch = state.bridgeIngressMismatch()
         if (mismatch.isNotEmpty()) {
             state.error = mismatch
@@ -1930,7 +1940,7 @@ class ConfigGenerator @JvmOverloads constructor(
             routeObj["default_http_client"] = "http-default"
         }
         // Keep app identity available when AdBlock is enabled during an active VPN session.
-        if (settings.trafficStats || (!state.forTest && (settings.vpnMode || settings.adblockEnable))) {
+        if (settings.trafficStats || (!state.forTest && (settings.vpnMode || settings.adblockEnable || state.adblockRoutingPolicy.isNotEmpty()))) {
             routeObj["find_process"] = true
         }
         routeObj["default_domain_resolver"] = directDomainResolver(buildContext)

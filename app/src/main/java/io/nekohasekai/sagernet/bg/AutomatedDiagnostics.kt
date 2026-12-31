@@ -30,6 +30,16 @@ object AutomatedDiagnostics {
         override fun checkVpnHttps() = DiagnosticVpnProbe.https()
 
 
+        override fun checkAdblockEngine(): DiagnosticStatus {
+            val mobile = Mobile::class.java
+            val version = mobile.getMethod("adblockPolicyVersion").invoke(null) as Number
+            if (version.toInt() < 5) return DiagnosticStatus.BLOCKED
+            val preview = mobile.getMethod("adblockRoutePreview", String::class.java)
+            return DiagnosticAdblockEngine.run(app.cacheDir) { input ->
+                JSONObject(preview.invoke(null, input.toString()) as String)
+            }
+        }
+
         override fun checkConfig(config: JSONObject): DiagnosticStatus = try {
             Mobile.checkConfig(isolatedConfig(config))
             DiagnosticStatus.PASS

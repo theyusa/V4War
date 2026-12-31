@@ -77,7 +77,12 @@ tasks.matching { it.name == "preBuild" }.configureEach {
 
 dependencies {
 
-    implementation(fileTree("libs"))
+    // Allow an isolated local core build without replacing the shared app/libs AAR.
+    val localCoreAar = providers.gradleProperty("v4warCoreAar").orNull
+    implementation(fileTree("libs") {
+        if (localCoreAar != null) exclude("V4WarCore.aar", "V4WarCore-sources.jar")
+    })
+    if (localCoreAar != null) implementation(files(localCoreAar))
 
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.6.4")
     implementation("androidx.core:core-ktx:1.9.0")

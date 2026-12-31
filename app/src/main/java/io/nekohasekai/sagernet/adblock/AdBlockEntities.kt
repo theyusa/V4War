@@ -56,6 +56,12 @@ data class FilterListEntity(
     @ColumnInfo(name = "last_updated")
     val lastUpdated: Long = 0L,
     val description: String = "",
+    @ColumnInfo(name = "last_checked", defaultValue = "0")
+    val lastChecked: Long = 0L,
+    @ColumnInfo(name = "quality_json", defaultValue = "''")
+    val qualityJson: String = "",
+    @ColumnInfo(name = "last_error", defaultValue = "''")
+    val lastError: String = "",
 )
 
 @Entity(
@@ -96,6 +102,8 @@ data class DnsLogEntity(
     val blocked: Boolean,
     @ColumnInfo(name = "block_reason")
     val blockReason: String = "",
+    @ColumnInfo(name = "details_json", defaultValue = "''")
+    val detailsJson: String = "",
     @ColumnInfo(name = "timestamp_ms")
     val timestampMs: Long = System.currentTimeMillis(),
 )

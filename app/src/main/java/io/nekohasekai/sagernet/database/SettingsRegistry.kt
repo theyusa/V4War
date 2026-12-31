@@ -246,6 +246,8 @@ object SettingsRegistry {
     @JvmField val BLOCK_QUIC = bool("block_quic", false)
     @JvmField val RULESET_UPDATE_INTERVAL = oneOf("ruleset_update_interval", "", listOf("", "12h", "24h", "72h", "168h"))
     @JvmField val ADBLOCK_ENABLE = bool("adblock_enable", false)
+    @JvmField val ADBLOCK_ROUTING_ONLY = bool("adblock_routing_only", false)
+    @JvmField val ADBLOCK_CNAME = bool("adblock_cname", false)
     @JvmField val ADBLOCK_PROTECTION_LEVEL = oneOf("adblock_protection_level", "STANDARD", listOf("BASIC", "STANDARD", "STRICT"))
     @JvmField val ADBLOCK_BLOCK_DOH_BYPASS = bool("adblock_block_doh_bypass", true)
     @JvmField val ADBLOCK_UPDATE_INTERVAL_HOURS = int("adblock_update_interval_hours", 24) { it in listOf(0, 6, 12, 24, 48) }

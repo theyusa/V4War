@@ -159,6 +159,7 @@ internal class BuildState(val forTest: Boolean, val ports: PortLease) {
     val xrayFullConfigs = ArrayList<String>()
     var autoSelector: AutoSelectorBuild? = null
     val routeRuleOrigins = ArrayList<RouteRuleOrigin>()
+    var adblockRoutingPolicy: String = ""
 
     val failed: Boolean get() = error.isNotEmpty()
 

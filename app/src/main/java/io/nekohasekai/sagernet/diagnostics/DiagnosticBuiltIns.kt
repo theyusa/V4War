@@ -14,6 +14,8 @@ object DiagnosticBuiltIns {
     fun scenarios(): List<DiagnosticScenario> {
         val sample = listOf("example.diagnostics.alpha", "example.diagnostics.beta")
         return listOf(
+            DiagnosticScenario("adblock-config", "AdBlock and DNS Guard", DiagnosticCategory.ROUTING,
+                DiagnosticAdblockCheck.values().map { DiagnosticStep.AssertAdblock(it) }),
             DiagnosticScenario("fast-fail-config", "Fast Fail configuration", DiagnosticCategory.FAST_FAIL, listOf(
                 set(VPN_MODE, true), set(IPV6, true), set(FAST_FAIL, true),
                 check("lx.fast_fail", true), check("lx.fast_fail.ipv6_only", true),
@@ -147,6 +149,7 @@ object DiagnosticBuiltIns {
 
     /** Native checks are separated from configuration-only suites. */
     fun nativeScenarios(): List<DiagnosticScenario> = listOf(
+        DiagnosticScenario("adblock-engine", "AdBlock engine", DiagnosticCategory.CORE, listOf(DiagnosticStep.AssertAdblockEngine)),
         DiagnosticScenario("core-generated", "Native core configuration", DiagnosticCategory.CORE, listOf(
             set(VPN_MODE, true), set(IPV6, true), set(FAST_FAIL, true), DiagnosticStep.AssertCoreConfig,
         )),

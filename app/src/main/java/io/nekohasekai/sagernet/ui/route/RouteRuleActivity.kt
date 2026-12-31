@@ -25,6 +25,7 @@ import io.nekohasekai.sagernet.database.RouteManager
 import io.nekohasekai.sagernet.database.preference.OnPreferenceDataStoreChangeListener
 import io.nekohasekai.sagernet.ktx.FixedLinearLayoutManager
 import io.nekohasekai.sagernet.route.OutboundIds
+import io.nekohasekai.sagernet.route.RoutingAdblockPolicy
 import io.nekohasekai.sagernet.route.RouteRule
 import io.nekohasekai.sagernet.route.RuleIssue
 import io.nekohasekai.sagernet.route.RuleSetCatalog
@@ -67,7 +68,7 @@ class RouteRuleActivity : ThemedActivity(R.layout.layout_config_settings), OnPre
         private const val KEY_ADVANCED_CATEGORY = "advancedCategory"
 
         private val TEXT_KEYS = listOf(
-            "name", "action", "outbound_id", "reject_method", "strategy", "network", "protocol", "ip_version",
+            "name", "action", "adblock_policy", "outbound_id", "reject_method", "strategy", "network", "protocol", "ip_version",
             "override_address", "override_port", "tls_fragment_fallback_delay",
         )
 
@@ -277,6 +278,11 @@ class RouteRuleActivity : ThemedActivity(R.layout.layout_config_settings), OnPre
         // RouteItem::accept: errors keep the editor open, warnings never do.
         if (fragment?.form?.validateAll() == false) return
         val edited = editedRule()
+        RoutingAdblockPolicy.ensureId(edited)
+        if (edited.adblock_policy != RoutingAdblockPolicy.INHERIT && !RoutingAdblockPolicy.supports(edited)) {
+            message(R.string.route_rule_invalid_title, getString(R.string.route_adblock_unsupported))
+            return
+        }
         lifecycleScope.launch {
             val unknown = withContext(Dispatchers.IO) {
                 RouteRuleChecks.unknownRuleSets(edited.rule_set, RouteManager.catalog())
@@ -326,7 +332,7 @@ class RouteRuleActivity : ThemedActivity(R.layout.layout_config_settings), OnPre
             addPreferencesFromResource(R.xml.route_rule_preferences)
 
             setupOutbounds()
-            for (key in listOf("action", "reject_method", "strategy", "network", "protocol", "ip_version")) {
+            for (key in listOf("action", "adblock_policy", "reject_method", "strategy", "network", "protocol", "ip_version")) {
                 findPreference<SimpleMenuPreference>(key)?.ensureValue()
             }
 
