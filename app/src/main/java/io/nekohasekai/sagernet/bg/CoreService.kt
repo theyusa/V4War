@@ -81,6 +81,8 @@ class CoreService : Service() {
 
         override fun stopDiagnostics() = CoreDiagnostics.stop()
 
+        override fun clearAdblockLogs() = AdBlockController.clearLogsInCore(applicationContext)
+
         override fun syncAdblockDetailedLogging() = AdBlockController.syncDetailedLogging()
 
         override fun adblockTemporaryAllow(request: String?): String = runCatching {

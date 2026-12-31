@@ -60,4 +60,5 @@ interface ICoreService {
 
   oneway void syncAdblockDetailedLogging();
   String adblockTemporaryAllow(String request);
+  void clearAdblockLogs();
 }

@@ -4,6 +4,7 @@ import android.app.Application
 import go.Seq
 import io.nekohasekai.sagernet.adblock.AdBlockController
 import io.nekohasekai.sagernet.adblock.AdBlockEngineBridge
+import io.nekohasekai.sagernet.adblock.MobileReflectionBridge
 import io.nekohasekai.sagernet.bg.test.TestEngine
 import io.nekohasekai.sagernet.database.DataStore
 import io.nekohasekai.sagernet.outbound.json.JsonInput
@@ -103,7 +104,7 @@ object CoreRuntime {
     /**
      * Direct in-process Go AdBlock bridge for `:bg` — avoids reflection overhead and logs directly to CoreLog.
      */
-    private object CoreAdBlockBridge : AdBlockEngineBridge {
+    private object CoreAdBlockBridge : AdBlockEngineBridge by MobileReflectionBridge {
         override val isAvailable: Boolean = true
 
         override fun setBypassPackages(packages: List<String>) {

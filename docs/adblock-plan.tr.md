@@ -152,3 +152,21 @@ Karşılaştırma için incelenen NekoBoxPlus sürümünde [CNAME kontrolü](htt
 - DNS, TCP ve UDP olayları ayrı görünür. Günlük ayrıntısı bulunan alanlarda eşleşen kural, paket, routing politikası, çıkış, CNAME hedefi ve filtre kaynağını gösterir. Kaynak adı olayın kural sürümünden okunur. Sürüm silinmişse eski olaya yeni listenin adı verilmez. Eski günlükler Room 2→3 geçişinde korunur.
 - Ayrıntılı alanlar günlüğün açık olduğu durumda üretilir. Adblock kararları ham DNS önbelleğini değiştirmez. Bir CNAME isteği tek günlük olayı üretir. Android sistem DNS önbelleği ve ayrı bir Xray dahili çözümleme yolu cihaz testlerinde ayrıca değerlendirilmelidir.
 - Mobil core `a03164a`, yerel sing-box `4d2e91ff3`. Masaüstü Go yarış denetimi, süre/iptal/yeni oturum, uygulama/CNAME kapsamı ve sıcak önbellek testleri başarılı. Cihazda canlı VPN, uyku, bellek ve uzun süreli kullanım ölçümleri aşama 7'de.
+
+## Aşama 7 uygulama ve ölçüm kaydı
+
+- Sıralı listelerde Go kural deposu aynı bayt dizisini kullanır. Sırasız giriş, tekrarlar, alt alan ve güvenlik istisnaları regresyon testinde korunur. Varsayılan politikada metadata kopyası kaldırıldı. DNS CNAME kontrolü güncel muafiyeti korur. Xray içindeki yönlendirilmemiş DNS çözümü aynı sorguyu ikinci kez global engel motoruna göndermiyor. Açıkça seçilen sunucu bootstrap çözümleyicisi mevcut muafiyeti koruyor.
+- Android günlük yazımları 128 kayıtlık gruplar ve 2048 kayıtlık bekleme kuyruğu kullanır. Yoğunlukta en eski bekleyen kayıt düşer, sayaç korunur. Temizleme, VPN sürecinde bekleyen kayıtları da geçersiz kılar. Sayaç dosyası yazma sıklığı iş parçacığı oluşturmadan önce sınırlandırılır. VPN aynı kural sürümünü yeniden yüklemez.
+- Android VPN sürecindeki köprünün CNAME, ayrıntılı günlük ve sürüm bilgisini gerçekten destekleyen çekirdek yöntemlerine iletmesi düzeltildi. Sorun emülatörde canlı sorgu sırasında görüldü.
+- 50 bin, 250 bin ve 1 milyon sentetik sıralı reklam kuralı. Karar girdileri eşit sayıda engelli alt alan ve temiz alan içerir. Windows sayıları iki 250 ms koşusunun ortalamasıdır. Android sayıları tek 200 ms koşusudur. Süreler ortalama, bellek ise işlem başına toplam Go tahsisidir. Bunlar P95, en yüksek RSS veya pil ölçümü değildir.
+
+| Kural | Windows karar önce → sonra | Windows yükleme önce → sonra | Windows yükleme tahsisi önce → sonra | Android ARM64 karar | Android ARM64 yükleme |
+|---|---:|---:|---:|---:|---:|
+| 50.000 | 530 → 201 ns | 1,75 → 1,54 ms | 4,59 → 3,43 MB | 615 ns | 17,0 ms |
+| 250.000 | 420 → 219 ns | 10,29 → 7,85 ms | 23,40 → 17,65 MB | 635 ns | 45,5 ms |
+| 1.000.000 | 427 → 241 ns | 43,90 → 33,46 ms | 92,76 → 69,76 MB | 782 ns | 87,4 ms |
+
+- Varsayılan kararlar Windows ve ARM64 ölçümünde 0 bayt/0 tahsis. Alan adı ve paket koşulu içeren örnek routing kararı Android'de 32 bayt ve 1 tahsis. Fiziksel Android 13 cihazındaki test tek çalıştırılabilir Go paketiyle yapıldı. Kurulu V4War uygulamaları ve cihazın VPN ayarları değiştirilmedi.
+- Go yarış testleri, sıcak DNS önbelleği testleri ve 51 Android birim testi başarılı. Yerel debug APK'nın üç ABI kütüphanesi doğrulandı. Uzun süreli pil, canlı mobil ağ geçişi, cihaz uykusunda VPN ve fiziksel cihazda canlı VPN ölçümleri açık. Yayın dar kapsamda cihaz doğrulamasından sonra yapılmalı. DNS bağımlılığı yerel worktree kullanıyor, uzak depoya gönderilmedi.
+
+Android 13 emülatöründe son APK ile Direct profili ve canlı VPN doğrulandı. Engellenen alan adı günlükte DNS aşaması, uygulama ve liste kaynağıyla görüldü. Uygulamaya özel beş dakikalık izin verildiğinde DNS çözümü çalıştı. Kalan süre, iptal ve günlük temizleme ekranda doğrulandı. Emülatörde Wi-Fi → LTE → Wi-Fi geçişinde VPN bağlı kaldı. Yeni DNS sorgusu engellenmeye devam etti. Uygulama işlemi kapatılıp yeniden bağlanınca geçerli kural sürümü yüklendi ve yeni sorgu engellendi. Fiziksel cihazdaki uzun süreli VPN ve pil testi için bu emülatör sonuçları kullanılmamalı.

@@ -266,6 +266,8 @@ object AdBlockController {
     private val liveBufferLock = Any()
     private val liveBuffer = ArrayDeque<DnsLogEntity>(LIVE_LOG_MEMORY_CAP)
     private val pendingTrimCount = AtomicInteger(0)
+    private val diskLogQueue = BoundedLogQueue<DnsLogEntity>(2048)
+    private val diskLogWriteLock = Any()
     private val localTotalQueries = AtomicLong(0L)
     private val localBlockedQueries = AtomicLong(0L)
     private val lastStatsWriteMs = AtomicLong(0L)
@@ -309,6 +311,10 @@ object AdBlockController {
         statsRefresherForTesting = null
         localTotalQueries.set(0L)
         localBlockedQueries.set(0L)
+        diskLogQueue.reset()
+        appliedGeneration = ""
+        ruleLoadFailed = false
+        lastStatsWriteMs.set(0L)
         synchronized(liveBufferLock) { liveBuffer.clear() }
         _liveLogs.value = emptyList()
         _stats.value = AdBlockStats()
@@ -326,7 +332,10 @@ object AdBlockController {
      */
     fun attachCoreRuntime(context: Context, engineBridge: AdBlockEngineBridge? = null) {
         val appContext = context.applicationContext
-        engineBridge?.let { bridge = it }
+        engineBridge?.let {
+            if (bridge !== it) appliedGeneration = ""
+            bridge = it
+        }
         coreAttached = true
         registerCoreReceiver(appContext)
         seedAndSyncCore(appContext, enabledOverride = isEnabled())
@@ -718,6 +727,8 @@ object AdBlockController {
         val appContext = context.applicationContext
         scope.launch {
             val db = AdBlockDatabase.getInstance(appContext)
+            setLoggingEnabled(false)
+            clearLogs(appContext)
             FilterListUpdater.withRuleLock(appContext) {
                 val removed = db.filterListDao().getAll().filterNot { it.isBuiltIn }
                 db.runInTransaction {
@@ -1063,10 +1074,24 @@ object AdBlockController {
 
     fun clearLogs(context: Context) {
         val appContext = context.applicationContext
-        synchronized(liveBufferLock) { liveBuffer.clear() }
-        _liveLogs.value = emptyList()
         scope.launch {
-            AdBlockDatabase.getInstance(appContext).dnsLogDao().clearAll()
+            if (!isCoreProcessBound && DataStore.serviceState.connected) {
+                runCatching {
+                    CoreServiceClient.callWithBindTimeout(3000) { it.clearAdblockLogs() }
+                }.onFailure { Logs.w("AdBlock log clear failed", it) }
+            } else clearLogsInCore(appContext)
+        }
+    }
+
+    fun clearLogsInCore(context: Context) {
+        synchronized(diskLogWriteLock) {
+            diskLogQueue.reset()
+            synchronized(liveBufferLock) {
+                liveBuffer.clear()
+                _liveLogs.value = emptyList()
+            }
+            pendingTrimCount.set(0)
+            AdBlockDatabase.getInstance(context).dnsLogDao().clearAll()
         }
     }
 
@@ -1146,49 +1171,63 @@ object AdBlockController {
         reason: String,
         timestampMs: Long,
     ) {
-        val cleanDomain = domain.trim().ifEmpty { return }
-        val ts = if (timestampMs > 0L) timestampMs else System.currentTimeMillis()
-        val loggingOn = isLoggingEnabled()
-        val details = if (loggingOn) AdblockLogDetails.decode(reason) else null
-        val entry = DnsLogEntity(
-            domain = cleanDomain,
-            blocked = blocked,
-            blockReason = details?.reason ?: reason.trim(),
-            detailsJson = details?.toJson().orEmpty(),
-            timestampMs = ts,
-        )
-
         localTotalQueries.incrementAndGet()
         if (blocked) localBlockedQueries.incrementAndGet()
 
-        if (loggingOn) {
-            synchronized(liveBufferLock) {
-                if (liveBuffer.size >= LIVE_LOG_MEMORY_CAP) {
-                    liveBuffer.removeLast()
+        if (isLoggingEnabled()) {
+            val cleanDomain = domain.trim()
+            if (cleanDomain.isNotEmpty()) {
+                val details = AdblockLogDetails.decode(reason)
+                val entry = DnsLogEntity(
+                    domain = cleanDomain,
+                    blocked = blocked,
+                    blockReason = details?.reason ?: reason.trim(),
+                    detailsJson = details?.toJson().orEmpty(),
+                    timestampMs = if (timestampMs > 0L) timestampMs else System.currentTimeMillis(),
+                )
+                if (diskLogQueue.offer(entry)) {
+                    scope.launch { drainLogs(context.applicationContext) }
                 }
-                liveBuffer.addFirst(entry)
-                _liveLogs.value = liveBuffer.toList()
             }
         }
 
-        scope.launch {
-            if (loggingOn && isLoggingEnabled()) {
-                val db = AdBlockDatabase.getInstance(context)
-                db.dnsLogDao().insert(entry)
-                if (pendingTrimCount.incrementAndGet() >= DB_TRIM_INTERVAL) {
-                    pendingTrimCount.set(0)
-                    val retentionDays = runCatching { DataStore.adblockLogRetentionDays }.getOrDefault(7)
-                    if (retentionDays > 0) {
-                        db.dnsLogDao().deleteOlderThan(System.currentTimeMillis() - retentionDays.toLong() * 86_400_000L)
+        // Throttle before scheduling IO. A native callback should never queue
+        // a coroutine for every packet when logging is disabled.
+        val now = android.os.SystemClock.elapsedRealtime()
+        val previous = lastStatsWriteMs.get()
+        if (now - previous >= 500L && lastStatsWriteMs.compareAndSet(previous, now)) {
+            scope.launch { writeRuntimeStatsSnapshot(context) }
+        }
+    }
+
+    private suspend fun drainLogs(context: Context) {
+        while (true) {
+            delay(25)
+            val batch = diskLogQueue.take(128) ?: return
+            runCatching {
+                synchronized(diskLogWriteLock) {
+                    if (!diskLogQueue.isCurrent(batch) || !isLoggingEnabled()) return@synchronized
+                    val db = AdBlockDatabase.getInstance(context)
+                    db.runInTransaction {
+                        db.dnsLogDao().insertAll(batch.entries)
+                        if (pendingTrimCount.addAndGet(batch.entries.size) >= DB_TRIM_INTERVAL) {
+                            pendingTrimCount.set(0)
+                            val retentionDays = runCatching { DataStore.adblockLogRetentionDays }.getOrDefault(7)
+                            if (retentionDays > 0) {
+                                db.dnsLogDao().deleteOlderThan(System.currentTimeMillis() - retentionDays.toLong() * 86_400_000L)
+                            }
+                            db.dnsLogDao().trimToCap(AdBlockDatabase.DNS_LOG_RING_CAPACITY)
+                        }
                     }
-                    db.dnsLogDao().trimToCap(AdBlockDatabase.DNS_LOG_RING_CAPACITY)
+                    synchronized(liveBufferLock) {
+                        for (entry in batch.entries) {
+                            if (liveBuffer.size >= LIVE_LOG_MEMORY_CAP) liveBuffer.removeLast()
+                            liveBuffer.addFirst(entry)
+                        }
+                        _liveLogs.value = liveBuffer.toList()
+                    }
                 }
-            }
-            val now = System.currentTimeMillis()
-            if (now - lastStatsWriteMs.get() >= 500L) {
-                lastStatsWriteMs.set(now)
-                writeRuntimeStatsSnapshot(context)
-            }
+            }.onFailure { Logs.w("AdBlock log batch could not be written", it) }
         }
     }
 
@@ -1237,7 +1276,9 @@ object AdBlockController {
                     val dir = FilterListUpdater.compiledDir(context, verifyDigest = true)
                     FilterListUpdater.readCompiledSummary(dir).takeIf { it.adFile.isFile && it.securityFile.isFile }
                 }.getOrNull()
-                if (compiled != null) {
+                val generation = compiled?.adFile?.parentFile?.name.orEmpty()
+                val alreadyApplied = generation.startsWith("gen-") && generation == appliedGeneration
+                if (compiled != null && !alreadyApplied) {
                     runCatching {
                         bridge.loadLists(
                             adFile = compiled.adFile.absolutePath,
@@ -1302,6 +1343,7 @@ object AdBlockController {
             put("core_bound", isCoreProcessBound)
             put("generation", appliedGeneration)
             put("rule_load_failed", ruleLoadFailed)
+            put("dropped_log_events", diskLogQueue.droppedCount())
             put("updated_at_ms", System.currentTimeMillis())
         }
         runCatching {
