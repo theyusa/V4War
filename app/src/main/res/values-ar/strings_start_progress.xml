@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="start_info_routing">ملفات التوجيه</string>
+    <string name="start_info_adblock">حظر الإعلانات</string>
+    <string name="start_info_vpn">اتصال VPN</string>
+    <string name="start_info_checking">جارٍ فحص القواعد المحفوظة…</string>
+    <string name="start_info_processing">معالجة المرشحات · %1$d/%2$d</string>
+    <string name="start_info_merging">دمج القواعد المشتركة…</string>
+    <string name="start_info_loading">تحميل %1$,d قاعدة…</string>
+    <string name="start_info_ready">القواعد الجاهزة %1$,d · بدء VPN…</string>
+    <string name="start_info_sets">فحص مجموعات SRS وعددها %1$d وتنزيل الناقص</string>
+    <string name="start_info_downloading">تنزيل SRS · %1$s</string>
+    <string name="start_info_connecting">جارٍ الاتصال…</string>
+    <string name="start_info_missing">ملف مفقود · %1$s</string>
+    <string name="ad_srs_scope">تُحظر الاتصالات المطابقة بعد إعادة الاتصال. تعطيل حماية DNS أو إيقافها مؤقتًا أو السماح بنطاق لا يلغي هذه القواعد.</string>
+    <string name="start_info_wait">ينتظر VPN حتى تصبح القواعد جاهزة.</string>
+</resources>

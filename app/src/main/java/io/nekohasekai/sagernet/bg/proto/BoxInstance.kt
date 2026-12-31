@@ -1,5 +1,6 @@
 package io.nekohasekai.sagernet.bg.proto
 
+import io.nekohasekai.sagernet.R
 import io.nekohasekai.sagernet.SagerNet
 import io.nekohasekai.sagernet.adblock.AdBlockController
 import io.nekohasekai.sagernet.bg.AbstractInstance
@@ -28,7 +29,6 @@ import io.v4war.mobile.Instance
 import io.v4war.mobile.Mobile
 import io.v4war.mobile.StartOptions
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.withContext
 
 abstract class BoxInstance(
@@ -101,8 +101,12 @@ abstract class BoxInstance(
         loadConfig()
     }
 
-    /** The geo asset downloads the start waits for; null once they are over. */
-    protected open suspend fun onAssetProgress(progress: XrayGeoAssets.Progress?) {}
+    /** Only the main service instance displays startup work. */
+    protected open fun showStartProgress(title: Int, detail: String, percent: Int = -1) {}
+
+    private fun connecting() {
+        showStartProgress(R.string.start_info_vpn, SagerNet.application.getString(R.string.start_info_connecting))
+    }
 
     /**
      * Fetches the data files the Xray configs about to start read (geoip: / geosite: rules) and that are missing;
@@ -113,11 +117,17 @@ abstract class BoxInstance(
         if (configs.isEmpty()) return
         val missing = withContext(Dispatchers.IO) { XrayGeoAssets.missing(XrayGeoAssets.needed(configs)) }
         if (missing.isEmpty()) return
-        val failures = try {
-            XrayGeoAssets.ensure(missing) { onAssetProgress(it) }
-        } finally {
-            withContext(NonCancellable) { runCatching { onAssetProgress(null) } }
+        val app = SagerNet.application
+        showStartProgress(R.string.start_info_routing, app.getString(R.string.start_info_missing, missing.joinToString()))
+        val failures = XrayGeoAssets.ensure(missing) {
+            val size = if (it.total > 0) {
+                val written = android.text.format.Formatter.formatShortFileSize(app, it.bytes)
+                val total = android.text.format.Formatter.formatShortFileSize(app, it.total)
+                "\n$written / $total"
+            } else ""
+            showStartProgress(R.string.start_info_routing, XrayGeoAssets.progressText(it) + size, it.percent)
         }
+        connecting()
         if (failures.isNotEmpty()) {
             throw XrayGeoAssets.DownloadException(
                 failures.values.joinToString("\n"),
@@ -127,7 +137,12 @@ abstract class BoxInstance(
     }
 
     override fun launch() {
-        runCatching { AdBlockController.prepareForStart(SagerNet.application) }
+        val app = SagerNet.application
+        runCatching {
+            AdBlockController.prepareForStart(app) { message ->
+                showStartProgress(R.string.start_info_adblock, message)
+            }
+        }
             .onFailure { Logs.w("AdBlock startup failed", it) }
         pluginLease?.close()
         val involvedPlugins = collectInvolvedOutbounds()
@@ -143,8 +158,19 @@ abstract class BoxInstance(
         } else {
             io.v4war.mobile.Mobile.setPcapPath("")
         }
+        val tags = if (deferRuleSets || !config.coreConfig.contains("\"rule_set\"")) emptyList() else runCatching {
+            DeferredRuleSets.remoteTags(config.coreConfig, binaryOnly = true)
+        }.getOrDefault(emptyList())
+        if (tags.isNotEmpty()) {
+            val names = tags.filter { io.nekohasekai.sagernet.bg.RuleSetProgress.safeTag.matches(it) }
+                .take(3).joinToString(" · ")
+            showStartProgress(R.string.start_info_routing, app.getString(R.string.start_info_sets, tags.size) +
+                if (names.isBlank()) "" else "\n$names")
+        }
         try {
-            box.start()
+            if (tags.isEmpty()) box.start() else CoreRuntime.withRuleSetProgress(tags, { tag ->
+                showStartProgress(R.string.start_info_routing, app.getString(R.string.start_info_downloading, tag))
+            }) { box.start() }
         } catch (error: Throwable) {
             pluginLease?.close()
             pluginLease = null

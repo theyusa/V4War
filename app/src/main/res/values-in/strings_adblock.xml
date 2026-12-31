@@ -52,7 +52,7 @@
     <string name="adblock_add_custom_url">Tambah URL</string>
     <string name="adblock_list_name_hint">Nama Daftar</string>
     <string name="adblock_list_url_hint">https://example.com/hosts.txt</string>
-    <string name="adblock_list_rules_fmt">%1$d aturan</string>
+    <string name="adblock_list_rules_fmt">%1$s aturan</string>
     <string name="adblock_list_builtin">Bawaan</string>
     <string name="adblock_list_added">Daftar filter ditambahkan &amp; disinkronkan</string>
     <string name="adblock_list_invalid">Masukkan nama dan URL http(s) yang valid</string>
@@ -215,4 +215,19 @@
     <string name="adblock_log_source_detail">Daftar filter: %1$s</string>
     <string name="adblock_log_source_expired">Salinan aturan ini tidak lagi tersedia</string>
     <string name="adblock_log_copy_domain">Salin domain</string>
+    <string name="adblock_analysis">Analisis</string>
+    <string name="adblock_ratio">Rasio blokir</string>
+    <string name="adblock_top_apps">Aplikasi paling diblokir</string>
+    <string name="adblock_bars">Batang</string>
+    <string name="adblock_lines">Garis</string>
+    <string name="adblock_engine_stats">Penghitung inti</string>
+    <string name="adblock_history_scope">Log tersimpan · hingga %1$s entri</string>
+    <string name="adblock_no_blocks">Tidak ada blokir pada periode ini</string>
+    <string name="adblock_clear_confirm">Hapus log DNS?</string>
+    <string name="adblock_filter_health">Status filter</string>
+    <string name="adblock_list_rules_total">Aturan dalam daftar aktif</string>
+    <string name="adblock_no_filter_results">Tidak ada daftar yang cocok</string>
+    <string name="adblock_routing_section">Perutean</string>
+    <string name="adblock_privacy_section">DNS dan privasi</string>
+    <string name="adblock_stage">Tahap</string>
 </resources>

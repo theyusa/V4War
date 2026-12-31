@@ -35,6 +35,7 @@ object FilterListUpdater {
         error.takeIf { it.startsWith(SUSPICIOUS_DROP_PREFIX) }
             ?.removePrefix(SUSPICIOUS_DROP_PREFIX)?.substringBefore('/')?.toIntOrNull()?.takeIf { it > 0 }
 
+    internal const val COMPILER_VERSION = "compiler-6"
     private const val CACHE_HEADER = "# V4War filter cache 2 "
     private val requiredFiles = listOf(AD_DOMAINS_FILE, SECURITY_DOMAINS_FILE, WHITELIST_FILE, CUSTOM_ALLOW_FILE, CUSTOM_BLOCK_FILE)
     private val lockDepth = ThreadLocal<Int>()
@@ -152,7 +153,7 @@ object FilterListUpdater {
             md.update(value.toByteArray(Charsets.UTF_8))
             md.update(0.toByte())
         }
-        add("compiler-5")
+        add(COMPILER_VERSION)
         add(includeDoh.toString())
         lists.sortedBy { it.id }.forEach { list ->
             add(list.id.toString())
@@ -172,14 +173,18 @@ object FilterListUpdater {
         return md.digest().joinToString("") { "%02x".format(it.toInt() and 255) }
     }
 
-    fun ensureCompiledFilesExist(context: Context, db: AdBlockDatabase = AdBlockDatabase.getInstance(context)): CompiledFiles =
+    fun ensureCompiledFilesExist(
+        context: Context,
+        db: AdBlockDatabase = AdBlockDatabase.getInstance(context),
+        onList: ((Int, Int, String) -> Unit)? = null,
+    ): CompiledFiles =
         withRuleLock(context) {
             val dir = compiledDir(context, verifyDigest = true)
             val fingerprint = inputFingerprint(context, db.filterListDao().getEnabled(), db.customRuleDao().getEnabled(),
                 db.whitelistDao().getAll().filter { it.enabled }, runCatching { DataStore.adblockBlockDohBypass }.getOrDefault(true))
             val stored = runCatching { JSONObject(File(dir, "manifest.json").readText()).optString("inputs") }.getOrNull()
             if (dir != compiledRoot(context) && stored == fingerprint) readCompiledSummary(dir)
-            else recompileFromDatabase(context, db)
+            else recompileFromDatabase(context, db, onList)
         }
 
     internal fun rollbackRejectedGeneration(context: Context, rejected: String) = withRuleLock(context) {
@@ -423,6 +428,7 @@ object FilterListUpdater {
     fun recompileFromDatabase(
         context: Context,
         db: AdBlockDatabase = AdBlockDatabase.getInstance(context),
+        onList: ((Int, Int, String) -> Unit)? = null,
     ): CompiledFiles = withRuleLock(context) {
         val enabledLists = db.filterListDao().getEnabled()
         val customRules = db.customRuleDao().getEnabled()
@@ -439,6 +445,7 @@ object FilterListUpdater {
         try {
             val compiled = compileLists(
                 compiledDirectory = candidate,
+                onList = onList,
                 enabledLists = enabledLists,
                 rawFileProvider = { list ->
                     val file = rawFileForList(context, list.id)
@@ -509,10 +516,15 @@ object FilterListUpdater {
         dohBypassDomains: Collection<String> = emptyList(),
         baselineAdsDomains: Collection<String> = emptyList(),
         curatedWhitelistDomains: Collection<String> = emptyList(),
+        onList: ((Int, Int, String) -> Unit)? = null,
     ): CompiledFiles {
         compiledDirectory.mkdirs()
 
-        val adDomains = TreeSet<String>()
+        // The common case (a plain ad block) needs just one entry for both
+        // engine output and attribution, even across overlapping subscriptions.
+        val adOwners = HashMap<String, Long>()
+        val adDomains = adOwners.keys
+        val importantDomains = HashSet<String>()
         val securityDomains = TreeSet<String>()
         val scopedSecurityDomains = TreeSet<String>()
         val scopedSecurityRules = TreeSet<String>()
@@ -520,52 +532,67 @@ object FilterListUpdater {
         val customAllow = TreeSet<String>()
         val customBlock = TreeSet<String>()
 
-        val owners = HashMap<String, Long>()
+        val modifiers = HashMap<String, Long>()
+        val securityOwners = HashMap<String, Long>()
         val sources = JSONObject()
-        fun recordOwner(rule: String, id: Long) {
+        val shared = -1L
+        fun recordOwner(owners: HashMap<String, Long>, rule: String, id: Long) {
             val previous = owners.putIfAbsent(rule, id)
-            if (previous != null && previous != id) owners[rule] = -1L
+            if (previous != null && previous != shared && previous != id) owners[rule] = shared
         }
-        for (list in enabledLists.sortedBy { it.id }) {
-            if (!list.enabled) continue
+        val active = enabledLists.filter { it.enabled }.sortedBy { it.id }
+        for ((index, list) in active.withIndex()) {
+            onList?.invoke(index, active.size, list.name)
             val rawFile = rawFileProvider(list)
             val parsed = FilterParser.parseFile(rawFile)
-            val targetSet = if (list.category == FilterCategory.SECURITY) securityDomains else adDomains
-            val effectiveBlocks = parsed.blockDomains
-            if (list.category == FilterCategory.SECURITY && parsed.allowDomains.isNotEmpty()) {
-                scopedSecurityDomains.addAll(effectiveBlocks)
-                for (domain in effectiveBlocks) {
-                    val kind = if (domain in parsed.importantBlocks) "important-block" else "block"
-                    scopedSecurityRules.add("@scope:${list.id}:$kind:$domain")
-                }
-                for (domain in parsed.allowDomains) {
-                    val kind = if (domain in parsed.importantAllows) "important-allow" else "allow"
-                    scopedSecurityRules.add("@scope:${list.id}:$kind:$domain")
-                }
-            } else {
-                targetSet.addAll(effectiveBlocks)
-                if (list.category != FilterCategory.SECURITY) {
-                    whitelist.addAll(parsed.allowDomains.filterNot { it in parsed.importantAllows }.map { "@@||$it^" })
-                    whitelist.addAll(parsed.importantAllows.map { "@@||$it^\$important" })
-                    whitelist.addAll(parsed.importantBlocks.map { "||$it^\$important" })
-                }
-            }
-            val sourceRules = TreeSet<String>()
-            for (domain in effectiveBlocks) {
-                val rule = if (domain in parsed.importantBlocks) "||$domain^\$important" else domain
+            val security = list.category == FilterCategory.SECURITY
+            val scoped = security && parsed.allowDomains.isNotEmpty()
+            // Parser sets are already unique. Sort references once for deterministic output.
+            val sourceRules = ArrayList<String>(parsed.blockDomains.size + parsed.allowDomains.size)
+            for (domain in parsed.blockDomains) {
+                val important = domain in parsed.importantBlocks
+                val rule = if (important) "||$domain^\$important" else domain
                 sourceRules.add(rule)
-                recordOwner(rule, list.id)
+                when {
+                    security -> {
+                        recordOwner(securityOwners, rule, list.id)
+                        if (scoped) {
+                            scopedSecurityDomains.add(domain)
+                            val kind = if (important) "important-block" else "block"
+                            scopedSecurityRules.add("@scope:${list.id}:$kind:$domain")
+                        } else securityDomains.add(domain)
+                    }
+                    important -> {
+                        recordOwner(modifiers, rule, list.id)
+                        importantDomains.add(domain)
+                        whitelist.add(rule)
+                    }
+                    else -> recordOwner(adOwners, domain, list.id)
+                }
             }
             for (domain in parsed.allowDomains) {
-                val rule = "@@||$domain^" + if (domain in parsed.importantAllows) "\$important" else ""
+                val important = domain in parsed.importantAllows
+                val rule = "@@||$domain^" + if (important) "\$important" else ""
                 sourceRules.add(rule)
-                recordOwner(rule, list.id)
+                if (security) {
+                    recordOwner(securityOwners, rule, list.id)
+                    val kind = if (important) "important-allow" else "allow"
+                    scopedSecurityRules.add("@scope:${list.id}:$kind:$domain")
+                } else {
+                    recordOwner(modifiers, rule, list.id)
+                    whitelist.add(rule)
+                }
             }
+            sourceRules.sort()
             writeSetAtomically(File(compiledDirectory, "source-${list.id}.txt"), sourceRules)
             sources.put(list.id.toString(), JSONObject().put("name", list.name).put("category", list.category.name)
                 .put("rules", sourceRules.size))
         }
-        val contributions = owners.values.filter { it >= 0 }.groupingBy { it }.eachCount()
+        onList?.invoke(active.size, active.size, "")
+        val contributions = sequenceOf(adOwners, modifiers, securityOwners)
+            .flatMap { it.values.asSequence() }.filter { it != shared }.groupingBy { it }.eachCount()
+        // Important blocks also need a plain engine entry for legacy cores.
+        for (domain in importantDomains) adOwners[domain] = shared
         sources.keys().forEach { id ->
             sources.getJSONObject(id).put("uniqueContribution", contributions[id.toLong()] ?: 0)
         }
@@ -574,13 +601,13 @@ object FilterListUpdater {
         // Fall back to curated baseline ad/tracker domains before remote lists finish downloading.
         if (adDomains.isEmpty() && baselineAdsDomains.isNotEmpty()) {
             for (domain in baselineAdsDomains) {
-                FilterParser.normalizeDomain(domain)?.let { adDomains.add(it) }
+                FilterParser.normalizeDomain(domain)?.let { adOwners[it] = shared }
             }
         }
 
         if (dohBypassDomains.isNotEmpty()) {
             for (domain in dohBypassDomains) {
-                FilterParser.normalizeDomain(domain)?.let { adDomains.add(it) }
+                FilterParser.normalizeDomain(domain)?.let { adOwners[it] = shared }
             }
         }
 
@@ -608,7 +635,7 @@ object FilterListUpdater {
         val customAllowFile = File(compiledDirectory, CUSTOM_ALLOW_FILE)
         val customBlockFile = File(compiledDirectory, CUSTOM_BLOCK_FILE)
 
-        writeSetAtomically(adFile, adDomains)
+        writeSetAtomically(adFile, adDomains.sorted())
         // Plain entries preserve security blocking with older core versions. The new
         // core applies scoped-only markers and then evaluates each source independently.
         val securityEntries = TreeSet(securityDomains)

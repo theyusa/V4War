@@ -1,17 +1,17 @@
 <?xml version="1.0" encoding="utf-8"?>
-<com.google.android.material.card.MaterialCardView xmlns:android="http://schemas.android.com/apk/res/android"
+<com.google.android.material.card.MaterialCardView
+    xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
     android:id="@+id/cardDnsLogItem"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:layout_marginBottom="8dp"
+    android:layout_marginBottom="6dp"
     app:cardBackgroundColor="?attr/cardElevatedSurfaceColor"
     app:cardCornerRadius="16dp"
     app:cardElevation="0dp"
     app:strokeColor="?attr/colorOutline"
     app:strokeWidth="?attr/cardStrokeWidth">
-
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
@@ -19,31 +19,43 @@
         android:orientation="horizontal"
         android:paddingHorizontal="14dp"
         android:paddingVertical="11dp">
-
+        <ImageView
+            android:id="@+id/logAppIcon"
+            android:layout_width="34dp"
+            android:layout_height="34dp"
+            android:src="@drawable/ic_action_dns"
+            android:importantForAccessibility="no"
+            android:layout_marginEnd="10dp" />
         <LinearLayout
             android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:orientation="vertical">
-
+            android:orientation="vertical"
+            android:layout_weight="1">
             <TextView
                 android:id="@+id/textLogDomain"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:ellipsize="end"
                 android:fontFamily="sans-serif-medium"
-                android:maxLines="1"
+                android:maxLines="2"
                 android:textColor="?android:attr/textColorPrimary"
-                android:textSize="13.5sp"
+                android:textSize="14.5sp"
                 tools:text="metrics.icloud.com" />
-
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:id="@+id/logPackage"
+                android:textSize="12sp"
+                android:textColor="?android:attr/textColorSecondary"
+                android:layout_marginTop="3dp"
+                android:maxLines="2"
+                android:ellipsize="end" />
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="4dp"
                 android:gravity="center_vertical"
-                android:orientation="horizontal">
-
+                android:orientation="horizontal"
+                android:layout_marginTop="6dp">
                 <TextView
                     android:id="@+id/badgeLogStatus"
                     android:layout_width="wrap_content"
@@ -52,35 +64,27 @@
                     android:paddingHorizontal="7dp"
                     android:paddingVertical="2dp"
                     android:textSize="10sp"
-                    tools:text="BLOCKED" />
-
+                    tools:text="BLOCKED"
+                    android:layout_marginEnd="8dp" />
                 <TextView
                     android:id="@+id/textLogMeta"
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
-                    android:layout_marginStart="8dp"
-                    android:layout_weight="1"
                     android:ellipsize="end"
                     android:fontFeatureSettings="tnum"
-                    android:maxLines="1"
+                    android:maxLines="2"
                     android:textColor="?android:attr/textColorSecondary"
-                    android:textSize="11.5sp"
-                    tools:text="14:22:08 • ad_list" />
+                    android:textSize="11sp"
+                    tools:text="14:22:08 • ad_list"
+                    android:layout_weight="1" />
             </LinearLayout>
         </LinearLayout>
-
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/btnLogQuickAction"
-            style="@style/Widget.Material3Expressive.Button.OutlinedButton"
-            android:layout_width="wrap_content"
-            android:layout_height="32dp"
-            android:layout_marginStart="8dp"
-            android:insetTop="0dp"
-            android:insetBottom="0dp"
-            android:minWidth="0dp"
-            android:paddingHorizontal="12dp"
-            android:textSize="11.5sp"
-            app:cornerRadius="99dp"
-            tools:text="Allow" />
+        <ImageView
+            android:layout_width="18dp"
+            android:layout_height="18dp"
+            android:src="@drawable/ic_chevron_right_24"
+            android:tint="?attr/primaryOrTextPrimary"
+            android:importantForAccessibility="no"
+            android:layout_marginStart="6dp" />
     </LinearLayout>
 </com.google.android.material.card.MaterialCardView>

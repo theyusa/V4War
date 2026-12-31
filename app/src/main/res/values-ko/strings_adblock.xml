@@ -52,7 +52,7 @@
     <string name="adblock_add_custom_url">URL 추가</string>
     <string name="adblock_list_name_hint">목록 이름</string>
     <string name="adblock_list_url_hint">https://example.com/hosts.txt</string>
-    <string name="adblock_list_rules_fmt">규칙 %1$d개</string>
+    <string name="adblock_list_rules_fmt">규칙 %1$s개</string>
     <string name="adblock_list_builtin">기본 제공</string>
     <string name="adblock_list_added">필터 목록이 추가되고 동기화되었습니다</string>
     <string name="adblock_list_invalid">올바른 이름과 http(s) URL을 입력하세요</string>
@@ -215,4 +215,19 @@
     <string name="adblock_log_source_detail">필터 목록: %1$s</string>
     <string name="adblock_log_source_expired">이 규칙 스냅샷은 더 이상 사용할 수 없습니다</string>
     <string name="adblock_log_copy_domain">도메인 복사</string>
+    <string name="adblock_analysis">분석</string>
+    <string name="adblock_ratio">차단율</string>
+    <string name="adblock_top_apps">차단 횟수 상위 앱</string>
+    <string name="adblock_bars">막대</string>
+    <string name="adblock_lines">꺾은선</string>
+    <string name="adblock_engine_stats">엔진 카운터</string>
+    <string name="adblock_history_scope">저장된 기록 · 최대 %1$s개</string>
+    <string name="adblock_no_blocks">이 기간에 차단된 요청 없음</string>
+    <string name="adblock_clear_confirm">DNS 기록을 지울까요?</string>
+    <string name="adblock_filter_health">필터 상태</string>
+    <string name="adblock_list_rules_total">활성 목록의 규칙</string>
+    <string name="adblock_no_filter_results">일치하는 목록 없음</string>
+    <string name="adblock_routing_section">라우팅</string>
+    <string name="adblock_privacy_section">DNS 및 개인정보 보호</string>
+    <string name="adblock_stage">단계</string>
 </resources>

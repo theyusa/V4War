@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="start_info_routing">فایل‌های مسیریابی</string>
+    <string name="start_info_adblock">مسدودسازی تبلیغات</string>
+    <string name="start_info_vpn">اتصال VPN</string>
+    <string name="start_info_checking">بررسی قوانین ذخیره‌شده…</string>
+    <string name="start_info_processing">پردازش فیلترها · %1$d/%2$d</string>
+    <string name="start_info_merging">ادغام قوانین مشترک…</string>
+    <string name="start_info_loading">بارگیری %1$,d قانون…</string>
+    <string name="start_info_ready">%1$,d قانون آماده · شروع VPN…</string>
+    <string name="start_info_sets">بررسی %1$d مجموعه SRS و دریافت موارد ناقص</string>
+    <string name="start_info_downloading">دریافت SRS · %1$s</string>
+    <string name="start_info_connecting">در حال اتصال…</string>
+    <string name="start_info_missing">فایل یافت نشد · %1$s</string>
+    <string name="ad_srs_scope">پس از اتصال مجدد، ارتباط‌های مطابق مسدود می‌شوند. توقف یا غیرفعال کردن محافظت DNS و مجاز کردن دامنه‌ها این قوانین را لغو نمی‌کند.</string>
+    <string name="start_info_wait">VPN منتظر آماده شدن قوانین است.</string>
+</resources>

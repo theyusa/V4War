@@ -23,37 +23,6 @@
         app:trackCornerRadius="4dp" />
 
     <FrameLayout
-        android:id="@+id/adblockTabContainer"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginHorizontal="16dp"
-        android:layout_marginTop="6dp"
-        android:layout_marginBottom="8dp"
-        android:padding="4dp">
-
-        <com.google.android.material.tabs.TabLayout
-            android:id="@+id/tabAdBlock"
-            android:layout_width="match_parent"
-            android:layout_height="40dp"
-            android:background="@android:color/transparent"
-            app:tabGravity="fill"
-            app:tabIconTint="?android:attr/textColorSecondary"
-            app:tabIndicator="@drawable/bg_expressive_tab_indicator"
-            app:tabIndicatorAnimationMode="elastic"
-            app:tabIndicatorFullWidth="true"
-            app:tabIndicatorGravity="stretch"
-            app:tabInlineLabel="true"
-            app:tabMode="fixed"
-            app:tabPaddingEnd="4dp"
-            app:tabPaddingStart="4dp"
-            app:tabRippleColor="@android:color/transparent"
-            app:tabSelectedTextColor="?attr/primaryOrTextPrimary"
-            app:tabTextAppearance="@style/TextAppearance.MaterialComponents.Caption"
-            app:tabTextColor="?android:attr/textColorSecondary"
-            app:tabUnboundedRipple="false" />
-    </FrameLayout>
-
-    <FrameLayout
         android:layout_width="match_parent"
         android:layout_height="0dp"
         android:layout_weight="1">
@@ -155,6 +124,37 @@
             android:layout_width="match_parent"
             android:layout_height="match_parent"
             android:visibility="gone" />
+    </FrameLayout>
+
+    <FrameLayout
+        android:id="@+id/adblockTabContainer"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginHorizontal="12dp"
+        android:layout_marginTop="6dp"
+        android:layout_marginBottom="8dp"
+        android:padding="3dp">
+
+        <com.google.android.material.tabs.TabLayout
+            android:id="@+id/tabAdBlock"
+            android:layout_width="match_parent"
+            android:layout_height="62dp"
+            android:background="@android:color/transparent"
+            app:tabGravity="fill"
+            app:tabIconTint="?android:attr/textColorSecondary"
+            app:tabIndicator="@drawable/bg_expressive_tab_indicator"
+            app:tabIndicatorAnimationMode="elastic"
+            app:tabIndicatorFullWidth="true"
+            app:tabIndicatorGravity="stretch"
+            app:tabInlineLabel="false"
+            app:tabMode="fixed"
+            app:tabPaddingEnd="4dp"
+            app:tabPaddingStart="4dp"
+            app:tabRippleColor="@android:color/transparent"
+            app:tabSelectedTextColor="?attr/primaryOrTextPrimary"
+            app:tabTextAppearance="@style/TextAppearance.MaterialComponents.Caption"
+            app:tabTextColor="?android:attr/textColorSecondary"
+            app:tabUnboundedRipple="false" />
     </FrameLayout>
 
 </LinearLayout>

@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="start_info_routing">Routeringsbestanden</string>
+    <string name="start_info_adblock">Advertenties blokkeren</string>
+    <string name="start_info_vpn">VPN-verbinding</string>
+    <string name="start_info_checking">Opgeslagen regels controleren…</string>
+    <string name="start_info_processing">Filters verwerken · %1$d/%2$d</string>
+    <string name="start_info_merging">Gedeelde regels samenvoegen…</string>
+    <string name="start_info_loading">%1$,d regels laden…</string>
+    <string name="start_info_ready">%1$,d regels gereed · VPN starten…</string>
+    <string name="start_info_sets">%1$d SRS-regelsets controleren. Ontbrekende sets worden gedownload.</string>
+    <string name="start_info_downloading">SRS downloaden · %1$s</string>
+    <string name="start_info_connecting">Verbinden…</string>
+    <string name="start_info_missing">Ontbrekend bestand · %1$s</string>
+    <string name="ad_srs_scope">Na opnieuw verbinden worden overeenkomende verbindingen geblokkeerd. DNS-beveiliging uitschakelen of pauzeren en domeinen toestaan verandert deze regels niet.</string>
+    <string name="start_info_wait">VPN wacht tot de regels klaar zijn.</string>
+</resources>

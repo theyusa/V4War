@@ -1824,7 +1824,24 @@ class ConfigGenerator @JvmOverloads constructor(
             "action", "outbound", "domain", "domain_suffix", "domain_keyword", "domain_regex",
             "process_name", "process_path", "process_path_regex", "package_name", "network", "port", "port_range",
         )
-        val fallbackSafeRules = profileRules.all { rule ->
+        val adSets = linkedMapOf<String, AdSrs.Source>()
+        if (!state.forTest) for (raw in settings.adblockSrs) {
+            val source = AdSrs.resolve(raw, settings.prefetchedRuleSetPaths)
+            if (source == null) {
+                state.error = if (raw.startsWith(AdSrs.LOCAL)) "Missing AdBlock SRS: " + raw.removePrefix(AdSrs.LOCAL)
+                    else "Invalid AdBlock SRS URL"
+                return
+            }
+            val existing = state.prerequisites.ruleSets[source.tag]
+            val previous = adSets[source.tag]
+            if ((previous != null && previous != source) ||
+                (existing != null && (source.path != null || (source.tag != AdSrs.ALL && existing != source.url)))) {
+                state.error = "Conflicting AdBlock SRS tag: " + source.tag
+                return
+            }
+            adSets[source.tag] = source
+        }
+        val fallbackSafeRules = adSets.isEmpty() && profileRules.all { rule ->
             rule == dnsHijackRule || (rule is JsonObject &&
                 rule.string("action") in setOf("route", "reject") &&
                 rule.keys().all { it in familyIndependentRuleKeys })
@@ -1841,7 +1858,7 @@ class ConfigGenerator @JvmOverloads constructor(
         val sniff = jsonObjectOf("action" to "sniff")
         // Ignore the duplicate built-in DNS rule; other profile rules may change the outbound.
         if (!state.forTest && settings.lxFastFail && settings.vpnMode && settings.ipv6Enabled &&
-            profileRules.all { it == dnsHijackRule } && settings.resolveDomainStrategy.isEmpty() && !state.usesTorPlugin &&
+            adSets.isEmpty() && profileRules.all { it == dnsHijackRule } && settings.resolveDomainStrategy.isEmpty() && !state.usesTorPlugin &&
             (settings.lxCustomJson.isBlank() || !JsonInput.parseObject(settings.lxCustomJson).contains("fast_fail"))) {
             sniff["tcp_lookahead"] = jsonObjectOf("ip_version" to JsonArray.of(6))
         }
@@ -1856,6 +1873,18 @@ class ConfigGenerator @JvmOverloads constructor(
         if (!state.forTest) {
             append(jsonObjectOf("inbound" to Tags.DNS_IN, "action" to "reject"), RouteRuleOriginKind.DNS_INBOUND_REJECT)
             excludedAppsRule()?.let { append(it, RouteRuleOriginKind.EXCLUDED_APPS) }
+            if (adSets.isNotEmpty()) {
+                val tags = JsonArray().apply { adSets.keys.forEach { add(it) } }
+                val match = jsonObjectOf("inbound" to appFacingInbounds(), "rule_set" to tags)
+                val exempt = settings.adblockSrsExempt.filter { it.isNotBlank() }.distinct()
+                val reject = if (exempt.isEmpty()) match else {
+                    val packages = JsonArray().apply { exempt.forEach { add(it) } }
+                    val allowed = jsonObjectOf("package_name" to packages, "invert" to true)
+                    jsonObjectOf("type" to "logical", "mode" to "and", "rules" to JsonArray.of(match, allowed))
+                }
+                reject["action"] = "reject"
+                append(reject, RouteRuleOriginKind.AD_BLOCK)
+            }
         }
         if (!state.forTest && state.usesTorPlugin) {
             append(
@@ -1929,6 +1958,15 @@ class ConfigGenerator @JvmOverloads constructor(
         val routeObj = JsonObject()
         routeObj["rules"] = rules
         val ruleSets = buildRuleSetArray(state)
+        for ((tag, source) in adSets) {
+            if (tag in state.prerequisites.ruleSets) continue
+            if (source.path != null) {
+                ruleSets.add(jsonObjectOf("type" to "local", "format" to "binary", "tag" to tag, "path" to source.path))
+            } else {
+                val url = requireNotNull(source.url)
+                ruleSets.add(remoteRuleSet(tag, if (tag == AdSrs.ALL) RuleSets.mirrorLink(url, settings.rulesetMirror) else url))
+            }
+        }
         routeObj["rule_set"] = ruleSets
         routeObj["final"] = when (defaultOutbound) {
             OutboundIds.BLOCK -> Tags.DIRECT
@@ -1944,7 +1982,7 @@ class ConfigGenerator @JvmOverloads constructor(
             routeObj["default_http_client"] = "http-default"
         }
         // Keep app identity available when AdBlock is enabled during an active VPN session.
-        if (settings.trafficStats || (!state.forTest && (settings.vpnMode || settings.adblockEnable || state.adblockRoutingPolicy.isNotEmpty()))) {
+        if (settings.trafficStats || (!state.forTest && (settings.vpnMode || settings.adblockEnable || adSets.isNotEmpty() || state.adblockRoutingPolicy.isNotEmpty()))) {
             routeObj["find_process"] = true
         }
         routeObj["default_domain_resolver"] = directDomainResolver(buildContext)
@@ -2000,7 +2038,7 @@ class ConfigGenerator @JvmOverloads constructor(
     }
 
     /**
-     * buildRuleSetArray (:1916-1955): the profile's remote rule-sets; AdBlock runs in-process via Go `adblock-dns`.
+     * Optional advertising sets are merged with the profile sets by tag in buildRouteSection.
      */
     private fun buildRuleSetArray(state: BuildState): JsonArray {
         val out = JsonArray()

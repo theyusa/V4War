@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="start_info_routing">Yönlendirme dosyaları</string>
+    <string name="start_info_adblock">Reklam engelleme</string>
+    <string name="start_info_vpn">VPN bağlantısı</string>
+    <string name="start_info_checking">Kayıtlı kuralların seçili filtrelerle eşleşip eşleşmediği kontrol ediliyor.</string>
+    <string name="start_info_processing">Filtre listesi işleniyor · %1$d/%2$d</string>
+    <string name="start_info_merging">Listelerdeki tekrarlar ayıklanıyor ve kurallar kaydediliyor.</string>
+    <string name="start_info_loading">%1$,d reklam ve güvenlik kuralı belleğe yükleniyor.</string>
+    <string name="start_info_ready">%1$,d kural hazır · VPN başlatılıyor…</string>
+    <string name="start_info_sets">%1$d SRS kural seti kontrol ediliyor. Eksik olanlar indirilecek.</string>
+    <string name="start_info_downloading">Yönlendirme için gereken SRS dosyası indiriliyor.\n%1$s</string>
+    <string name="start_info_connecting">Bağlantı kuruluyor…</string>
+    <string name="start_info_missing">Eksik dosya · %1$s</string>
+    <string name="ad_srs_scope">VPN yeniden bağlandığında seçtiğin setlerle eşleşen bağlantıları engeller. Bu kurallar DNS koruması kapalıyken de çalışır. DNS izin listesi ve duraklatma SRS için geçerli değildir.</string>
+    <string name="start_info_wait">VPN bu işlem bitince bağlantıyı kurmayı deneyecek.</string>
+</resources>

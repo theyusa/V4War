@@ -10,6 +10,42 @@ import java.io.File
 
 class FilterCompilerTest {
 
+    @Test
+    fun progressIncludesOnlyActiveListsAndFinalMerge() {
+        val lists = (1L..3L).map {
+            FilterListEntity(id = it, name = "Test$it", url = "https://example.org/$it",
+                category = FilterCategory.ADS, enabled = it != 2L)
+        }
+        val steps = mutableListOf<Pair<Int, Int>>()
+        val raw = tempFolder.newFile().apply { writeText("||example.org^\n") }
+        FilterListUpdater.compileLists(tempFolder.newFolder(), lists, { raw }, emptyList(), emptyList(),
+            onList = { index, count, _ -> steps.add(index to count) })
+        assertEquals(listOf(0 to 2, 1 to 2, 2 to 2), steps)
+    }
+
+    @Test
+    fun overlappingSubscriptionsKeepIndependentSecurityExceptions() {
+        val lists = listOf(FilterCategory.ADS, FilterCategory.PRIVACY, FilterCategory.REGIONAL, FilterCategory.SECURITY)
+            .mapIndexed { i, category ->
+                FilterListEntity(id = i + 1L, name = "List$i", url = "https://example.org/$i", category = category)
+            }
+        val raw = tempFolder.newFile().apply {
+            writeText("||shared.example^\n0.0.0.0 shared.example\n@@||ok.shared.example^\n")
+        }
+        val dir = tempFolder.newFolder()
+        val compiled = FilterListUpdater.compileLists(dir, lists.reversed(), { raw },
+            emptyList(), emptyList(), dohBypassDomains = listOf("shared.example"))
+        assertEquals(listOf("shared.example"), compiled.adFile.readLines())
+        assertEquals(listOf("@@||ok.shared.example^"), compiled.whitelistFile.readLines())
+        assertEquals(lists.take(3).map { it.name }, FilterListUpdater.sourcesForRule(dir, "shared.example", false))
+        assertEquals(1, compiled.securityCount)
+        assertEquals(null, FilterListUpdater.securityMatch(compiled.securityFile, "ok.shared.example"))
+        assertEquals("shared.example", FilterListUpdater.securityMatch(compiled.securityFile, "shared.example"))
+        val sources = org.json.JSONObject(File(dir, "sources.json").readText())
+        for (id in 1..3) assertEquals(0, sources.getJSONObject(id.toString()).getInt("uniqueContribution"))
+        assertEquals(2, sources.getJSONObject("4").getInt("uniqueContribution"))
+    }
+
     private fun locateAdblockAsset(name: String): File {
         val candidates = listOf(
             File("src/main/assets/adblock/$name"),

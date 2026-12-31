@@ -1,12 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<LinearLayout
+    xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:orientation="vertical"
     android:paddingHorizontal="16dp">
-
-    <!-- Curated Banking / e-Devlet Passthrough Card -->
     <com.google.android.material.card.MaterialCardView
         android:id="@+id/cardCuratedPassthrough"
         android:layout_width="match_parent"
@@ -17,27 +16,23 @@
         app:cardElevation="0dp"
         app:strokeColor="?attr/colorOutline"
         app:strokeWidth="?attr/cardStrokeWidth">
-
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:gravity="center_vertical"
             android:orientation="horizontal"
             android:padding="14dp">
-
             <ImageView
                 android:id="@+id/iconCuratedPassthrough"
                 android:layout_width="38dp"
                 android:layout_height="38dp"
                 android:layout_marginEnd="12dp"
                 android:importantForAccessibility="no" />
-
             <LinearLayout
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
                 android:orientation="vertical">
-
                 <TextView
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
@@ -45,7 +40,6 @@
                     android:text="@string/adblock_curated_title"
                     android:textColor="?android:attr/textColorPrimary"
                     android:textSize="14sp" />
-
                 <TextView
                     android:id="@+id/textCuratedDesc"
                     android:layout_width="match_parent"
@@ -54,7 +48,6 @@
                     android:textColor="?android:attr/textColorSecondary"
                     android:textSize="12sp" />
             </LinearLayout>
-
             <io.nekohasekai.sagernet.widget.V4Switch
                 android:id="@+id/switchCuratedPassthrough"
                 android:layout_width="wrap_content"
@@ -62,8 +55,6 @@
                 android:layout_marginStart="8dp" />
         </LinearLayout>
     </com.google.android.material.card.MaterialCardView>
-
-    <!-- Add Rule / Whitelist Input Card -->
     <com.google.android.material.card.MaterialCardView
         android:id="@+id/cardAddRule"
         android:layout_width="match_parent"
@@ -74,113 +65,117 @@
         app:cardElevation="0dp"
         app:strokeColor="?attr/colorOutline"
         app:strokeWidth="?attr/cardStrokeWidth">
-
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="vertical"
             android:padding="14dp">
-
             <TextView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:fontFamily="sans-serif-medium"
                 android:text="@string/adblock_add_rule_title"
                 android:textColor="?android:attr/textColorPrimary"
-                android:textSize="14sp" />
-
-            <com.google.android.material.textfield.TextInputLayout
+                android:textSize="14sp"
+                android:id="@+id/ruleHeader"
+                android:drawableEnd="@drawable/ic_baseline_expand_more_24"
+                android:drawableTint="?attr/primaryOrTextPrimary"
+                android:gravity="center_vertical"
+                android:minHeight="28dp"
+                android:background="?attr/selectableItemBackground" />
+            <LinearLayout
+                android:id="@+id/ruleForm"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="8dp"
-                android:hint="@string/adblock_rule_hint"
-                app:boxCornerRadiusBottomEnd="14dp"
-                app:boxCornerRadiusBottomStart="14dp"
-                app:boxCornerRadiusTopEnd="14dp"
-                app:boxCornerRadiusTopStart="14dp">
-
-                <com.google.android.material.textfield.TextInputEditText
-                    android:id="@+id/inputRulePattern"
+                android:orientation="vertical"
+                android:visibility="gone">
+                <com.google.android.material.textfield.TextInputLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:imeOptions="actionDone"
-                    android:inputType="textUri|textNoSuggestions"
-                    android:singleLine="true"
-                    android:textSize="13.5sp" />
-            </com.google.android.material.textfield.TextInputLayout>
-
-            <com.google.android.material.button.MaterialButtonToggleGroup
-                android:id="@+id/toggleAddMode"
-                style="@style/Widget.Material3Expressive.MaterialButtonToggleGroup"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="10dp"
-                app:checkedButton="@+id/btnAddModeBlock"
-                app:selectionRequired="true"
-                app:singleSelection="true">
-
+                    android:layout_marginTop="8dp"
+                    app:helperText="@string/adblock_rule_hint"
+                    app:boxCornerRadiusBottomEnd="14dp"
+                    app:boxCornerRadiusBottomStart="14dp"
+                    app:boxCornerRadiusTopEnd="14dp"
+                    app:boxCornerRadiusTopStart="14dp">
+                    <com.google.android.material.textfield.TextInputEditText
+                        android:id="@+id/inputRulePattern"
+                        android:hint="example.org"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:imeOptions="actionDone"
+                        android:inputType="textUri|textNoSuggestions"
+                        android:singleLine="true"
+                        android:textSize="13.5sp" />
+                </com.google.android.material.textfield.TextInputLayout>
+                <com.google.android.material.button.MaterialButtonToggleGroup
+                    android:id="@+id/toggleAddMode"
+                    style="@style/Widget.Material3Expressive.MaterialButtonToggleGroup"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="10dp"
+                    app:checkedButton="@+id/btnAddModeBlock"
+                    app:selectionRequired="true"
+                    app:singleSelection="true">
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btnAddModeBlock"
+                        style="?attr/materialButtonOutlinedStyle"
+                        android:layout_width="0dp"
+                        android:layout_height="38dp"
+                        android:layout_weight="1"
+                        android:ellipsize="end"
+                        android:insetTop="0dp"
+                        android:insetBottom="0dp"
+                        android:maxLines="1"
+                        android:minWidth="0dp"
+                        android:paddingHorizontal="4dp"
+                        android:text="@string/adblock_rule_mode_block"
+                        android:textAllCaps="false"
+                        android:textSize="12sp" />
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btnAddModeAllow"
+                        style="?attr/materialButtonOutlinedStyle"
+                        android:layout_width="0dp"
+                        android:layout_height="38dp"
+                        android:layout_weight="1"
+                        android:ellipsize="end"
+                        android:insetTop="0dp"
+                        android:insetBottom="0dp"
+                        android:maxLines="1"
+                        android:minWidth="0dp"
+                        android:paddingHorizontal="4dp"
+                        android:text="@string/adblock_rule_mode_allow"
+                        android:textAllCaps="false"
+                        android:textSize="12sp" />
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btnAddModeWhitelist"
+                        style="?attr/materialButtonOutlinedStyle"
+                        android:layout_width="0dp"
+                        android:layout_height="38dp"
+                        android:layout_weight="1"
+                        android:ellipsize="end"
+                        android:insetTop="0dp"
+                        android:insetBottom="0dp"
+                        android:maxLines="1"
+                        android:minWidth="0dp"
+                        android:paddingHorizontal="4dp"
+                        android:text="@string/adblock_rule_mode_whitelist"
+                        android:textAllCaps="false"
+                        android:textSize="12sp" />
+                </com.google.android.material.button.MaterialButtonToggleGroup>
                 <com.google.android.material.button.MaterialButton
-                    android:id="@+id/btnAddModeBlock"
-                    style="?attr/materialButtonOutlinedStyle"
-                    android:layout_width="0dp"
-                    android:layout_height="38dp"
-                    android:layout_weight="1"
-                    android:ellipsize="end"
+                    android:id="@+id/btnAddRule"
+                    android:layout_width="match_parent"
+                    android:layout_height="40dp"
+                    android:layout_marginTop="10dp"
                     android:insetTop="0dp"
                     android:insetBottom="0dp"
-                    android:maxLines="1"
-                    android:minWidth="0dp"
-                    android:paddingHorizontal="4dp"
-                    android:text="@string/adblock_rule_mode_block"
-                    android:textAllCaps="false"
-                    android:textSize="12sp" />
-
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/btnAddModeAllow"
-                    style="?attr/materialButtonOutlinedStyle"
-                    android:layout_width="0dp"
-                    android:layout_height="38dp"
-                    android:layout_weight="1"
-                    android:ellipsize="end"
-                    android:insetTop="0dp"
-                    android:insetBottom="0dp"
-                    android:maxLines="1"
-                    android:minWidth="0dp"
-                    android:paddingHorizontal="4dp"
-                    android:text="@string/adblock_rule_mode_allow"
-                    android:textAllCaps="false"
-                    android:textSize="12sp" />
-
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/btnAddModeWhitelist"
-                    style="?attr/materialButtonOutlinedStyle"
-                    android:layout_width="0dp"
-                    android:layout_height="38dp"
-                    android:layout_weight="1"
-                    android:ellipsize="end"
-                    android:insetTop="0dp"
-                    android:insetBottom="0dp"
-                    android:maxLines="1"
-                    android:minWidth="0dp"
-                    android:paddingHorizontal="4dp"
-                    android:text="@string/adblock_rule_mode_whitelist"
-                    android:textAllCaps="false"
-                    android:textSize="12sp" />
-            </com.google.android.material.button.MaterialButtonToggleGroup>
-
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/btnAddRule"
-                android:layout_width="match_parent"
-                android:layout_height="40dp"
-                android:layout_marginTop="10dp"
-                android:insetTop="0dp"
-                android:insetBottom="0dp"
-                android:text="@string/adblock_rule_add_btn"
-                android:textSize="13sp"
-                app:cornerRadius="99dp" />
+                    android:text="@string/adblock_rule_add_btn"
+                    android:textSize="13sp"
+                    app:cornerRadius="99dp" />
+            </LinearLayout>
         </LinearLayout>
     </com.google.android.material.card.MaterialCardView>
-
     <com.google.android.material.button.MaterialButtonToggleGroup
         android:id="@+id/toggleRulesFilter"
         style="@style/Widget.Material3Expressive.MaterialButtonToggleGroup"
@@ -191,7 +186,6 @@
         app:checkedButton="@+id/btnRuleFilterAll"
         app:selectionRequired="true"
         app:singleSelection="true">
-
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btnRuleFilterAll"
             style="?attr/materialButtonOutlinedStyle"
@@ -207,7 +201,6 @@
             android:text="@string/adblock_rules_filter_all"
             android:textAllCaps="false"
             android:textSize="11.5sp" />
-
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btnRuleFilterBlock"
             style="?attr/materialButtonOutlinedStyle"
@@ -223,7 +216,6 @@
             android:text="@string/adblock_rules_filter_block"
             android:textAllCaps="false"
             android:textSize="11.5sp" />
-
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btnRuleFilterAllow"
             style="?attr/materialButtonOutlinedStyle"
@@ -239,7 +231,6 @@
             android:text="@string/adblock_rules_filter_allow"
             android:textAllCaps="false"
             android:textSize="11.5sp" />
-
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btnRuleFilterWhitelist"
             style="?attr/materialButtonOutlinedStyle"
@@ -256,7 +247,6 @@
             android:textAllCaps="false"
             android:textSize="11.5sp" />
     </com.google.android.material.button.MaterialButtonToggleGroup>
-
     <TextView
         android:id="@+id/textRulesEmpty"
         android:layout_width="match_parent"
@@ -267,7 +257,6 @@
         android:textColor="?android:attr/textColorSecondary"
         android:textSize="13sp"
         android:visibility="gone" />
-
     <androidx.recyclerview.widget.RecyclerView
         android:id="@+id/recyclerRules"
         android:layout_width="match_parent"
@@ -276,5 +265,18 @@
         android:clipToPadding="false"
         android:paddingTop="4dp"
         android:paddingBottom="28dp" />
-
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/ruleTester"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="@string/adblock_tester_title"
+        android:minWidth="0dp"
+        android:minHeight="44dp"
+        android:textAllCaps="false"
+        android:textSize="13sp"
+        android:paddingHorizontal="8dp"
+        style="@style/Widget.Material3.Button.TextButton"
+        app:icon="@drawable/ic_baseline_manage_search_24"
+        app:iconGravity="textStart"
+        app:iconSize="18dp" />
 </LinearLayout>

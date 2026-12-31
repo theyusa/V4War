@@ -73,6 +73,8 @@ object CoreConfigs {
         val remoteDnsOverride = subOverrides?.overrideRemoteDns?.trim().orEmpty()
         var settings = SettingsMapper.generatorSettings(dns).copy(
             deferRuleSets = deferRuleSets,
+            adblockSrs = DataStore.adblockSrs,
+            adblockSrsExempt = DataStore.adblockBypassApps.toList(),
             prefetchedRuleSetPaths = RuleSetPrefetcher.availablePaths(),
         )
         if (remoteDnsOverride.isNotEmpty()) {

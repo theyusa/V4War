@@ -27,6 +27,71 @@ class AdBlockActivityChartView @JvmOverloads constructor(
     defStyleAttr: Int = 0,
 ) : View(context, attrs, defStyleAttr) {
 
+    var onBucket: ((TimeBucketStat?, Boolean) -> Unit)? = null
+    private var selected = -1
+    private var downX = 0f
+    private var downY = 0f
+    private var dragging = false
+    private val slop = android.view.ViewConfiguration.get(context).scaledTouchSlop
+    private var points = emptyList<Float>()
+
+    init {
+        isClickable = true
+        isFocusable = true
+        contentDescription = context.getString(io.nekohasekai.sagernet.R.string.adblock_chart_title)
+    }
+
+    fun clearSelection() = select(-1)
+
+    private fun select(index: Int) {
+        selected = index
+        onBucket?.invoke(buckets.getOrNull(index), isHourly)
+        invalidate()
+    }
+
+    private fun nearest(x: Float) = points.indices.minByOrNull { kotlin.math.abs(points[it] - x) } ?: -1
+
+    override fun onTouchEvent(event: android.view.MotionEvent): Boolean {
+        when (event.actionMasked) {
+            android.view.MotionEvent.ACTION_DOWN -> {
+                downX = event.x
+                downY = event.y
+                dragging = false
+            }
+            android.view.MotionEvent.ACTION_MOVE -> {
+                val dx = kotlin.math.abs(event.x - downX)
+                if (!dragging && dx > slop && dx > kotlin.math.abs(event.y - downY)) {
+                    parent.requestDisallowInterceptTouchEvent(true)
+                    dragging = true
+                }
+                if (dragging) nearest(event.x).takeIf { it != selected }?.let { select(it) }
+            }
+            android.view.MotionEvent.ACTION_UP -> {
+                parent.requestDisallowInterceptTouchEvent(false)
+                if (!dragging) {
+                    val next = nearest(event.x)
+                    select(if (next == selected) -1 else next)
+                    super.performClick()
+                }
+                dragging = false
+            }
+            android.view.MotionEvent.ACTION_CANCEL -> {
+                parent.requestDisallowInterceptTouchEvent(false)
+                dragging = false
+            }
+        }
+        return true
+    }
+
+    override fun performClick(): Boolean {
+        super.performClick()
+        select(if (selected < 0) buckets.lastIndex else selected - 1)
+        return true
+    }
+
+    var bars = true
+        set(value) { field = value; invalidate() }
+
     private var buckets: List<TimeBucketStat> = emptyList()
     private var isHourly: Boolean = true
     private var accentColor: Int = Color.parseColor("#3B82F6")
@@ -83,7 +148,7 @@ class AdBlockActivityChartView @JvmOverloads constructor(
     private val blockedFillPath = Path()
 
     private val hourFormatter = SimpleDateFormat("HH:mm", Locale.getDefault())
-    private val dayFormatter = SimpleDateFormat("MM/dd", Locale.getDefault())
+    private val dayFormatter = SimpleDateFormat(android.text.format.DateFormat.getBestDateTimePattern(Locale.getDefault(), "MMdd"), Locale.getDefault())
 
     fun setChartData(
         buckets: List<TimeBucketStat>,
@@ -93,6 +158,7 @@ class AdBlockActivityChartView @JvmOverloads constructor(
         labelColor: Int,
         emptyMessage: String,
     ) {
+        if (this.buckets.size != buckets.size) selected = -1
         this.buckets = buckets
         this.isHourly = isHourly
         this.accentColor = accentColor
@@ -104,6 +170,7 @@ class AdBlockActivityChartView @JvmOverloads constructor(
         blockedStrokePaint.color = blockedColor
         labelPaint.color = labelColor
         yLabelPaint.color = withAlpha(labelColor, 200)
+        onBucket?.invoke(buckets.getOrNull(selected), isHourly)
         emptyPaint.color = labelColor
         gridPaint.color = withAlpha(labelColor, 42)
         invalidate()
@@ -120,22 +187,8 @@ class AdBlockActivityChartView @JvmOverloads constructor(
             return
         }
 
-        val stepMs = if (isHourly) 3_600_000L else 86_400_000L
-        val series: List<TimeBucketStat> = when (buckets.size) {
-            1 -> {
-                val center = buckets[0]
-                listOf(
-                    TimeBucketStat(center.bucket - 2 * stepMs, 0, 0),
-                    TimeBucketStat(center.bucket - stepMs, 0, 0),
-                    center,
-                    TimeBucketStat(center.bucket + stepMs, 0, 0),
-                    TimeBucketStat(center.bucket + 2 * stepMs, 0, 0),
-                )
-            }
-            2 -> listOf(TimeBucketStat(buckets[0].bucket - stepMs, 0, 0)) + buckets
-            else -> buckets
-        }
-
+        val series = buckets
+        if (series.size < 2) return
         val padLeft = 36f * density
         val padRight = 14f * density
         val padTop = 12f * density
@@ -148,6 +201,7 @@ class AdBlockActivityChartView @JvmOverloads constructor(
         val maxVal = rawMax.toFloat()
 
         for (i in 0..2) {
+            if (i == 1 && rawMax < 2) continue
             val gy = padTop + (chartH * i / 2f)
             canvas.drawLine(padLeft, gy, padLeft + chartW, gy, gridPaint)
             val tickVal = when (i) {
@@ -158,8 +212,57 @@ class AdBlockActivityChartView @JvmOverloads constructor(
             canvas.drawText(tickVal, padLeft - 6f * density, gy + 3.5f * density, yLabelPaint)
         }
 
-        val stepX = if (series.size > 1) chartW / (series.size - 1) else chartW
+        val stepX = chartW / (series.size - 1)
+        points = series.indices.map { i ->
+            if (bars) padLeft + chartW * (i + .5f) / series.size else padLeft + stepX * i
+        }
+        if (bars) {
+            val slot = chartW / series.size
+            val half = minOf(slot * .36f, density * 11f)
+            val radius = minOf(half, 3f * density)
+            series.forEachIndexed { index, stat ->
+                val x = padLeft + slot * (index + .5f)
+                fun bar(count: Int, color: Int) {
+                    if (count == 0) return
+                    dotPaint.color = color
+                    val top = bottomY - max(density * 2, count * chartH / maxVal)
+                    canvas.drawRoundRect(x - half, top, x + half, bottomY, radius, radius, dotPaint)
+                }
+                bar(stat.total, withAlpha(accentColor, 112))
+                bar(stat.blocked, blockedColor)
+            }
+        } else {
+            drawLines(canvas, series, padLeft, stepX, bottomY, chartH, maxVal, padTop)
+        }
 
+        points.getOrNull(selected)?.let { x ->
+            val half = chartW / series.size * .47f
+            dotPaint.color = withAlpha(blockedColor, 44)
+            canvas.drawRoundRect(x-half, padTop, x+half, bottomY, 4*density, 4*density, dotPaint)
+            dotPaint.color = blockedColor
+            canvas.drawRect(x-density*.6f, padTop, x+density*.6f, bottomY, dotPaint)
+            canvas.drawCircle(x, bottomY - series[selected].blocked * chartH / maxVal, density*4, dotPaint)
+        }
+
+        // Draw up to 5 evenly spaced X-axis time labels.
+        val labelCount = minOf(5, series.size, (chartW / (labelPaint.measureText("00:00") + 8 * density)).toInt().coerceAtLeast(2))
+        val fmt = if (isHourly) hourFormatter else dayFormatter
+        val labelY = h - 6f * density
+        val step = (series.size - 1).toFloat() / (labelCount - 1)
+        for (k in 0 until labelCount) {
+            val idx = (k * step).toInt().coerceIn(0, series.lastIndex)
+            val item = series[idx]
+            val x = (if (bars) padLeft + chartW * (idx + .5f) / series.size else padLeft + stepX * idx)
+                .coerceIn(padLeft, max(padLeft, w - labelPaint.measureText("00:00") / 2))
+            val label = synchronized(fmt) { fmt.format(Date(item.bucket + if (isHourly) 3_600_000L else 86_400_000L)) }
+            canvas.drawText(label, x, labelY, labelPaint)
+        }
+    }
+
+    private fun drawLines(
+        canvas: Canvas, series: List<TimeBucketStat>, padLeft: Float, stepX: Float,
+        bottomY: Float, chartH: Float, maxVal: Float, padTop: Float,
+    ) {
         val totalPts = ArrayList<Pair<Float, Float>>(series.size)
         val blockedPts = ArrayList<Pair<Float, Float>>(series.size)
 
@@ -211,18 +314,6 @@ class AdBlockActivityChartView @JvmOverloads constructor(
             }
         }
 
-        // Draw up to 5 evenly spaced X-axis time labels.
-        val labelCount = minOf(5, series.size)
-        val fmt = if (isHourly) hourFormatter else dayFormatter
-        val labelY = h - 6f * density
-        val step = (series.size - 1).toFloat() / (labelCount - 1)
-        for (k in 0 until labelCount) {
-            val idx = (k * step).toInt().coerceIn(0, series.lastIndex)
-            val item = series[idx]
-            val x = (padLeft + stepX * idx).coerceIn(padLeft + 14f * density, w - padRight - 14f * density)
-            val label = synchronized(fmt) { fmt.format(Date(item.bucket)) }
-            canvas.drawText(label, x, labelY, labelPaint)
-        }
     }
 
     private fun formatCompactCount(value: Int): String = when {

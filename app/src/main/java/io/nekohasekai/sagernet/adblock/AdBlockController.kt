@@ -2,6 +2,7 @@ package io.nekohasekai.sagernet.adblock
 
 import android.content.BroadcastReceiver
 import android.content.Context
+import io.nekohasekai.sagernet.R
 import android.content.Intent
 import android.content.IntentFilter
 import androidx.core.content.ContextCompat
@@ -46,16 +47,6 @@ data class DomainTestResult(
     val verdict: DomainMatchVerdict,
     val matchedRule: String?,
     val sourceLists: List<String> = emptyList(),
-)
-
-data class AdBlockAnalytics(
-    val todayTotal: Long = 0L,
-    val todayBlocked: Long = 0L,
-    val hourlyStats24h: List<TimeBucketStat> = emptyList(),
-    val dailyStats7d: List<TimeBucketStat> = emptyList(),
-    val dailyStats30d: List<TimeBucketStat> = emptyList(),
-    val topBlockedDomains: List<TopBlockedDomain> = emptyList(),
-    val blockReasons: List<BlockReasonStat> = emptyList(),
 )
 
 data class AdBlockStats(
@@ -284,8 +275,6 @@ object AdBlockController {
     private val _lastUpdateMessage = MutableStateFlow<String?>(null)
     val lastUpdateMessage: StateFlow<String?> = _lastUpdateMessage.asStateFlow()
 
-    private val _analytics = MutableStateFlow(AdBlockAnalytics())
-    val analytics: StateFlow<AdBlockAnalytics> = _analytics.asStateFlow()
 
     private val _pausedUntilMs = MutableStateFlow(0L)
     val pausedUntilMs: StateFlow<Long> = _pausedUntilMs.asStateFlow()
@@ -320,7 +309,6 @@ object AdBlockController {
         _stats.value = AdBlockStats()
         _isUpdating.value = false
         _lastUpdateMessage.value = null
-        _analytics.value = AdBlockAnalytics()
         temporaryPauseJob?.cancel()
         temporaryPauseJob = null
         _pausedUntilMs.value = 0L
@@ -348,18 +336,39 @@ object AdBlockController {
                 AdBlockUpdateWorker.schedulePeriodic(appContext)
                 if (isEnabled() && db.filterListDao().getEnabled().any { it.lastUpdated == 0L }) {
                     AdBlockUpdateWorker.enqueueNow(appContext)
+                } else if (isEnabled()) {
+                    // Warm only once per compiler revision. Startup still validates live inputs under the same lock.
+                    val prefs = appContext.getSharedPreferences("adblock_warmup", Context.MODE_PRIVATE)
+                    if (prefs.getString("compiler", null) != FilterListUpdater.COMPILER_VERSION) {
+                        FilterListUpdater.ensureCompiledFilesExist(appContext, db) { index, total, name ->
+                            compileProgress(appContext, index, total, name)
+                        }
+                        prefs.edit().putString("compiler", FilterListUpdater.COMPILER_VERSION).apply()
+                    }
                 }
-            }.onFailure { Logs.w("AdBlock update scheduling failed", it) }
+            }.onFailure { Logs.w("AdBlock scheduling or warmup failed", it) }
         }
     }
 
     /** Called synchronously on the core dispatcher, after the service reports Connecting. */
-    internal fun prepareForStart(context: Context, enabled: Boolean = isEnabled()) {
+    internal fun prepareForStart(
+        context: Context,
+        enabled: Boolean = isEnabled(),
+        progress: ((String) -> Unit)? = null,
+    ) {
         if (!enabled) {
             bridge.setEnabled(false)
             return
         }
-        seedAndSyncCore(context.applicationContext, enabledOverride = true)
+        progress?.invoke(context.getString(R.string.start_info_checking))
+        val started = android.os.SystemClock.elapsedRealtime()
+        try {
+            startObserver = progress
+            seedAndSyncCore(context.applicationContext, enabledOverride = true, progress = progress)
+        } finally {
+            startObserver = null
+            Logs.i("AdBlock startup preparation took ${android.os.SystemClock.elapsedRealtime() - started} ms")
+        }
     }
 
     fun syncFromBinder(context: Context, enabled: Boolean) {
@@ -757,6 +766,7 @@ object AdBlockController {
                 DataStore.adblockProtectionLevel = PROTECTION_STANDARD
                 DataStore.adblockBlockDohBypass = true
                 DataStore.adblockRoutingOnly = false
+                DataStore.adblockSrs = emptyList()
                 DataStore.adblockCname = false
                 DataStore.adblockLoggingEnabled = false
                 DataStore.adblockLogRetentionDays = 7
@@ -1151,26 +1161,6 @@ object AdBlockController {
             rulesPending = compiled.adFile.parentFile?.name != loadedGeneration,
             ruleLoadFailed = failed,
         )
-        refreshAnalyticsWithDb(db)
-    }
-
-    private fun refreshAnalyticsWithDb(db: AdBlockDatabase) {
-        val now = System.currentTimeMillis()
-        val dao = db.dnsLogDao()
-        val since24h = now - 24L * 3600_000L
-        val since7d = now - 7L * 86400_000L
-        val since30d = now - 30L * 86400_000L
-        runCatching {
-            _analytics.value = AdBlockAnalytics(
-                todayTotal = dao.countSince(since24h).toLong(),
-                todayBlocked = dao.countBlockedSince(since24h).toLong(),
-                hourlyStats24h = dao.getHourlyStats(since24h),
-                dailyStats7d = dao.getDailyStats(since7d),
-                dailyStats30d = dao.getDailyStats(since30d),
-                topBlockedDomains = dao.getTopBlockedDomains(since7d, 10),
-                blockReasons = dao.getBlockReasonStats(since7d),
-            )
-        }
     }
 
     internal fun onCoreDnsQuery(
@@ -1272,12 +1262,24 @@ object AdBlockController {
     @Volatile private var appliedGeneration: String = ""
     @Volatile private var ruleLoadFailed: Boolean = false
 
-    private fun seedAndSyncCore(context: Context, enabledOverride: Boolean) {
+    @Volatile private var startObserver: ((String) -> Unit)? = null
+
+    private fun compileProgress(context: Context, index: Int, total: Int, name: String) {
+        startObserver?.invoke(if (index == total) context.getString(R.string.start_info_merging)
+            else context.getString(R.string.start_info_processing, index + 1, total) +
+                "\n" + name.substringBefore("://").replace('\n', ' ').take(64))
+    }
+
+    private fun seedAndSyncCore(context: Context, enabledOverride: Boolean, progress: ((String) -> Unit)? = null) {
         val db = AdBlockDatabase.getInstance(context)
         FilterListSeeder.seedIfNeeded(context, db)
         _stats.value = _stats.value.copy(enabled = enabledOverride)
         FilterListUpdater.withRuleLock(context) {
-            val prepared = runCatching { FilterListUpdater.ensureCompiledFilesExist(context, db) }
+            val prepared = runCatching {
+                FilterListUpdater.ensureCompiledFilesExist(context, db) { index, total, name ->
+                    compileProgress(context, index, total, name)
+                }
+            }
             ruleLoadFailed = prepared.isFailure
             prepared.exceptionOrNull()?.let { Logs.w("AdBlock compilation failed", it) }
             if (isCoreProcessBound) {
@@ -1289,6 +1291,7 @@ object AdBlockController {
                 val alreadyApplied = generation.startsWith("gen-") && generation == appliedGeneration
                 if (compiled != null && !alreadyApplied) {
                     runCatching {
+                        progress?.invoke(context.getString(R.string.start_info_loading, compiled.adCount + compiled.securityCount))
                         bridge.loadLists(
                             adFile = compiled.adFile.absolutePath,
                             securityFile = compiled.securityFile.absolutePath,
@@ -1311,6 +1314,8 @@ object AdBlockController {
                         }.onFailure { error -> Logs.w("AdBlock generation rollback failed", error) }
                     }
                 }
+                if (ruleLoadFailed) progress?.invoke(context.getString(R.string.adblock_rule_load_failed))
+                else if (compiled != null) progress?.invoke(context.getString(R.string.start_info_ready, compiled.adCount + compiled.securityCount))
                 bridge.setCnameEnabled(runCatching { DataStore.adblockCname }.getOrDefault(false))
                 syncDetailedLogging()
                 syncEnginePolicy(effectiveBypassPackages(context.packageName, DataStore.adblockBypassApps), enabledOverride)

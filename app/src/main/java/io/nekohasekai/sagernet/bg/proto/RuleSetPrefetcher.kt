@@ -25,7 +25,7 @@ object RuleSetPrefetcher {
     private const val DIR_NAME = "rulesets"
     private const val CONNECT_TIMEOUT_MS = 12_000
     private const val READ_TIMEOUT_MS = 25_000
-    private const val MAX_SRS_BYTES = 32 * 1024 * 1024
+    internal const val MAX_SRS_BYTES = 32 * 1024 * 1024
 
     data class DownloadedSet(val tag: String, val label: String, val bytes: Int)
     data class FailedSet(val tag: String, val label: String, val error: String)

@@ -52,7 +52,7 @@
     <string name="adblock_add_custom_url">Добавить URL</string>
     <string name="adblock_list_name_hint">Название списка</string>
     <string name="adblock_list_url_hint">https://example.com/hosts.txt</string>
-    <string name="adblock_list_rules_fmt">%1$d правил</string>
+    <string name="adblock_list_rules_fmt">%1$s правил</string>
     <string name="adblock_list_builtin">Встроенный</string>
     <string name="adblock_list_added">Список фильтров добавлен и синхронизирован</string>
     <string name="adblock_list_invalid">Введите корректное название и URL http(s)</string>
@@ -215,4 +215,19 @@
     <string name="adblock_log_source_detail">Список фильтров: %1$s</string>
     <string name="adblock_log_source_expired">Этот снимок правил больше недоступен</string>
     <string name="adblock_log_copy_domain">Копировать домен</string>
+    <string name="adblock_analysis">Анализ</string>
+    <string name="adblock_ratio">Доля блокировок</string>
+    <string name="adblock_top_apps">Чаще всего блокируются</string>
+    <string name="adblock_bars">Столбцы</string>
+    <string name="adblock_lines">Линии</string>
+    <string name="adblock_engine_stats">Счётчики ядра</string>
+    <string name="adblock_history_scope">История · до %1$s записей</string>
+    <string name="adblock_no_blocks">Нет блокировок за этот период</string>
+    <string name="adblock_clear_confirm">Очистить журнал DNS?</string>
+    <string name="adblock_filter_health">Состояние фильтров</string>
+    <string name="adblock_list_rules_total">Правила активных списков</string>
+    <string name="adblock_no_filter_results">Списки не найдены</string>
+    <string name="adblock_routing_section">Маршрутизация</string>
+    <string name="adblock_privacy_section">DNS и конфиденциальность</string>
+    <string name="adblock_stage">Этап</string>
 </resources>

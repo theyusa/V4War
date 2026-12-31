@@ -52,7 +52,7 @@
     <string name="adblock_add_custom_url">URL toevoegen</string>
     <string name="adblock_list_name_hint">Lijstnaam</string>
     <string name="adblock_list_url_hint">https://example.com/hosts.txt</string>
-    <string name="adblock_list_rules_fmt">%1$d regels</string>
+    <string name="adblock_list_rules_fmt">%1$s regels</string>
     <string name="adblock_list_builtin">Ingebouwd</string>
     <string name="adblock_list_added">Filterlijst toegevoegd en gesynchroniseerd</string>
     <string name="adblock_list_invalid">Voer een geldige naam en http(s)-URL in</string>
@@ -215,4 +215,19 @@
     <string name="adblock_log_source_detail">Filterlijst: %1$s</string>
     <string name="adblock_log_source_expired">Deze regelversie is niet meer beschikbaar</string>
     <string name="adblock_log_copy_domain">Domein kopiëren</string>
+    <string name="adblock_analysis">Analyse</string>
+    <string name="adblock_ratio">Blokkeerpercentage</string>
+    <string name="adblock_top_apps">Meest geblokkeerde apps</string>
+    <string name="adblock_bars">Balken</string>
+    <string name="adblock_lines">Lijnen</string>
+    <string name="adblock_engine_stats">Kerntellers</string>
+    <string name="adblock_history_scope">Bewaarde logs · maximaal %1$s items</string>
+    <string name="adblock_no_blocks">Geen blokkades in deze periode</string>
+    <string name="adblock_clear_confirm">DNS-log wissen?</string>
+    <string name="adblock_filter_health">Filterstatus</string>
+    <string name="adblock_list_rules_total">Regels in actieve lijsten</string>
+    <string name="adblock_no_filter_results">Geen overeenkomende lijsten</string>
+    <string name="adblock_routing_section">Routering</string>
+    <string name="adblock_privacy_section">DNS en privacy</string>
+    <string name="adblock_stage">Fase</string>
 </resources>

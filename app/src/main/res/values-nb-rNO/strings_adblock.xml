@@ -52,7 +52,7 @@
     <string name="adblock_add_custom_url">Legg til URL</string>
     <string name="adblock_list_name_hint">Listenavn</string>
     <string name="adblock_list_url_hint">https://example.com/hosts.txt</string>
-    <string name="adblock_list_rules_fmt">%1$d regler</string>
+    <string name="adblock_list_rules_fmt">%1$s regler</string>
     <string name="adblock_list_builtin">Innebygd</string>
     <string name="adblock_list_added">Filterliste lagt til og synkronisert</string>
     <string name="adblock_list_invalid">Skriv inn et gyldig navn og en http(s)-URL</string>
@@ -215,4 +215,19 @@
     <string name="adblock_log_source_detail">Filterliste: %1$s</string>
     <string name="adblock_log_source_expired">Denne regelversjonen er ikke lenger tilgjengelig</string>
     <string name="adblock_log_copy_domain">Kopier domene</string>
+    <string name="adblock_analysis">Analyse</string>
+    <string name="adblock_ratio">Blokkeringsgrad</string>
+    <string name="adblock_top_apps">Mest blokkerte apper</string>
+    <string name="adblock_bars">Stolper</string>
+    <string name="adblock_lines">Linjer</string>
+    <string name="adblock_engine_stats">Kjernetellere</string>
+    <string name="adblock_history_scope">Lagrede logger · opptil %1$s oppføringer</string>
+    <string name="adblock_no_blocks">Ingen blokkeringer i perioden</string>
+    <string name="adblock_clear_confirm">Tøm DNS-loggen?</string>
+    <string name="adblock_filter_health">Filterstatus</string>
+    <string name="adblock_list_rules_total">Regler i aktive lister</string>
+    <string name="adblock_no_filter_results">Ingen samsvarende lister</string>
+    <string name="adblock_routing_section">Ruting</string>
+    <string name="adblock_privacy_section">DNS og personvern</string>
+    <string name="adblock_stage">Fase</string>
 </resources>

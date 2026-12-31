@@ -136,10 +136,11 @@ class ServiceNotification(
         update()
     }
 
-    /** What a start waits for (an Xray geo asset download) under the title, [percent] -1 while unknown; null clears it. */
+    /** What a start waits for (filters or routing files) under the title, [percent] -1 while unknown; null clears it. */
     suspend fun postStartProgress(text: String?, percent: Int) {
         useBuilder {
-            it.setContentText(text)
+            it.setContentText(text?.replace('\n', ' '))
+            it.setStyle(text?.let { detail -> NotificationCompat.BigTextStyle().bigText(detail) })
             if (text == null) it.setProgress(0, 0, false) else it.setProgress(100, percent.coerceAtLeast(0), percent < 0)
             postedSpeed = null
         }

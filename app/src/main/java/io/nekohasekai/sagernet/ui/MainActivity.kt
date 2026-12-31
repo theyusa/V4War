@@ -920,6 +920,7 @@ class MainActivity : ThemedActivity(),
             animate = animateControls,
         )
         if (state == BaseService.State.Connecting) errorBar?.dismiss()
+        else hideStartProgress()
         if (msg == null) return
         lifecycleScope.launch {
             val snapshot = withContext(Dispatchers.IO) {
@@ -948,6 +949,91 @@ class MainActivity : ThemedActivity(),
                 snackbar(getString(R.string.vpn_error, msg)).show()
             }
         }
+    }
+
+    private var startBar: Snackbar? = null
+    private var startClock: Job? = null
+    private var progressTitle = ""
+    private var progressDetail = ""
+    private var progressSince = 0L
+    private var startIndicator: com.google.android.material.progressindicator.LinearProgressIndicator? = null
+
+    override fun cbStartProgress(title: String, detail: String, percent: Int) {
+        if (!::binding.isInitialized || isFinishing || isDestroyed ||
+            DataStore.serviceState != BaseService.State.Connecting) return
+        progressTitle = title
+        progressDetail = detail
+        if (startClock == null) {
+            progressSince = android.os.SystemClock.elapsedRealtime()
+            startClock = lifecycleScope.launch {
+                while (true) {
+                    kotlinx.coroutines.delay(1000)
+                    startBar?.setText(startLabel())
+                }
+            }
+        }
+        val label = startLabel()
+        val surface = androidx.core.graphics.ColorUtils.setAlphaComponent(
+            MaterialColors.getColor(binding.root, com.google.android.material.R.attr.colorSurface, Color.DKGRAY), 255,
+        )
+        val accent = ExpressiveSettingsHelper.resolveAccentColor(this)
+        val bar = startBar ?: snackbarInternal(label).apply {
+            duration = Snackbar.LENGTH_INDEFINITE
+            setTextMaxLines(7)
+            val indicator = com.google.android.material.progressindicator.LinearProgressIndicator(this@MainActivity)
+            val dp = resources.displayMetrics.density
+            view.backgroundTintList = null
+            setTextColor(MaterialColors.getColor(binding.root, com.google.android.material.R.attr.colorOnSurface, Color.WHITE))
+            view.background = android.graphics.drawable.GradientDrawable().apply {
+                setColor(surface)
+                cornerRadius = 18 * dp
+                setStroke(dp.toInt().coerceAtLeast(1), androidx.core.graphics.ColorUtils.setAlphaComponent(accent, 85))
+            }
+            val inset = (10 * dp).toInt()
+            view.setPadding(inset, (3 * dp).toInt(), inset, inset)
+            indicator.setIndicatorColor(accent)
+            indicator.trackColor = androidx.core.graphics.ColorUtils.setAlphaComponent(accent, 45)
+            indicator.trackCornerRadius = (2 * dp).toInt()
+            val params = android.widget.FrameLayout.LayoutParams(-1, -2, android.view.Gravity.BOTTOM)
+            indicator.setPadding((6 * dp).toInt(), 0, (6 * dp).toInt(), 0)
+            params.bottomMargin = (2 * dp).toInt()
+            (view as android.widget.FrameLayout).addView(indicator, params)
+            startIndicator = indicator
+            startBar = this
+        }
+        bar.setText(label)
+        startIndicator?.let {
+            it.isIndeterminate = percent < 0
+            if (percent >= 0) it.setProgressCompat(percent.coerceIn(0, 100), true)
+        }
+        if (!bar.isShownOrQueued) bar.show()
+    }
+
+    private fun startLabel(): CharSequence {
+        val elapsed = (android.os.SystemClock.elapsedRealtime() - progressSince) / 1000
+        val title = if (elapsed == 0L) progressTitle else getString(R.string.automated_running_elapsed, progressTitle, elapsed)
+        val waiting = if (progressTitle == getString(R.string.start_info_vpn) ||
+            progressDetail == getString(R.string.adblock_rule_load_failed)) "" else "\n" + getString(R.string.start_info_wait)
+        val surface = androidx.core.graphics.ColorUtils.setAlphaComponent(
+            MaterialColors.getColor(binding.root, com.google.android.material.R.attr.colorSurface, Color.DKGRAY), 255,
+        )
+        val contrast = if (androidx.core.graphics.ColorUtils.calculateLuminance(surface) > 0.18) Color.BLACK else Color.WHITE
+        val accent = ExpressiveSettingsHelper.resolveAccentColor(this)
+        val heading = if (androidx.core.graphics.ColorUtils.calculateContrast(accent, surface) >= 4.5) accent
+            else androidx.core.graphics.ColorUtils.blendARGB(accent, contrast, 0.4f)
+        return android.text.SpannableString("$title\n$progressDetail$waiting").apply {
+            setSpan(android.text.style.ForegroundColorSpan(heading), 0, title.length, 0)
+            setSpan(android.text.style.StyleSpan(android.graphics.Typeface.BOLD), 0, title.length, 0)
+            if (waiting.isNotEmpty()) setSpan(android.text.style.RelativeSizeSpan(.9f), length - waiting.length, length, 0)
+        }
+    }
+
+    private fun hideStartProgress() {
+        startClock?.cancel()
+        startClock = null
+        startBar?.dismiss()
+        startBar = null
+        startIndicator = null
     }
 
     private var errorBar: Snackbar? = null
@@ -1239,6 +1325,7 @@ class MainActivity : ThemedActivity(),
     }
 
     override fun onDestroy() {
+        hideStartProgress()
         super.onDestroy()
         failPendingUrlTests(IllegalStateException("activity destroyed"))
         DataStore.configurationStore.unregisterChangeListener(this)

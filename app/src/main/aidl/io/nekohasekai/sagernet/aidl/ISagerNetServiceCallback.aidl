@@ -12,4 +12,5 @@ oneway interface ISagerNetServiceCallback {
   void cbUrlTestResult(int requestId, int latencyMs, String error);
 
   void cbVpnAuthUpdate(String json);
+  void cbStartProgress(String title, String detail, int percent);
 }

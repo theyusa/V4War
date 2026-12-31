@@ -72,9 +72,12 @@ object DeferredRuleSets {
         file.writeBytes(bytes)
     }
 
-    private fun remoteTags(coreConfig: String): List<String> =
+    internal fun remoteTags(coreConfig: String, binaryOnly: Boolean = false): List<String> =
         JsonInput.parseObject(coreConfig).obj("route").array("rule_set").mapNotNull { item ->
-            (item as? JsonObject)?.takeIf { it.string("type") == "remote" }?.string("tag")
+            (item as? JsonObject)?.takeIf {
+                it.string("type") == "remote" && (!binaryOnly || it.string("format") == "binary" ||
+                    it.string("url").substringBefore('?').endsWith(".srs", ignoreCase = true))
+            }?.string("tag")
         }
 
     /** Logs the deferred start of [box], which runs [coreConfig], and retries its downloads while it runs. */

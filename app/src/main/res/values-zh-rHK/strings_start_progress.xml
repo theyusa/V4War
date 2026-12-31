@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="start_info_routing">路由檔案</string>
+    <string name="start_info_adblock">廣告封鎖</string>
+    <string name="start_info_vpn">VPN 連線</string>
+    <string name="start_info_checking">正在檢查已儲存的規則…</string>
+    <string name="start_info_processing">正在處理篩選器 · %1$d/%2$d</string>
+    <string name="start_info_merging">正在合併相同規則…</string>
+    <string name="start_info_loading">正在載入 %1$,d 條規則…</string>
+    <string name="start_info_ready">%1$,d 條規則已就緒 · 正在啟動 VPN…</string>
+    <string name="start_info_sets">正在檢查 %1$d 個 SRS 規則集，將下載缺少的規則集。</string>
+    <string name="start_info_downloading">正在下載 SRS · %1$s</string>
+    <string name="start_info_connecting">正在連線…</string>
+    <string name="start_info_missing">缺少檔案 · %1$s</string>
+    <string name="ad_srs_scope">重新連線後會封鎖符合的連線。關閉或暫停 DNS 防護以及允許網域均不影響這些規則。</string>
+    <string name="start_info_wait">VPN 正在等待規則準備就緒。</string>
+</resources>

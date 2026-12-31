@@ -52,7 +52,7 @@
     <string name="adblock_add_custom_url">新增網址</string>
     <string name="adblock_list_name_hint">清單名稱</string>
     <string name="adblock_list_url_hint">https://example.com/hosts.txt</string>
-    <string name="adblock_list_rules_fmt">%1$d 條規則</string>
+    <string name="adblock_list_rules_fmt">%1$s 條規則</string>
     <string name="adblock_list_builtin">內建</string>
     <string name="adblock_list_added">已新增並同步過濾清單</string>
     <string name="adblock_list_invalid">請輸入有效的名稱及 http(s) 網址</string>
@@ -215,4 +215,19 @@
     <string name="adblock_log_source_detail">篩選清單：%1$s</string>
     <string name="adblock_log_source_expired">此規則快照已無法使用</string>
     <string name="adblock_log_copy_domain">複製網域</string>
+    <string name="adblock_analysis">分析</string>
+    <string name="adblock_ratio">封鎖率</string>
+    <string name="adblock_top_apps">封鎖次數最多的應用程式</string>
+    <string name="adblock_bars">柱狀圖</string>
+    <string name="adblock_lines">折線圖</string>
+    <string name="adblock_engine_stats">核心計數器</string>
+    <string name="adblock_history_scope">已儲存的記錄 · 最多 %1$s 筆</string>
+    <string name="adblock_no_blocks">此時段沒有封鎖記錄</string>
+    <string name="adblock_clear_confirm">清除 DNS 記錄？</string>
+    <string name="adblock_filter_health">過濾器狀態</string>
+    <string name="adblock_list_rules_total">已啟用清單中的規則數</string>
+    <string name="adblock_no_filter_results">沒有相符的清單</string>
+    <string name="adblock_routing_section">路由</string>
+    <string name="adblock_privacy_section">DNS 與私隱</string>
+    <string name="adblock_stage">階段</string>
 </resources>

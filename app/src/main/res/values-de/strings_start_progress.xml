@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="start_info_routing">Routing-Dateien</string>
+    <string name="start_info_adblock">Werbeblocker</string>
+    <string name="start_info_vpn">VPN-Verbindung</string>
+    <string name="start_info_checking">Gespeicherte Regeln werden geprüft…</string>
+    <string name="start_info_processing">Filter werden verarbeitet · %1$d/%2$d</string>
+    <string name="start_info_merging">Gemeinsame Regeln werden zusammengeführt…</string>
+    <string name="start_info_loading">%1$,d Regeln werden geladen…</string>
+    <string name="start_info_ready">%1$,d Regeln bereit · VPN startet…</string>
+    <string name="start_info_sets">%1$d SRS-Regelsätze werden geprüft. Fehlende werden heruntergeladen.</string>
+    <string name="start_info_downloading">SRS-Download · %1$s</string>
+    <string name="start_info_connecting">Verbindung wird hergestellt…</string>
+    <string name="start_info_missing">Datei fehlt · %1$s</string>
+    <string name="ad_srs_scope">Nach dem Neuverbinden werden passende Verbindungen blockiert. DNS-Pausen, ausgeschalteter DNS-Schutz und erlaubte Domains ändern diese Regeln nicht.</string>
+    <string name="start_info_wait">VPN wartet, bis die Regeln bereit sind.</string>
+</resources>

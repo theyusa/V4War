@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="start_info_routing">Archivos de enrutamiento</string>
+    <string name="start_info_adblock">Bloqueo de anuncios</string>
+    <string name="start_info_vpn">Conexión VPN</string>
+    <string name="start_info_checking">Comprobando reglas guardadas…</string>
+    <string name="start_info_processing">Procesando filtros · %1$d/%2$d</string>
+    <string name="start_info_merging">Combinando reglas comunes…</string>
+    <string name="start_info_loading">Cargando %1$,d reglas…</string>
+    <string name="start_info_ready">%1$,d reglas listas · Iniciando VPN…</string>
+    <string name="start_info_sets">Comprobando %1$d conjuntos SRS. Se descargarán los que falten.</string>
+    <string name="start_info_downloading">Descargando SRS · %1$s</string>
+    <string name="start_info_connecting">Conectando…</string>
+    <string name="start_info_missing">Falta el archivo · %1$s</string>
+    <string name="ad_srs_scope">Al reconectar se bloquean las conexiones coincidentes. Desactivar o pausar la protección DNS o permitir dominios no anula estas reglas.</string>
+    <string name="start_info_wait">La VPN espera a que las reglas estén listas.</string>
+</resources>

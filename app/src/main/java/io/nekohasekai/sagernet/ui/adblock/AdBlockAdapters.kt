@@ -1,6 +1,9 @@
 package io.nekohasekai.sagernet.ui.adblock
 
 import android.graphics.drawable.Drawable
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import android.text.format.DateUtils
 import android.view.LayoutInflater
 import android.view.View
@@ -27,6 +30,25 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
+internal fun FilterCategory.labelRes() = when (this) {
+    FilterCategory.ADS -> R.string.adblock_cat_ads
+    FilterCategory.PRIVACY -> R.string.adblock_cat_trackers
+    FilterCategory.SECURITY -> R.string.adblock_cat_security
+    FilterCategory.ANNOYANCES -> R.string.adblock_cat_annoyances
+    FilterCategory.SOCIAL -> R.string.adblock_cat_social
+    FilterCategory.REGIONAL -> R.string.adblock_cat_regional
+    FilterCategory.OTHER -> R.string.adblock_cat_other
+    FilterCategory.CUSTOM -> R.string.adblock_cat_custom
+}
+
+internal fun android.content.Context.reasonLabel(reason: String): String = when (reason) {
+    "ad" -> getString(R.string.adblock_cat_ads)
+    "security" -> getString(R.string.adblock_cat_security)
+    "custom" -> getString(R.string.adblock_cat_custom)
+    "temporary_allow" -> getString(R.string.adblock_temporary_title)
+    else -> reason
+}
+
 class FilterListAdapter(
     private val onToggle: (FilterListEntity, Boolean) -> Unit,
     private val onDelete: (FilterListEntity) -> Unit,
@@ -49,18 +71,24 @@ class FilterListAdapter(
             val ctx = binding.root.context
             ExpressiveSettingsHelper.styleExpressiveCard(binding.cardFilterListItem, cornerRadiusDp = 18f)
 
-            val iconRes = when (item.category) {
-                FilterCategory.SECURITY -> R.drawable.ic_baseline_security_24
-                FilterCategory.PRIVACY -> R.drawable.ic_baseline_filter_list_24
-                FilterCategory.REGIONAL -> R.drawable.baseline_public_24
-                FilterCategory.ADS -> R.drawable.ic_baseline_block_24
-                FilterCategory.ANNOYANCES, FilterCategory.SOCIAL, FilterCategory.OTHER -> R.drawable.ic_baseline_view_list_24
-                FilterCategory.CUSTOM -> R.drawable.ic_baseline_view_list_24
-            }
-            ExpressiveSettingsHelper.applySquircleIcon(binding.iconFilterCategory, iconRes, sizeDp = 36, iconSizeDp = 18)
-
+            val accent = ExpressiveSettingsHelper.resolveAccentColor(ctx)
+            val rounding = ctx.resources.displayMetrics.density * 18
+            val position = bindingAdapterPosition
+            val first = currentList.getOrNull(position - 1)?.enabled != item.enabled
+            val last = currentList.getOrNull(position + 1)?.enabled != item.enabled
+            binding.cardFilterListItem.shapeAppearanceModel = binding.cardFilterListItem.shapeAppearanceModel.toBuilder()
+                .setTopLeftCornerSize(if (first) rounding else 0f)
+                .setTopRightCornerSize(if (first) rounding else 0f)
+                .setBottomLeftCornerSize(if (last) rounding else 0f)
+                .setBottomRightCornerSize(if (last) rounding else 0f)
+                .build()
+            binding.cardFilterListItem.setCardBackgroundColor(androidx.core.graphics.ColorUtils.blendARGB(
+                io.nekohasekai.sagernet.utils.Theme.resolveCardBackground(ctx), accent, if (item.enabled) .055f else 0f))
+            binding.cardFilterListItem.strokeWidth = 0
+            binding.textListName.setTextColor(if (item.enabled) accent else binding.textListMeta.currentTextColor)
+            binding.switchListEnabled.contentDescription = item.name
             binding.textListName.text = item.name
-            binding.badgeListCategory.text = item.category.name
+            binding.badgeListCategory.setText(item.category.labelRes())
             val badgeAccent = when (item.category) {
                 FilterCategory.SECURITY -> ExpressiveSettingsHelper.resolveSemanticColor(
                     ctx,
@@ -78,8 +106,7 @@ class FilterListAdapter(
             }
             ExpressiveSettingsHelper.styleExpressiveBadge(binding.badgeListCategory, badgeAccent, cornerRadiusDp = 8f)
 
-            binding.textListDesc.text = item.description.ifBlank { item.url }
-            val rulesText = ctx.getString(R.string.adblock_list_rules_fmt, item.ruleCount)
+            val rulesText = ctx.getString(R.string.adblock_list_rules_fmt, java.text.NumberFormat.getIntegerInstance().format(item.ruleCount))
             val updatedText = if (item.lastUpdated > 0L) {
                 DateUtils.getRelativeTimeSpanString(
                     item.lastUpdated,
@@ -105,10 +132,12 @@ class FilterListAdapter(
                 }
                 if (item.lastError.isNotBlank()) add(ctx.getString(R.string.adblock_list_update_failed))
             }
-            binding.textListMeta.text = details.joinToString("\n")
-            binding.textListMeta.setOnClickListener {
+            binding.textListMeta.text = details.first() + if (item.lastError.isBlank()) "" else
+                "\n" + ctx.getString(R.string.adblock_list_update_failed)
+            binding.root.setOnClickListener {
                 val reviewedCount = FilterListUpdater.reviewedRuleCount(item.lastError)
                 val breakdown = buildList {
+                    add(item.description.ifBlank { item.url })
                     addAll(details)
                     if (item.lastChecked > 0) add(ctx.getString(R.string.adblock_list_checked_fmt,
                         DateUtils.getRelativeTimeSpanString(item.lastChecked, System.currentTimeMillis(), DateUtils.MINUTE_IN_MILLIS)))
@@ -137,7 +166,7 @@ class FilterListAdapter(
                         onAcceptSmaller(item, reviewedCount)
                     }
                 }
-                dialog.show()
+                dialog.present()
             }
 
             binding.btnDeleteList.visibility = if (item.isBuiltIn) View.GONE else View.VISIBLE
@@ -204,7 +233,7 @@ class RuleOrWhitelistAdapter(
                 is RuleListEntry.CustomRuleItem -> {
                     val rule = item.rule
                     val isAllow = rule.type == CustomRuleType.ALLOW
-                    binding.badgeRuleType.text = if (isAllow) "ALLOW" else "BLOCK"
+                    binding.badgeRuleType.setText(if (isAllow) R.string.adblock_rule_mode_allow else R.string.adblock_rule_mode_block)
                     val role = if (isAllow) {
                         ExpressiveSettingsHelper.SemanticRole.SUCCESS
                     } else {
@@ -232,7 +261,7 @@ class RuleOrWhitelistAdapter(
 
                 is RuleListEntry.WhitelistItem -> {
                     val wl = item.entry
-                    binding.badgeRuleType.text = if (wl.isCuratedPassthrough) "PASSTHROUGH" else "WHITELIST"
+                    binding.badgeRuleType.setText(if (wl.isCuratedPassthrough) R.string.adblock_list_builtin else R.string.adblock_rule_mode_whitelist)
                     val role = if (wl.isCuratedPassthrough) {
                         ExpressiveSettingsHelper.SemanticRole.INFO
                     } else {
@@ -278,11 +307,18 @@ class RuleOrWhitelistAdapter(
 }
 
 class DnsLogAdapter(
+    private val scope: kotlinx.coroutines.CoroutineScope,
     private val onQuickToggle: (DnsLogEntity) -> Unit,
     private val onDetails: (DnsLogEntity) -> Unit,
 ) : ListAdapter<DnsLogEntity, DnsLogAdapter.ViewHolder>(DIFF) {
 
-    private val timeFormat = SimpleDateFormat("HH:mm:ss", Locale.getDefault())
+    private val apps = android.util.LruCache<String, Pair<String, Drawable?>>(64)
+    override fun onViewRecycled(holder: ViewHolder) {
+        holder.loading?.cancel()
+        super.onViewRecycled(holder)
+    }
+
+    private val timeFormat = SimpleDateFormat("d MMM · HH:mm:ss", Locale.getDefault())
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): ViewHolder {
         val binding = ItemAdblockDnsLogBinding.inflate(LayoutInflater.from(parent.context), parent, false)
@@ -296,7 +332,10 @@ class DnsLogAdapter(
     inner class ViewHolder(private val binding: ItemAdblockDnsLogBinding) :
         RecyclerView.ViewHolder(binding.root) {
 
+        var loading: kotlinx.coroutines.Job? = null
+
         fun bind(item: DnsLogEntity) {
+            loading?.cancel()
             val ctx = binding.root.context
             ExpressiveSettingsHelper.styleExpressiveCard(binding.cardDnsLogItem, cornerRadiusDp = 16f)
 
@@ -317,26 +356,43 @@ class DnsLogAdapter(
 
             val formattedTime = synchronized(timeFormat) { timeFormat.format(Date(item.timestampMs)) }
             val details = AdblockLogDetails.fromLog(item)
-            val stage = when (details?.stage) {
-                "dns" -> ctx.getString(R.string.adblock_log_stage_dns)
-                "tcp" -> ctx.getString(R.string.adblock_log_stage_tcp)
-                "udp" -> ctx.getString(R.string.adblock_log_stage_udp)
-                else -> ""
-            }
             val reason = when {
                 !details?.cnameTarget.isNullOrBlank() -> ctx.getString(R.string.adblock_cname_log_fmt, details?.cnameTarget, details?.reason)
                 item.blockReason == "temporary_allow" -> ctx.getString(R.string.adblock_temporary_title)
                 else -> item.blockReason
             }
-            binding.textLogMeta.text = listOf(formattedTime, stage, reason).filter { it.isNotBlank() }.joinToString(" • ")
+            binding.textLogMeta.text = listOf(formattedTime, details?.stage?.uppercase().orEmpty()).filter { it.isNotBlank() }.joinToString(" · ")
 
-            binding.btnLogQuickAction.text = ctx.getString(
-                if (item.blocked) R.string.adblock_log_action_allow else R.string.adblock_log_action_block,
-            )
-            ExpressiveSettingsHelper.styleOutlinedButton(binding.btnLogQuickAction)
-            binding.btnLogQuickAction.setOnClickListener {
-                HapticHelper.perform(ctx, it, HapticHelper.HapticKind.TAP)
+            val pkg = details?.packageName.orEmpty()
+            val reasonText = ctx.reasonLabel(reason)
+            fun showApp(name: String, icon: Drawable?) {
+                binding.logPackage.text = listOf(name, reasonText).filter { it.isNotBlank() }.joinToString(" · ")
+                if (icon != null) {
+                    binding.logAppIcon.clearColorFilter()
+                    binding.logAppIcon.setImageDrawable(icon.constantState?.newDrawable(ctx.resources) ?: icon)
+                } else {
+                    binding.logAppIcon.setImageResource(R.drawable.ic_action_dns)
+                    binding.logAppIcon.setColorFilter(ExpressiveSettingsHelper.resolveAccentColor(ctx))
+                }
+            }
+            val cached = apps.get(pkg)
+            showApp(cached?.first ?: pkg.ifBlank { ctx.getString(R.string.route_rule_unknown_apps) }, cached?.second)
+            if (pkg.isNotBlank() && cached == null) {
+                loading = scope.launch {
+                    val resolved = withContext(Dispatchers.IO) {
+                        val pm = ctx.packageManager
+                        runCatching {
+                            val info = pm.getApplicationInfo(pkg, 0)
+                            info.loadLabel(pm).toString() to info.loadIcon(pm)
+                        }.getOrElse { pkg to null }
+                    }
+                    apps.put(pkg, resolved)
+                    showApp(resolved.first, resolved.second)
+                }
+            }
+            binding.root.setOnLongClickListener {
                 onQuickToggle(item)
+                true
             }
             binding.root.setOnClickListener {
                 HapticHelper.perform(ctx, it, HapticHelper.HapticKind.TAP)

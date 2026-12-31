@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="start_info_routing">Berkas perutean</string>
+    <string name="start_info_adblock">Pemblokiran iklan</string>
+    <string name="start_info_vpn">Koneksi VPN</string>
+    <string name="start_info_checking">Memeriksa aturan tersimpan…</string>
+    <string name="start_info_processing">Memproses filter · %1$d/%2$d</string>
+    <string name="start_info_merging">Menggabungkan aturan yang sama…</string>
+    <string name="start_info_loading">Memuat %1$,d aturan…</string>
+    <string name="start_info_ready">%1$,d aturan siap · Memulai VPN…</string>
+    <string name="start_info_sets">Memeriksa %1$d set SRS. Set yang belum ada akan diunduh.</string>
+    <string name="start_info_downloading">Mengunduh SRS · %1$s</string>
+    <string name="start_info_connecting">Menghubungkan…</string>
+    <string name="start_info_missing">Berkas tidak ditemukan · %1$s</string>
+    <string name="ad_srs_scope">Setelah tersambung kembali, koneksi yang cocok diblokir. Menonaktifkan atau menjeda proteksi DNS dan mengizinkan domain tidak membatalkan aturan ini.</string>
+    <string name="start_info_wait">VPN menunggu aturan siap.</string>
+</resources>

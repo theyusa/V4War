@@ -236,6 +236,7 @@ class BaseService {
         fun changeState(s: State, msg: String? = null) {
             if (state == s && msg == null) return
             state = s
+            if (s != State.Connecting) binder.finishProgress()
             DataStore.serviceState = s
             binder.stateChanged(s, msg)
             Widgets.push(service as Context)
@@ -312,6 +313,48 @@ class BaseService {
             val binder = cb.asBinder()
             synchronized(callbackIds) {
                 if (callbackIds.put(binder, id) == null && !callbacks.register(cb)) callbackIds.remove(binder)
+            }
+            launch {
+                if (visible && data?.state == State.Connecting && callbackIds.containsKey(binder)) {
+                    latest?.let { runCatching { cb.cbStartProgress(it.title, it.detail, it.percent) } }
+                }
+            }
+        }
+
+        private data class Progress(val title: String, val detail: String, val percent: Int)
+        private var latest: Progress? = null
+        private var reveal: Job? = null
+        private var visible = false
+
+        // Serialize progress and state transitions on Main. Fast starts never show a transient bar.
+        fun progress(owner: ProxyInstance, title: String, detail: String, percent: Int) = launch {
+            if (data?.proxy !== owner || data?.state != State.Connecting) return@launch
+            val value = Progress(title, detail, percent)
+            if (latest == value) return@launch
+            latest = value
+            if (visible) publishProgress(value)
+            else if (reveal == null) reveal = launch {
+                delay(450)
+                if (data?.proxy === owner && data?.state == State.Connecting) {
+                    visible = true
+                    latest?.let { publishProgress(it) }
+                }
+            }
+        }
+
+        private suspend fun publishProgress(value: Progress) {
+            broadcast { it.cbStartProgress(value.title, value.detail, value.percent) }
+            runCatching { data?.notification?.postStartProgress(value.title + " · " + value.detail, value.percent) }
+        }
+
+        fun finishProgress() {
+            reveal?.cancel()
+            reveal = null
+            latest = null
+            if (visible) {
+                visible = false
+                val notification = data?.notification
+                launch { runCatching { notification?.postStartProgress(null, -1) } }
             }
         }
 

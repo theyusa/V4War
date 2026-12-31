@@ -56,6 +56,7 @@ class SagerConnection(
         /** The auto-selector status changed; [AutoSelectorClient] already holds it. */
         fun cbAutoSelectorUpdate(json: String) {}
         fun cbVpnAuthUpdate() {}
+        fun cbStartProgress(title: String, detail: String, percent: Int) {}
 
         /** Async URL test result for [requestId]; non-empty [error] indicates failure. */
         fun cbUrlTestResult(requestId: Int, latencyMs: Int, error: String?) {}
@@ -113,6 +114,10 @@ class SagerConnection(
             runOnMainDispatcher {
                 callback.cbAutoSelectorUpdate(json.orEmpty())
             }
+        }
+
+        override fun cbStartProgress(title: String, detail: String, percent: Int) {
+            runOnMainDispatcher { callback?.cbStartProgress(title, detail, percent) }
         }
 
         override fun cbVpnAuthUpdate(json: String?) {

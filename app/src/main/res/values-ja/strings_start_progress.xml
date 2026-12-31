@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="start_info_routing">ルーティングファイル</string>
+    <string name="start_info_adblock">広告ブロック</string>
+    <string name="start_info_vpn">VPN 接続</string>
+    <string name="start_info_checking">保存済みルールを確認中…</string>
+    <string name="start_info_processing">フィルターを処理中 · %1$d/%2$d</string>
+    <string name="start_info_merging">共通ルールを統合中…</string>
+    <string name="start_info_loading">%1$,d 件のルールを読み込み中…</string>
+    <string name="start_info_ready">%1$,d 件のルールを準備完了 · VPN を起動中…</string>
+    <string name="start_info_sets">%1$d 件の SRS セットを確認中。不足分をダウンロードします。</string>
+    <string name="start_info_downloading">SRS をダウンロード中 · %1$s</string>
+    <string name="start_info_connecting">接続中…</string>
+    <string name="start_info_missing">不足ファイル · %1$s</string>
+    <string name="ad_srs_scope">再接続後、一致する接続をブロックします。DNS 保護の無効化や一時停止、ドメインの許可はこのルールに影響しません。</string>
+    <string name="start_info_wait">VPN はルールの準備を待っています。</string>
+</resources>

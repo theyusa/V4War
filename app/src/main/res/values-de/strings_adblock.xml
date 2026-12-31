@@ -52,7 +52,7 @@
     <string name="adblock_add_custom_url">URL hinzufügen</string>
     <string name="adblock_list_name_hint">Listenname</string>
     <string name="adblock_list_url_hint">https://example.com/hosts.txt</string>
-    <string name="adblock_list_rules_fmt">%1$d Regeln</string>
+    <string name="adblock_list_rules_fmt">%1$s Regeln</string>
     <string name="adblock_list_builtin">Integriert</string>
     <string name="adblock_list_added">Filterliste hinzugefügt &amp; synchronisiert</string>
     <string name="adblock_list_invalid">Gültigen Namen und http(s)-URL eingeben</string>
@@ -215,4 +215,19 @@
     <string name="adblock_log_source_detail">Filterliste: %1$s</string>
     <string name="adblock_log_source_expired">Diese Regelversion ist nicht mehr verfügbar</string>
     <string name="adblock_log_copy_domain">Domain kopieren</string>
+    <string name="adblock_analysis">Analyse</string>
+    <string name="adblock_ratio">Blockierrate</string>
+    <string name="adblock_top_apps">Meistblockierte Apps</string>
+    <string name="adblock_bars">Balken</string>
+    <string name="adblock_lines">Linien</string>
+    <string name="adblock_engine_stats">Kernzähler</string>
+    <string name="adblock_history_scope">Gespeicherte Logs · bis zu %1$s Einträge</string>
+    <string name="adblock_no_blocks">Keine blockierten Anfragen im Zeitraum</string>
+    <string name="adblock_clear_confirm">DNS-Protokoll leeren?</string>
+    <string name="adblock_filter_health">Filterstatus</string>
+    <string name="adblock_list_rules_total">Regeln in aktiven Listen</string>
+    <string name="adblock_no_filter_results">Keine passenden Listen</string>
+    <string name="adblock_routing_section">Routing</string>
+    <string name="adblock_privacy_section">DNS und Datenschutz</string>
+    <string name="adblock_stage">Phase</string>
 </resources>

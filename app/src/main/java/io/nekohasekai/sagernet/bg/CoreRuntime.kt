@@ -20,6 +20,20 @@ import java.io.File
 
 // Loaded only in the :bg process: everything here pulls the V4WarLiteCore AAR (libv4war.so) in.
 object CoreRuntime {
+    @Volatile private var onSetFetch: ((String) -> Unit)? = null
+
+    internal fun withRuleSetProgress(tags: List<String>, report: (String) -> Unit, start: () -> Unit) {
+        val listener: (String) -> Unit = { message ->
+            RuleSetProgress.downloadTag(message, tags)?.let(report)
+        }
+        onSetFetch = listener
+        try {
+            start()
+        } finally {
+            if (onSetFetch === listener) onSetFetch = null
+        }
+    }
+
 
     /** The core's working dir under filesDir, which relative paths of its config resolve against. */
     const val WORKING_DIR = "core"
@@ -223,6 +237,7 @@ object CoreRuntime {
         )
 
         override fun write(level: Int, message: String) {
+            onSetFetch?.let { report -> runCatching { report(message) } }
             if (!CoreLog.forwardCoreLogs) return
             if (!CoreLog.coreLogsVerbose && level > logLevel) return
 
