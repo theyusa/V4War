@@ -154,6 +154,8 @@ class AutomatedDiagnosticsPanel(private val host: Fragment) {
                 setOf(
                     "fast-fail-config",
                     "tun-config",
+                    "adblock-config",
+                    "adblock-engine",
                     "app-proxy-config",
                     "settings-matrix-config",
                     "device-vpn-state",
@@ -166,6 +168,8 @@ class AutomatedDiagnosticsPanel(private val host: Fragment) {
                 setOf(
                     "fast-fail-config",
                     "tun-config",
+                    "adblock-config",
+                    "adblock-engine",
                     "app-proxy-config",
                     "settings-matrix-config",
                     "core-generated",
@@ -854,6 +858,8 @@ class AutomatedDiagnosticsPanel(private val host: Fragment) {
         "quic-policy-route" -> R.string.automated_native_quic_policy
         "dns-cache-config" -> R.string.automated_config_dns
         "dns-topology-config" -> R.string.automated_config_dns_topology
+        "adblock-engine" -> R.string.adblock_tester_title
+        "adblock-config" -> R.string.adblock_title
         "app-proxy-config" -> R.string.automated_config_apps
         "tun-config" -> R.string.automated_config_tun
         "settings-matrix-config" -> R.string.automated_config_settings_matrix

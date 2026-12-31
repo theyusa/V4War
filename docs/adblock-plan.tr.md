@@ -170,3 +170,12 @@ Karşılaştırma için incelenen NekoBoxPlus sürümünde [CNAME kontrolü](htt
 - Go yarış testleri, sıcak DNS önbelleği testleri ve 51 Android birim testi başarılı. Yerel debug APK'nın üç ABI kütüphanesi doğrulandı. Uzun süreli pil, canlı mobil ağ geçişi, cihaz uykusunda VPN ve fiziksel cihazda canlı VPN ölçümleri açık. Yayın dar kapsamda cihaz doğrulamasından sonra yapılmalı. DNS bağımlılığı yerel worktree kullanıyor, uzak depoya gönderilmedi.
 
 Android 13 emülatöründe son APK ile Direct profili ve canlı VPN doğrulandı. Engellenen alan adı günlükte DNS aşaması, uygulama ve liste kaynağıyla görüldü. Uygulamaya özel beş dakikalık izin verildiğinde DNS çözümü çalıştı. Kalan süre, iptal ve günlük temizleme ekranda doğrulandı. Emülatörde Wi-Fi → LTE → Wi-Fi geçişinde VPN bağlı kaldı. Yeni DNS sorgusu engellenmeye devam etti. Uygulama işlemi kapatılıp yeniden bağlanınca geçerli kural sürümü yüklendi ve yeni sorgu engellendi. Fiziksel cihazdaki uzun süreli VPN ve pil testi için bu emülatör sonuçları kullanılmamalı.
+
+## Otomatik Tanılama ve geniş regresyon kontrolü
+
+Hızlı test seçimi VPN açık ve kapalıyken iki AdBlock senaryosunu da içerir. İki senaryo da bağımsız seçilebilir.
+
+- `adblock-config` filtre biçimlerini, genel modu, boş seçim kapsamını, DNS önbelleği açık ve kapalı VPN yapılandırmalarını ve proxy modunu sınar. Üretilen politikada devre dışı kuralların dışarıda kalması, uygulama kimliği ve kural sırası kontrol edilir.
+- `adblock-engine` geçici bir listeyi ayrı bir Go motorunda değerlendirir. Engellenen ve temiz alan adları, yönlendirme istisnası, kimliği bilinmeyen uygulama, muaf uygulama ve kapalı motor sınanır. Etkin listelere yazmaz ve ağ isteği yapmaz. Önizleme için en az sürüm 5 politika desteği gerekir.
+- Canlı DNS önbelleği ve CNAME davranışını ayrıca sing-box DNS testleri doğrular. Otomatik Tanılama'nın sentetik testleri cihazdaki canlı DNS trafiğini ölçmez.
+- Yerel tam Android koşusunda 893 testten 892'si geçti. Eksik yerelleştirmeler nedeniyle `UiResourcesTest.translationsCoverUiAndKeepFormatArguments` açık kaldı. Şema testleri için ana çalışma ağacındaki `app/src/main/assets/schema/sing-box.json` kullanıldı.

@@ -159,8 +159,9 @@ object FilterParser {
             if (trimmed.isEmpty() || trimmed.startsWith("#") || trimmed.startsWith("!") || trimmed.startsWith("[")) continue
             dataLines++
             val dollar = trimmed.lastIndexOf('$')
-            if (dollar >= 0) {
-                val modifiers = trimmed.substring(dollar + 1).split(',')
+            // A hosts comment containing "badfilter" must never cancel a block.
+            if (dollar >= 0 && (trimmed.startsWith("||") || trimmed.startsWith("@@||"))) {
+                val modifiers = trimmed.substring(dollar + 1).split(',').map { it.trim().lowercase() }
                 if ("badfilter" in modifiers) {
                     val activeModifiers = modifiers.filterNot { it == "badfilter" }
                     val target = trimmed.substring(0, dollar) +

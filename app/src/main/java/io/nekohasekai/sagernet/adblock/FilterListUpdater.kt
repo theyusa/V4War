@@ -152,7 +152,7 @@ object FilterListUpdater {
             md.update(value.toByteArray(Charsets.UTF_8))
             md.update(0.toByte())
         }
-        add("compiler-4")
+        add("compiler-5")
         add(includeDoh.toString())
         lists.sortedBy { it.id }.forEach { list ->
             add(list.id.toString())

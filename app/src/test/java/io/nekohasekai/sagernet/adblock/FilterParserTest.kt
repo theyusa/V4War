@@ -10,6 +10,23 @@ import java.io.BufferedReader
 import java.io.StringReader
 
 class FilterParserTest {
+    @Test
+    fun badfilterOnlyCancelsAnchoredRulesAndRespectsImportance() {
+        val parsed = FilterParser.parseLines(sequenceOf(
+            "0.0.0.0 blocked.example # \$badfilter",
+            "plain.example\$badfilter",
+            "plain.example",
+            "||ads.example^\$important",
+            "||ads.example^\$Important, BADFILTER",
+            "||ads.example^",
+            "@@||safe.example^\$BADFILTER",
+            "@@||safe.example^",
+        ))
+        assertEquals(setOf("blocked.example", "plain.example", "ads.example"), parsed.blockDomains)
+        assertTrue(parsed.importantBlocks.isEmpty())
+        assertTrue(parsed.allowDomains.isEmpty())
+    }
+
 
     @Test
     fun `parses hosts lines and ignores localhost and comments`() {

@@ -22,6 +22,7 @@ interface DiagnosticNativeChecks {
     fun checkNetworkRecovery(): DiagnosticProbeResult = DiagnosticProbeResult(DiagnosticStatus.BLOCKED, "Network recovery probe unavailable")
     fun checkVpnHttp3(): DiagnosticProbeResult = DiagnosticProbeResult(DiagnosticStatus.BLOCKED, "HTTP/3 probe unavailable")
     fun checkVpnHttps(): DiagnosticProbeResult = DiagnosticProbeResult(DiagnosticStatus.BLOCKED, "Live VPN probe unavailable")
+    fun checkAdblockEngine(): DiagnosticStatus = DiagnosticStatus.BLOCKED
     fun checkConfig(config: JSONObject): DiagnosticStatus
     fun checkRoute(config: JSONObject, domain: String, expected: DiagnosticRouteTarget): DiagnosticStatus
     fun checkRoute(config: JSONObject, query: DiagnosticRouteQuery, expected: DiagnosticRouteTarget): DiagnosticStatus = DiagnosticStatus.BLOCKED

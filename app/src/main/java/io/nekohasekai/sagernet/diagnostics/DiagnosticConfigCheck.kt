@@ -1,6 +1,7 @@
 package io.nekohasekai.sagernet.diagnostics
 
 import io.nekohasekai.sagernet.outbound.config.ConfigGenerator
+import io.nekohasekai.sagernet.outbound.config.GeneratedConfig
 import io.nekohasekai.sagernet.outbound.config.GeneratorSettings
 import io.nekohasekai.sagernet.outbound.config.ProfileProvider
 import io.nekohasekai.sagernet.outbound.config.RoutingInput
@@ -11,10 +12,14 @@ import org.json.JSONObject
 /** Synthetic profile fixtures: generate configuration, never start a core or send traffic. */
 object DiagnosticConfigCheck {
     fun generate(settings: GeneratorSettings, routing: RoutingInput = RoutingInput.DEFAULT, fixture: DiagnosticConfigFixture = DiagnosticConfigFixture.DIRECT): JSONObject {
+        return JSONObject(build(settings, routing, fixture).coreConfig)
+    }
+
+    internal fun build(settings: GeneratorSettings, routing: RoutingInput, fixture: DiagnosticConfigFixture): GeneratedConfig {
         val direct = fixture.outbound()
         val result = ConfigGenerator(ProfileProvider { id -> if (id == 1L) direct else null }, settings, routing = routing).build(1L)
         check(result.error.isNullOrEmpty()) { "Configuration generation failed" }
-        return JSONObject(result.coreConfig)
+        return result
     }
 
     private fun value(config: JSONObject, path: String): Any? {
