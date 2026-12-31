@@ -127,8 +127,8 @@ abstract class BoxInstance(
     }
 
     override fun launch() {
-        runCatching { AdBlockController.hotReload(SagerNet.application) }
-            .onFailure { Logs.w("adblock hotReload failed: ${it.message}") }
+        runCatching { AdBlockController.prepareForStart(SagerNet.application) }
+            .onFailure { Logs.w("AdBlock startup failed", it) }
         pluginLease?.close()
         val involvedPlugins = collectInvolvedOutbounds()
         Logs.i("Starting profile '${profile.displayName()}' (id=${profile.id}, type=${profile.type}, plugins=${involvedPlugins.size})")

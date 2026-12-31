@@ -256,6 +256,17 @@ class AdBlockControllerTest {
     }
 
     @Test
+    fun disabledStartTurnsOffExistingEngineWithoutOpeningDatabaseOrLoadingRules() {
+        val bridge = FakeEngineBridge(isAvailable = true)
+        AdBlockController.setEngineBridgeForTesting(bridge)
+        AdBlockController.setCoreAttachedForTesting(true)
+        AdBlockController.prepareForStart(FakeAppContext(tempFolder.root), enabled = false)
+        assertEquals(listOf("enabled:false"), bridge.policyCalls)
+        assertEquals(0, bridge.loadListsCalls)
+        assertTrue(tempFolder.root.listFiles()!!.isEmpty())
+    }
+
+    @Test
     fun enginePolicySyncReplacesAndClearsBypassPackagesInOrder() {
         val bridge = FakeEngineBridge(isAvailable = true)
         AdBlockController.setEngineBridgeForTesting(bridge)

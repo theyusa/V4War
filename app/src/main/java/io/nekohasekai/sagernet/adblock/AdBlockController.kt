@@ -327,8 +327,8 @@ object AdBlockController {
     }
 
     /**
-     * Called from `:bg` process (`CoreRuntime.setup` / `BoxInstance`) when the Go core starts.
-     * Safe to call repeatedly across restarts; hot-reloads lists without restarting VPN.
+     * Runs on the :bg main thread before Android can bind the VPN or deliver widget updates.
+     * Keep database work off this thread. BoxInstance prepares rules before accepting traffic.
      */
     fun attachCoreRuntime(context: Context, engineBridge: AdBlockEngineBridge? = null) {
         val appContext = context.applicationContext
@@ -338,19 +338,28 @@ object AdBlockController {
         }
         coreAttached = true
         registerCoreReceiver(appContext)
-        seedAndSyncCore(appContext, enabledOverride = isEnabled())
         bridge.setLogCallback { domain, blocked, reason, timestampMs ->
             onCoreDnsQuery(appContext, domain, blocked, reason, timestampMs)
         }
-        AdBlockUpdateWorker.schedulePeriodic(appContext)
-        if (isEnabled()) {
-            scope.launch {
+        scope.launch {
+            runCatching {
                 val db = AdBlockDatabase.getInstance(appContext)
-                if (db.filterListDao().getEnabled().any { it.lastUpdated == 0L }) {
+                FilterListSeeder.seedIfNeeded(appContext, db)
+                AdBlockUpdateWorker.schedulePeriodic(appContext)
+                if (isEnabled() && db.filterListDao().getEnabled().any { it.lastUpdated == 0L }) {
                     AdBlockUpdateWorker.enqueueNow(appContext)
                 }
-            }
+            }.onFailure { Logs.w("AdBlock update scheduling failed", it) }
         }
+    }
+
+    /** Called synchronously on the core dispatcher, after the service reports Connecting. */
+    internal fun prepareForStart(context: Context, enabled: Boolean = isEnabled()) {
+        if (!enabled) {
+            bridge.setEnabled(false)
+            return
+        }
+        seedAndSyncCore(context.applicationContext, enabledOverride = true)
     }
 
     fun syncFromBinder(context: Context, enabled: Boolean) {

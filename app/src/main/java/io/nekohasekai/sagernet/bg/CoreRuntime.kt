@@ -140,7 +140,7 @@ object CoreRuntime {
             }.onFailure {
                 CoreLog.write("[Warning] adblock: loadLists failed: ${it.message}")
                 AppLog.write(AppLog.Source.APP, AppLog.Level.WARNING, "adblock: loadLists failed: ${it.message}")
-            }
+            }.getOrThrow()
         }
 
         override fun setLogCallback(
