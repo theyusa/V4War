@@ -798,7 +798,8 @@ fun showExpressiveInfoSheet(
     if (actions.isNotEmpty()) {
         val btnRow = LinearLayout(context).apply {
             orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.END
+            isBaselineAligned = false
+            gravity = Gravity.END or Gravity.CENTER_VERTICAL
             setPadding(0, px(16), 0, 0)
         }
         actions.forEachIndexed { idx, action ->
@@ -811,7 +812,11 @@ fun showExpressiveInfoSheet(
                         if (idx > 0) marginStart = px(10)
                     }
                 } else {
-                    LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply {
+                    setPadding(px(10), px(8), px(10), px(8))
+                    gravity = Gravity.CENTER
+                    maxLines = 2
+                    ellipsize = TextUtils.TruncateAt.END
+                    LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f).apply {
                         if (idx > 0) marginStart = px(8)
                     }
                 }

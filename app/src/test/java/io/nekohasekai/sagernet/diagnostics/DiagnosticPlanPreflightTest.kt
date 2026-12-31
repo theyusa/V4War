@@ -45,4 +45,36 @@ class DiagnosticPlanPreflightTest {
         assertEquals("REQUIRES_SEPARATE_RUN", scenario.getJSONArray("steps").getJSONObject(0).getString("message"))
         assertFalse(json.getBoolean("vpn_traffic_tested"))
     }
+
+    @Test fun smartConnectPrerequisitesGateSelectorTestsAndTimedPrecedesHistory() {
+        val selectorPlan = plan("selector-health", "selector-transition")
+        val noneExcluded = DiagnosticPlanPreflight.evaluate(
+            selectorPlan,
+            DiagnosticPlanPreflight.Connection.VPN,
+            33,
+            DiagnosticPlanPreflight.SelectorState.NONE,
+        )
+        assertEquals(DiagnosticPlanPreflight.Exclusion.SMART_CONNECT_REQUIRED, noneExcluded[selectorPlan[0]])
+        assertEquals(DiagnosticPlanPreflight.Exclusion.SMART_CONNECT_MULTI_REQUIRED, noneExcluded[selectorPlan[1]])
+
+        val singleExcluded = DiagnosticPlanPreflight.evaluate(
+            selectorPlan,
+            DiagnosticPlanPreflight.Connection.VPN,
+            33,
+            DiagnosticPlanPreflight.SelectorState.SINGLE_OR_BALANCING,
+        )
+        assertNull(singleExcluded[selectorPlan[0]])
+        assertEquals(DiagnosticPlanPreflight.Exclusion.SMART_CONNECT_MULTI_REQUIRED, singleExcluded[selectorPlan[1]])
+
+        val readyExcluded = DiagnosticPlanPreflight.evaluate(
+            selectorPlan,
+            DiagnosticPlanPreflight.Connection.VPN,
+            33,
+            DiagnosticPlanPreflight.SelectorState.READY_MULTI,
+        )
+        assertTrue(readyExcluded.isEmpty())
+
+        val obsIds = DiagnosticBuiltIns.observationScenarios().map { it.id }
+        assertTrue(obsIds.indexOf("resource-timed") < obsIds.indexOf("resource-history"))
+    }
 }

@@ -29,6 +29,8 @@
     <string name="automated_results">Sonuçları görüntüle</string>
     <string name="automated_plan_summary">%1$d test · %2$d kontrol</string>
     <string name="automated_running">%1$d/%2$d test çalışıyor · %3$s</string>
+    <string name="automated_running_countdown">%1$s · %2$d sn kaldı</string>
+    <string name="automated_running_elapsed">%1$s · %2$d sn</string>
     <string name="automated_stopping">Mevcut çekirdek kontrolünün bitmesi bekleniyor. İptal isteği alındıktan sonra yeni kontrol başlatılmayacak.</string>
     <string name="automated_complete">%1$d/%2$d test başarılı · %3$d/%4$d kontrol başarılı</string>
     <string name="automated_choose_empty">En az bir test seçin.</string>
@@ -127,4 +129,6 @@
     <string name="automated_choose_compatible">Uygunları seç</string>
     <string name="automated_resource_timed">30 sn kaynak ölçümü</string>
     <string name="automated_preflight_core_required">Çalışan bir çekirdek gerektirir.</string>
+    <string name="automated_preflight_smart_connect_required">Çalışan bir Smart Connect profili gerektirir.</string>
+    <string name="automated_preflight_smart_connect_multi_required">Yük dengelemesiz ve en az 2 üyeli bir Smart Connect profili gerektirir.</string>
 </resources>

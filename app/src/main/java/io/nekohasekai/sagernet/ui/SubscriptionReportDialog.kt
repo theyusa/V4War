@@ -82,15 +82,28 @@ object SubscriptionReportDialog {
         val amber = ContextCompat.getColor(context, R.color.material_amber_500)
         val red = ContextCompat.getColor(context, R.color.material_red_500)
 
+        val errorTag = context.getString(R.string.validation_import_tag_error).trim().lowercase()
+        val warningTag = context.getString(R.string.validation_import_tag_warning).trim().lowercase()
+        val problemsHeading = context.getString(R.string.validation_import_problems).trim().lowercase()
         val paragraphs = body.split(Regex("""\r?\n\s*\r?\n""")).map { it.trim() }.filter { it.isNotEmpty() }
 
         // 1. Top summary pills for quick scanning
-        val allLines = body.lines().map { it.trim() }
+        val allLines = body.lines().map { it.trim() }.filter { it.isNotEmpty() }
         val addedCount = allLines.count { it.startsWith("[+] ") }
         val updatedCount = allLines.count { it.startsWith("[~] ") }
         val removedCount = allLines.count { it.startsWith("[-] ") }
-        val warningCount = paragraphs.count { isWarningParagraph(it) }
-        val errorCount = paragraphs.count { isErrorParagraph(it) }
+        val taggedWarningCount = allLines.count { isWarningLine(it, warningTag) }
+        val taggedErrorCount = allLines.count { isErrorLine(it, errorTag) }
+        val untaggedErrorParas = paragraphs.count { para ->
+            val lines = para.lines().map { it.trim() }.filter { it.isNotEmpty() }
+            lines.none { isErrorLine(it, errorTag) || isWarningLine(it, warningTag) } && isErrorParagraph(para)
+        }
+        val untaggedWarningParas = paragraphs.count { para ->
+            val lines = para.lines().map { it.trim() }.filter { it.isNotEmpty() }
+            lines.none { isErrorLine(it, errorTag) || isWarningLine(it, warningTag) } && isWarningParagraph(para)
+        }
+        val warningCount = taggedWarningCount + untaggedWarningParas
+        val errorCount = taggedErrorCount + untaggedErrorParas
 
         if (addedCount > 0 || updatedCount > 0 || removedCount > 0 || warningCount > 0 || errorCount > 0) {
             val pillRow = LinearLayout(context).apply {
@@ -112,18 +125,46 @@ object SubscriptionReportDialog {
         for (para in paragraphs) {
             val lines = para.lines().map { it.trim() }.filter { it.isNotEmpty() }
             val diffLines = lines.filter { isDiffLine(it) }
+            val errLines = lines.filter { isErrorLine(it, errorTag) }
+            val warnLines = lines.filter { isWarningLine(it, warningTag) }
             when {
+                errLines.isNotEmpty() || warnLines.isNotEmpty() -> {
+                    val otherLines = lines.filterNot { isErrorLine(it, errorTag) || isWarningLine(it, warningTag) }
+                    val formattedErr = formatCalloutLines(errLines.map { stripLineTag(it, errorTag, warningTag) })
+                    val formattedWarn = formatCalloutLines(warnLines.map { stripLineTag(it, errorTag, warningTag) })
+                    if (errLines.isNotEmpty()) {
+                        val msg = if (warnLines.isEmpty() && otherLines.isNotEmpty()) {
+                            formattedErr + "\n" + otherLines.joinToString("\n")
+                        } else {
+                            formattedErr
+                        }
+                        root.addView(makeCalloutCard(context, context.getString(R.string.report_error_badge), msg, red, onSurface))
+                    }
+                    if (warnLines.isNotEmpty()) {
+                        val msg = if (otherLines.isNotEmpty()) {
+                            formattedWarn + "\n" + otherLines.joinToString("\n")
+                        } else {
+                            formattedWarn
+                        }
+                        root.addView(makeCalloutCard(context, context.getString(R.string.report_warning_badge), msg, amber, onSurface))
+                    }
+                }
+
                 isErrorParagraph(para) -> {
-                    val cleaned = stripTagPrefix(para)
+                    val cleaned = stripLineTag(para, errorTag, warningTag)
                     root.addView(makeCalloutCard(context, context.getString(R.string.report_error_badge), cleaned, red, onSurface))
                 }
 
                 isWarningParagraph(para) -> {
-                    val cleaned = stripTagPrefix(para)
+                    val cleaned = stripLineTag(para, errorTag, warningTag)
                     root.addView(makeCalloutCard(context, context.getString(R.string.report_warning_badge), cleaned, amber, onSurface))
                 }
 
-                diffLines.size >= 2 -> {
+                lines.firstOrNull()?.lowercase() == problemsHeading -> {
+                    root.addView(makeNeutralCard(context, lines, surfaceCard, outline, onSurface, onVariant))
+                }
+
+                diffLines.isNotEmpty() -> {
                     val headerLines = lines.filterNot { isDiffLine(it) }
                     val header = headerLines.joinToString("\n").trimEnd(':')
                     root.addView(makeDiffCard(context, header, diffLines, surfaceCard, outline, onSurface, onVariant, green, blue, red))
@@ -150,6 +191,32 @@ object SubscriptionReportDialog {
     private fun isDiffLine(line: String): Boolean =
         line.startsWith("[+] ") || line.startsWith("[-] ") || line.startsWith("[~] ") || line.startsWith("[=] ")
 
+    private fun isErrorLine(line: String, localizedTag: String): Boolean {
+        val lower = line.lowercase()
+        return (localizedTag.isNotEmpty() && lower.startsWith(localizedTag)) ||
+            lower.startsWith("[hata]") || lower.startsWith("[error]")
+    }
+
+    private fun isWarningLine(line: String, localizedTag: String): Boolean {
+        val lower = line.lowercase()
+        return (localizedTag.isNotEmpty() && lower.startsWith(localizedTag)) ||
+            lower.startsWith("[uyarı]") || lower.startsWith("[warning]") || lower.startsWith("[warn]")
+    }
+
+    private fun stripLineTag(text: String, errorTag: String, warningTag: String): String {
+        val trimmed = text.trim()
+        val lower = trimmed.lowercase()
+        for (tag in listOf(errorTag, warningTag, "[hata]", "[error]", "[uyarı]", "[warning]", "[warn]")) {
+            if (tag.isNotEmpty() && lower.startsWith(tag)) {
+                return trimmed.substring(tag.length).trimStart()
+            }
+        }
+        return trimmed
+    }
+
+    private fun formatCalloutLines(items: List<String>): String =
+        if (items.size <= 1) items.joinToString("\n") else items.joinToString("\n") { "• $it" }
+
     private fun isWarningParagraph(para: String): Boolean {
         val lower = para.lowercase()
         return lower.startsWith("[uyarı]") || lower.startsWith("[warning]") || lower.startsWith("[warn]")
@@ -159,11 +226,55 @@ object SubscriptionReportDialog {
         val lower = para.lowercase()
         return lower.startsWith("[hata]") || lower.startsWith("[error]") ||
             lower.contains("aktarım hatası") || lower.contains("failed to download") ||
-            lower.contains("abonelik indirilemedi")
+            lower.contains("abonelik indirilemedi") || lower.contains("could not download")
     }
 
-    private fun stripTagPrefix(text: String): String =
-        text.replace(Regex("""^\[(uyarı|warning|warn|hata|error)]\s*""", RegexOption.IGNORE_CASE), "")
+    private fun makeNeutralCard(
+        context: Context,
+        lines: List<String>,
+        surfaceCard: Int,
+        outline: Int,
+        onSurface: Int,
+        onVariant: Int,
+    ): MaterialCardView = MaterialCardView(context).apply {
+        radius = dp2px(14).toFloat()
+        cardElevation = 0f
+        strokeWidth = dp2px(1)
+        strokeColor = outline
+        setCardBackgroundColor(surfaceCard)
+        layoutParams = LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT,
+            LinearLayout.LayoutParams.WRAP_CONTENT,
+        ).apply { bottomMargin = dp2px(10) }
+
+        val box = LinearLayout(context).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp2px(14), dp2px(10), dp2px(14), dp2px(10))
+        }
+        val header = lines.firstOrNull().orEmpty().trimEnd(':')
+        if (header.isNotEmpty()) {
+            box.addView(TextView(context).apply {
+                text = header
+                textSize = 12.5f
+                typeface = Typeface.DEFAULT_BOLD
+                setTextColor(onSurface)
+                layoutParams = LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT,
+                ).apply { if (lines.size > 1) bottomMargin = dp2px(4) }
+            })
+        }
+        if (lines.size > 1) {
+            box.addView(TextView(context).apply {
+                text = lines.drop(1).joinToString("\n")
+                textSize = 12.5f
+                setTextColor(onVariant)
+                setLineSpacing(dp2px(2).toFloat(), 1.0f)
+                setTextIsSelectable(true)
+            })
+        }
+        addView(box)
+    }
 
     private fun makeStatPill(context: Context, label: String, accent: Int): TextView = TextView(context).apply {
         text = label

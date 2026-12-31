@@ -34,8 +34,11 @@ import com.google.android.material.button.MaterialButton
 import com.google.android.material.color.MaterialColors
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import android.os.Build
+import android.os.SystemClock
 import io.nekohasekai.sagernet.Key
 import io.nekohasekai.sagernet.bg.BaseService
+import io.nekohasekai.sagernet.bg.autoselector.AutoSelectorClient
+import io.nekohasekai.sagernet.bg.autoselector.AutoSelectorStatus
 import io.nekohasekai.sagernet.BuildConfig
 import io.nekohasekai.sagernet.R
 import io.nekohasekai.sagernet.databinding.LayoutAutomatedDiagnosticsBinding
@@ -47,6 +50,9 @@ import io.nekohasekai.sagernet.ui.ProfileSelectActivity
 import io.nekohasekai.sagernet.ui.SaveDocument
 import io.nekohasekai.sagernet.ui.showExpressiveActionListSheet
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.withContext
@@ -125,6 +131,7 @@ class AutomatedDiagnosticsPanel(private val host: Fragment) {
     }
 
     private var detailsExpanded: Boolean? = null
+    private var tickerJob: Job? = null
 
     fun bind(view: View) {
         val b = LayoutAutomatedDiagnosticsBinding.bind(view.findViewById(R.id.automated_diagnostics))
@@ -151,17 +158,24 @@ class AutomatedDiagnosticsPanel(private val host: Fragment) {
         b.automatedChoose.setOnClickListener { chooseTests() }
         b.automatedPresetQuick.setOnClickListener {
             val quickIds = if (connection() == DiagnosticPlanPreflight.Connection.VPN) {
-                setOf(
-                    "fast-fail-config",
-                    "tun-config",
-                    "app-proxy-config",
-                    "settings-matrix-config",
-                    "device-vpn-state",
-                    "vpn-https",
-                    "vpn-dns-a",
-                    "vpn-dns-transport-dot",
-                    "vpn-dns-transport-doh",
-                )
+                buildSet {
+                    addAll(
+                        listOf(
+                            "fast-fail-config",
+                            "tun-config",
+                            "app-proxy-config",
+                            "settings-matrix-config",
+                            "device-vpn-state",
+                            "vpn-https",
+                            "vpn-dns-a",
+                            "vpn-dns-transport-dot",
+                            "vpn-dns-transport-doh",
+                        ),
+                    )
+                    if (selectorState() != DiagnosticPlanPreflight.SelectorState.NONE) {
+                        add("selector-health")
+                    }
+                }
             } else {
                 setOf(
                     "fast-fail-config",
@@ -176,7 +190,7 @@ class AutomatedDiagnosticsPanel(private val host: Fragment) {
         }
         b.automatedCompatible.setOnClickListener {
             val cases = controller.builtIns
-            val exclusions = DiagnosticPlanPreflight.evaluate(cases, connection(), Build.VERSION.SDK_INT)
+            val exclusions = DiagnosticPlanPreflight.evaluate(cases, connection(), Build.VERSION.SDK_INT, selectorState())
             controller.select(cases.filterNot { it in exclusions })
         }
         b.automatedPresetMatrix.setOnClickListener {
@@ -215,7 +229,11 @@ class AutomatedDiagnosticsPanel(private val host: Fragment) {
         }
     }
 
-    fun unbind() { binding = null }
+    fun unbind() {
+        tickerJob?.cancel()
+        tickerJob = null
+        binding = null
+    }
 
     private fun render(state: AutomatedDiagnosticsController.State) {
         val b = binding ?: return
@@ -260,8 +278,25 @@ class AutomatedDiagnosticsPanel(private val host: Fragment) {
         b.automatedStart.setText(if (state.running) R.string.stop else R.string.automated_start)
         b.automatedStop.isVisible = false
         b.automatedProgress.isVisible = state.running
-        b.automatedProgress.max = state.totalRuns.coerceAtLeast(1)
-        b.automatedProgress.setProgressCompat(state.completed, false)
+        b.automatedProgress.max = state.totalRuns.coerceAtLeast(1) * PROGRESS_SCALE
+        if (state.running && !state.stopping) {
+            updateRunningIndicator(b, state, animate = state.completed > 0)
+            if (tickerJob?.isActive != true) {
+                tickerJob = host.viewLifecycleOwner.lifecycleScope.launch {
+                    while (isActive) {
+                        delay(250L)
+                        val currentBinding = binding ?: break
+                        val currentState = controller.state.value
+                        if (!currentState.running || currentState.stopping) break
+                        updateRunningIndicator(currentBinding, currentState, animate = true)
+                    }
+                }
+            }
+        } else {
+            tickerJob?.cancel()
+            tickerJob = null
+            b.automatedProgress.setProgressCompat(state.completed * PROGRESS_SCALE, false)
+        }
         val report = state.report
         val hasPlan = state.plan.isNotEmpty()
         val expanded = hasPlan && (detailsExpanded ?: (state.plan.size <= 5))
@@ -288,25 +323,25 @@ class AutomatedDiagnosticsPanel(private val host: Fragment) {
         } else {
             b.automatedSummaryPills.isVisible = false
         }
-        b.automatedStatus.text = when {
-            state.stopping -> host.getString(R.string.automated_stopping)
-            state.running -> host.getString(R.string.automated_running,
-                (state.completed + 1).coerceAtMost(state.totalRuns), state.totalRuns, name(state.currentReportId))
-            report != null -> buildString {
-                append(host.getString(R.string.automated_complete,
-                    report.scenarios.count { it.status == DiagnosticStatus.PASS }, report.scenarios.size,
-                    report.assertions.count { it.status == DiagnosticStatus.PASS }, report.plannedAssertions))
-                report.scenarios.groupingBy { it.status }.eachCount().forEach { (value, count) ->
-                    appendLine(); append("${status(value)}: $count")
+        if (!(state.running && !state.stopping)) {
+            b.automatedStatus.text = when {
+                state.stopping -> host.getString(R.string.automated_stopping)
+                report != null -> buildString {
+                    append(host.getString(R.string.automated_complete,
+                        report.scenarios.count { it.status == DiagnosticStatus.PASS }, report.scenarios.size,
+                        report.assertions.count { it.status == DiagnosticStatus.PASS }, report.plannedAssertions))
+                    report.scenarios.groupingBy { it.status }.eachCount().forEach { (value, count) ->
+                        appendLine(); append("${status(value)}: $count")
+                    }
+                    report.assertions.groupBy { it.evidence }.forEach { (type, steps) ->
+                        appendLine(); append("${evidence(type)}: ${steps.count { it.status == DiagnosticStatus.PASS }}/${steps.size}")
+                    }
+                    report.scenarios.singleOrNull()?.steps?.singleOrNull()?.let { step ->
+                        appendLine(); appendLine(); append(displayMessage(step.message))
+                    }
                 }
-                report.assertions.groupBy { it.evidence }.forEach { (type, steps) ->
-                    appendLine(); append("${evidence(type)}: ${steps.count { it.status == DiagnosticStatus.PASS }}/${steps.size}")
-                }
-                report.scenarios.singleOrNull()?.steps?.singleOrNull()?.let { step ->
-                    appendLine(); appendLine(); append(displayMessage(step.message))
-                }
+                else -> ""
             }
-            else -> ""
         }
         val showResults = state.running || state.stopping || report != null
         b.automatedResultsCard.isVisible = showResults
@@ -325,10 +360,24 @@ class AutomatedDiagnosticsPanel(private val host: Fragment) {
         else -> DiagnosticPlanPreflight.Connection.UNKNOWN
     }
 
+    private fun selectorState(): DiagnosticPlanPreflight.SelectorState = when (connection()) {
+        DiagnosticPlanPreflight.Connection.UNKNOWN -> DiagnosticPlanPreflight.SelectorState.UNKNOWN
+        DiagnosticPlanPreflight.Connection.OFF -> DiagnosticPlanPreflight.SelectorState.NONE
+        else -> {
+            val status = AutoSelectorClient.status.value
+            val active = status.phase != AutoSelectorStatus.PHASE_IDLE && status.selectorId > 0L
+            when {
+                !active -> DiagnosticPlanPreflight.SelectorState.NONE
+                !status.balance && status.membersTotal >= 2 -> DiagnosticPlanPreflight.SelectorState.READY_MULTI
+                else -> DiagnosticPlanPreflight.SelectorState.SINGLE_OR_BALANCING
+            }
+        }
+    }
+
     private fun startPlan() {
         val plan = controller.state.value.plan
         if (plan.isEmpty()) return
-        val exclusions = DiagnosticPlanPreflight.evaluate(plan, connection(), Build.VERSION.SDK_INT)
+        val exclusions = DiagnosticPlanPreflight.evaluate(plan, connection(), Build.VERSION.SDK_INT, selectorState())
         val hasMatrix = plan.any { it !in exclusions && it.reportId == DiagnosticProfileMatrix.SCENARIO_ID }
         val profileNeeded = plan.any { it !in exclusions && it.reportId == "selected-profile-https" }
         fun next(effectiveExclusions: Map<DiagnosticPlanItem, DiagnosticPlanPreflight.Exclusion>, selected: ProfileChoice?) {
@@ -389,14 +438,19 @@ class AutomatedDiagnosticsPanel(private val host: Fragment) {
             .setNegativeButton(android.R.string.cancel, null).show()
     }
 
-    private fun exclusionMessage(exclusion: DiagnosticPlanPreflight.Exclusion): String = host.getString(when (exclusion) {
+    private fun exclusionMessageRes(exclusion: DiagnosticPlanPreflight.Exclusion): Int = when (exclusion) {
         DiagnosticPlanPreflight.Exclusion.VPN_REQUIRED -> R.string.automated_preflight_vpn_required
         DiagnosticPlanPreflight.Exclusion.CORE_RUNNING -> R.string.automated_preflight_core_running
         DiagnosticPlanPreflight.Exclusion.CORE_REQUIRED -> R.string.automated_preflight_core_required
+        DiagnosticPlanPreflight.Exclusion.SMART_CONNECT_REQUIRED -> R.string.automated_preflight_smart_connect_required
+        DiagnosticPlanPreflight.Exclusion.SMART_CONNECT_MULTI_REQUIRED -> R.string.automated_preflight_smart_connect_multi_required
         DiagnosticPlanPreflight.Exclusion.ANDROID_VERSION -> R.string.automated_preflight_android
         DiagnosticPlanPreflight.Exclusion.PROFILE_REQUIRED -> R.string.automated_selected_profile_missing
         DiagnosticPlanPreflight.Exclusion.SEPARATE_RUN -> R.string.automated_preflight_separate
-    })
+    }
+
+    private fun exclusionMessage(exclusion: DiagnosticPlanPreflight.Exclusion): String =
+        host.getString(exclusionMessageRes(exclusion))
 
     private fun displayMessage(message: String): String =
         DiagnosticPlanPreflight.Exclusion.entries.firstOrNull { it.code == message }?.let(::exclusionMessage) ?: message
@@ -467,8 +521,9 @@ class AutomatedDiagnosticsPanel(private val host: Fragment) {
         val context = host.requireContext()
         val cases = controller.builtIns
         val conn = connection()
+        val selector = selectorState()
         val singleExclusions = cases.associateWith { item ->
-            DiagnosticPlanPreflight.evaluate(listOf(item), conn, Build.VERSION.SDK_INT)[item]
+            DiagnosticPlanPreflight.evaluate(listOf(item), conn, Build.VERSION.SDK_INT, selector)[item]
         }
         val selectedIds = controller.state.value.plan.mapTo(mutableSetOf()) { it.reportId }
         val groupOrder = if (conn == DiagnosticPlanPreflight.Connection.VPN) {
@@ -642,12 +697,15 @@ class AutomatedDiagnosticsPanel(private val host: Fragment) {
                     val id = item.reportId
                     if (id in selectedIds) {
                         selectedIds.remove(id)
-                    } else if (group == TestGroup.STANDALONE) {
-                        selectedIds.clear()
-                        selectedIds.add(id)
                     } else {
-                        cases.filter { groupOf(it) == TestGroup.STANDALONE }.forEach { selectedIds.remove(it.reportId) }
-                        selectedIds.add(id)
+                        if (group == TestGroup.STANDALONE) {
+                            selectedIds.clear()
+                            selectedIds.add(id)
+                        } else {
+                            cases.filter { groupOf(it) == TestGroup.STANDALONE }.forEach { selectedIds.remove(it.reportId) }
+                            selectedIds.add(id)
+                        }
+                        if (exclusion != null) notify(exclusionMessageRes(exclusion))
                     }
                     syncUi()
                 }
@@ -906,8 +964,48 @@ class AutomatedDiagnosticsPanel(private val host: Fragment) {
         DiagnosticEvidence.DNS_RESOLUTION -> R.string.automated_evidence_dns_resolution
     })
 
+    private fun updateRunningIndicator(
+        b: LayoutAutomatedDiagnosticsBinding,
+        state: AutomatedDiagnosticsController.State,
+        animate: Boolean,
+    ) {
+        val elapsedMs = if (state.currentStartedElapsedMs > 0L) {
+            (SystemClock.elapsedRealtime() - state.currentStartedElapsedMs).coerceAtLeast(0L)
+        } else {
+            0L
+        }
+        val baseStatus = host.getString(
+            R.string.automated_running,
+            (state.completed + 1).coerceAtMost(state.totalRuns),
+            state.totalRuns,
+            name(state.currentReportId),
+        )
+        val fraction = if (state.currentReportId == "resource-timed") {
+            val remainingSec = ((TIMED_RESOURCE_DURATION_MS - elapsedMs + 999L) / 1000L).coerceAtLeast(0L)
+            b.automatedStatus.text = if (remainingSec > 0L) {
+                host.getString(R.string.automated_running_countdown, baseStatus, remainingSec)
+            } else {
+                baseStatus
+            }
+            (elapsedMs.toFloat() / TIMED_RESOURCE_DURATION_MS.toFloat()).coerceIn(0f, 0.98f)
+        } else {
+            val elapsedSec = elapsedMs / 1000L
+            b.automatedStatus.text = if (elapsedSec >= 2L) {
+                host.getString(R.string.automated_running_elapsed, baseStatus, elapsedSec)
+            } else {
+                baseStatus
+            }
+            if (elapsedMs >= 1000L) (elapsedMs.toFloat() / (elapsedMs + 4000f)) * 0.85f else 0f
+        }
+        val targetProgress = (state.completed * PROGRESS_SCALE + (fraction * PROGRESS_SCALE).toInt())
+            .coerceIn(0, b.automatedProgress.max)
+        b.automatedProgress.setProgressCompat(targetProgress, animate)
+    }
+
     private companion object {
         const val MIME = "application/json"
+        const val PROGRESS_SCALE = 100
+        const val TIMED_RESOURCE_DURATION_MS = 33_000L
         // Keeps the selected report across recreation while the system document picker is open.
         var pendingExport: DiagnosticReport? = null
         fun fileName(report: DiagnosticReport) = "automated-diagnostics-${report.startedAtMs}.json"

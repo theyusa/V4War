@@ -35,6 +35,7 @@ object AutomatedDiagnosticsController {
         val plannedChecks: Int = plan.sumOf { item -> item.scenario.steps.count { it.isAssertion } },
         val currentReportId: String = "",
         val aliasLabels: Map<String, String> = emptyMap(),
+        val currentStartedElapsedMs: Long = 0L,
     )
 
     private data class Execution(
@@ -93,7 +94,11 @@ object AutomatedDiagnosticsController {
             val results = mutableListOf<DiagnosticScenarioResult>()
             for (entry in execution) {
                 val item = entry.item
-                mutableState.value = mutableState.value.copy(current = item, currentReportId = entry.reportId)
+                mutableState.value = mutableState.value.copy(
+                    current = item,
+                    currentReportId = entry.reportId,
+                    currentStartedElapsedMs = SystemClock.elapsedRealtime(),
+                )
                 val result = if (entry.exclusion != null) {
                     DiagnosticResultCodec.excluded(item.scenario, entry.reportId, entry.exclusion)
                 } else if (mutableState.value.stopping) {
@@ -115,7 +120,7 @@ object AutomatedDiagnosticsController {
                     } finally { activeToken = null }
                 }
                 results.add(result)
-                mutableState.value = mutableState.value.copy(completed = results.size)
+                mutableState.value = mutableState.value.copy(completed = results.size, currentStartedElapsedMs = 0L)
             }
             val report = DiagnosticReport(startedAt, SystemClock.elapsedRealtime() - started,
                 BuildConfig.VERSION_NAME, Build.VERSION.SDK_INT, Build.SUPPORTED_ABIS.firstOrNull().orEmpty(), results.toList())

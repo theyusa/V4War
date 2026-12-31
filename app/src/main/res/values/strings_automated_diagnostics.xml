@@ -29,6 +29,8 @@
     <string name="automated_results">View results</string>
     <string name="automated_plan_summary">%1$d tests · %2$d checks</string>
     <string name="automated_running">Running %1$d of %2$d · %3$s</string>
+    <string name="automated_running_countdown">%1$s · %2$ds left</string>
+    <string name="automated_running_elapsed">%1$s · %2$ds</string>
     <string name="automated_stopping">Stopping after the current native check. No further checks will be started after cancellation is received.</string>
     <string name="automated_complete">%1$d/%2$d tests passed · %3$d/%4$d checks passed</string>
     <string name="automated_choose_empty">Select at least one test.</string>
@@ -127,4 +129,6 @@
     <string name="automated_choose_compatible">Use compatible</string>
     <string name="automated_resource_timed">30s resource sample</string>
     <string name="automated_preflight_core_required">Requires a running core.</string>
+    <string name="automated_preflight_smart_connect_required">Requires a running Smart Connect profile.</string>
+    <string name="automated_preflight_smart_connect_multi_required">Requires a non-balancing Smart Connect profile with at least 2 members.</string>
 </resources>

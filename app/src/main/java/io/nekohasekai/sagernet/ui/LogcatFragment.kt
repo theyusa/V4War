@@ -176,7 +176,11 @@ class LogcatFragment : ToolbarFragment(R.layout.layout_logcat),
         toolbar?.setTitle(R.string.menu_log)
         toolbar?.inflateMenu(R.menu.logcat_menu)
         toolbar?.stylePillActions()
-        toolbar?.menu?.let(::enableLogMenuIcons)
+        toolbar?.menu?.findItem(R.id.action_log_more)?.let { more ->
+            more.actionView?.setHapticClickListener { anchor ->
+                more.subMenu?.let { showLogOverflow(anchor, it) }
+            }
+        }
         toolbar?.setOnMenuItemClickListener(this)
         toolbar?.menu?.findItem(R.id.action_hide_sensitive)?.isChecked = DataStore.logExportRedact
         toolbar?.menu?.findItem(R.id.action_hide_destinations)?.isChecked = hideDestinations
@@ -878,14 +882,23 @@ class LogcatFragment : ToolbarFragment(R.layout.layout_logcat),
         return true
     }
 
-    private fun enableLogMenuIcons(menu: Menu) {
-        runCatching {
-            val method = menu.javaClass.getMethod("setOptionalIconsVisible", Boolean::class.javaPrimitiveType)
-            method.isAccessible = true
-            method.invoke(menu, true)
+    private fun showLogOverflow(anchor: View, menu: Menu) {
+        if (!anchor.isAttachedToWindow) return
+        val items = (0 until menu.size()).map { menu.getItem(it) }.filter { it.isVisible }
+        val choices = items.map { item ->
+            AtlasChoice(
+                name = item.title ?: "",
+                destructive = item.itemId == R.id.action_clear_logcat,
+                divider = item.itemId == R.id.action_hide_sensitive,
+                menuItem = item,
+            )
         }
-        for (index in 0 until menu.size()) {
-            menu.getItem(index).subMenu?.let(::enableLogMenuIcons)
+        anchor.atlasOverflow(choices) { index ->
+            val item = items[index]
+            onMenuItemClick(item)
+            if (item.isCheckable) {
+                showLogOverflow(anchor, menu)
+            }
         }
     }
 

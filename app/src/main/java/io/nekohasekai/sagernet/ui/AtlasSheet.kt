@@ -3,6 +3,7 @@ package io.nekohasekai.sagernet.ui
 import io.nekohasekai.sagernet.utils.setHapticClickListener
 import android.content.Context
 import android.content.res.ColorStateList
+import android.graphics.Rect
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.graphics.drawable.RippleDrawable
@@ -365,6 +366,38 @@ internal fun View.atlasOverflow(
         textWidth + label.paddingLeft + label.paddingRight + space(0) + space(2)
     } ?: return
     val contentWidth = widest + list.paddingLeft + list.paddingRight + dp(2)
-    popup.width = if (matchAnchor) width else minOf(maxWidth, maxOf(dp(158), contentWidth))
-    popup.showAsDropDown(this, 0, 0, Gravity.END)
+    val popupWidth = if (matchAnchor) width else minOf(maxWidth, maxOf(dp(158), contentWidth))
+    popup.width = popupWidth
+    list.measure(
+        View.MeasureSpec.makeMeasureSpec(popupWidth, View.MeasureSpec.EXACTLY),
+        View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED),
+    )
+    val desiredHeight = list.measuredHeight
+    val displayFrame = Rect()
+    getWindowVisibleDisplayFrame(displayFrame)
+    val anchorScreen = IntArray(2)
+    getLocationOnScreen(anchorScreen)
+    val anchorWin = IntArray(2)
+    getLocationInWindow(anchorWin)
+    val margin = dp(8)
+    val spaceBelow = (displayFrame.bottom - (anchorScreen[1] + height) - margin).coerceAtLeast(0)
+    val spaceAbove = (anchorScreen[1] - displayFrame.top - margin).coerceAtLeast(0)
+    if (desiredHeight > spaceBelow && spaceAbove > spaceBelow) {
+        val popupHeight = minOf(desiredHeight, spaceAbove).coerceAtLeast(dp(48))
+        popup.height = popupHeight
+        val offsetX = anchorScreen[0] - anchorWin[0]
+        val offsetY = anchorScreen[1] - anchorWin[1]
+        val winLeft = displayFrame.left - offsetX
+        val winTop = displayFrame.top - offsetY
+        val winRight = displayFrame.right - offsetX
+        val rawX = if (layoutDirection == View.LAYOUT_DIRECTION_RTL) anchorWin[0] else anchorWin[0] + width - popupWidth
+        val x = rawX.coerceIn(winLeft + margin, (winRight - popupWidth - margin).coerceAtLeast(winLeft + margin))
+        val y = (anchorWin[1] - popupHeight - dp(4)).coerceAtLeast(winTop + margin)
+        popup.showAtLocation(this, Gravity.TOP or Gravity.START, x, y)
+    } else {
+        if (desiredHeight > spaceBelow) {
+            popup.height = spaceBelow.coerceAtLeast(dp(48))
+        }
+        popup.showAsDropDown(this, 0, 0, Gravity.END)
+    }
 }
