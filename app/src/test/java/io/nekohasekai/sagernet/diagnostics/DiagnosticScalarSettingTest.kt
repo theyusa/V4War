@@ -65,4 +65,24 @@ class DiagnosticScalarSettingTest {
         val results = DiagnosticScenarioRunner.run(plan, baseline)
         assertTrue(results.toString(), results.all { it.status == DiagnosticStatus.PASS })
     }
+
+    @Test fun effectiveStackForcesGvisorWhenPerAppIncludeOmitsOwnPackage() {
+        for (stack in listOf("system", "mixed")) {
+            val baseline = GeneratorSettings(
+                vpnMode = true,
+                perAppEnabled = true,
+                perAppBypass = false,
+                mixedInboundEnabled = true,
+                ownPackageName = "tr.theyusa.v4war",
+                perAppPackages = listOf("org.telegram.messenger"),
+                tunStack = stack,
+            )
+            val plan = scenario(
+                step("assert_setting", "tun_stack", "\"$stack\""),
+                step("assert_config", "tun.stack", "\"gvisor\""),
+            )
+            val results = DiagnosticScenarioRunner.run(plan, baseline)
+            assertTrue("Expected gvisor fallback for include mode with $stack: $results", results.all { it.status == DiagnosticStatus.PASS })
+        }
+    }
 }

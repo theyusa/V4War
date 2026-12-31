@@ -923,11 +923,16 @@ class ConfigGenerator @JvmOverloads constructor(
         if (settings.vpnRedirect) tun["auto_redirect"] = true
         tun["mtu"] = if (settings.hiddenRootTun) ROOT_HIDDEN_TUN_MTU else settings.tunMtu
         tun["strict_route"] = settings.tunStrictRoute
-        // External plugin binaries run under V4War's UID, which VpnService excludes from TUN; the kernel-backed
+        // External plugin binaries run under V4War's UID, which VpnService excludes from TUN; likewise Per-App
+        // bypass containing V4War or Per-App include omitting V4War keeps V4War outside TUN. The kernel-backed
         // system/mixed TCP listener drops SYN-ACKs across that UID boundary, so force pure-userspace gvisor stack.
-        val excludesSelf = state.usesExternalPlugin ||
-            (settings.perAppEnabled && settings.perAppBypass && settings.ownPackageName.isNotEmpty() &&
-                settings.perAppPackages.any { it.trim() == settings.ownPackageName })
+        val packages = perAppList()
+        val ownPkg = settings.ownPackageName
+        val selfExcludedByPerApp = settings.perAppEnabled && packages.isNotEmpty() && ownPkg.isNotEmpty() && when {
+            settings.perAppBypass -> packages.any { it == ownPkg }
+            else -> settings.mixedInboundEnabled && packages.none { it == ownPkg }
+        }
+        val excludesSelf = state.usesExternalPlugin || selfExcludedByPerApp
         val effectiveStack = when {
             settings.hiddenRootTun || excludesSelf -> "gvisor"
             settings.tunStack.isNotEmpty() -> settings.tunStack
@@ -943,7 +948,6 @@ class ConfigGenerator @JvmOverloads constructor(
         // and connections to it are hijacked into the DNS module; "disabled" would leave apps on the LAN resolver,
         // which the bypassed private ranges keep outside the tun (fork docs/configuration/inbound/tun.md, dns_mode).
         tun["dns_mode"] = "hijack"
-        val packages = perAppList()
         if (packages.isNotEmpty()) {
             tun[if (settings.perAppBypass) "exclude_package" else "include_package"] = JsonValues.stringArray(packages)
         }
