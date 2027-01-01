@@ -13,6 +13,10 @@ runs:
         go-version-file: core/core/go.mod
         cache: ${{ env.V4WAR_COLD_BUILD != 'true' }}
         cache-dependency-path: core/core/go.sum
+    - name: Mark Go module cache restored
+      if: env.V4WAR_COLD_BUILD != 'true'
+      shell: bash
+      run: echo "V4WAR_GO_MOD_CACHED=true" >> "$GITHUB_ENV"
     - name: Run Go tests with Android features
       shell: bash
       working-directory: core/core

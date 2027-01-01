@@ -83,7 +83,7 @@ runs:
         go-version: '1.27.4'
         cache: false
     - name: Go module cache
-      if: env.V4WAR_COLD_BUILD != 'true' && steps.cache.outputs.cache-hit != 'true' && steps.release.outputs.downloaded != 'true'
+      if: env.V4WAR_COLD_BUILD != 'true' && env.V4WAR_GO_MOD_CACHED != 'true' && steps.cache.outputs.cache-hit != 'true' && steps.release.outputs.downloaded != 'true'
       uses: actions/cache@v6
       with:
         path: ~/go/pkg/mod
