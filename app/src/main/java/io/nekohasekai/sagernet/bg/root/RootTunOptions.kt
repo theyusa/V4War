@@ -42,15 +42,26 @@ class RootTunOptions private constructor(
     fun json(network: Network?, tetherInterfaces: List<String>): String {
         val tether = DataStore.rootTether
         val hotspotOnly = tether && DataStore.rootHotspotOnly
-        val capture = when {
-            hotspotOnly -> emptyList()
-            includePackages.isNotEmpty() -> ranges(uidsOf(includePackages, users))
-            else -> users.map { base(it) + FIRST_APP_UID..base(it) + LAST_APP_UID }
+        val ownAppId = Process.myUid() % PackageCache.PER_USER_RANGE
+        val selection = resolveUidSelection(
+            hotspotOnly = hotspotOnly,
+            includePackages = includePackages,
+            excludePackages = excludePackages,
+            users = users,
+            ownAppId = ownAppId,
+            resolveAppId = Companion::lookupAppId,
+        )
+        if (selection.missingInclude.isNotEmpty()) {
+            Logs.w("RootUidTrace stage=include missing=${selection.missingInclude}")
         }
-        val exclude = when {
-            hotspotOnly || includePackages.isNotEmpty() -> emptyList()
-            else -> ranges(uidsOf(excludePackages, users))
+        if (selection.missingExclude.isNotEmpty()) {
+            Logs.w("RootUidTrace stage=exclude missing=${selection.missingExclude}")
         }
+        if (!hotspotOnly && includePackages.isNotEmpty() && selection.capture.isEmpty()) {
+            throw IllegalStateException("Per-app include resolved to no installed UIDs: $includePackages")
+        }
+        val capture = selection.capture
+        val exclude = selection.exclude
         val json = JSONObject()
         if (tproxyPort > 0) {
             json.put("tproxy_port", tproxyPort).put("dns_port", dnsPort)
@@ -167,21 +178,75 @@ class RootTunOptions private constructor(
                 .toString()
         }
 
+        /** Resolved capture/exclude ranges for one root session, plus any package names not found. */
+        internal data class UidSelection(
+            val capture: List<IntRange>,
+            val exclude: List<IntRange>,
+            val missingInclude: List<String> = emptyList(),
+            val missingExclude: List<String> = emptyList(),
+        )
+
+        /**
+         * Pure UID range resolver shared by runtime and unit tests.
+         * - `hotspotOnly`: captures no app UIDs (only tether interfaces).
+         * - `includePackages`: captures only resolved app UIDs across [users], excluding [ownAppId].
+         * - Otherwise: captures regular apps and Android 13+ SDK sandboxes (`10000..29999`) per user.
+         */
+        internal fun resolveUidSelection(
+            hotspotOnly: Boolean,
+            includePackages: List<String>,
+            excludePackages: List<String>,
+            users: List<Int>,
+            ownAppId: Int,
+            resolveAppId: (String) -> Int?,
+        ): UidSelection {
+            if (hotspotOnly) return UidSelection(emptyList(), emptyList())
+            val normalizedUsers = users.distinct().sorted()
+            val normalizedInclude = includePackages.map(String::trim).filter(String::isNotEmpty).distinct()
+            if (normalizedInclude.isNotEmpty()) {
+                val missing = ArrayList<String>()
+                val appIds = sortedSetOf<Int>()
+                for (name in normalizedInclude) {
+                    val appId = resolveAppId(name)?.takeIf { it >= 0 }
+                    if (appId == null) {
+                        missing.add(name)
+                    } else if (appId != ownAppId) {
+                        appIds.add(appId)
+                    }
+                }
+                val uids = normalizedUsers.flatMap { user -> appIds.map { base(user) + it } }
+                return UidSelection(capture = ranges(uids), exclude = emptyList(), missingInclude = missing)
+            }
+            val capture = normalizedUsers.map { base(it) + FIRST_APP_UID..base(it) + LAST_APP_UID }
+            val normalizedExclude = excludePackages.map(String::trim).filter(String::isNotEmpty).distinct()
+            val missingExclude = ArrayList<String>()
+            val excludedAppIds = sortedSetOf<Int>()
+            for (name in normalizedExclude) {
+                val appId = resolveAppId(name)?.takeIf { it >= 0 }
+                if (appId == null) missingExclude.add(name) else excludedAppIds.add(appId)
+            }
+            val excludeUids = normalizedUsers.flatMap { user -> excludedAppIds.map { base(user) + it } }
+            return UidSelection(capture = capture, exclude = ranges(excludeUids), missingExclude = missingExclude)
+        }
+
+        /** Looks up a package's appId in [PackageCache], falling back to PackageManager for newly installed apps. */
+        private fun lookupAppId(name: String): Int? {
+            val snapshot = PackageCache.snapshot()
+            val cached = snapshot.packageMap[name] ?: snapshot.installedPackages[name]?.applicationInfo?.uid
+            if (cached != null && cached >= 0) return cached % PackageCache.PER_USER_RANGE
+            return try {
+                val uid = SagerNet.application.packageManager.getPackageUid(name, 0)
+                if (uid >= 0) uid % PackageCache.PER_USER_RANGE else null
+            } catch (_: Exception) {
+                null
+            }
+        }
+
         private fun base(user: Int) = user * PackageCache.PER_USER_RANGE
 
         private fun selfRanges(users: List<Int>): List<IntRange> {
             val appId = Process.myUid() % PackageCache.PER_USER_RANGE
             return ranges(users.map { base(it) + appId })
-        }
-
-        /** The packages' uids in every user: an app id is the same in each, and the listing has other users' too. */
-        private fun uidsOf(packages: List<String>, users: List<Int>): List<Int> {
-            val snapshot = PackageCache.snapshot()
-            val appIds = packages.mapNotNullTo(sortedSetOf()) { name ->
-                (snapshot.packageMap[name] ?: snapshot.installedPackages[name]?.applicationInfo?.uid)
-                    ?.rem(PackageCache.PER_USER_RANGE)
-            }
-            return users.flatMap { user -> appIds.map { base(user) + it } }
         }
 
         private fun ranges(uids: Collection<Int>): List<IntRange> {
