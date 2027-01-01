@@ -1641,7 +1641,8 @@ class ConfigGenerator @JvmOverloads constructor(
 
     private fun addByeDpiResolver(state: BuildState) {
         val targets = state.outbounds.filterIsInstance<JsonObject>().filter {
-            it.string("type") == "byedpi" && !it.contains("detour") && !it.contains("domain_resolver")
+            it.string("type") == "byedpi" && !it.contains("detour") &&
+                (!it.contains("domain_resolver") || it.obj("domain_resolver").string("server") == Tags.DNS_DIRECT)
         }
         if (targets.isEmpty() || DnsServers.splitDnsAddresses(settings.directDns).size != 1) return
         val servers = state.coreConfig.obj("dns").array("servers")
@@ -1658,9 +1659,10 @@ class ConfigGenerator @JvmOverloads constructor(
             "servers" to JsonArray.of(Tags.DNS_DIRECT, "dns-byedpi-https"),
         ))
         targets.forEach { outbound ->
-            outbound["domain_resolver"] = directDomainResolver(buildContext).apply {
-                this["server"] = "dns-byedpi"
-            }
+            val resolver = if (outbound.contains("domain_resolver")) outbound.obj("domain_resolver")
+                else directDomainResolver(buildContext)
+            resolver["server"] = "dns-byedpi"
+            outbound["domain_resolver"] = resolver
         }
     }
 

@@ -3739,4 +3739,5 @@
     <string name="settings_badge_blocked">已封鎖</string>
     <string name="settings_badge_lockdown">已鎖定</string>
     <string name="settings_badge_scale">預設 · 100%</string>
+    <string name="ss2022_clock_hint">請檢查裝置的自動時間設定和伺服器時鐘。約 30 秒的時間差可能導致 Shadowsocks 2022 連線中斷。</string>
 </resources>

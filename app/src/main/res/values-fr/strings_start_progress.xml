@@ -14,4 +14,16 @@
     <string name="start_info_missing">Fichier manquant · %1$s</string>
     <string name="ad_srs_scope">À la reconnexion, les connexions correspondantes sont bloquées. La désactivation ou la pause de la protection DNS et les domaines autorisés ne modifient pas ces règles.</string>
     <string name="start_info_wait">Le VPN attend que les règles soient prêtes.</string>
+    <string name="start_info_ready_summary">%1$,d règles de blocage des publicités et de sécurité sont prêtes.</string>
+    <string name="profiler_clear_confirm">Supprimer tous les enregistrements du profileur ?</string>
+    <string name="profiler_export_hint">Les enregistrements peuvent contenir des informations de connexion sensibles. Enregistrer les entrées visibles dans un fichier texte ?</string>
+    <string name="profiler_export_failed">Impossible d’enregistrer les données du profileur.</string>
+    <string name="conn_history_title">Historique des connexions</string>
+    <string name="conn_history_keep">Conserver les connexions fermées</string>
+    <string name="conn_history_minutes">Durée de conservation (minutes)</string>
+    <string name="conn_history_limit">Nombre maximal de connexions fermées</string>
+    <string name="conn_history_clear">Effacer l’historique</string>
+    <string name="conn_history_clear_confirm">Effacer les connexions fermées de l’historique ? Les connexions actives resteront ouvertes.</string>
+    <string name="conn_history_error">Impossible de mettre à jour l’historique des connexions.</string>
+    <string name="conn_history_cleared">Historique des connexions effacé.</string>
 </resources>

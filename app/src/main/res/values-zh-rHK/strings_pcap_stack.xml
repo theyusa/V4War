@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="pcap_stack_requirement">PCAP 需要且只可有一個使用系統協定堆疊的 TUN 介面。其他設定下不會錄製。</string>
+</resources>

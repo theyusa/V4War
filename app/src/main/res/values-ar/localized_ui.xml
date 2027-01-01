@@ -1336,7 +1336,22 @@
     <string name="profiles_show_security">حالة الأمان</string>
     <string name="profiles_show_core">محرك النواة (Xray / sing-box)</string>
     <string name="enable_pcap">تفعيل تسجيل PCAP</string>
-    <string name="enable_pcap_sum">حفظ حركة VPN الخام في ملفات Wireshark .pcap ضمن Android/data/…/files/pcap</string>
+    <string name="enable_pcap_sum">حفظ حركة VPN الخام في ملفات Wireshark .pcap ضمن Android/data/…/files/pcap. يشغل مساحة تخزين تصل إلى %1$d MiB لكل ملف و%2$d MiB إجمالاً.</string>
+    <string name="pcap_manage">تسجيلات PCAP</string>
+    <string name="pcap_limits">حدود التسجيل</string>
+    <string name="pcap_file_limit">لكل ملف (MiB)</string>
+    <string name="pcap_total_limit">الإجمالي (MiB)</string>
+    <string name="pcap_limit_error">اختر حدًا للملف بين 1 و1024 MiB. يجب ألا يقل الحد الإجمالي عن حد الملف وألا يتجاوز 4096 MiB.</string>
+    <string name="pcap_next_session">تُطبَّق التغييرات عند إعادة تشغيل VPN. تُحذف أقدم التسجيلات لإخلاء مساحة.</string>
+    <string name="pcap_no_files">لا توجد تسجيلات بعد</string>
+    <string name="pcap_active">التسجيل النشط</string>
+    <string name="pcap_share_warning">قد يتضمن هذا التسجيل بيانات شبكة حساسة. هل تريد مشاركته؟</string>
+    <string name="pcap_delete_confirm">هل تريد حذف هذا التسجيل؟</string>
+    <string name="pcap_share_failed">تعذرت مشاركة التسجيل</string>
+    <string name="pcap_clear_closed">حذف تسجيلات PCAP المنتهية</string>
+    <string name="pcap_storage_summary">الحجم الإجمالي: %1$s. يُحتفظ بالتسجيل النشط.</string>
+    <string name="pcap_clear_success">تم حذف تسجيلات PCAP المنتهية.</string>
+    <string name="pcap_clear_failed">تعذر حذف بعض تسجيلات PCAP.</string>
     <string-array name="ruleset_update_interval_entries">
         <item>@string/sub_version_auto</item>
         <item>12 ساعة</item>

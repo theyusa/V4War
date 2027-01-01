@@ -12,6 +12,10 @@ import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
 import android.os.Debug
 import android.os.Handler
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.fragment.app.viewModels
+import androidx.lifecycle.ViewModel
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import android.os.Looper
 import android.os.SystemClock
 import android.text.format.Formatter
@@ -50,6 +54,8 @@ import io.nekohasekai.sagernet.aidl.LiveStatsBatch
 import io.nekohasekai.sagernet.bg.BaseService
 import io.nekohasekai.sagernet.bg.SingBoxApiClient
 import io.nekohasekai.sagernet.database.DataStore
+import io.nekohasekai.sagernet.database.ConnectionHistory
+import com.google.android.material.materialswitch.MaterialSwitch
 import io.nekohasekai.sagernet.databinding.ItemAppPickerRowBinding
 import io.nekohasekai.sagernet.databinding.ItemStatRowBinding
 import io.nekohasekai.sagernet.databinding.ItemStatRuleCardBinding
@@ -133,7 +139,7 @@ class StatisticsFragment : ToolbarFragment(R.layout.layout_statistics) {
         IP("IP ▾"),
     }
 
-    private data class ProfilerEvent(
+    internal data class ProfilerEvent(
         val id: String,
         val timestampMs: Long,
         val timeText: String,
@@ -176,7 +182,7 @@ class StatisticsFragment : ToolbarFragment(R.layout.layout_statistics) {
     private val renderRunnable = Runnable {
         renderScheduled = false
         lastRenderMs = SystemClock.elapsedRealtime()
-        if (!paused && isAdded && view != null) {
+        if (isAdded && view != null) {
             renderActiveTab()
         }
     }
@@ -184,9 +190,19 @@ class StatisticsFragment : ToolbarFragment(R.layout.layout_statistics) {
     private var activeTab = TAB_OVERVIEW
     private var sortByTraffic = true
     private var showClosedConns = true
-    private var paused = false
-    private var profilerRecording = false
-    private var profilerStartedAtMs = 0L
+    private var historyPolicy = ConnectionHistory()
+    class ProfilerState : ViewModel() {
+        internal val session = ProfilerSession()
+        internal val events = ArrayDeque<ProfilerEvent>()
+        internal var export: String? = null
+    }
+
+    private val profiler by viewModels<ProfilerState>()
+    private val profilerEvents get() = profiler.events
+    private val session get() = profiler.session
+    private val profilerRecording get() = session.recording
+    private var clientIdentity: Any? = null
+
     private var profilerKeepMinutes = 10
     private var profilerMode = ProfilerMode.STREAM
 
@@ -203,12 +219,12 @@ class StatisticsFragment : ToolbarFragment(R.layout.layout_statistics) {
     private var totalConnsSeen = 0
 
     private var sessionStartedTimeStr = ""
-    private var lastDnsTimestampSeen = 0L
+
 
     private val expandedRules = HashSet<String>()
     private val chartDownBuf = FloatArray(TrafficSpeedChartView.MAX_POINTS)
     private val chartUpBuf = FloatArray(TrafficSpeedChartView.MAX_POINTS)
-    private val profilerEvents = ArrayDeque<ProfilerEvent>()
+
     private val profilerTimeFmt = SimpleDateFormat("HH:mm:ss", Locale.US)
     private val hmFmt = SimpleDateFormat("HH:mm", Locale.US)
     private val fullTimeFmt = SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.US)
@@ -234,19 +250,22 @@ class StatisticsFragment : ToolbarFragment(R.layout.layout_statistics) {
         binding.statsListRecycler.adapter = listAdapter
         binding.statsListRecycler.applyListInsets()
         binding.statsOverviewScroll.applyListInsets()
+        binding.pcapRecordings.setOnClickListener {
+            PcapDialog().show(childFragmentManager, "pcap")
+        }
 
         setupControls()
 
         viewLifecycleOwner.lifecycleScope.launch {
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
                 try {
-                    ensureApiClient()
+                    historyPolicy = withContext(Dispatchers.IO) { DataStore.connectionHistory }
+                    updateHistoryButtonTint()
                     while (isActive) {
                         ensureApiClient()
-                        if (!paused) {
-                            pullLiveStatsAndDns()
-                            renderActiveTab()
-                        }
+                        apiClient?.expireHistory()
+                        pullLiveStatsAndDns()
+                        renderActiveTab()
                         delay(POLL_MS)
                     }
                 } finally {
@@ -268,6 +287,7 @@ class StatisticsFragment : ToolbarFragment(R.layout.layout_statistics) {
         mainHandler.removeCallbacks(renderRunnable)
         renderScheduled = false
         apiClient?.stop()
+        clientIdentity = null
         apiClient = null
         apiPortBound = 0
         apiSecretBound = ""
@@ -277,7 +297,7 @@ class StatisticsFragment : ToolbarFragment(R.layout.layout_statistics) {
 
     private fun scheduleRender() {
         mainHandler.post {
-            if (paused || !isAdded || view == null || renderScheduled) return@post
+            if (!isAdded || view == null || renderScheduled) return@post
             val elapsed = SystemClock.elapsedRealtime() - lastRenderMs
             val wait = (RENDER_THROTTLE_MS - elapsed).coerceAtLeast(0L)
             renderScheduled = true
@@ -293,10 +313,11 @@ class StatisticsFragment : ToolbarFragment(R.layout.layout_statistics) {
         profilerTimeFmt.format(Date(ms))
     }
 
-    private fun ensureApiClient() {
+    private suspend fun ensureApiClient() {
         val connected = DataStore.serviceState == BaseService.State.Connected
-        val port = DataStore.coreBoxApiPort
-        val secret = DataStore.coreBoxApiSecret
+        val (port, secret) = if (connected) withContext(Dispatchers.IO) {
+            DataStore.coreBoxApiPort to DataStore.coreBoxApiSecret
+        } else 0 to ""
         if (!connected || port <= 0) {
             if (apiClient != null) {
                 stopApiClient()
@@ -308,23 +329,32 @@ class StatisticsFragment : ToolbarFragment(R.layout.layout_statistics) {
         apiPortBound = port
         apiSecretBound = secret
         sessionStartedTimeStr = hmFmt.format(Date())
+        val identity = Any()
+        clientIdentity = identity
+        val capture = session
         apiClient = SingBoxApiClient(
             port = port,
             secret = secret,
             onConnectionsUpdated = { list, seen ->
                 latestConns = list
                 totalConnsSeen = seen
-                if (!paused) scheduleRender()
+                scheduleRender()
             },
             onConnectionEvent = { evType, conn ->
-                if (profilerRecording) {
-                    recordProfilerEvent(evType, conn)
-                    if (!paused && activeTab == TAB_PROFILER) {
-                        scheduleRender()
+                capture.token?.let { batch ->
+                    mainHandler.post {
+                        val time = if (evType == SingBoxApiClient.EventType.CLOSED) conn.closedAtMs else conn.createdAtMs
+                        if (clientIdentity === identity && capture.acceptsConnection(batch, time) && view != null) {
+                            recordProfilerEvent(evType, conn)
+                            if (activeTab == TAB_PROFILER) scheduleRender()
+                        }
                     }
                 }
             },
-        ).also { it.start() }
+        ).also {
+            it.updateHistory(historyPolicy)
+            it.start()
+        }
     }
 
     private fun recordProfilerEvent(evType: SingBoxApiClient.EventType, conn: SingBoxApiClient.ConnectionInfo) {
@@ -357,25 +387,13 @@ class StatisticsFragment : ToolbarFragment(R.layout.layout_statistics) {
     }
 
     private fun addProfilerEvent(ev: ProfilerEvent) {
-        synchronized(profilerEvents) {
-            profilerEvents.addFirst(ev)
-            pruneProfilerEventsLocked()
-        }
+        profilerEvents.addFirst(ev)
+        while (profilerEvents.size > MAX_PROFILER_EVENTS) profilerEvents.removeLast()
     }
 
     private fun pruneProfilerEvents() {
-        synchronized(profilerEvents) {
-            pruneProfilerEventsLocked()
-        }
-    }
-
-    private fun pruneProfilerEventsLocked() {
         val cutoff = System.currentTimeMillis() - profilerKeepMinutes * 60_000L
-        while (profilerEvents.size > MAX_PROFILER_EVENTS ||
-            (profilerEvents.isNotEmpty() && profilerEvents.last().timestampMs < cutoff)
-        ) {
-            profilerEvents.removeLast()
-        }
+        profilerEvents.removeAll { it.timestampMs < cutoff }
     }
 
     private fun setupControls() {
@@ -395,12 +413,7 @@ class StatisticsFragment : ToolbarFragment(R.layout.layout_statistics) {
         binding.statsCardConnsTap.setOnClickListener { binding.statsTabs.getTabAt(TAB_CONNS)?.select() }
         binding.statsCardMemoryTap.setHapticClickListener { showMemorySheet() }
 
-        binding.btnConnsHistory.setOnClickListener {
-            showClosedConns = !showClosedConns
-            HapticHelper.switchChanged(it, showClosedConns)
-            updateHistoryButtonTint()
-            renderActiveTab()
-        }
+        binding.btnConnsHistory.setHapticClickListener { showHistorySettings() }
         updateHistoryButtonTint()
 
         binding.statsConnsSort.addOnButtonCheckedListener { group, checkedId, isChecked ->
@@ -418,25 +431,17 @@ class StatisticsFragment : ToolbarFragment(R.layout.layout_statistics) {
         binding.btnCloseAllConns.setHapticClickListener { closeAllConnections() }
 
         binding.btnProfilerToggle.setOnClickListener {
-            profilerRecording = !profilerRecording
+            session.transition(!profilerRecording, false, SystemClock.elapsedRealtime(), System.currentTimeMillis())
             HapticHelper.switchChanged(it, profilerRecording)
-            if (profilerRecording) {
-                profilerStartedAtMs = System.currentTimeMillis()
-                lastDnsTimestampSeen = System.currentTimeMillis() - 10_000L
-                latestConns.filter { it.closedAtMs == 0L }.take(30).forEach { c ->
-                    recordProfilerEvent(SingBoxApiClient.EventType.NEW, c)
-                }
-            }
-            updateProfilerBanner()
             renderActiveTab()
         }
 
         binding.btnProfilerPause.setOnClickListener {
-            paused = !paused
-            HapticHelper.switchChanged(it, paused)
-            binding.btnProfilerPause.setImageResource(
-                if (paused) R.drawable.ic_baseline_play_arrow_24 else R.drawable.ic_baseline_pause_24
-            )
+            if (profilerRecording) {
+                session.transition(true, !session.paused, SystemClock.elapsedRealtime(), System.currentTimeMillis())
+                HapticHelper.switchChanged(it, session.paused)
+                renderActiveTab()
+            }
         }
 
         binding.btnProfilerWindow.setOnClickListener {
@@ -511,13 +516,36 @@ class StatisticsFragment : ToolbarFragment(R.layout.layout_statistics) {
         binding.btnProfilerFilter.setHapticClickListener { showProfilerFilterSheet() }
 
         binding.btnProfilerExport.setHapticClickListener {
-            val snapshot = synchronized(profilerEvents) { profilerEvents.toList() }
-            val text = snapshot.joinToString("\n") {
-                "${it.timeText} [${it.proto}] ${it.title} (${it.pkgName.ifEmpty { "system" }}) -> ${it.subtitle}"
+            val rows = filteredProfilerEvents()
+            if (rows.isNotEmpty() && profiler.export == null) {
+                MaterialAlertDialogBuilder(requireContext())
+                    .setTitle(R.string.action_export_file)
+                    .setMessage(R.string.profiler_export_hint)
+                    .setNegativeButton(android.R.string.cancel, null)
+                    .setPositiveButton(R.string.action_export_file) { _, _ ->
+                        profiler.export = rows.joinToString("\n") { row ->
+                            profilerLine(row.timestampMs, row.timeText, row.proto, row.badge, row.title,
+                                row.pkgName, row.subtitle, row.domain, row.destIp, row.rule, row.outbound)
+                        }
+                        try {
+                            exportDocument.launch("V4War-profiler-${System.currentTimeMillis()}.txt")
+                        } catch (_: android.content.ActivityNotFoundException) {
+                            profiler.export = null
+                            safeSnackbar(getString(R.string.profiler_export_failed))
+                        }
+                    }.show()
             }
-            val cm = requireContext().getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-            cm.setPrimaryClip(ClipData.newPlainText("Profiler Events", text))
-            safeSnackbar(getString(R.string.log_copied_count, snapshot.size))
+        }
+        binding.btnProfilerClear.setHapticClickListener {
+            MaterialAlertDialogBuilder(requireContext())
+                .setMessage(R.string.profiler_clear_confirm)
+                .setNegativeButton(android.R.string.cancel, null)
+                .setPositiveButton(R.string.clear_logcat) { _, _ ->
+                    session.transition(profilerRecording, session.paused, SystemClock.elapsedRealtime(),
+                        System.currentTimeMillis(), reset = true)
+                    profilerEvents.clear()
+                    renderActiveTab()
+                }.show()
         }
 
         styleChartLegendDots()
@@ -547,9 +575,89 @@ class StatisticsFragment : ToolbarFragment(R.layout.layout_statistics) {
         return if (ctx.theme.resolveAttribute(attr, tv, true)) tv.data else fallback
     }
 
+    private fun showHistorySettings() {
+        val ctx = requireContext()
+        val policy = historyPolicy
+        val content = LinearLayout(ctx).apply {
+            orientation = LinearLayout.VERTICAL
+            val inset = (24 * resources.displayMetrics.density).toInt()
+            setPadding(inset, inset / 2, inset, 0)
+        }
+        fun toggle(label: Int, checked: Boolean) = MaterialSwitch(ctx).apply {
+            setText(label)
+            isChecked = checked
+            content.addView(this, -1, -2)
+        }
+        fun picker(label: Int, choices: List<Int>, value: Int): android.widget.Spinner {
+            val title = android.widget.TextView(ctx).apply { setText(label) }
+            content.addView(title)
+            return android.widget.Spinner(ctx).apply {
+                id = View.generateViewId()
+                title.labelFor = id
+                adapter = android.widget.ArrayAdapter(ctx, android.R.layout.simple_spinner_dropdown_item, choices)
+                setSelection(choices.indexOf(value))
+                minimumHeight = (48 * resources.displayMetrics.density).toInt()
+                content.addView(this, -1, -2)
+            }
+        }
+        val keep = toggle(R.string.conn_history_keep, policy.enabled)
+        val show = toggle(R.string.stats_show_closed, showClosedConns)
+        val minutes = picker(R.string.conn_history_minutes, ConnectionHistory.durations, policy.minutes)
+        val limit = picker(R.string.conn_history_limit, ConnectionHistory.limits, policy.limit)
+        fun refresh() {
+            show.isEnabled = keep.isChecked
+            minutes.isEnabled = keep.isChecked
+            limit.isEnabled = keep.isChecked
+        }
+        refresh()
+        keep.setOnCheckedChangeListener { _, _ -> refresh() }
+        MaterialAlertDialogBuilder(ctx)
+            .setTitle(R.string.conn_history_title)
+            .setView(android.widget.ScrollView(ctx).apply { addView(content) })
+            .setNegativeButton(android.R.string.cancel, null)
+            .setNeutralButton(R.string.conn_history_clear) { _, _ ->
+                MaterialAlertDialogBuilder(ctx)
+                    .setMessage(R.string.conn_history_clear_confirm)
+                    .setNegativeButton(android.R.string.cancel, null)
+                    .setPositiveButton(R.string.conn_history_clear) { _, _ ->
+                        applyHistory(policy, showClosedConns, clear = true)
+                    }.show()
+            }
+            .setPositiveButton(R.string.apply) { _, _ ->
+                val next = ConnectionHistory(keep.isChecked, minutes.selectedItem as Int, limit.selectedItem as Int)
+                applyHistory(next, show.isChecked, clear = false)
+            }.show()
+    }
+
+    private fun applyHistory(next: ConnectionHistory, show: Boolean, clear: Boolean) {
+        val service = (activity as? MainActivity)?.connection?.service
+        val running = DataStore.serviceState == BaseService.State.Connected
+        viewLifecycleOwner.lifecycleScope.launch {
+            val success = withContext(Dispatchers.IO) {
+                runCatching {
+                    if (running && service?.setConnectionHistory(next.minutes, next.capacity, clear) != true) {
+                        return@runCatching false
+                    }
+                    if (!clear) DataStore.connectionHistory = next
+                    true
+                }.getOrDefault(false)
+            }
+            if (!success) {
+                safeSnackbar(getString(R.string.conn_history_error))
+                return@launch
+            }
+            historyPolicy = next
+            showClosedConns = show
+            apiClient?.updateHistory(next, clear)
+            updateHistoryButtonTint()
+            renderActiveTab()
+            if (clear) safeSnackbar(getString(R.string.conn_history_cleared))
+        }
+    }
+
     private fun updateHistoryButtonTint() {
         val ctx = context ?: return
-        val color = if (showClosedConns) {
+        val color = if (showClosedConns && historyPolicy.enabled) {
             resolveThemeColor(ctx, androidx.appcompat.R.attr.colorPrimary, Color.GRAY)
         } else {
             resolveThemeColor(ctx, com.google.android.material.R.attr.colorOnSurfaceVariant, Color.GRAY)
@@ -592,9 +700,55 @@ class StatisticsFragment : ToolbarFragment(R.layout.layout_statistics) {
         return if (m > 0L) "${m}m ${s}s" else "${s}s"
     }
 
+    private val exportDocument = registerForActivityResult(ActivityResultContracts.CreateDocument("text/plain")) { uri ->
+        val state = profiler
+        val content = state.export
+        val resolver = requireContext().contentResolver
+        lifecycleScope.launch {
+            try {
+                if (uri != null) {
+                    val success = withContext(Dispatchers.IO) {
+                        runCatching {
+                            checkNotNull(content)
+                            checkNotNull(resolver.openOutputStream(uri, "wt")).bufferedWriter(Charsets.UTF_8).use {
+                                it.write(content)
+                            }
+                        }.isSuccess
+                    }
+                    if (view != null) safeSnackbar(getString(if (success) R.string.action_export_msg else R.string.profiler_export_failed))
+                }
+            } finally {
+                state.export = null
+                if (view != null) renderActiveTab()
+            }
+        }
+    }
+
+    private fun filteredProfilerEvents(): List<ProfilerEvent> {
+        val q = searchQuery
+        val snapshot = profilerEvents.toList()
+        return snapshot.filter { ev ->
+            (profilerProtoFilter.isEmpty() || ev.proto in profilerProtoFilter) &&
+                (profilerAppFilters.isEmpty() || ev.pkgName in profilerAppFilters) &&
+                (profilerRuleFilter.isEmpty() || ev.rule.equals(profilerRuleFilter, ignoreCase = true)) &&
+                (profilerOutboundFilter.isEmpty() || ev.outbound.equals(profilerOutboundFilter, ignoreCase = true)) &&
+                (q.isEmpty() || ev.title.contains(q, ignoreCase = true) ||
+                    ev.subtitle.contains(q, ignoreCase = true) || ev.pkgName.contains(q, ignoreCase = true) ||
+                    ev.destIp.contains(q, ignoreCase = true))
+        }
+    }
+
     private fun updateProfilerBanner() {
+        binding.btnProfilerPause.isEnabled = profilerRecording
+        binding.btnProfilerPause.setImageResource(
+            if (session.paused) R.drawable.ic_baseline_play_arrow_24 else R.drawable.ic_baseline_pause_24
+        )
+        binding.btnProfilerPause.contentDescription = getString(
+            if (session.paused) R.string.network_actions_resume else R.string.gps_ui_play_pause
+        )
+        val sec = session.elapsed(SystemClock.elapsedRealtime()) / 1000L
         val ctx = context ?: return
-        val count = synchronized(profilerEvents) { profilerEvents.size }
+        val count = profilerEvents.size
         val activeFilters = countActiveProfilerFilters()
         binding.btnProfilerFilter.text = if (activeFilters > 0) {
             getString(R.string.stats_filter_count, activeFilters)
@@ -602,10 +756,9 @@ class StatisticsFragment : ToolbarFragment(R.layout.layout_statistics) {
             getString(R.string.log_filter)
         }
         if (profilerRecording) {
-            val sec = ((System.currentTimeMillis() - profilerStartedAtMs) / 1000L).coerceAtLeast(0L)
             val errDot = resolveThemeColor(ctx, androidx.appcompat.R.attr.colorError, Color.RED)
             binding.statsProfilerDot.backgroundTintList = ColorStateList.valueOf(errDot)
-            binding.statsProfilerStatusTitle.setText(R.string.stats_profiler_recording)
+            binding.statsProfilerStatusTitle.setText(if (session.paused) R.string.adblock_status_paused else R.string.stats_profiler_recording)
             binding.statsProfilerStatusSub.text = "${formatElapsedDuration(sec)} · $count"
             binding.btnProfilerToggle.text = "■ " + getString(R.string.stats_profiler_stop)
             val errBg = resolveThemeColor(ctx, com.google.android.material.R.attr.colorErrorContainer, errDot)
@@ -616,7 +769,8 @@ class StatisticsFragment : ToolbarFragment(R.layout.layout_statistics) {
             val muted = resolveThemeColor(ctx, com.google.android.material.R.attr.colorOutline, Color.GRAY)
             binding.statsProfilerDot.backgroundTintList = ColorStateList.valueOf(muted)
             binding.statsProfilerStatusTitle.setText(R.string.stats_profiler_idle)
-            binding.statsProfilerStatusSub.setText(R.string.stats_profiler_idle_sub)
+            binding.statsProfilerStatusSub.text = if (count == 0) getString(R.string.stats_profiler_idle_sub)
+                else getString(R.string.stats_profiler_events_sub, sec, count)
             binding.btnProfilerToggle.text = "● " + getString(R.string.stats_profiler_start)
             val priBg = resolveThemeColor(ctx, androidx.appcompat.R.attr.colorPrimary, Color.GRAY)
             val priFg = resolveThemeColor(ctx, com.google.android.material.R.attr.colorOnPrimary, Color.WHITE)
@@ -634,14 +788,17 @@ class StatisticsFragment : ToolbarFragment(R.layout.layout_statistics) {
             }
             if (batch != null) LiveHistory.merge(batch)
         }
-        if (profilerRecording && ctx != null) {
+        val batch = session.token
+        if (batch != null && ctx != null) {
+            pruneProfilerEvents()
+            val since = session.dnsTime
             val dnsLogs = withContext(Dispatchers.IO) {
-                runCatching { AdBlockDatabase.getInstance(ctx).dnsLogDao().getRecent(50) }.getOrDefault(emptyList())
+                runCatching {
+                    AdBlockDatabase.getInstance(ctx).dnsLogDao().recentForProfiler(since, MAX_PROFILER_EVENTS)
+                }.getOrDefault(emptyList())
             }
-            var maxSeen = lastDnsTimestampSeen
             for (d in dnsLogs.asReversed()) {
-                if (d.timestampMs > lastDnsTimestampSeen) {
-                    if (d.timestampMs > maxSeen) maxSeen = d.timestampMs
+                if (session.acceptDns(batch, d.timestampMs, d.id.toLong())) {
                     val verdict = if (d.blocked) "blocked (${d.blockReason})" else "allowed"
                     addProfilerEvent(
                         ProfilerEvent(
@@ -661,7 +818,6 @@ class StatisticsFragment : ToolbarFragment(R.layout.layout_statistics) {
                     )
                 }
             }
-            lastDnsTimestampSeen = maxSeen
         }
     }
 
@@ -847,7 +1003,7 @@ class StatisticsFragment : ToolbarFragment(R.layout.layout_statistics) {
                 }
         } else if (activeTab == TAB_CONNS) {
             val q = searchQuery
-            val baseList = if (showClosedConns) connsSnapshot else activeConns
+            val baseList = if (showClosedConns && historyPolicy.enabled) connsSnapshot else activeConns
             val filtered = baseList.filter { c ->
                 q.isEmpty() ||
                     c.displayTarget.contains(q, ignoreCase = true) ||
@@ -901,17 +1057,9 @@ class StatisticsFragment : ToolbarFragment(R.layout.layout_statistics) {
             binding.statsListEmpty.isVisible = !hasRows
         } else if (activeTab == TAB_PROFILER) {
             updateProfilerBanner()
-            val q = searchQuery
-            val snapshot = synchronized(profilerEvents) { profilerEvents.toList() }
-            val filtered = snapshot.filter { ev ->
-                (profilerProtoFilter.isEmpty() || ev.proto in profilerProtoFilter) &&
-                    (profilerAppFilters.isEmpty() || ev.pkgName in profilerAppFilters) &&
-                    (profilerRuleFilter.isEmpty() || ev.rule.equals(profilerRuleFilter, ignoreCase = true)) &&
-                    (profilerOutboundFilter.isEmpty() || ev.outbound.equals(profilerOutboundFilter, ignoreCase = true)) &&
-                    (q.isEmpty() || ev.title.contains(q, ignoreCase = true) ||
-                        ev.subtitle.contains(q, ignoreCase = true) || ev.pkgName.contains(q, ignoreCase = true) ||
-                        ev.destIp.contains(q, ignoreCase = true))
-            }
+            val filtered = filteredProfilerEvents()
+            binding.btnProfilerExport.isEnabled = filtered.isNotEmpty() && profiler.export == null
+            binding.btnProfilerClear.isEnabled = profilerEvents.isNotEmpty() && profiler.export == null
             val rows = when (profilerMode) {
                 ProfilerMode.STREAM -> filtered.map { ev ->
                     StatRow(
@@ -1051,7 +1199,7 @@ class StatisticsFragment : ToolbarFragment(R.layout.layout_statistics) {
             sheet.dismiss()
         }
 
-        val snapshot = synchronized(profilerEvents) { profilerEvents.toList() }
+        val snapshot = profilerEvents.toList()
 
         fun refreshTabDots() {
             sb.filterTabs.getTabAt(0)?.text = getString(R.string.stats_filter_protocol) + if (profilerProtoFilter.size < 3) " •" else ""

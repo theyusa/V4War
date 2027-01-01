@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="pcap_stack_requirement">PCAP richiede una sola interfaccia TUN con lo stack di sistema. Con altre configurazioni la registrazione viene saltata.</string>
+</resources>

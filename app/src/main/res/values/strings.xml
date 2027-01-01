@@ -1530,7 +1530,22 @@
     <string name="profiles_show_security">Security status</string>
     <string name="profiles_show_core">Core engine (Xray / sing-box)</string>
     <string name="enable_pcap">Enable PCAP capture</string>
-    <string name="enable_pcap_sum">Save raw VPN traffic to Wireshark .pcap files in Android/data/…/files/pcap</string>
+    <string name="enable_pcap_sum">Save raw VPN traffic to Wireshark .pcap files in Android/data/…/files/pcap. Uses disk space, up to %1$d MiB per file and %2$d MiB total.</string>
+    <string name="pcap_manage">PCAP captures</string>
+    <string name="pcap_limits">Capture limits</string>
+    <string name="pcap_file_limit">Per file (MiB)</string>
+    <string name="pcap_total_limit">Total (MiB)</string>
+    <string name="pcap_limit_error">Choose a file limit from 1 to 1024 MiB. The total limit must be at least the file limit and at most 4096 MiB.</string>
+    <string name="pcap_next_session">Changes apply when the VPN restarts. The oldest captures are deleted to free space.</string>
+    <string name="pcap_no_files">No captures yet</string>
+    <string name="pcap_active">Active capture</string>
+    <string name="pcap_share_warning">This capture may contain sensitive network data. Share it?</string>
+    <string name="pcap_delete_confirm">Delete this capture?</string>
+    <string name="pcap_share_failed">Could not share the capture</string>
+    <string name="pcap_clear_closed">Clear closed PCAP captures</string>
+    <string name="pcap_storage_summary">Total size: %1$s. Active capture is kept.</string>
+    <string name="pcap_clear_success">Closed PCAP captures cleared.</string>
+    <string name="pcap_clear_failed">Some PCAP captures could not be deleted.</string>
 
     <!-- confirmations of destructive actions: the question as the title, what it affects below, Cancel and a verb -->
     <string name="confirm_clear">Clear</string>
@@ -4259,4 +4274,5 @@
     <string name="acquire_wake_lock">Keep CPU awake (WakeLock)</string>
     <string name="acquire_wake_lock_summary">Hold a partial WakeLock while VPN is active to prevent background disconnects on aggressive Doze ROMs (uses slightly more battery).</string>
     <string name="export_conf">Export .conf</string>
+    <string name="ss2022_clock_hint">Shadowsocks 2022 needs accurate time. Check automatic date and time on your device and the server clock. A difference of about 30 seconds can interrupt the connection.</string>
 </resources>

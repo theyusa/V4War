@@ -10,18 +10,11 @@ import android.content.Intent
 import android.content.IntentFilter
 import android.content.pm.PackageManager
 import android.content.res.ColorStateList
-import android.graphics.Typeface
 import android.os.Bundle
 import android.os.SystemClock
 import android.provider.Settings
 import android.text.InputType
-import android.text.SpannableStringBuilder
-import android.text.Spanned
 import android.text.format.Formatter
-import android.text.style.ForegroundColorSpan
-import android.text.style.RelativeSizeSpan
-import android.text.style.StyleSpan
-import android.text.style.TypefaceSpan
 import android.transition.AutoTransition
 import android.transition.TransitionManager
 import android.util.TypedValue
@@ -30,7 +23,6 @@ import android.view.Menu
 import android.view.MenuItem
 import android.view.MotionEvent
 import android.view.View
-import android.view.ViewGroup
 import java.io.File
 import java.net.InetAddress
 import java.util.Collections
@@ -39,7 +31,6 @@ import android.widget.EditText
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
-import androidx.appcompat.widget.Toolbar
 import androidx.core.content.ContextCompat
 import androidx.core.widget.doAfterTextChanged
 import androidx.interpolator.view.animation.FastOutSlowInInterpolator
@@ -48,13 +39,10 @@ import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import com.google.android.material.button.MaterialButton
 import com.google.android.material.card.MaterialCardView
-import com.google.android.material.chip.Chip
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.snackbar.Snackbar
 import io.nekohasekai.sagernet.widget.V4Switch
 import com.google.android.material.tabs.TabLayout
-import android.widget.AdapterView
-import android.widget.ArrayAdapter
 import io.nekohasekai.sagernet.hotspotshare.FailClosedAction
 import io.nekohasekai.sagernet.hotspotshare.HotspotShareLogger
 import io.nekohasekai.sagernet.hotspotshare.HotspotShareStateStore
@@ -80,7 +68,6 @@ import io.nekohasekai.sagernet.database.SettingsRegistry
 import io.nekohasekai.sagernet.databinding.ActivityLanSharingBinding
 import io.nekohasekai.sagernet.utils.PlatformNotifications
 import io.nekohasekai.sagernet.ktx.getColorAttr
-import io.nekohasekai.sagernet.ktx.runOnDefaultDispatcher
 import io.nekohasekai.sagernet.ktx.runOnIoDispatcher
 import kotlin.math.abs
 import io.nekohasekai.sagernet.ui.settings.ExpressiveSettingsHelper
@@ -2614,21 +2601,6 @@ class LanSharingActivity : ThemedActivity(), SagerConnection.Callback {
         ShizukuBackend.mirrorServiceLogs()
     }
 
-    private data class LogThemeColors(
-        val primaryColor: Int,
-        val secondaryColor: Int,
-        val accentColor: Int,
-        val amberColor: Int,
-        val redColor: Int,
-    )
-
-    private data class PreparedLogRender(
-        val loggingEnabled: Boolean,
-        val badgeText: String,
-        val bodyText: CharSequence,
-        val hasEntries: Boolean,
-    )
-
     private fun resolveLogThemeColors(): LogThemeColors = LogThemeColors(
         primaryColor = getColorAttr(android.R.attr.textColorPrimary),
         secondaryColor = getColorAttr(android.R.attr.textColorSecondary),
@@ -2636,57 +2608,6 @@ class LanSharingActivity : ThemedActivity(), SagerConnection.Callback {
         amberColor = ContextCompat.getColor(this, R.color.material_amber_500),
         redColor = ContextCompat.getColor(this, R.color.material_red_500),
     )
-
-    private suspend fun prepareLogRenderOffMain(
-        rawLogs: String,
-        sourceFilter: HotspotShareLogger.LogSource,
-        levelFilter: HotspotShareLogger.LogLevelFilter,
-        searchQuery: String,
-        newestFirst: Boolean,
-        hasActiveFilters: Boolean,
-        colors: LogThemeColors,
-        knownLoggingEnabled: Boolean? = null,
-    ): PreparedLogRender = withContext(Dispatchers.Default) {
-        val loggingEnabled = knownLoggingEnabled ?: withContext(Dispatchers.IO) {
-            HotspotShareLogger.isLoggingEnabled()
-        }
-        val totalEntries = HotspotShareLogger.countEntries(rawLogs)
-        if (rawLogs.isBlank()) {
-            return@withContext PreparedLogRender(
-                loggingEnabled = loggingEnabled,
-                badgeText = getString(R.string.hotspot_share_logs_count_total, 0),
-                bodyText = emptyLogPlaceholderText(loggingEnabled),
-                hasEntries = false,
-            )
-        }
-        val filtered = HotspotShareLogger.filterAndSortLogs(
-            rawLogs,
-            source = sourceFilter,
-            levelFilter = levelFilter,
-            searchQuery = searchQuery,
-            newestFirst = newestFirst,
-        )
-        val visibleEntries = if (filtered.isBlank()) 0 else HotspotShareLogger.countEntries(filtered)
-        val badgeText = if (hasActiveFilters && visibleEntries != totalEntries) {
-            getString(R.string.hotspot_share_logs_count_filtered, visibleEntries, totalEntries)
-        } else {
-            getString(R.string.hotspot_share_logs_count_total, totalEntries)
-        }
-        if (filtered.isBlank()) {
-            return@withContext PreparedLogRender(
-                loggingEnabled = loggingEnabled,
-                badgeText = badgeText,
-                bodyText = getString(R.string.hotspot_share_logs_filter_empty, totalEntries),
-                hasEntries = false,
-            )
-        }
-        PreparedLogRender(
-            loggingEnabled = loggingEnabled,
-            badgeText = badgeText,
-            bodyText = formatStyledLogSpannable(filtered, colors),
-            hasEntries = true,
-        )
-    }
 
     private fun renderPreparedLogsOnMain(prepared: PreparedLogRender, scrollToEdge: Boolean) {
         lastRenderedLogEnabledState = prepared.loggingEnabled
@@ -2782,14 +2703,6 @@ class LanSharingActivity : ThemedActivity(), SagerConnection.Callback {
         binding.boxInlineShareLogs.alpha = if (enabled) 1f else 0.72f
     }
 
-    private fun emptyLogPlaceholderText(loggingEnabled: Boolean): String {
-        return if (loggingEnabled) {
-            getString(R.string.hotspot_share_logs_empty)
-        } else {
-            getString(R.string.share_ui_logs_off)
-        }
-    }
-
     private fun refreshInlineLogs(
         scrollToBottom: Boolean,
         forceRebind: Boolean = false,
@@ -2849,68 +2762,6 @@ class LanSharingActivity : ThemedActivity(), SagerConnection.Callback {
             onDoneOnMain()
             showShareNotice(getText(R.string.hotspot_share_logs_cleared), Snackbar.LENGTH_SHORT)
         }
-    }
-
-    private fun formatStyledLogSpannable(
-        rawLogs: String,
-        colors: LogThemeColors = resolveLogThemeColors(),
-    ): CharSequence {
-        if (rawLogs.isBlank()) return ""
-        val primaryColor = colors.primaryColor
-        val secondaryColor = colors.secondaryColor
-        val accentColor = colors.accentColor
-        val amberColor = colors.amberColor
-        val redColor = colors.redColor
-
-        val sb = SpannableStringBuilder()
-        var first = true
-        for (rawLine in rawLogs.lineSequence()) {
-            val trimmed = rawLine.trim()
-            if (trimmed.isEmpty()) continue
-            if (!first) sb.append("\n\n")
-            first = false
-
-            val parsed = HotspotShareLogger.parseLogLine(trimmed)
-            if (parsed == null) {
-                val start = sb.length
-                sb.append(trimmed)
-                sb.setSpan(ForegroundColorSpan(primaryColor), start, sb.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
-                continue
-            }
-
-            // Line 1: HH:mm:ss.SSS  LEVEL  [Tag]
-            val timeStart = sb.length
-            sb.append(parsed.timeOnly)
-            sb.setSpan(TypefaceSpan("monospace"), timeStart, sb.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
-            sb.setSpan(RelativeSizeSpan(0.88f), timeStart, sb.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
-            sb.setSpan(ForegroundColorSpan(secondaryColor), timeStart, sb.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
-
-            sb.append("  ")
-            val levelStart = sb.length
-            sb.append(parsed.level)
-            val levelColor = when (parsed.level) {
-                "ERROR" -> ExpressiveSettingsHelper.resolveSemanticColor(this, ExpressiveSettingsHelper.SemanticRole.ERROR)
-                "WARN" -> ExpressiveSettingsHelper.resolveSemanticColor(this, ExpressiveSettingsHelper.SemanticRole.WARNING)
-                else -> ExpressiveSettingsHelper.resolveSemanticColor(this, ExpressiveSettingsHelper.SemanticRole.INFO)
-            }
-            sb.setSpan(ForegroundColorSpan(levelColor), levelStart, sb.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
-            sb.setSpan(StyleSpan(Typeface.BOLD), levelStart, sb.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
-            sb.setSpan(RelativeSizeSpan(0.88f), levelStart, sb.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
-
-            sb.append("  ")
-            val tagStart = sb.length
-            sb.append("[").append(parsed.tag).append("]")
-            sb.setSpan(ForegroundColorSpan(primaryColor), tagStart, sb.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
-            sb.setSpan(StyleSpan(Typeface.BOLD), tagStart, sb.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
-            sb.setSpan(RelativeSizeSpan(0.92f), tagStart, sb.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
-
-            // Line 2: indented readable message
-            sb.append("\n  ")
-            val msgStart = sb.length
-            sb.append(parsed.message)
-            sb.setSpan(ForegroundColorSpan(primaryColor), msgStart, sb.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
-        }
-        return sb
     }
 
     private fun renderLanProxyTrafficUi(display: LanSharingLogics.LanProxyTrafficDisplay?) {

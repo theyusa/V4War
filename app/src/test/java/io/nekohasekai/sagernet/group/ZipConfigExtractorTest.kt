@@ -98,6 +98,16 @@ class ZipConfigExtractorTest {
     }
 
     @Test
+    fun discardedEntriesStillConsumeInflationBudget() {
+        val payload = ByteArray(4096)
+        for (path in listOf(".hidden", "ignored.png", "../ignored.conf")) {
+            val zip = buildZip(path to payload, "ok.conf" to "ok".toByteArray())
+            assertNotNull(ZipConfigExtractor.extract(zip, maxEntryBytes = 1024).error)
+            assertNotNull(ZipConfigExtractor.extract(zip, maxTotalBytes = 4097).error)
+        }
+    }
+
+    @Test
     fun rejectsEntryCountFlood() {
         val items = (1..12).map { "c$it.conf" to "vless://uuid@1.2.3.4:443".toByteArray() }.toTypedArray()
         val zip = buildZip(*items)

@@ -4,6 +4,7 @@ import io.nekohasekai.sagernet.Key
 import io.nekohasekai.sagernet.database.SettingsRegistry
 import io.nekohasekai.sagernet.database.preference.SettingsStore
 import org.junit.After
+import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -26,6 +27,47 @@ class AppLogTest {
     fun tearDown() {
         AppLog.resetForTest(null)
         tempDir.deleteRecursively()
+    }
+
+    @Test
+    fun crashLogCapPreservesEmptyAndExactLimitFilesAndKeepsNewestBytes() {
+        val file = File(tempDir, "core-crash.log")
+        val max = 2 * 1024 * 1024
+        val keep = 512 * 1024
+        assertTrue(CoreLog.capCrashFile(file, max.toLong(), keep.toLong()))
+        assertFalse(file.exists())
+
+        file.writeBytes(byteArrayOf())
+        assertTrue(CoreLog.capCrashFile(file, max.toLong(), keep.toLong()))
+        assertEquals(0L, file.length())
+
+        val bytes = ByteArray(max + 1) { (it % 251).toByte() }
+        file.writeBytes(bytes.copyOf(max))
+        assertTrue(CoreLog.capCrashFile(file, max.toLong(), keep.toLong()))
+        assertArrayEquals(bytes.copyOf(max), file.readBytes())
+
+        file.writeBytes(bytes)
+        assertTrue(CoreLog.capCrashFile(file, max.toLong(), keep.toLong()))
+        assertArrayEquals(bytes.copyOfRange(bytes.size - keep, bytes.size), file.readBytes())
+        assertEquals(listOf(file.name), tempDir.listFiles()!!.map { it.name })
+    }
+
+    @Test
+    fun crashLogRotationCapsPreviousWithoutCurrentAndRotatesCappedCurrent() {
+        val current = File(tempDir, "core-crash.log")
+        val previous = File(tempDir, "core-crash.log.prev")
+        val keep = 512 * 1024
+        val previousBytes = ByteArray(2 * 1024 * 1024 + 1) { (it % 239).toByte() }
+        previous.writeBytes(previousBytes)
+        CoreLog.rotateCrashFiles(current, previous)
+        assertFalse(current.exists())
+        assertArrayEquals(previousBytes.copyOfRange(previousBytes.size - keep, previousBytes.size), previous.readBytes())
+
+        val currentBytes = ByteArray(previousBytes.size) { (it % 241).toByte() }
+        current.writeBytes(currentBytes)
+        CoreLog.rotateCrashFiles(current, previous)
+        assertFalse(current.exists())
+        assertArrayEquals(currentBytes.copyOfRange(currentBytes.size - keep, currentBytes.size), previous.readBytes())
     }
 
     @Test

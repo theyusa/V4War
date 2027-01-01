@@ -1336,7 +1336,22 @@
     <string name="profiles_show_security">Status keamanan</string>
     <string name="profiles_show_core">Mesin inti (Xray / sing-box)</string>
     <string name="enable_pcap">Aktifkan perekaman PCAP</string>
-    <string name="enable_pcap_sum">Simpan lalu lintas VPN mentah ke file .pcap Wireshark di Android/data/…/files/pcap</string>
+    <string name="enable_pcap_sum">Simpan lalu lintas VPN mentah ke file .pcap Wireshark di Android/data/…/files/pcap. Menggunakan ruang penyimpanan hingga %1$d MiB per file dan %2$d MiB total.</string>
+    <string name="pcap_manage">Rekaman PCAP</string>
+    <string name="pcap_limits">Batas perekaman</string>
+    <string name="pcap_file_limit">Per file (MiB)</string>
+    <string name="pcap_total_limit">Total (MiB)</string>
+    <string name="pcap_limit_error">Pilih batas per file antara 1 dan 1024 MiB. Batas total harus minimal sebesar batas per file dan maksimal 4096 MiB.</string>
+    <string name="pcap_next_session">Perubahan berlaku saat VPN dimulai ulang. Rekaman terlama dihapus untuk mengosongkan ruang.</string>
+    <string name="pcap_no_files">Belum ada rekaman</string>
+    <string name="pcap_active">Rekaman aktif</string>
+    <string name="pcap_share_warning">Rekaman ini mungkin berisi data jaringan sensitif. Bagikan?</string>
+    <string name="pcap_delete_confirm">Hapus rekaman ini?</string>
+    <string name="pcap_share_failed">Rekaman tidak dapat dibagikan</string>
+    <string name="pcap_clear_closed">Hapus rekaman PCAP yang selesai</string>
+    <string name="pcap_storage_summary">Ukuran total: %1$s. Rekaman aktif dipertahankan.</string>
+    <string name="pcap_clear_success">Rekaman PCAP yang selesai telah dihapus.</string>
+    <string name="pcap_clear_failed">Beberapa rekaman PCAP tidak dapat dihapus.</string>
     <string-array name="ruleset_update_interval_entries">
         <item>@string/sub_version_auto</item>
         <item>12 jam</item>

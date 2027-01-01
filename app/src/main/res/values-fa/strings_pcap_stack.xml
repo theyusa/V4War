@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="pcap_stack_requirement">برای ضبط PCAP فقط یک رابط TUN با پشتهٔ سیستم لازم است. با تنظیمات دیگر ضبط انجام نمی‌شود.</string>
+</resources>

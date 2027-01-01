@@ -3762,4 +3762,5 @@
     <string name="settings_badge_blocked">Geblokkeerd</string>
     <string name="settings_badge_lockdown">Vergrendeld</string>
     <string name="settings_badge_scale">Standaard · 100%</string>
+    <string name="ss2022_clock_hint">Controleer de automatische tijdinstelling op je apparaat en de klok van de server. Een verschil van ongeveer 30 seconden kan de Shadowsocks 2022-verbinding verbreken.</string>
 </resources>

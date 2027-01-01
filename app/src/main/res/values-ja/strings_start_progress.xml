@@ -14,4 +14,16 @@
     <string name="start_info_missing">不足ファイル · %1$s</string>
     <string name="ad_srs_scope">再接続後、一致する接続をブロックします。DNS 保護の無効化や一時停止、ドメインの許可はこのルールに影響しません。</string>
     <string name="start_info_wait">VPN はルールの準備を待っています。</string>
+    <string name="start_info_ready_summary">広告ブロックとセキュリティのルール %1$,d 件の準備ができました。</string>
+    <string name="profiler_clear_confirm">プロファイラーの記録をすべて削除しますか？</string>
+    <string name="profiler_export_hint">記録には機密性の高い接続情報が含まれる可能性があります。表示中の記録をテキストファイルとして保存しますか？</string>
+    <string name="profiler_export_failed">プロファイラーの記録を保存できませんでした。</string>
+    <string name="conn_history_title">接続履歴</string>
+    <string name="conn_history_keep">終了した接続を記録する</string>
+    <string name="conn_history_minutes">保存期間（分）</string>
+    <string name="conn_history_limit">保存する接続の最大件数</string>
+    <string name="conn_history_clear">履歴を消去</string>
+    <string name="conn_history_clear_confirm">終了した接続を履歴から削除しますか？接続中の通信は継続されます。</string>
+    <string name="conn_history_error">接続履歴を更新できませんでした。</string>
+    <string name="conn_history_cleared">接続履歴を消去しました。</string>
 </resources>

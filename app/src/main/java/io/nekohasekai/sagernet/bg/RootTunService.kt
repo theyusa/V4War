@@ -37,6 +37,30 @@ import kotlinx.coroutines.withContext
 import java.io.IOException
 import java.util.concurrent.atomic.AtomicBoolean
 
+// A helper may die during the stop RPC, after the client saw a live binder.
+// Cleanup is synchronous and the server refuses it while any session is active.
+internal suspend fun stopRootSession(
+    keepBlock: Boolean,
+    stop: (Boolean) -> Unit,
+    cleanup: suspend () -> Unit,
+): Exception? {
+    try {
+        stop(keepBlock)
+        return null
+    } catch (failure: Exception) {
+        if (keepBlock || failure is CancellationException) throw failure
+        try {
+            cleanup()
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (retry: Exception) {
+            if (retry !== failure) failure.addSuppressed(retry)
+            throw failure
+        }
+        return failure
+    }
+}
+
 /**
  * Root mode: the core's tun comes from the root helper ([RootClient]), which routes the apps into it with its own uid
  * rules, instead of from a VpnService. Without an interface (TPROXY) the helper routes them to the core's `root_tproxy`
@@ -241,7 +265,9 @@ class RootTunService : Service(), BaseService.Interface {
         try {
             withContext(Dispatchers.IO) {
                 rootSupport.unlockPorts()
-                RootClient.stopTun(keep)
+                stopRootSession(keep, RootClient::stopTun, RootClient::cleanup)?.let {
+                    Logs.w("Root stop failed, recovered with cleanup: ${it.readableMessage}")
+                }
                 // The UI's cleanup for it may have come while the tun was open, and was refused then.
                 if (keep && !keepsBlock()) RootClient.cleanup()
             }

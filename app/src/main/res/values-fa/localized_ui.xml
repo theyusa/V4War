@@ -1336,7 +1336,22 @@
     <string name="profiles_show_security">وضعیت امنیت</string>
     <string name="profiles_show_core">موتور هسته (Xray / sing-box)</string>
     <string name="enable_pcap">فعال‌سازی ضبط PCAP</string>
-    <string name="enable_pcap_sum">ذخیره ترافیک خام VPN در فایل‌های .pcap سازگار با Wireshark در Android/data/…/files/pcap</string>
+    <string name="enable_pcap_sum">ذخیره ترافیک خام VPN در فایل‌های .pcap سازگار با Wireshark در Android/data/…/files/pcap. تا %1$d MiB برای هر فایل و %2$d MiB در مجموع فضا اشغال می‌کند.</string>
+    <string name="pcap_manage">ضبط‌های PCAP</string>
+    <string name="pcap_limits">محدودیت‌های ضبط</string>
+    <string name="pcap_file_limit">برای هر فایل (MiB)</string>
+    <string name="pcap_total_limit">مجموع (MiB)</string>
+    <string name="pcap_limit_error">حد هر فایل را بین 1 و 1024 MiB انتخاب کنید. حد مجموع باید حداقل برابر با حد هر فایل و حداکثر 4096 MiB باشد.</string>
+    <string name="pcap_next_session">تغییرات پس از راه‌اندازی مجدد VPN اعمال می‌شوند. قدیمی‌ترین ضبط‌ها برای آزاد کردن فضا حذف می‌شوند.</string>
+    <string name="pcap_no_files">هنوز ضبطی وجود ندارد</string>
+    <string name="pcap_active">ضبط فعال</string>
+    <string name="pcap_share_warning">ممکن است این ضبط حاوی داده‌های حساس شبکه باشد. به اشتراک گذاشته شود؟</string>
+    <string name="pcap_delete_confirm">این ضبط حذف شود؟</string>
+    <string name="pcap_share_failed">اشتراک‌گذاری ضبط ممکن نبود</string>
+    <string name="pcap_clear_closed">پاک کردن ضبط‌های پایان‌یافته PCAP</string>
+    <string name="pcap_storage_summary">حجم کل: %1$s. ضبط فعال حفظ می‌شود.</string>
+    <string name="pcap_clear_success">ضبط‌های پایان‌یافته PCAP پاک شدند.</string>
+    <string name="pcap_clear_failed">برخی ضبط‌های PCAP حذف نشدند.</string>
     <string-array name="ruleset_update_interval_entries">
         <item>@string/sub_version_auto</item>
         <item>۱۲ ساعت</item>

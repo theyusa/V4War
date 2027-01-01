@@ -1,13 +1,17 @@
 package io.nekohasekai.sagernet.ui.settings
 
+import android.text.format.Formatter
 import android.view.inputmethod.EditorInfo
 import android.widget.EditText
+import androidx.lifecycle.lifecycleScope
 import androidx.preference.EditTextPreference
 import androidx.preference.Preference
 import androidx.preference.PreferenceDataStore
 import androidx.preference.SwitchPreference
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import io.nekohasekai.sagernet.R
+import io.nekohasekai.sagernet.bg.proto.PcapStorage
+import io.nekohasekai.sagernet.ui.PcapDialog
 import io.nekohasekai.sagernet.database.DataStore
 import io.nekohasekai.sagernet.database.GroupSort
 import io.nekohasekai.sagernet.database.GroupSortMethod
@@ -29,6 +33,10 @@ import io.nekohasekai.sagernet.ui.profile.XrayMuxBlock
 import io.nekohasekai.sagernet.ui.profile.keepUnlistedValue
 import io.nekohasekai.sagernet.validation.Empty
 import io.nekohasekai.sagernet.validation.Validation
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import moe.matsuri.nb4a.ui.EditConfigPreference
 import moe.matsuri.nb4a.ui.LongClickListPreference
 import moe.matsuri.nb4a.ui.SimpleMenuPreference
@@ -195,6 +203,8 @@ class PresetSettingsFragment : SettingsScreenFragment(R.xml.settings_presets) {
  */
 class CoreSettingsFragment : SettingsScreenFragment(R.xml.settings_core) {
 
+    private var pcapStorageJob: Job? = null
+
     private val skipCertListener = object : OnPreferenceDataStoreChangeListener {
         override fun onPreferenceDataStoreChanged(store: PreferenceDataStore, key: String) {
             if (key != SettingsRegistry.SKIP_CERT.key) return
@@ -224,6 +234,7 @@ class CoreSettingsFragment : SettingsScreenFragment(R.xml.settings_core) {
             SettingsRegistry.USE_MOZILLA_CERTS.key,
             SettingsRegistry.XRAY_USE_SYSTEM_CA.key,
             SettingsRegistry.ENABLE_STATS.key,
+            SettingsRegistry.ENABLE_PCAP.key,
             SettingsRegistry.DISABLE_TRAFFIC_STATS.key,
             SettingsRegistry.NTP_OUTBOUND.key,
         )
@@ -270,8 +281,54 @@ class CoreSettingsFragment : SettingsScreenFragment(R.xml.settings_core) {
         bindClashApi()
         bindApiDashboard()
         bindDiagnostics()
+        bindPcapStorage()
         bindNtp()
         bindLxEngine()
+    }
+
+    private fun bindPcapStorage() {
+        pref<Preference>("manage_pcap").setOnPreferenceClickListener {
+            PcapDialog().show(childFragmentManager, "pcap")
+            true
+        }
+        childFragmentManager.setFragmentResultListener(PcapDialog.RESULT, this) { _, _ ->
+            refreshScreenState()
+        }
+        pref<Preference>(KEY_CLEAR_PCAP).apply {
+            summary = getString(R.string.pcap_storage_summary, getString(R.string.service_status_unknown))
+            setOnPreferenceClickListener {
+                updatePcapStorage(clear = true)
+                true
+            }
+        }
+    }
+
+    override fun refreshScreenState() {
+        val limits = DataStore.pcapLimits
+        pref<SwitchPreference>(SettingsRegistry.ENABLE_PCAP.key).apply {
+            isChecked = DataStore.enablePcap
+            summary = getString(R.string.enable_pcap_sum, limits.fileMiB, limits.totalMiB)
+        }
+        pref<Preference>("manage_pcap").summary = getString(R.string.pcap_limits) +
+            " · ${limits.fileMiB} / ${limits.totalMiB} MiB"
+        updatePcapStorage(clear = false)
+    }
+
+    private fun updatePcapStorage(clear: Boolean) {
+        if (pcapStorageJob?.isActive == true) return
+        val context = requireContext().applicationContext
+        val preference = pref<Preference>(KEY_CLEAR_PCAP)
+        preference.isEnabled = false
+        pcapStorageJob = viewLifecycleOwner.lifecycleScope.launch {
+            val (success, bytes) = withContext(Dispatchers.IO) {
+                val success = !clear || runCatching { PcapStorage.clearClosed(context) }.getOrDefault(false)
+                success to runCatching { PcapStorage.totalBytes(context) }.getOrNull()
+            }
+            val size = bytes?.let { Formatter.formatFileSize(context, it) } ?: getString(R.string.service_status_unknown)
+            preference.summary = getString(R.string.pcap_storage_summary, size)
+            preference.isEnabled = true
+            if (clear) toast(if (success) R.string.pcap_clear_success else R.string.pcap_clear_failed)
+        }
     }
 
     private fun bindDiagnostics() {
@@ -501,5 +558,6 @@ class CoreSettingsFragment : SettingsScreenFragment(R.xml.settings_core) {
         const val KEY_API_ENABLED = "coreApiDashboardEnabled"
         const val KEY_API_PORT = "coreApiDashboardPort"
         const val KEY_DEBUG_API_TOKEN_ACTION = "debug_api_token_action"
+        const val KEY_CLEAR_PCAP = "clear_pcap"
     }
 }

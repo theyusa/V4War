@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="pcap_stack_requirement">PCAP krever ett TUN-grensesnitt med systemstakken. Andre oppsett tar ikke opp trafikk.</string>
+</resources>

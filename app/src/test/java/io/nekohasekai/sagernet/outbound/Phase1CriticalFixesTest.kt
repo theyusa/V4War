@@ -136,6 +136,9 @@ class Phase1CriticalFixesTest {
             val root = JsonInput.parseObject(result.coreConfig)
             val servers = root.obj("dns").array("servers").filterIsInstance<JsonObject>()
             val backup = servers.find { it.string("tag") == "dns-byedpi-https" }
+            val byeDpi = root.array("outbounds").filterIsInstance<JsonObject>().first { it.string("type") == "byedpi" }
+            assertFalse(byeDpi.contains("domain_strategy"))
+            assertEquals("prefer_ipv4", byeDpi.obj("domain_resolver").string("strategy"))
             if (address == "8.8.8.8") {
                 assertEquals("https", backup?.string("type"))
                 assertEquals(address, backup?.string("server"))
@@ -373,11 +376,26 @@ class Phase1CriticalFixesTest {
         val vpn = GeneratorSettings(vpnMode = true)
         assertFalse(inbound(vpn).contains("auto_redirect"))
         assertTrue(inbound(GeneratorSettings(vpnMode = true, rootVpnRedirect = true)).bool("auto_redirect"))
-        val root = inbound(GeneratorSettings(vpnMode = true, rootMode = true, rootVpnRedirect = true,
-            rootHideInterface = true, tunStack = "system"))
-        assertFalse(root.contains("auto_redirect"))
-        assertEquals("gvisor", root.string("stack"))
-        assertEquals("root_tproxy", inbound(GeneratorSettings(vpnMode = true, rootMode = true, rootTproxy = true)).string("type"))
+        for (stack in listOf("", "gvisor", "mixed", "system")) {
+            val base = vpn.copy(tunStack = stack, tunMtu = 1380)
+            val root = base.copy(rootMode = true, rootVpnRedirect = true)
+            for (mode in listOf(base, base.copy(rootVpnRedirect = true), root)) {
+                val tun = inbound(mode)
+                assertEquals("tun", tun.string("type"))
+                assertEquals(1380, tun.int("mtu"))
+                assertEquals(mode.vpnRedirect, tun.bool("auto_redirect"))
+                if (stack.isEmpty()) assertFalse(tun.contains("stack"))
+                else assertEquals(stack, tun.string("stack"))
+            }
+            val hidden = inbound(root.copy(rootHideInterface = true))
+            assertFalse(hidden.contains("auto_redirect"))
+            assertEquals("gvisor", hidden.string("stack"))
+            val tproxy = inbound(root.copy(rootHideInterface = true, rootTproxy = true))
+            assertEquals("root_tproxy", tproxy.string("type"))
+            assertFalse(tproxy.contains("stack"))
+            assertFalse(tproxy.contains("auto_redirect"))
+            assertTrue(tproxy.int("listen_port") > 0)
+        }
     }
 
     @Test

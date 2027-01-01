@@ -450,6 +450,8 @@ object SettingsRegistry {
     @JvmField val SKIP_CERT = bool("skip_cert", false)
     @JvmField val USE_MOZILLA_CERTS = bool("use_mozilla_certs", false)
     @JvmField val ENABLE_PCAP = bool("enable_pcap", false)
+    @JvmField val CONNECTION_HISTORY = string("connection_history", ConnectionHistory().encoded) { ConnectionHistory.parse(it) != null }
+    @JvmField val PCAP_LIMITS = string("pcap_limits", PcapLimits().encoded) { PcapLimits.parse(it) != null }
     /** Xray otherwise trusts only its built-in root certificates (SettingsRepo.h). */
     @JvmField val XRAY_USE_SYSTEM_CA = bool("xray_use_system_ca", false)
     @JvmField val ENABLE_NTP = bool("enable_ntp", false)

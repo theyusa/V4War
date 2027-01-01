@@ -57,7 +57,11 @@ class TunnelStabilityTest {
     @Test
     fun byeDpiDefaultsToPreferIpv4WhenDomainStrategyUnset() {
         val byedpi = ByeDpi().apply { args = "-o 1 -r 1+s" }
-        assertEquals("prefer_ipv4", byedpi.build(BuildContext.DEFAULT).json.string("domain_strategy"))
+        val built = byedpi.build(BuildContext.DEFAULT).json
+        assertFalse(built.contains("domain_strategy"))
+        assertEquals("prefer_ipv4", built.obj("domain_resolver").string("strategy"))
+        val ipv4Only = byedpi.build(BuildContext(directDnsDisableIpv6 = true)).json
+        assertEquals("ipv4_only", ipv4Only.obj("domain_resolver").string("strategy"))
 
         val explicitCtx = BuildContext(defaultDomainStrategy = "prefer_ipv6")
         assertFalse(byedpi.build(explicitCtx).json.contains("domain_strategy"))

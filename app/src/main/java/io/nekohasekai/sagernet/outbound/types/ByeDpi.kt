@@ -5,6 +5,7 @@ import io.nekohasekai.sagernet.outbound.BuildContext
 import io.nekohasekai.sagernet.outbound.BuildResult
 import io.nekohasekai.sagernet.outbound.Outbound
 import io.nekohasekai.sagernet.outbound.SecurityInfo
+import io.nekohasekai.sagernet.outbound.config.directDomainResolver
 import io.nekohasekai.sagernet.outbound.json.JsonObject
 import io.nekohasekai.sagernet.outbound.link.LinkBuilder
 import io.nekohasekai.sagernet.outbound.link.LinkParser
@@ -63,8 +64,10 @@ class ByeDpi : Outbound("byedpi") {
         if (args.isNotBlank()) obj["args"] = args.trim()
         // ByeDPI dials destinations directly over the local interface; prefer IPv4 when unset
         // so IPv4-only Wi-Fi with vpn_ipv6=true does not hit IPv6 network-unreachable stalls.
-        if (!obj.contains("domain_strategy") && ctx.defaultDomainStrategy.isBlank()) {
-            obj["domain_strategy"] = "prefer_ipv4"
+        if (!obj.contains("domain_resolver") && ctx.defaultDomainStrategy.isBlank()) {
+            obj["domain_resolver"] = directDomainResolver(ctx).apply {
+                if (string("strategy").isBlank()) this["strategy"] = "prefer_ipv4"
+            }
         }
         BuildResult(obj)
     }

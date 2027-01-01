@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="pcap_stack_requirement">PCAP requires a single TUN interface using the System stack. Other configurations skip recording.</string>
+</resources>

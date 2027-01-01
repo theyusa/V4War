@@ -3843,4 +3843,5 @@
     <string name="settings_badge_blocked">Заблакіравана</string>
     <string name="settings_badge_lockdown">Блакіроўка</string>
     <string name="settings_badge_scale">Стандарт · 100%</string>
+    <string name="ss2022_clock_hint">Праверце аўтаматычную наладу часу на прыладзе і гадзіннік сервера. Розніца каля 30 секунд можа перапыніць злучэнне Shadowsocks 2022.</string>
 </resources>

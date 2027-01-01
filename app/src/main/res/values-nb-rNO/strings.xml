@@ -3766,4 +3766,5 @@
     <string name="settings_badge_blocked">Blokkert</string>
     <string name="settings_badge_lockdown">Låst</string>
     <string name="settings_badge_scale">Standard · 100%</string>
+    <string name="ss2022_clock_hint">Sjekk automatisk tidsinnstilling på enheten og klokken på serveren. Et avvik på rundt 30 sekunder kan bryte Shadowsocks 2022-tilkoblingen.</string>
 </resources>

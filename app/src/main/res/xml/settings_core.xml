@@ -70,8 +70,17 @@
         <SwitchPreference
             app:icon="@drawable/ic_action_description"
             app:key="enable_pcap"
-            app:summary="@string/enable_pcap_sum"
             app:title="@string/enable_pcap" />
+        <Preference
+            app:icon="@drawable/ic_action_description"
+            app:key="manage_pcap"
+            app:persistent="false"
+            app:title="@string/pcap_manage" />
+        <Preference
+            app:icon="@drawable/ic_baseline_delete_24"
+            app:key="clear_pcap"
+            app:persistent="false"
+            app:title="@string/pcap_clear_closed" />
     </PreferenceCategory>
 
     <PreferenceCategory app:title="@string/cag_api_dashboard">

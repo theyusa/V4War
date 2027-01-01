@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="pcap_stack_requirement">O PCAP exige uma única interface TUN com a pilha do sistema. Outras configurações não gravam o tráfego.</string>
+</resources>

@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="pcap_stack_requirement">يتطلب PCAP واجهة TUN واحدة تستخدم مكدس النظام. لن يتم التسجيل في الإعدادات الأخرى.</string>
+</resources>

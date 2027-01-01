@@ -1339,7 +1339,22 @@
     <string name="profiles_show_security">Sicherheitsstatus</string>
     <string name="profiles_show_core">Core-Engine (Xray / sing-box)</string>
     <string name="enable_pcap">PCAP-Aufzeichnung aktivieren</string>
-    <string name="enable_pcap_sum">Rohen VPN-Datenverkehr in Wireshark-.pcap-Dateien unter Android/data/…/files/pcap speichern</string>
+    <string name="enable_pcap_sum">Rohen VPN-Datenverkehr in Wireshark-.pcap-Dateien unter Android/data/…/files/pcap speichern. Belegt bis zu %1$d MiB je Datei und insgesamt %2$d MiB Speicherplatz.</string>
+    <string name="pcap_manage">PCAP-Aufzeichnungen</string>
+    <string name="pcap_limits">Aufzeichnungslimits</string>
+    <string name="pcap_file_limit">Pro Datei (MiB)</string>
+    <string name="pcap_total_limit">Insgesamt (MiB)</string>
+    <string name="pcap_limit_error">Wähle ein Dateilimit zwischen 1 und 1024 MiB. Das Gesamtlimit muss mindestens dem Dateilimit entsprechen und darf höchstens 4096 MiB betragen.</string>
+    <string name="pcap_next_session">Die Änderungen gelten nach dem Neustart des VPN. Die ältesten Aufzeichnungen werden gelöscht, um Speicherplatz freizugeben.</string>
+    <string name="pcap_no_files">Noch keine Aufzeichnungen</string>
+    <string name="pcap_active">Aktive Aufzeichnung</string>
+    <string name="pcap_share_warning">Diese Aufzeichnung kann sensible Netzwerkdaten enthalten. Aufzeichnung teilen?</string>
+    <string name="pcap_delete_confirm">Diese Aufzeichnung löschen?</string>
+    <string name="pcap_share_failed">Aufzeichnung konnte nicht geteilt werden</string>
+    <string name="pcap_clear_closed">Beendete PCAP-Aufzeichnungen löschen</string>
+    <string name="pcap_storage_summary">Gesamtgröße: %1$s. Die aktive Aufzeichnung bleibt erhalten.</string>
+    <string name="pcap_clear_success">Beendete PCAP-Aufzeichnungen gelöscht.</string>
+    <string name="pcap_clear_failed">Einige PCAP-Aufzeichnungen konnten nicht gelöscht werden.</string>
     <string-array name="ruleset_update_interval_entries">
         <item>@string/sub_version_auto</item>
         <item>12 Std.</item>

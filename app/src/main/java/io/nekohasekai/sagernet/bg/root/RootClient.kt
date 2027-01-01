@@ -144,7 +144,16 @@ object RootClient {
     /** :bg, off the main thread: opens the root session; its tun's descriptor detached for the caller, -1 in TPROXY mode. */
     fun openTunBlocking(optionsJson: String): Int = blocking { root ->
         val descriptor = root.openTun(optionsJson, Binder())
-        synchronized(stateLock) { tunOpen = true }
+        val current = synchronized(stateLock) {
+            if (service !== root) false else {
+                tunOpen = true
+                true
+            }
+        }
+        if (!current) {
+            descriptor?.close()
+            throw IOException("root service disconnected while opening tun")
+        }
         descriptor?.detachFd() ?: -1
     }
 
@@ -152,7 +161,16 @@ object RootClient {
     fun startAutoRedirectBlocking(options: ByteArray, handler: IAutoRedirectHandler): IAutoRedirectSession =
         blocking { root ->
             val session = root.startAutoRedirect(options, handler) ?: throw IOException("root: no auto-redirect session")
-            synchronized(stateLock) { redirectSessions.add(session.asBinder()) }
+            val current = synchronized(stateLock) {
+                if (service !== root) false else {
+                    redirectSessions.add(session.asBinder())
+                    true
+                }
+            }
+            if (!current) {
+                runCatching { session.close() }
+                throw IOException("root service disconnected while opening redirect")
+            }
             session
         }
 
@@ -199,7 +217,7 @@ object RootClient {
     internal suspend fun <T> callRoot(block: (IRootService) -> T): T = withContext(Dispatchers.IO) {
         val root = acquire()
         try {
-            block(root)
+            invokeRoot(root, block)
         } finally {
             release()
         }
@@ -210,9 +228,21 @@ object RootClient {
         check(Looper.myLooper() != Looper.getMainLooper()) { "root call on the main thread" }
         val root = runBlocking { acquire() }
         try {
-            return block(root)
+            return invokeRoot(root, block)
         } finally {
             release()
+        }
+    }
+
+    // Any root RPC can observe binder death before the disconnect callback. Invalidate
+    // only the failed binding so subsequent cleanup or reconnect can bind a fresh helper.
+    private fun <T> invokeRoot(root: IRootService, block: (IRootService) -> T): T {
+        try {
+            return block(root)
+        } catch (e: android.os.DeadObjectException) {
+            val stale = synchronized(stateLock) { connection.takeIf { service === root } }
+            if (stale != null) disconnected(stale)
+            throw e
         }
     }
 
@@ -292,7 +322,17 @@ object RootClient {
             redirectSessions.clear()
             tunOpen.also { tunOpen = false }
         }
-        if (died) onServiceDied?.invoke()
+        if (died) {
+            val callback = onServiceDied
+            if (Looper.myLooper() == Looper.getMainLooper()) {
+                callback?.invoke()
+            } else {
+                mainHandler.post {
+                    // The service can stop and register a new callback before this is delivered.
+                    if (onServiceDied === callback) callback?.invoke()
+                }
+            }
+        }
     }
 
     private fun rootShell(): Boolean {

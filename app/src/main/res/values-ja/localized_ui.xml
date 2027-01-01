@@ -1336,7 +1336,22 @@
     <string name="profiles_show_security">セキュリティ状態</string>
     <string name="profiles_show_core">コアエンジン (Xray / sing-box)</string>
     <string name="enable_pcap">PCAP キャプチャを有効にする</string>
-    <string name="enable_pcap_sum">生の VPN トラフィックを Android/data/…/files/pcap の Wireshark .pcap ファイルに保存します</string>
+    <string name="enable_pcap_sum">生の VPN トラフィックを Android/data/…/files/pcap の Wireshark .pcap ファイルに保存します。1 ファイルあたり最大 %1$d MiB、合計最大 %2$d MiB のストレージを使用します。</string>
+    <string name="pcap_manage">PCAP キャプチャ</string>
+    <string name="pcap_limits">キャプチャの上限</string>
+    <string name="pcap_file_limit">ファイルあたり（MiB）</string>
+    <string name="pcap_total_limit">合計（MiB）</string>
+    <string name="pcap_limit_error">ファイルごとの上限を 1～1024 MiB の範囲で設定してください。合計上限はファイルごとの上限以上、4096 MiB 以下にしてください。</string>
+    <string name="pcap_next_session">変更は VPN の再起動時に適用されます。空き容量を確保するため、古いキャプチャから削除されます。</string>
+    <string name="pcap_no_files">キャプチャはまだありません</string>
+    <string name="pcap_active">キャプチャ中</string>
+    <string name="pcap_share_warning">このキャプチャには機密性の高いネットワークデータが含まれる可能性があります。共有しますか？</string>
+    <string name="pcap_delete_confirm">このキャプチャを削除しますか？</string>
+    <string name="pcap_share_failed">キャプチャを共有できませんでした</string>
+    <string name="pcap_clear_closed">終了した PCAP キャプチャを削除</string>
+    <string name="pcap_storage_summary">合計サイズ: %1$s。実行中のキャプチャは保持されます。</string>
+    <string name="pcap_clear_success">終了した PCAP キャプチャを削除しました。</string>
+    <string name="pcap_clear_failed">一部の PCAP キャプチャを削除できませんでした。</string>
     <string-array name="ruleset_update_interval_entries">
         <item>@string/sub_version_auto</item>
         <item>12時間</item>

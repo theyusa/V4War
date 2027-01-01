@@ -8,7 +8,6 @@ import android.os.*
 import android.widget.Toast
 import io.nekohasekai.sagernet.Action
 import io.nekohasekai.sagernet.BootReceiver
-import io.nekohasekai.sagernet.Key
 import io.nekohasekai.sagernet.R
 import io.nekohasekai.sagernet.SagerNet
 import io.nekohasekai.sagernet.adblock.AdBlockController
@@ -125,6 +124,7 @@ class BaseService {
 
         // Pause and wake are JNI calls into the core: run them in order and off the main thread.
         private val idleLock = Mutex()
+        private val idleRecovery = IdleRecovery<Instance>()
 
         @Volatile
         private var pausedBox: Instance? = null
@@ -254,8 +254,10 @@ class BaseService {
                 } else if (pausedBox === box) {
                     pausedBox = null
                     box.wake()
-                    if (DataStore.configurationStore.getBoolean(Key.WAKE_RESET_CONNECTIONS, true)) {
+                    if (DataStore.wakeResetConnections) {
                         box.resetNetwork()
+                        idleRecovery.recordDozeReset(box, SystemClock.elapsedRealtime())
+                        Logs.i("Device idle exit: reset upstream connections")
                     }
                     runCatching { PluginProcessGuard.onNetworkChanged() }
                 }
@@ -265,16 +267,21 @@ class BaseService {
         private fun recoverFromScreenIdle(idleSec: Long) = runOnDefaultDispatcher {
             idleLock.withLock {
                 val box = proxy?.boxOrNull ?: return@withLock
-                if (pausedBox === box && !SagerNet.power.isDeviceIdleMode) {
-                    pausedBox = null
-                    box.wake()
-                }
-                if (DataStore.configurationStore.getBoolean(Key.WAKE_RESET_CONNECTIONS, true)) {
-                    box.wake()
+                val resume = idleRecovery.screenResume(
+                    box = box,
+                    nowMs = SystemClock.elapsedRealtime(),
+                    inDoze = SagerNet.power.isDeviceIdleMode,
+                    paused = pausedBox === box,
+                    resetEnabled = DataStore.wakeResetConnections,
+                )
+                if (resume == IdleRecovery.Resume.NONE) return@withLock
+                if (pausedBox === box) pausedBox = null
+                box.wake()
+                if (resume == IdleRecovery.Resume.RESET) {
                     box.resetNetwork()
-                    runCatching { PluginProcessGuard.onNetworkChanged() }
-                    Logs.i("Screen-on recovery after ${idleSec}s: reset upstream connections & refreshed plugins")
+                    Logs.i("Screen-on recovery after ${idleSec}s: reset upstream connections")
                 }
+                runCatching { PluginProcessGuard.onNetworkChanged() }
             }
         }
 
@@ -327,11 +334,14 @@ class BaseService {
         private var visible = false
 
         // Serialize progress and state transitions on Main. Fast starts never show a transient bar.
-        fun progress(owner: ProxyInstance, title: String, detail: String, percent: Int) = launch {
+        fun progress(owner: ProxyInstance, title: String, detail: String, percent: Int, adblockResult: Boolean = false) = launch {
             if (data?.proxy !== owner || data?.state != State.Connecting) return@launch
             val value = Progress(title, detail, percent)
             if (latest == value) return@launch
             latest = value
+            // Deliver the summary even if preparation finishes before the reveal timer.
+            // Keep the notification delay for fast starts.
+            if (adblockResult && !visible) broadcast { it.cbStartProgress(title, detail, percent) }
             if (visible) publishProgress(value)
             else if (reveal == null) reveal = launch {
                 delay(450)
@@ -527,6 +537,11 @@ class BaseService {
         override fun autoSelectorRecheck() = AutoSelectorRuntime.recheck()
 
         override fun autoSelectorSelect(memberProfileId: Long) = AutoSelectorRuntime.select(memberProfileId)
+
+        override fun setConnectionHistory(minutes: Int, limit: Int, clear: Boolean): Boolean {
+            val box = data?.proxy?.boxOrNull ?: return data?.state == State.Stopped
+            return box.setConnectionHistory(minutes, limit, clear)
+        }
 
         override fun liveStats(session: Long, afterSerial: Long): LiveStatsBatch = LiveStatsRecorder.batch(session, afterSerial)
 

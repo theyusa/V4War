@@ -3726,4 +3726,5 @@
     <string name="settings_badge_blocked">차단됨</string>
     <string name="settings_badge_lockdown">잠금</string>
     <string name="settings_badge_scale">기본값 · 100%</string>
+    <string name="ss2022_clock_hint">기기의 자동 시간 설정과 서버 시간을 확인하세요. 약 30초의 차이로도 Shadowsocks 2022 연결이 끊길 수 있습니다.</string>
 </resources>

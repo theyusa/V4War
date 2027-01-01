@@ -354,6 +354,7 @@ object AdBlockController {
     internal fun prepareForStart(
         context: Context,
         enabled: Boolean = isEnabled(),
+        result: ((String) -> Unit)? = null,
         progress: ((String) -> Unit)? = null,
     ) {
         if (!enabled) {
@@ -364,7 +365,7 @@ object AdBlockController {
         val started = android.os.SystemClock.elapsedRealtime()
         try {
             startObserver = progress
-            seedAndSyncCore(context.applicationContext, enabledOverride = true, progress = progress)
+            seedAndSyncCore(context.applicationContext, enabledOverride = true, progress = progress, result = result)
         } finally {
             startObserver = null
             Logs.i("AdBlock startup preparation took ${android.os.SystemClock.elapsedRealtime() - started} ms")
@@ -1270,7 +1271,8 @@ object AdBlockController {
                 "\n" + name.substringBefore("://").replace('\n', ' ').take(64))
     }
 
-    private fun seedAndSyncCore(context: Context, enabledOverride: Boolean, progress: ((String) -> Unit)? = null) {
+    private fun seedAndSyncCore(context: Context, enabledOverride: Boolean, progress: ((String) -> Unit)? = null,
+                                result: ((String) -> Unit)? = null) {
         val db = AdBlockDatabase.getInstance(context)
         FilterListSeeder.seedIfNeeded(context, db)
         _stats.value = _stats.value.copy(enabled = enabledOverride)
@@ -1314,12 +1316,12 @@ object AdBlockController {
                         }.onFailure { error -> Logs.w("AdBlock generation rollback failed", error) }
                     }
                 }
-                if (ruleLoadFailed) progress?.invoke(context.getString(R.string.adblock_rule_load_failed))
-                else if (compiled != null) progress?.invoke(context.getString(R.string.start_info_ready, compiled.adCount + compiled.securityCount))
                 bridge.setCnameEnabled(runCatching { DataStore.adblockCname }.getOrDefault(false))
                 syncDetailedLogging()
                 syncEnginePolicy(effectiveBypassPackages(context.packageName, DataStore.adblockBypassApps), enabledOverride)
                 writeRuntimeStatsSnapshot(context)
+                result?.invoke(if (ruleLoadFailed || compiled == null) context.getString(R.string.adblock_rule_load_failed)
+                    else context.getString(R.string.start_info_ready_summary, compiled.adCount + compiled.securityCount))
             }
         }
         refreshStats(context)

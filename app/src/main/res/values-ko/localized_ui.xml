@@ -1336,7 +1336,22 @@
     <string name="profiles_show_security">보안 상태</string>
     <string name="profiles_show_core">코어 엔진 (Xray / sing-box)</string>
     <string name="enable_pcap">PCAP 캡처 사용</string>
-    <string name="enable_pcap_sum">원시 VPN 트래픽을 Android/data/…/files/pcap의 Wireshark .pcap 파일로 저장합니다</string>
+    <string name="enable_pcap_sum">원시 VPN 트래픽을 Android/data/…/files/pcap의 Wireshark .pcap 파일로 저장합니다. 파일당 최대 %1$d MiB, 총 %2$d MiB의 저장 공간을 사용합니다.</string>
+    <string name="pcap_manage">PCAP 캡처</string>
+    <string name="pcap_limits">캡처 용량 제한</string>
+    <string name="pcap_file_limit">파일당 (MiB)</string>
+    <string name="pcap_total_limit">전체 (MiB)</string>
+    <string name="pcap_limit_error">파일당 제한을 1~1024 MiB 사이에서 선택하세요. 전체 제한은 파일당 제한 이상, 4096 MiB 이하여야 합니다.</string>
+    <string name="pcap_next_session">VPN을 다시 시작하면 변경 사항이 적용됩니다. 저장 공간을 확보하기 위해 가장 오래된 캡처부터 삭제됩니다.</string>
+    <string name="pcap_no_files">아직 캡처가 없습니다</string>
+    <string name="pcap_active">진행 중인 캡처</string>
+    <string name="pcap_share_warning">이 캡처에는 민감한 네트워크 데이터가 포함될 수 있습니다. 공유할까요?</string>
+    <string name="pcap_delete_confirm">이 캡처를 삭제할까요?</string>
+    <string name="pcap_share_failed">캡처를 공유할 수 없습니다</string>
+    <string name="pcap_clear_closed">완료된 PCAP 캡처 삭제</string>
+    <string name="pcap_storage_summary">전체 크기: %1$s. 진행 중인 캡처는 유지됩니다.</string>
+    <string name="pcap_clear_success">완료된 PCAP 캡처를 삭제했습니다.</string>
+    <string name="pcap_clear_failed">일부 PCAP 캡처를 삭제하지 못했습니다.</string>
     <string-array name="ruleset_update_interval_entries">
         <item>@string/sub_version_auto</item>
         <item>12시간</item>

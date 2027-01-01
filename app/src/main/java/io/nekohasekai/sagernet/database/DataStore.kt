@@ -112,7 +112,8 @@ object DataStore : OnPreferenceDataStoreChangeListener {
     var groupLayoutMode by configurationStore.stringToInt(Key.GROUP_LAYOUT_MODE) { 0 }
 
     var networkChangeResetConnections by configurationStore.boolean(Key.NETWORK_CHANGE_RESET_CONNECTIONS) { true }
-    var wakeResetConnections by configurationStore.boolean(Key.WAKE_RESET_CONNECTIONS) { true }
+    // A wake on the same network can already have DNS and TLS requests in flight.
+    var wakeResetConnections by configurationStore.boolean(Key.WAKE_RESET_CONNECTIONS) { false }
     var acquireWakeLock by configurationStore.boolean(Key.ACQUIRE_WAKE_LOCK) { false }
 
     var appTheme by configurationStore.int(Key.APP_THEME)
@@ -482,7 +483,16 @@ object DataStore : OnPreferenceDataStoreChangeListener {
     var xrayGeositeUrl by SettingsRegistry.XRAY_GEOSITE_URL
     var skipCert by SettingsRegistry.SKIP_CERT
     var useMozillaCerts by SettingsRegistry.USE_MOZILLA_CERTS
+    private var historySetting by SettingsRegistry.CONNECTION_HISTORY
+    internal var connectionHistory: ConnectionHistory
+        get() = ConnectionHistory.parse(historySetting) ?: ConnectionHistory()
+        set(value) { historySetting = value.encoded }
+
     var enablePcap by SettingsRegistry.ENABLE_PCAP
+    private var pcapLimitPair by SettingsRegistry.PCAP_LIMITS
+    internal var pcapLimits: PcapLimits
+        get() = PcapLimits.parse(pcapLimitPair) ?: PcapLimits()
+        set(value) { pcapLimitPair = value.encoded }
     var showConfigSecurity by SettingsRegistry.SHOW_CONFIG_SECURITY
     var showConfigCore by SettingsRegistry.SHOW_CONFIG_CORE
     var xrayUseSystemCa by SettingsRegistry.XRAY_USE_SYSTEM_CA

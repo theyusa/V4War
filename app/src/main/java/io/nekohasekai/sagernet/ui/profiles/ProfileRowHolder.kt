@@ -392,8 +392,13 @@ internal class ProfileRowHolder(view: View, private val adapter: ProfileListAdap
         }
         // Only the result opens the error; the error line selects the profile like the rest of the card.
         result.setHapticClickListener {
-            val text = boundProfile?.testError
-            if (!text.isNullOrBlank()) it.context.alert(text).tryToShow()
+            val row = boundProfile ?: return@setHapticClickListener
+            val text = row.testError?.takeIf { error -> error.isNotBlank() } ?: return@setHapticClickListener
+            val ss = row.outbound as? io.nekohasekai.sagernet.outbound.types.Shadowsocks
+            val message = if (ss != null && needsClockHint(ss.method, text)) {
+                text + "\n\n" + it.context.getString(R.string.ss2022_clock_hint)
+            } else text
+            it.context.alert(message).tryToShow()
         }
         services?.setHapticClickListener {
             val bound = boundProfile ?: return@setHapticClickListener
@@ -592,3 +597,8 @@ internal class ProfileRowHolder(view: View, private val adapter: ProfileListAdap
         )
     }
 }
+
+internal fun needsClockHint(method: String, error: String): Boolean =
+    method.startsWith("2022-") && listOf("reset by peer", "EOF", "timestamp", "clock skew").any {
+        error.contains(it, ignoreCase = true)
+    }

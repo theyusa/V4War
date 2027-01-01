@@ -49,6 +49,7 @@ import io.nekohasekai.sagernet.aidl.TrafficDataBatch
 import io.nekohasekai.sagernet.bg.VpnAuthClient
 import io.nekohasekai.sagernet.bg.BaseService
 import io.nekohasekai.sagernet.bg.SagerConnection
+import io.nekohasekai.sagernet.adblock.AdBlockStartCard
 import io.nekohasekai.sagernet.database.DataStore
 import io.nekohasekai.sagernet.database.SettingsRegistry
 import io.nekohasekai.sagernet.database.ProfileManager
@@ -123,6 +124,7 @@ class MainActivity : ThemedActivity(),
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        lifecycleScope.launch(Dispatchers.IO) { AdBlockStartCard.initialize(applicationContext) }
         appliedLocaleTags = resources.configuration.locales.toLanguageTags()
         MessageStore.setCurrentActivity(this)
         val animateInitialControls = savedInstanceState == null
@@ -919,8 +921,14 @@ class MainActivity : ThemedActivity(),
             showWhenConnected = state == BaseService.State.Connected,
             animate = animateControls,
         )
-        if (state == BaseService.State.Connecting) errorBar?.dismiss()
-        else hideStartProgress()
+        when {
+            state == BaseService.State.Connecting -> {
+                if (previousState != state) hideStartProgress()
+                errorBar?.dismiss()
+            }
+            state == BaseService.State.Connected && msg == null -> finishStartProgress()
+            else -> hideStartProgress()
+        }
         if (msg == null) return
         lifecycleScope.launch {
             val snapshot = withContext(Dispatchers.IO) {
@@ -952,6 +960,10 @@ class MainActivity : ThemedActivity(),
     }
 
     private var startBar: Snackbar? = null
+    private var adblockSummary: String? = null
+    private var summaryDismiss: Job? = null
+    private var pendingProgress: Job? = null
+    private var lastProgressAt = 0L
     private var startClock: Job? = null
     private var progressTitle = ""
     private var progressDetail = ""
@@ -961,9 +973,30 @@ class MainActivity : ThemedActivity(),
     override fun cbStartProgress(title: String, detail: String, percent: Int) {
         if (!::binding.isInitialized || isFinishing || isDestroyed ||
             DataStore.serviceState != BaseService.State.Connecting) return
+        val adblock = title == getString(R.string.start_info_adblock)
+        if (adblock) {
+            if (percent == 100) adblockSummary = detail
+            return
+        }
+        pendingProgress?.cancel()
+        val now = android.os.SystemClock.elapsedRealtime()
+        if (lastProgressAt == 0L) lastProgressAt = now
+        val wait = lastProgressAt + (if (startBar == null) 300L else 1600L) - now
+        pendingProgress = lifecycleScope.launch {
+            if (wait > 0) kotlinx.coroutines.delay(wait)
+            if (DataStore.serviceState == BaseService.State.Connecting) renderStartProgress(title, detail, percent, false)
+        }
+    }
+
+    private fun renderStartProgress(title: String, detail: String, percent: Int, isFinal: Boolean) {
+        lastProgressAt = android.os.SystemClock.elapsedRealtime()
         progressTitle = title
         progressDetail = detail
-        if (startClock == null) {
+        if (isFinal) {
+            startClock?.cancel()
+            startClock = null
+            progressSince = lastProgressAt
+        } else if (startClock == null) {
             progressSince = android.os.SystemClock.elapsedRealtime()
             startClock = lifecycleScope.launch {
                 while (true) {
@@ -972,7 +1005,7 @@ class MainActivity : ThemedActivity(),
                 }
             }
         }
-        val label = startLabel()
+        val label = startLabel(isFinal)
         val surface = androidx.core.graphics.ColorUtils.setAlphaComponent(
             MaterialColors.getColor(binding.root, com.google.android.material.R.attr.colorSurface, Color.DKGRAY), 255,
         )
@@ -1003,16 +1036,19 @@ class MainActivity : ThemedActivity(),
         }
         bar.setText(label)
         startIndicator?.let {
-            it.isIndeterminate = percent < 0
-            if (percent >= 0) it.setProgressCompat(percent.coerceIn(0, 100), true)
+            it.visibility = if (isFinal) View.GONE else View.VISIBLE
+            if (!isFinal) {
+                it.isIndeterminate = percent < 0
+                if (percent >= 0) it.setProgressCompat(percent.coerceIn(0, 100), true)
+            }
         }
         if (!bar.isShownOrQueued) bar.show()
     }
 
-    private fun startLabel(): CharSequence {
+    private fun startLabel(isFinal: Boolean = false): CharSequence {
         val elapsed = (android.os.SystemClock.elapsedRealtime() - progressSince) / 1000
         val title = if (elapsed == 0L) progressTitle else getString(R.string.automated_running_elapsed, progressTitle, elapsed)
-        val waiting = if (progressTitle == getString(R.string.start_info_vpn) ||
+        val waiting = if (isFinal || progressTitle == getString(R.string.start_info_vpn) ||
             progressDetail == getString(R.string.adblock_rule_load_failed)) "" else "\n" + getString(R.string.start_info_wait)
         val surface = androidx.core.graphics.ColorUtils.setAlphaComponent(
             MaterialColors.getColor(binding.root, com.google.android.material.R.attr.colorSurface, Color.DKGRAY), 255,
@@ -1028,7 +1064,37 @@ class MainActivity : ThemedActivity(),
         }
     }
 
+    private fun finishStartProgress() {
+        if (summaryDismiss != null) return
+        val summary = adblockSummary ?: return hideStartProgress()
+        pendingProgress?.cancel()
+        startClock?.cancel()
+        summaryDismiss = lifecycleScope.launch {
+            val failure = summary == getString(R.string.adblock_rule_load_failed)
+            val change = if (failure) null else withContext(Dispatchers.IO) {
+                AdBlockStartCard.pending(applicationContext)
+            }
+            if (!failure && change == null) {
+                hideStartProgress()
+                return@launch
+            }
+            if (startBar != null) {
+                kotlinx.coroutines.delay(lastProgressAt + 1600L - android.os.SystemClock.elapsedRealtime())
+            }
+            renderStartProgress(getString(R.string.start_info_adblock), summary, 100, true)
+            if (change != null) AdBlockStartCard.remember(applicationContext, change)
+            kotlinx.coroutines.delay(6000)
+            hideStartProgress()
+        }
+    }
+
     private fun hideStartProgress() {
+        pendingProgress?.cancel()
+        pendingProgress = null
+        summaryDismiss?.cancel()
+        summaryDismiss = null
+        adblockSummary = null
+        lastProgressAt = 0L
         startClock?.cancel()
         startClock = null
         startBar?.dismiss()
@@ -1283,6 +1349,9 @@ class MainActivity : ThemedActivity(),
     }
 
     override fun onPreferenceDataStoreChanged(store: PreferenceDataStore, key: String) {
+        if (key == SettingsRegistry.ADBLOCK_ENABLE.key && !DataStore.adblockEnable) {
+            AdBlockStartCard.remember(applicationContext, "disabled")
+        }
         when (key) {
             Key.DOCK_STYLE -> lifecycleScope.launch(Dispatchers.Main.immediate) {
                 if (!isDestroyed && !isFinishing) dock.applyStyle(DockStyle.saved())

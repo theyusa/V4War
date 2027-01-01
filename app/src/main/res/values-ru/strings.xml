@@ -3844,4 +3844,5 @@
     <string name="settings_badge_blocked">Заблокировано</string>
     <string name="settings_badge_lockdown">Блокировка</string>
     <string name="settings_badge_scale">По умолчанию · 100%</string>
+    <string name="ss2022_clock_hint">Проверьте автоматическую настройку времени на устройстве и часы сервера. Расхождение примерно на 30 секунд может прервать соединение Shadowsocks 2022.</string>
 </resources>

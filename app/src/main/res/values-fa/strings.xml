@@ -3786,4 +3786,5 @@
     <string name="settings_badge_blocked">مسدودشده</string>
     <string name="settings_badge_lockdown">قفل‌شده</string>
     <string name="settings_badge_scale">پیش‌فرض · 100%</string>
+    <string name="ss2022_clock_hint">تنظیم خودکار ساعت دستگاه و ساعت سرور را بررسی کنید. حدود ۳۰ ثانیه اختلاف ممکن است اتصال Shadowsocks 2022 را قطع کند.</string>
 </resources>

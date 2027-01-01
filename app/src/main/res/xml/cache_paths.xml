@@ -4,4 +4,6 @@
     <cache-path name="log" path="log/" />
     <cache-path name="backup" path="backup/" />
     <cache-path name="diagnostics" path="diagnostics/" />
+    <files-path name="pcap-internal" path="pcap/" />
+    <external-files-path name="pcap-external" path="pcap/" />
 </paths>

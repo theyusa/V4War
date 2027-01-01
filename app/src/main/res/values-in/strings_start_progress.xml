@@ -14,4 +14,16 @@
     <string name="start_info_missing">Berkas tidak ditemukan · %1$s</string>
     <string name="ad_srs_scope">Setelah tersambung kembali, koneksi yang cocok diblokir. Menonaktifkan atau menjeda proteksi DNS dan mengizinkan domain tidak membatalkan aturan ini.</string>
     <string name="start_info_wait">VPN menunggu aturan siap.</string>
+    <string name="start_info_ready_summary">%1$,d aturan pemblokiran iklan dan keamanan siap.</string>
+    <string name="profiler_clear_confirm">Hapus semua catatan profiler?</string>
+    <string name="profiler_export_hint">Catatan mungkin memuat informasi koneksi yang sensitif. Simpan catatan yang terlihat sebagai file teks?</string>
+    <string name="profiler_export_failed">Catatan profiler tidak dapat disimpan.</string>
+    <string name="conn_history_title">Riwayat koneksi</string>
+    <string name="conn_history_keep">Simpan koneksi yang ditutup</string>
+    <string name="conn_history_minutes">Lama penyimpanan (menit)</string>
+    <string name="conn_history_limit">Jumlah maksimum koneksi yang ditutup</string>
+    <string name="conn_history_clear">Hapus riwayat</string>
+    <string name="conn_history_clear_confirm">Hapus koneksi yang ditutup dari riwayat? Koneksi aktif akan tetap terbuka.</string>
+    <string name="conn_history_error">Tidak dapat memperbarui riwayat koneksi.</string>
+    <string name="conn_history_cleared">Riwayat koneksi dihapus.</string>
 </resources>

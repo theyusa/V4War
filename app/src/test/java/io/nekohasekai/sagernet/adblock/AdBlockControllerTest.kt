@@ -314,4 +314,52 @@ class AdBlockControllerTest {
         File(current, FilterListUpdater.AD_DOMAINS_FILE).writeText("corrupt.example\n")
         assertEquals(old, FilterListUpdater.compiledDir(context, verifyDigest = true))
     }
+
+    @Test
+    fun `compiled cleanup removes legacy and interrupted generations but preserves rollback sources`() {
+        val context = FakeAppContext(tempFolder.root)
+        val root = FilterListUpdater.compiledDir(context)
+        val old = File(root, "gen-111")
+        val current = File(root, "gen-222")
+        for (dir in listOf(old, current)) {
+            FilterListUpdater.compileLists(dir, emptyList(), { error("No list") }, emptyList(), emptyList())
+            File(dir, "source-1.txt").writeText("source.example\n")
+            File(dir, "manifest.json").writeText(FilterListUpdater.writeManifest(dir).toString())
+        }
+        val orphan = File(root, "gen-333").apply { mkdirs() }
+        File(orphan, "partial.txt").writeText("interrupted compilation")
+        val legacy = File(tempFolder.root, "adblock/compiled").apply { mkdirs() }
+        File(legacy, "old.txt").writeText("legacy")
+        val raw = FilterListUpdater.rawFileForList(context, 1).apply { writeText("raw.example\n") }
+        val pointer = File(root, "current").apply { writeText("gen-222\ngen-111") }
+
+        fun cleanup() = FilterListUpdater.withRuleLock(context) {
+            FilterListUpdater.cleanupObsoleteGenerations(context, FilterListUpdater.compiledDir(context, verifyDigest = true))
+        }
+
+        pointer.writeText("gen-222\ngen-111\nmalformed")
+        cleanup()
+        assertTrue(legacy.exists())
+        assertTrue(orphan.exists())
+
+        pointer.writeText("gen-222\ngen-111")
+        cleanup()
+        assertFalse(legacy.exists())
+        assertFalse(orphan.exists())
+        assertEquals(current, FilterListUpdater.compiledDir(context, verifyDigest = true))
+        assertEquals("source.example\n", File(old, "source-1.txt").readText())
+        assertEquals("raw.example\n", raw.readText())
+
+        orphan.mkdirs()
+        File(current, FilterListUpdater.AD_DOMAINS_FILE).writeText("corrupt.example\n")
+        assertEquals(old, FilterListUpdater.compiledDir(context, verifyDigest = true))
+        cleanup()
+        assertTrue(orphan.exists())
+
+        FilterListUpdater.rollbackRejectedGeneration(context, current.name)
+        cleanup()
+        assertFalse(current.exists())
+        assertFalse(orphan.exists())
+        assertEquals(old, FilterListUpdater.compiledDir(context, verifyDigest = true))
+    }
 }

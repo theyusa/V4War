@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="pcap_stack_requirement">PCAP vereist één TUN-interface met de systeemstack. Bij andere instellingen wordt er niet opgenomen.</string>
+</resources>

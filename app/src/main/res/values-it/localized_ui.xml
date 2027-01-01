@@ -1338,7 +1338,22 @@
     <string name="profiles_show_security">Stato di sicurezza</string>
     <string name="profiles_show_core">Motore core (Xray / sing-box)</string>
     <string name="enable_pcap">Abilita cattura PCAP</string>
-    <string name="enable_pcap_sum">Salva il traffico VPN grezzo in file .pcap di Wireshark in Android/data/…/files/pcap</string>
+    <string name="enable_pcap_sum">Salva il traffico VPN grezzo in file .pcap di Wireshark in Android/data/…/files/pcap. Occupa fino a %1$d MiB per file e %2$d MiB complessivi.</string>
+    <string name="pcap_manage">Catture PCAP</string>
+    <string name="pcap_limits">Limiti di cattura</string>
+    <string name="pcap_file_limit">Per file (MiB)</string>
+    <string name="pcap_total_limit">Totale (MiB)</string>
+    <string name="pcap_limit_error">Scegli un limite per file tra 1 e 1024 MiB. Il limite totale deve essere almeno pari al limite per file e non superare 4096 MiB.</string>
+    <string name="pcap_next_session">Le modifiche si applicano al riavvio della VPN. Le catture più vecchie vengono eliminate per liberare spazio.</string>
+    <string name="pcap_no_files">Nessuna cattura</string>
+    <string name="pcap_active">Cattura attiva</string>
+    <string name="pcap_share_warning">Questa cattura potrebbe contenere dati di rete sensibili. Condividerla?</string>
+    <string name="pcap_delete_confirm">Eliminare questa cattura?</string>
+    <string name="pcap_share_failed">Impossibile condividere la cattura</string>
+    <string name="pcap_clear_closed">Elimina catture PCAP terminate</string>
+    <string name="pcap_storage_summary">Dimensione totale: %1$s. La cattura attiva viene conservata.</string>
+    <string name="pcap_clear_success">Catture PCAP terminate eliminate.</string>
+    <string name="pcap_clear_failed">Impossibile eliminare alcune catture PCAP.</string>
     <string-array name="ruleset_update_interval_entries">
         <item>@string/sub_version_auto</item>
         <item>12 h</item>

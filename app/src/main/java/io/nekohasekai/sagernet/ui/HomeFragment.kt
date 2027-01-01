@@ -9,7 +9,6 @@ import android.graphics.Color
 import android.graphics.drawable.GradientDrawable
 import android.graphics.drawable.RippleDrawable
 import android.net.ConnectivityManager
-import android.net.NetworkCapabilities
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
@@ -74,11 +73,9 @@ import io.nekohasekai.sagernet.hotspotshare.SharePreference
 import io.nekohasekai.sagernet.hotspotshare.ShareState
 import io.nekohasekai.sagernet.hotspotshare.TetherWatchService
 import io.nekohasekai.sagernet.ktx.Logs
-import io.nekohasekai.sagernet.ktx.appUserAgent
 import io.nekohasekai.sagernet.ktx.confirmAction
 import io.nekohasekai.sagernet.ktx.dp2px
 import io.nekohasekai.sagernet.ktx.getColorAttr
-import io.nekohasekai.sagernet.ktx.newHttpClient
 import io.nekohasekai.sagernet.ktx.readableMessage
 import io.nekohasekai.sagernet.ktx.snackbar
 import io.nekohasekai.sagernet.ktx.startFilesForResult
@@ -147,9 +144,6 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
-import okhttp3.Request
-import org.json.JSONObject
-import java.net.InetAddress
 import kotlin.math.hypot
 
 /**
@@ -336,6 +330,7 @@ class HomeFragment : ToolbarFragment(R.layout.layout_home) {
 
     private var currentState: BaseService.State = DataStore.serviceState
     private var latestSpeed: SpeedDisplayData = SpeedDisplayData()
+    private var totalsProfileId = -1L
     private var recordedRx: Long = 0L
     private var recordedTx: Long = 0L
     private var trafficLoadJob: Job? = null
@@ -671,8 +666,11 @@ class HomeFragment : ToolbarFragment(R.layout.layout_home) {
         lastTestStatusText = null
         lastUrlTestLatencyMs = 0
         lastExitIpRetryElapsedMs = 0L
-        recordedRx = 0L
-        recordedTx = 0L
+        // Saved totals belong to the profile, not to the transient VPN state.
+        if (totalsProfileId != activeTargetProfileId()) {
+            recordedRx = 0L
+            recordedTx = 0L
+        }
         latestSpeed = SpeedDisplayData()
 
         if (view != null) {
@@ -2211,7 +2209,8 @@ class HomeFragment : ToolbarFragment(R.layout.layout_home) {
                     (entity?.rx?.coerceAtLeast(0L) ?: 0L) to (entity?.tx?.coerceAtLeast(0L) ?: 0L)
                 }
             }
-            if (view == null) return@launch
+            if (view == null || targetId != activeTargetProfileId()) return@launch
+            totalsProfileId = targetId
             recordedRx = rxSum
             recordedTx = txSum
             updateTrafficTotalsUi()
@@ -2295,6 +2294,7 @@ class HomeFragment : ToolbarFragment(R.layout.layout_home) {
     private fun updateTrafficTotalsUi() {
         val ctx = context ?: return
         val targetId = activeTargetProfileId()
+        if (targetId == totalsProfileId && currentState == BaseService.State.Connecting) return
         val isActiveRunningProfile = DataStore.serviceState.connected &&
             targetId > 0L &&
             targetId == DataStore.currentProfile
@@ -2893,77 +2893,11 @@ class HomeFragment : ToolbarFragment(R.layout.layout_home) {
 
         dnsDiagJob = viewLifecycleOwner.lifecycleScope.launch {
             try {
-                val probe = withContext(Dispatchers.IO) {
-                    val cm = appCtx.getSystemService(ConnectivityManager::class.java)
-                    val activeNet = cm?.activeNetwork
-                    val caps = activeNet?.let { cm.getNetworkCapabilities(it) }
-                    val link = activeNet?.let { cm.getLinkProperties(it) }
-                    val isVpnConnected = DataStore.serviceState.connected &&
-                        (caps?.hasTransport(NetworkCapabilities.TRANSPORT_VPN) == true ||
-                            link?.interfaceName?.startsWith("tun") == true)
-                    val activeIface = link?.interfaceName ?: "—"
-
-                    val physicalDns = mutableListOf<String>()
-                    @Suppress("DEPRECATION")
-                    cm?.allNetworks?.forEach { net ->
-                        val c = cm.getNetworkCapabilities(net)
-                        if (c != null && !c.hasTransport(NetworkCapabilities.TRANSPORT_VPN)) {
-                            cm.getLinkProperties(net)?.dnsServers?.forEach { dns ->
-                                val host = dns.hostAddress.orEmpty()
-                                if (host.isNotBlank()) physicalDns.add(host)
-                            }
-                        }
-                    }
-
-                    val sampleIp = runCatching {
-                        InetAddress.getAllByName("www.google.com").firstOrNull()?.hostAddress
-                    }.getOrNull()
-                    val fakeIpDetected = sampleIp != null &&
-                        (sampleIp.startsWith("198.18.") || sampleIp.startsWith("198.19."))
-
-                    var resolverIp: String? = null
-                    var resolverGeo: String? = null
-                    runCatching {
-                        val req = Request.Builder()
-                            .url("https://edns.ip-api.com/json")
-                            .header("User-Agent", appUserAgent())
-                            .build()
-                        val client = newHttpClient(viaProxy = false, timeoutSeconds = 8)
-                            .newBuilder()
-                            .followRedirects(true)
-                            .followSslRedirects(true)
-                            .build()
-                        client.newCall(req).execute().use { resp ->
-                            val json = JSONObject(resp.body?.string().orEmpty())
-                            val dnsObj = json.optJSONObject("dns")
-                            if (dnsObj != null) {
-                                resolverIp = dnsObj.optString("ip").takeIf { it.isNotBlank() }
-                                resolverGeo = dnsObj.optString("geo").takeIf { it.isNotBlank() }
-                            }
-                        }
-                    }
-
-                    arrayOf<Any?>(
-                        isVpnConnected,
-                        activeIface,
-                        physicalDns,
-                        fakeIpDetected,
-                        sampleIp,
-                        resolverIp,
-                        resolverGeo,
-                    )
-                }
+                val probe = probeHomeDns(appCtx)
 
                 if (view == null) return@launch
                 val currentCtx = context ?: return@launch
-                val isVpnConnected = probe[0] as Boolean
-                val activeIface = probe[1] as String
-                @Suppress("UNCHECKED_CAST")
-                val physicalDns = probe[2] as List<String>
-                val fakeIpDetected = probe[3] as Boolean
-                val sampleIp = probe[4] as String?
-                val resolverIp = probe[5] as String?
-                val rawGeo = probe[6] as String?
+                val (isVpnConnected, activeIface, physicalDns, fakeIpDetected, sampleIp, resolverIp, rawGeo) = probe
                 val resolverGeo = rawGeo
                     ?.substringAfter(" - ", rawGeo)
                     ?.replace(", Inc.", "")

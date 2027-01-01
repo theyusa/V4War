@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="pcap_stack_requirement">PCAP にはシステムスタックを使用する TUN インターフェースが 1 つ必要です。他の構成では記録されません。</string>
+</resources>

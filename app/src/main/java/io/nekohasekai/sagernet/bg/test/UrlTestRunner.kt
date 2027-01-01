@@ -33,8 +33,7 @@ internal class UrlTestRunner(session: TestSession) : LatencySweep(session) {
 
     override fun report(results: List<ProbeResult>) {
         for (r in results) {
-            if (r.profileId <= 0L || ProxyEntity.isTestAborted(r.error)) continue
-            if (!r.measured && !r.stalled && r.error.isEmpty()) continue
+            if (!r.isQualitySample()) continue
             io.nekohasekai.sagernet.database.ServerQualityHistory.default.record(
                 profileId = r.profileId,
                 latencyMs = r.latency,
@@ -124,3 +123,7 @@ internal class UrlTestRunner(session: TestSession) : LatencySweep(session) {
         const val ERROR_NOT_RUNNING = "instance is not running"
     }
 }
+
+// A network change, skipped profile or cancelled test says nothing about server reliability.
+internal fun ProbeResult.isQualitySample(): Boolean =
+    measured && profileId > 0L && !ProxyEntity.isTestAborted(error) && !connectOnly

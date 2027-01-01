@@ -1338,7 +1338,22 @@
     <string name="profiles_show_security">Beveiligingsstatus</string>
     <string name="profiles_show_core">Core-engine (Xray / sing-box)</string>
     <string name="enable_pcap">PCAP-opname inschakelen</string>
-    <string name="enable_pcap_sum">Sla ruw VPN-verkeer op in Wireshark .pcap-bestanden in Android/data/…/files/pcap</string>
+    <string name="enable_pcap_sum">Sla ruw VPN-verkeer op in Wireshark .pcap-bestanden in Android/data/…/files/pcap. Gebruikt maximaal %1$d MiB per bestand en %2$d MiB in totaal.</string>
+    <string name="pcap_manage">PCAP-opnamen</string>
+    <string name="pcap_limits">Opnamelimieten</string>
+    <string name="pcap_file_limit">Per bestand (MiB)</string>
+    <string name="pcap_total_limit">Totaal (MiB)</string>
+    <string name="pcap_limit_error">Kies een bestandslimiet van 1 tot 1024 MiB. De totaallimiet moet minimaal gelijk zijn aan de bestandslimiet en mag maximaal 4096 MiB zijn.</string>
+    <string name="pcap_next_session">Wijzigingen worden toegepast wanneer de VPN opnieuw wordt gestart. De oudste opnamen worden verwijderd om ruimte vrij te maken.</string>
+    <string name="pcap_no_files">Nog geen opnamen</string>
+    <string name="pcap_active">Actieve opname</string>
+    <string name="pcap_share_warning">Deze opname kan gevoelige netwerkgegevens bevatten. Wil je deze delen?</string>
+    <string name="pcap_delete_confirm">Deze opname verwijderen?</string>
+    <string name="pcap_share_failed">Kan de opname niet delen</string>
+    <string name="pcap_clear_closed">Voltooide PCAP-opnamen wissen</string>
+    <string name="pcap_storage_summary">Totale grootte: %1$s. De actieve opname blijft behouden.</string>
+    <string name="pcap_clear_success">Voltooide PCAP-opnamen gewist.</string>
+    <string name="pcap_clear_failed">Sommige PCAP-opnamen konden niet worden verwijderd.</string>
     <string-array name="ruleset_update_interval_entries">
         <item>@string/sub_version_auto</item>
         <item>12 u</item>

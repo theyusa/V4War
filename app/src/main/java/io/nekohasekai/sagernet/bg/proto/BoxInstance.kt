@@ -1,5 +1,8 @@
 package io.nekohasekai.sagernet.bg.proto
 
+import android.os.Handler
+import android.os.Looper
+import android.widget.Toast
 import io.nekohasekai.sagernet.R
 import io.nekohasekai.sagernet.SagerNet
 import io.nekohasekai.sagernet.adblock.AdBlockController
@@ -53,6 +56,8 @@ abstract class BoxInstance(
 
     /** Reference-counted lease for external plugin binaries spawned by this instance. */
     private var pluginLease: AutoCloseable? = null
+    private var pcapLease: PcapStorage.Lease? = null
+    private val pcapLifecycleLock = Any()
 
     fun isInitialized(): Boolean {
         return ::config.isInitialized && ::box.isInitialized
@@ -77,6 +82,7 @@ abstract class BoxInstance(
 
     protected open suspend fun loadConfig() {
         box = Mobile.newInstance(CoreRuntime.platform, core.toStartOptions(config.autoSelector))
+        DataStore.connectionHistory.let { box.setConnectionHistory(it.minutes, it.capacity, false) }
     }
 
     open suspend fun init() {
@@ -139,25 +145,20 @@ abstract class BoxInstance(
     override fun launch() {
         val app = SagerNet.application
         runCatching {
-            AdBlockController.prepareForStart(app) { message ->
+            AdBlockController.prepareForStart(app, result = { message ->
+                showStartProgress(R.string.start_info_adblock, message, 100)
+            }) { message ->
                 showStartProgress(R.string.start_info_adblock, message)
             }
         }
-            .onFailure { Logs.w("AdBlock startup failed", it) }
+            .onFailure {
+                Logs.w("AdBlock startup failed", it)
+                showStartProgress(R.string.start_info_adblock, app.getString(R.string.adblock_rule_load_failed), 100)
+            }
         pluginLease?.close()
         val involvedPlugins = collectInvolvedOutbounds()
         Logs.i("Starting profile '${profile.displayName()}' (id=${profile.id}, type=${profile.type}, plugins=${involvedPlugins.size})")
         pluginLease = PluginProcessGuard.acquireForOutbounds(SagerNet.application, involvedPlugins)
-        if (DataStore.enablePcap) {
-            val dir = java.io.File(SagerNet.application.getExternalFilesDir(null) ?: SagerNet.application.filesDir, "pcap")
-            dir.mkdirs()
-            val stamp = java.text.SimpleDateFormat("yyyyMMdd_HHmmss", java.util.Locale.US).format(java.util.Date())
-            val pcapFile = java.io.File(dir, "v4war_$stamp.pcap").absolutePath
-            io.v4war.mobile.Mobile.setPcapPath(pcapFile)
-            Logs.i("PCAP capture enabled: $pcapFile")
-        } else {
-            io.v4war.mobile.Mobile.setPcapPath("")
-        }
         val tags = if (deferRuleSets || !config.coreConfig.contains("\"rule_set\"")) emptyList() else runCatching {
             DeferredRuleSets.remoteTags(config.coreConfig, binaryOnly = true)
         }.getOrDefault(emptyList())
@@ -168,9 +169,42 @@ abstract class BoxInstance(
                 if (names.isBlank()) "" else "\n$names")
         }
         try {
-            if (tags.isEmpty()) box.start() else CoreRuntime.withRuleSetProgress(tags, { tag ->
-                showStartProgress(R.string.start_info_routing, app.getString(R.string.start_info_downloading, tag))
-            }) { box.start() }
+            synchronized(pcapLifecycleLock) {
+                synchronized(pcapStartLock) {
+                    if (DataStore.enablePcap && pcapLease == null) {
+                        if (PcapCompatibility.supportsCapture(core.coreConfig)) {
+                            pcapLease = runCatching { PcapStorage.beginCapture(app) }
+                                .onFailure { Logs.w("PCAP capture skipped: storage reservation failed", it) }
+                                .getOrNull()
+                            if (pcapLease == null) Logs.w("PCAP capture skipped: no storage reservation available")
+                        } else {
+                            Logs.w("PCAP capture skipped: requires one system TUN inbound")
+                            Handler(Looper.getMainLooper()).post {
+                                Toast.makeText(app, R.string.pcap_stack_requirement, Toast.LENGTH_LONG).show()
+                            }
+                        }
+                    }
+                    try {
+                        val lease = pcapLease
+                        if (lease != null) {
+                            val path = lease.file.absolutePath
+                            Mobile.setPcapCapture(path, lease.maxFileMiB)
+                            Logs.i("PCAP capture enabled: $path (limit ${lease.maxFileMiB} MiB)")
+                        } else {
+                            Mobile.setPcapPath("")
+                        }
+                        if (tags.isEmpty()) box.start() else CoreRuntime.withRuleSetProgress(tags, { tag ->
+                            showStartProgress(R.string.start_info_routing, app.getString(R.string.start_info_downloading, tag))
+                        }) { box.start() }
+                    } catch (error: Throwable) {
+                        // Native start failure closes the instance before returning.
+                        releasePcapLease()
+                        throw error
+                    } finally {
+                        Mobile.setPcapPath("")
+                    }
+                }
+            }
         } catch (error: Throwable) {
             pluginLease?.close()
             pluginLease = null
@@ -208,13 +242,33 @@ abstract class BoxInstance(
             if (boxOrNull != null) {
                 Logs.i("Stopping profile '${profile.displayName()}' (id=${profile.id})")
             }
-            boxOrNull?.let(CoreRuntime::detachRunning)
-            boxOrNull?.close()
+            try {
+                boxOrNull?.let(CoreRuntime::detachRunning)
+            } finally {
+                synchronized(pcapLifecycleLock) {
+                    try {
+                        boxOrNull?.close()
+                    } finally {
+                        // Native close waits for the box to finish, including the TUN writer.
+                        releasePcapLease()
+                    }
+                }
+            }
         } finally {
             runCatching { pluginLease?.close() }
             pluginLease = null
             ports.close()
         }
+    }
+
+    private fun releasePcapLease() {
+        val lease = pcapLease
+        pcapLease = null
+        runCatching { lease?.close() }.onFailure { Logs.w("PCAP reservation release failed", it) }
+    }
+
+    private companion object {
+        val pcapStartLock = Any()
     }
 
 }

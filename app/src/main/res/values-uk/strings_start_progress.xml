@@ -14,4 +14,16 @@
     <string name="start_info_missing">Відсутній файл · %1$s</string>
     <string name="ad_srs_scope">Після повторного підключення відповідні з’єднання блокуються. Вимкнення чи призупинення захисту DNS і дозвіл доменів не скасовують цих правил.</string>
     <string name="start_info_wait">VPN чекає на підготовку правил.</string>
+    <string name="start_info_ready_summary">Підготовлено правил блокування реклами й безпеки: %1$,d.</string>
+    <string name="profiler_clear_confirm">Видалити всі записи профілювальника?</string>
+    <string name="profiler_export_hint">Записи можуть містити конфіденційні відомості про з’єднання. Зберегти видимі записи в текстовий файл?</string>
+    <string name="profiler_export_failed">Не вдалося зберегти записи профілювальника.</string>
+    <string name="conn_history_title">Історія з’єднань</string>
+    <string name="conn_history_keep">Зберігати закриті з’єднання</string>
+    <string name="conn_history_minutes">Термін зберігання (хвилини)</string>
+    <string name="conn_history_limit">Максимальна кількість закритих з’єднань</string>
+    <string name="conn_history_clear">Очистити історію</string>
+    <string name="conn_history_clear_confirm">Видалити закриті з’єднання з історії? Активні з’єднання залишаться відкритими.</string>
+    <string name="conn_history_error">Не вдалося оновити історію з’єднань.</string>
+    <string name="conn_history_cleared">Історію з’єднань очищено.</string>
 </resources>

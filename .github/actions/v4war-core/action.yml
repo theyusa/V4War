@@ -149,6 +149,10 @@ runs:
         grep -q 'io/v4war/mobile/Mobile.class' "$RUNNER_TEMP/v4war-core-classes.txt"
         grep -q 'io/v4war/mobile/StrategyProbe.class' "$RUNNER_TEMP/v4war-core-classes.txt"
         grep -q 'go/Seq.class' "$RUNNER_TEMP/v4war-core-classes.txt"
+        javap -classpath "$RUNNER_TEMP/v4war-core-classes.jar" io.v4war.mobile.Mobile > "$RUNNER_TEMP/v4war-core-mobile.txt"
+        javap -classpath "$RUNNER_TEMP/v4war-core-classes.jar" io.v4war.mobile.Instance > "$RUNNER_TEMP/v4war-core-instance.txt"
+        grep -Fq 'setPcapCapture(java.lang.String, int)' "$RUNNER_TEMP/v4war-core-mobile.txt"
+        grep -Fq 'boolean setConnectionHistory(int, int, boolean)' "$RUNNER_TEMP/v4war-core-instance.txt"
         # the APK splits (buildSrc Helpers.kt) must match the core targets
         for abi in arm64-v8a armeabi-v7a x86_64; do
           grep -q "jni/$abi/libv4war.so" "$RUNNER_TEMP/v4war-core-aar.txt" \

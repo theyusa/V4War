@@ -1336,7 +1336,22 @@
     <string name="profiles_show_security">Статус безопасности</string>
     <string name="profiles_show_core">Движок ядра (Xray / sing-box)</string>
     <string name="enable_pcap">Включить запись PCAP</string>
-    <string name="enable_pcap_sum">Сохранять необработанный VPN-трафик в файлы Wireshark .pcap в Android/data/…/files/pcap</string>
+    <string name="enable_pcap_sum">Сохранять необработанный VPN-трафик в файлы Wireshark .pcap в Android/data/…/files/pcap. Занимает до %1$d MiB на файл и %2$d MiB суммарно.</string>
+    <string name="pcap_manage">Записи PCAP</string>
+    <string name="pcap_limits">Ограничения записи</string>
+    <string name="pcap_file_limit">На файл (MiB)</string>
+    <string name="pcap_total_limit">Всего (MiB)</string>
+    <string name="pcap_limit_error">Выберите ограничение на файл от 1 до 1024 MiB. Общее ограничение должно быть не меньше ограничения на файл и не больше 4096 MiB.</string>
+    <string name="pcap_next_session">Изменения вступят в силу после перезапуска VPN. Для освобождения места удаляются самые старые записи.</string>
+    <string name="pcap_no_files">Записей пока нет</string>
+    <string name="pcap_active">Активная запись</string>
+    <string name="pcap_share_warning">Эта запись может содержать конфиденциальные сетевые данные. Поделиться ею?</string>
+    <string name="pcap_delete_confirm">Удалить эту запись?</string>
+    <string name="pcap_share_failed">Не удалось поделиться записью</string>
+    <string name="pcap_clear_closed">Очистить завершённые записи PCAP</string>
+    <string name="pcap_storage_summary">Общий размер: %1$s. Активная запись сохраняется.</string>
+    <string name="pcap_clear_success">Завершённые записи PCAP очищены.</string>
+    <string name="pcap_clear_failed">Не удалось удалить некоторые записи PCAP.</string>
     <string-array name="ruleset_update_interval_entries">
         <item>@string/sub_version_auto</item>
         <item>12 ч</item>

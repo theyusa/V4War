@@ -36,6 +36,23 @@ import java.util.concurrent.ConcurrentHashMap
 /** kTestBatchSize (TestRunner.cpp:21): profiles per test build. */
 internal const val TEST_BATCH_SIZE = 100
 
+// WireGuard keepalives can initiate handshakes as soon as the box starts, before
+// the Go HTTP worker has acquired its permit. Close each wave before starting more.
+internal fun probeBatches(
+    profiles: List<ProxyEntity>, batchSize: Int, concurrency: Int,
+): Sequence<List<ProxyEntity>> = sequence {
+    val wave = concurrency.coerceIn(1, batchSize)
+    for (batch in profiles.chunked(batchSize)) {
+        if (batch.size > wave && batch.any {
+                it.type == "wireguard" || it.type == "amneziawg" || it.type == "masque" || it.type == "masque-client"
+            }) {
+            yieldAll(batch.chunked(wave))
+        } else {
+            yield(batch)
+        }
+    }
+}
+
 /**
  * Probes of one batch running at once (the desktop pool allows 10). Every probe is a whole sing-box, plus Xray when
  * needed, next to the running VPN instance in :bg, and a custom full config brings its own DNS, routes and rule-sets:
@@ -251,7 +268,7 @@ internal abstract class LatencySweep(protected val session: TestSession) {
     protected abstract fun invalid(profileId: Long, reason: String): ProbeResult
 
     suspend fun run(profiles: List<ProxyEntity>) {
-        for (slice in profiles.chunked(batchSize)) {
+        for (slice in probeBatches(profiles, batchSize, session.options.concurrency)) {
             if (session.cancelled) break
             runBatch(slice)
         }

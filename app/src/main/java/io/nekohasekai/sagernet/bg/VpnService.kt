@@ -179,16 +179,18 @@ class VpnService : BaseVpnService(),
     override fun createNotification(profileName: String) =
         ServiceNotification(this, profileName, SagerNet.CHANNEL_SERVICE_VPN)
 
-    private fun isAlwaysOnVpn(): Boolean =
-        Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q && runCatching { isAlwaysOn }.getOrDefault(false)
+    // The system identifies an always-on start by SERVICE_INTERFACE, even before a tunnel exists.
+    private var alwaysOnStart = false
 
     override fun onNoProfile() {
-        if (isAlwaysOnVpn()) PlatformNotifications.alwaysOnNoProfile(this)
+        if (alwaysOnStart) PlatformNotifications.alwaysOnNoProfile(this)
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        alwaysOnStart = alwaysOnStart || intent?.action == SERVICE_INTERFACE ||
+            (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q && runCatching { isAlwaysOn }.getOrDefault(false))
         // The system starts an always-on VPN whatever the service mode says; the rest of the app follows the mode.
-        if (DataStore.serviceMode != Key.MODE_VPN && isAlwaysOnVpn()) {
+        if (DataStore.serviceMode != Key.MODE_VPN && alwaysOnStart) {
             val fromRoot = DataStore.rootMode
             DataStore.serviceMode = Key.MODE_VPN
             // Rules a Root mode stop kept behind the kill switch would hold the apps this VPN is to carry.
@@ -386,6 +388,7 @@ class VpnService : BaseVpnService(),
     }
 
     override fun onRevoke() {
+        alwaysOnStart = false
         revoked = true
         if (data.paused) {
             endPause()

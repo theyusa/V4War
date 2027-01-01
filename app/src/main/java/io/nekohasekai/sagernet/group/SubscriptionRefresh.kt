@@ -24,6 +24,9 @@ import io.nekohasekai.sagernet.outbound.`import`.ProfileImport
 import io.nekohasekai.sagernet.outbound.`import`.ReportAction
 import io.nekohasekai.sagernet.validation.vplural
 import io.nekohasekai.sagernet.validation.vtr
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.delay
 
 /** GroupUpdater::refresh, importDocuments and afterUrlTest (GroupUpdater.cpp:465-683) over the Room data layer. */
@@ -136,26 +139,35 @@ internal object SubscriptionRefresh {
             return
         }
 
-        val metadata = saveMetadata(group, info)
-
         // Deleted for good, for the route rules that named them.
         val removed = ArrayList<Long>()
         // Ids a running auto selector can no longer trust: deleted, or same id with new settings.
         val disturbed = ArrayList<Long>()
-        val snapshot = loadSnapshot(gid, options, filter, disturbed, removed) ?: return
+        val snapshot = loadSnapshot(gid, options, filter)
         val sticky = snapshot.sticky
         val stickyIds = snapshot.stickyIds
         val old = snapshot.old
         val working = snapshot.working
-        val cleared = snapshot.cleared
-        var stoppedRunning = snapshot.stopped
+        var stoppedRunning: ProxyEntity? = null
         var dbFailed = false
-        val index = ContentIndex(old)
-        val sink = ImportSink(gid, if (cleared) null else index)
+        val matchable = old.filter { it.id !in snapshot.replaceIds }
+        val index = ContentIndex(matchable)
+        val sink = ImportSink(gid, index)
 
         Logs.i(">>>>>>>> " + str(R.string.subs_processing))
-        for (arrival in servers) sink.add(arrival.outbound, arrival.content, arrival.country)
-        sink.finish(old)
+        if (urlChanged(gid, url)) return
+        try {
+            for (arrival in servers) sink.add(arrival.outbound, arrival.content, arrival.country)
+            sink.finish(matchable)
+            currentCoroutineContext().ensureActive()
+        } catch (cancel: CancellationException) {
+            throw cancel
+        } catch (error: Exception) {
+            Logs.w(error)
+            dbError(gid)
+            return
+        }
+        val metadata = saveMetadata(group, info)
         val running = ProfileManager.runningProfileId()
         val updatedRunning = running.takeIf { it > 0L && it in sink.updatedByName }
         Logs.i(">>>>>>>> " + str(R.string.subs_process_complete))
@@ -163,71 +175,64 @@ internal object SubscriptionRefresh {
         report.setImported(sink.stored())
 
         var changeText: String
-        if (cleared) {
-            changeText = if (sink.entries.size >= 1000) {
-                "[+] ${sink.entries.size} profiles\n"
-            } else {
-                sink.entries.joinToString("") { "[+] ${it.display}\n" }
-            }
-        } else {
-            val plan = SubscriptionReconcile.reconcile(old, sink.entries, index)
-            disturbed.addAll(plan.updates)
+        val plan = SubscriptionReconcile.reconcile(old, sink.entries, index)
+        disturbed.addAll(plan.updates)
 
-            val stale = ArrayList<Long>()
-            val keptWorking = ArrayList<Long>()
-            for (id in plan.stale) (if (id in working) keptWorking else stale).add(id)
+        val stale = ArrayList<Long>()
+        val keptWorking = ArrayList<Long>()
+        for (id in plan.stale) (if (id in working) keptWorking else stale).add(id)
 
-            val previousOrder = ProfileManager.memberIds(gid)
-            val order = ArrayList(plan.order)
-            for ((position, id) in sticky) order.add(minOf(position, order.size), id)
+        val previousOrder = ProfileManager.memberIds(gid)
+        val order = ArrayList(plan.order)
+        for ((position, id) in sticky) order.add(minOf(position, order.size), id)
 
-            val outcome = ProfileManager.batchDeleteProfiles(stale)
-            if (!outcome.ok) {
-                dbError(gid)
-                dbFailed = true
-            }
-            disturbed.addAll(outcome.deleted)
-            removed.addAll(outcome.deleted)
-            outcome.stopped?.let { stoppedRunning = it }
+        val outcome = ProfileManager.batchDeleteProfiles(stale)
+        if (!outcome.ok) {
+            GroupRepo.postReload(gid)
+            dbError(gid)
+            return
+        }
+        disturbed.addAll(outcome.deleted)
+        removed.addAll(outcome.deleted)
+        outcome.stopped?.let { stoppedRunning = it }
 
-            // Survivors of the deletion (the running profile, working ones) return to their previous position.
-            val ordered = order.toHashSet()
-            val previousPosition = HashMap<Long, Int>(previousOrder.size * 2)
-            previousOrder.forEachIndexed { position, id -> previousPosition.putIfAbsent(id, position) }
-            fun restore(id: Long): Boolean {
-                if (!ordered.add(id)) return false
-                order.add(minOf(previousPosition[id] ?: order.size, order.size), id)
-                return true
-            }
-            val keptIds = outcome.kept.filter(::restore)
-            val workingIds = keptWorking.filter(::restore)
-            val survivors = ProfileManager.getProfiles(keptIds + workingIds).associateBy { it.id }
-            val noticeKept = StringBuilder()
-            for (id in keptIds) {
-                survivors[id]?.let { noticeKept.append("[=] ").append(it.outbound.displayTypeAndName()).append('\n') }
-            }
-            val workingNames = workingIds.mapNotNull { survivors[it]?.outbound?.displayTypeAndName() }
-            ProfileManager.setOrder(gid, order)
+        // Survivors of the deletion (the running profile, working ones) return to their previous position.
+        val ordered = order.toHashSet()
+        val previousPosition = HashMap<Long, Int>(previousOrder.size * 2)
+        previousOrder.forEachIndexed { position, id -> previousPosition.putIfAbsent(id, position) }
+        fun restore(id: Long): Boolean {
+            if (!ordered.add(id)) return false
+            order.add(minOf(previousPosition[id] ?: order.size, order.size), id)
+            return true
+        }
+        val keptIds = outcome.kept.filter(::restore)
+        val workingIds = keptWorking.filter(::restore)
+        val survivors = ProfileManager.getProfiles(keptIds + workingIds).associateBy { it.id }
+        val noticeKept = StringBuilder()
+        for (id in keptIds) {
+            survivors[id]?.let { noticeKept.append("[=] ").append(it.outbound.displayTypeAndName()).append('\n') }
+        }
+        val workingNames = workingIds.mapNotNull { survivors[it]?.outbound?.displayTypeAndName() }
+        ProfileManager.setOrder(gid, order)
 
-            var deletedNames: List<String> = plan.deleted
-            if (keptWorking.isNotEmpty()) {
-                val doomed = stale.toHashSet()
-                deletedNames = old.filter { it.id in doomed }.map { it.display }
-            }
+        var deletedNames: List<String> = plan.deleted
+        if (keptWorking.isNotEmpty()) {
+            val doomed = stale.toHashSet()
+            deletedNames = old.filter { it.id in doomed }.map { it.display }
+        }
 
-            changeText = "\n" + str(
-                R.string.subs_change_summary,
-                plan.added.size, notice(plan.added, "[+]", "added"),
-                plan.updates.size, notice(plan.updated, "[~]", "updated"),
-                deletedNames.size, notice(deletedNames, "[-]", "deleted"),
-            )
-            if (noticeKept.isNotEmpty()) changeText += "\n" + str(R.string.subs_still_in_use, noticeKept.toString())
-            if (workingNames.isNotEmpty()) {
-                changeText += "\n" + str(R.string.subs_working_kept, notice(workingNames, "[=]", "kept"))
-            }
-            if (plan.added.isEmpty() && plan.updates.isEmpty() && deletedNames.isEmpty() && keptWorking.isEmpty()) {
-                changeText = str(R.string.subs_nothing)
-            }
+        changeText = "\n" + str(
+            R.string.subs_change_summary,
+            plan.added.size, notice(plan.added, "[+]", "added"),
+            plan.updates.size, notice(plan.updated, "[~]", "updated"),
+            deletedNames.size, notice(deletedNames, "[-]", "deleted"),
+        )
+        if (noticeKept.isNotEmpty()) changeText += "\n" + str(R.string.subs_still_in_use, noticeKept.toString())
+        if (workingNames.isNotEmpty()) {
+            changeText += "\n" + str(R.string.subs_working_kept, notice(workingNames, "[=]", "kept"))
+        }
+        if (plan.added.isEmpty() && plan.updates.isEmpty() && deletedNames.isEmpty() && keptWorking.isEmpty()) {
+            changeText = str(R.string.subs_nothing)
         }
 
         val filteredOut = parsed.size - servers.size
@@ -256,6 +261,7 @@ internal object SubscriptionRefresh {
 
         SubscriptionRouteRebind.rebind(gid, removed, snapshot.routeNames)
         // The subscription's own order replaced the group's above.
+        GroupRepo.postReload(gid)
         if (disturbed.isNotEmpty() || ProfileManager.memberIds(gid) != snapshot.membersBefore) GroupSort.resortLater(gid)
         // Stamped only once the update went through, so an interrupted one is retried instead of counting as fresh.
         if (!urlChanged(gid, url)) {
@@ -442,69 +448,46 @@ internal object SubscriptionRefresh {
         @JvmField val routeNames: Map<Long, String>,
         @JvmField val old: ArrayList<OldEntry>,
         @JvmField val working: HashSet<Long>,
-        @JvmField val cleared: Boolean,
-        @JvmField val stopped: ProxyEntity?,
+        @JvmField val replaceIds: Set<Long>,
     )
 
-    /**
-     * Loads the group once and runs "clear servers before updating"; null after a database error (already reported).
-     * The loaded rows, with their parsed outbounds, die with this frame instead of living through the whole refresh.
-     */
     private suspend fun loadSnapshot(
         gid: Long,
         options: SubscriptionOptions,
         filter: SubscriptionNameFilter.Filter,
-        disturbed: MutableList<Long>,
-        removed: MutableList<Long>,
-    ): Snapshot? {
+    ): Snapshot {
         // The filters win over keep_working.
         fun keptWorking(profile: ProxyEntity): Boolean = options.keepWorking && profile.isWorking() &&
             filter.admits(profile.type, profile.testCountry.orEmpty()) { profile.outbound.displayName() }
         // Auto selectors are local state, not servers the remote sent: keep them out of the diff.
-        var members = ProfileManager.members(gid)
-        val sticky = members.withIndex()
+        val allMembers = ProfileManager.members(gid)
+        val sticky = allMembers.withIndex()
             .filter { it.value.type == AUTOSELECTOR }
             .map { it.index to it.value.id }
         val stickyIds = sticky.mapTo(HashSet()) { it.second }
-        val membersBefore = members.map { it.id }
-        members = members.filter { it.id !in stickyIds }
+        val membersBefore = allMembers.map { it.id }
+        val members = allMembers.filter { it.id !in stickyIds }
 
         val routeNames = SubscriptionRouteRebind.referencedNames(members)
-        var cleared = false
-        var stopped: ProxyEntity? = null
-        if (DataStore.subClear) {
-            Logs.i(str(R.string.subs_clearing))
-            val doomed = members.filter { !keptWorking(it) }
-            val outcome = ProfileManager.batchDeleteProfiles(doomed.map { it.id })
-            if (!outcome.ok) {
-                val message = str(R.string.subs_db_error_retry)
-                Logs.e(message)
-                SubscriptionQueue.error(gid, message)
-                return null
-            }
-            disturbed.addAll(outcome.deleted)
-            removed.addAll(outcome.deleted)
-            stopped = outcome.stopped
-            // A survivor still belongs to the subscription: fall through to the diff. A row gone meanwhile is none.
-            val alive = ProfileManager.memberIds(gid).toHashSet()
-            members = members.filter { it.id in alive }
-            cleared = members.isEmpty()
-        }
+        // Keep old rows until the replacements have been saved successfully.
+        // Eligible working profiles can still be reused when clearing the rest.
+        val replaceIds = if (DataStore.subClear) {
+            val protectedRunning = if (DataStore.allowStoppingActiveProfile) 0L else ProfileManager.runningProfileId()
+            members.filter { it.id != protectedRunning && !keptWorking(it) }.mapTo(HashSet()) { it.id }
+        } else emptySet()
 
         val old = ArrayList<OldEntry>()
         val working = HashSet<Long>()
-        if (!cleared) {
-            for (profile in members) {
-                old.add(
-                    OldEntry(
-                        profile.id, contentKey(profile), identityKey(profile), profile.outbound.displayTypeAndName(),
-                        profile.outbound.name,
-                    )
+        for (profile in members) {
+            old.add(
+                OldEntry(
+                    profile.id, contentKey(profile), identityKey(profile), profile.outbound.displayTypeAndName(),
+                    profile.outbound.name,
                 )
-                if (keptWorking(profile)) working.add(profile.id)
-            }
+            )
+            if (keptWorking(profile)) working.add(profile.id)
         }
-        return Snapshot(sticky, stickyIds, membersBefore, routeNames, old, working, cleared, stopped)
+        return Snapshot(sticky, stickyIds, membersBefore, routeNames, old, working, replaceIds)
     }
 
     /**
@@ -733,46 +716,50 @@ internal object SubscriptionRefresh {
 
         /** After the last [add]: the paired rows of [old] take their arrival's data, the other arrivals are inserted. */
         suspend fun finish(old: List<OldEntry>) {
-            if (index != null) {
-                SubscriptionReconcile.pair(old, entries, index)
-                val updates = ArrayList<Int>()
-                for (k in pending.indices) {
-                    val position = pendingIndex[k]
-                    if (entries[position].supersedes > 0L) {
-                        updates.add(k)
-                        continue
+            val contentIndex = checkNotNull(index)
+            SubscriptionReconcile.pair(old, entries, contentIndex)
+            val jobContext = currentCoroutineContext()
+            val dao = SagerDatabase.proxyDao
+            // Batch DAO calls within one transaction so a failed batch rolls all arrivals back.
+            SagerDatabase.instance.runInTransaction {
+                var order = dao.nextOrder(gid)
+                for (batch in pending.indices.chunked(INSERT_CHUNK)) {
+                    jobContext.ensureActive()
+                    val inserts = batch.filter { entries[pendingIndex[it]].supersedes <= 0L }
+                    val ids = dao.insert(inserts.map { k ->
+                        ProxyEntity(groupId = gid, userOrder = order++).putOutbound(pending[k])
+                    })
+                    check(ids.size == inserts.size && ids.all { it > 0 })
+                    for ((positionInBatch, k) in inserts.withIndex()) {
+                        val position = pendingIndex[k]
+                        val entry = entries[position]
+                        entry.id = ids[positionInBatch]
+                        countries[position]?.let { stamp(entry.id, it) }
                     }
-                    entryIndex.add(position)
-                    chunk.add(pending[k])
-                    if (chunk.size >= INSERT_CHUNK) flush()
-                }
-                flush()
-                for (part in updates.chunked(INSERT_CHUNK)) {
-                    val json = part.map { pending[it].exportToJson().toCompact() }
-                    // The old row keeps its id, position, pin and traffic; its test results only when paired by identity.
-                    SagerDatabase.instance.runInTransaction {
-                        val byName = ArrayList<Long>()
-                        part.forEachIndexed { i, k ->
-                            val entry = entries[pendingIndex[k]]
-                            val outbound = pending[k]
-                            SagerDatabase.proxyDao.updateOutbound(entry.supersedes, outbound.type, outbound.name, json[i])
-                            entry.id = entry.supersedes
-                            if (entry.byName) byName.add(entry.supersedes)
-                        }
-                        if (byName.isNotEmpty()) SagerDatabase.proxyDao.clearTestResults(byName)
-                        // Possibly another server: it takes the arrival's known country, like an inserted row.
-                        for (k in part) {
+                    val byName = ArrayList<Long>()
+                    for (k in batch) {
+                        val position = pendingIndex[k]
+                        val entry = entries[position]
+                        if (entry.supersedes <= 0L) continue
+                        val outbound = pending[k]
+                        check(dao.updateOutbound(entry.supersedes, outbound.type, outbound.name, outbound.exportToJson().toCompact()) == 1)
+                        entry.id = entry.supersedes
+                        if (entry.byName) byName.add(entry.id)
+                    }
+                    if (byName.isNotEmpty()) {
+                        dao.clearTestResults(byName)
+                        for (k in batch) {
                             val position = pendingIndex[k]
                             val entry = entries[position]
-                            if (entry.byName) countries[position]?.let { stamp(entry.supersedes, it) }
+                            if (entry.byName) countries[position]?.let { stamp(entry.id, it) }
                         }
                         updatedByName.addAll(byName)
                     }
                 }
-                pendingIndex.clear()
-                pending.clear()
+                jobContext.ensureActive()
             }
-            flush()
+            pendingIndex.clear()
+            pending.clear()
         }
 
         suspend fun flush() {
@@ -787,6 +774,8 @@ internal object SubscriptionRefresh {
                 if (stamped.isNotEmpty()) {
                     SagerDatabase.instance.runInTransaction { for ((id, country) in stamped) stamp(id, country) }
                 }
+            } catch (cancel: CancellationException) {
+                throw cancel
             } catch (e: Exception) {
                 Logs.w(e)
             }

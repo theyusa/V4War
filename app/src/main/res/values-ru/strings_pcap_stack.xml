@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="pcap_stack_requirement">Для PCAP нужен один интерфейс TUN с системным стеком. При других настройках запись не ведётся.</string>
+</resources>

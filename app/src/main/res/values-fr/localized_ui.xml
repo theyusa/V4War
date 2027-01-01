@@ -1338,7 +1338,22 @@
     <string name="profiles_show_security">État de sécurité</string>
     <string name="profiles_show_core">Moteur de cœur (Xray / sing-box)</string>
     <string name="enable_pcap">Activer la capture PCAP</string>
-    <string name="enable_pcap_sum">Enregistrer le trafic VPN brut dans des fichiers Wireshark .pcap dans Android/data/…/files/pcap</string>
+    <string name="enable_pcap_sum">Enregistrer le trafic VPN brut dans des fichiers Wireshark .pcap dans Android/data/…/files/pcap. Occupe jusqu’à %1$d MiB par fichier et %2$d MiB au total.</string>
+    <string name="pcap_manage">Captures PCAP</string>
+    <string name="pcap_limits">Limites de capture</string>
+    <string name="pcap_file_limit">Par fichier (MiB)</string>
+    <string name="pcap_total_limit">Total (MiB)</string>
+    <string name="pcap_limit_error">Choisissez une limite par fichier comprise entre 1 et 1024 MiB. La limite totale doit être au moins égale à la limite par fichier, sans dépasser 4096 MiB.</string>
+    <string name="pcap_next_session">Les modifications s’appliquent au redémarrage du VPN. Les captures les plus anciennes sont supprimées pour libérer de l’espace.</string>
+    <string name="pcap_no_files">Aucune capture pour le moment</string>
+    <string name="pcap_active">Capture active</string>
+    <string name="pcap_share_warning">Cette capture peut contenir des données réseau sensibles. La partager ?</string>
+    <string name="pcap_delete_confirm">Supprimer cette capture ?</string>
+    <string name="pcap_share_failed">Impossible de partager la capture</string>
+    <string name="pcap_clear_closed">Effacer les captures PCAP terminées</string>
+    <string name="pcap_storage_summary">Taille totale : %1$s. La capture active est conservée.</string>
+    <string name="pcap_clear_success">Captures PCAP terminées effacées.</string>
+    <string name="pcap_clear_failed">Certaines captures PCAP n’ont pas pu être supprimées.</string>
     <string-array name="ruleset_update_interval_entries">
         <item>@string/sub_version_auto</item>
         <item>12 h</item>

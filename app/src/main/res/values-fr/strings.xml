@@ -3773,4 +3773,5 @@
     <string name="settings_badge_blocked">Bloqué</string>
     <string name="settings_badge_lockdown">Verrouillé</string>
     <string name="settings_badge_scale">Défaut · 100%</string>
+    <string name="ss2022_clock_hint">Vérifiez le réglage automatique de l’heure sur votre appareil et l’horloge du serveur. Un écart d’environ 30 secondes peut interrompre la connexion Shadowsocks 2022.</string>
 </resources>

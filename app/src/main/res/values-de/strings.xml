@@ -3762,4 +3762,5 @@
     <string name="settings_badge_blocked">Blockiert</string>
     <string name="settings_badge_lockdown">Gesperrt</string>
     <string name="settings_badge_scale">Standard · 100%</string>
+    <string name="ss2022_clock_hint">Prüfe die automatische Uhrzeit auf dem Gerät und die Serverzeit. Etwa 30 Sekunden Abweichung können die Verbindung mit Shadowsocks 2022 unterbrechen.</string>
 </resources>

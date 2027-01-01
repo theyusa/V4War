@@ -1256,7 +1256,22 @@
     <string name="profiles_show_security">Güvenlik durumu</string>
     <string name="profiles_show_core">Çekirdek adı (Xray / sing-box)</string>
     <string name="enable_pcap">PCAP kaydını etkinleştir</string>
-    <string name="enable_pcap_sum">VPN trafiğini Wireshark uyumlu .pcap dosyasına kaydeder (files/pcap)</string>
+    <string name="enable_pcap_sum">VPN trafiğini Wireshark uyumlu .pcap dosyasına kaydeder (files/pcap). Dosya başına %1$d MiB, toplamda %2$d MiB disk alanı kullanabilir.</string>
+    <string name="pcap_manage">PCAP kayıtları</string>
+    <string name="pcap_limits">Kayıt sınırları</string>
+    <string name="pcap_file_limit">Dosya başına (MiB)</string>
+    <string name="pcap_total_limit">Toplam (MiB)</string>
+    <string name="pcap_limit_error">1–1024 MiB arasında bir dosya sınırı seçin. Toplam sınır en az dosya sınırı kadar, en fazla 4096 MiB olabilir.</string>
+    <string name="pcap_next_session">Değişiklikler VPN yeniden başlatıldığında uygulanır. Yer açmak için en eski kayıtlar silinir.</string>
+    <string name="pcap_no_files">Henüz kayıt yok</string>
+    <string name="pcap_active">Etkin kayıt</string>
+    <string name="pcap_share_warning">Bu kayıt hassas ağ verileri içerebilir. Paylaşılsın mı?</string>
+    <string name="pcap_delete_confirm">Bu kayıt silinsin mi?</string>
+    <string name="pcap_share_failed">Kayıt paylaşılamadı</string>
+    <string name="pcap_clear_closed">Tamamlanan PCAP kayıtlarını temizle</string>
+    <string name="pcap_storage_summary">Toplam boyut: %1$s. Etkin kayıt korunur.</string>
+    <string name="pcap_clear_success">Tamamlanan PCAP kayıtları temizlendi.</string>
+    <string name="pcap_clear_failed">Bazı PCAP kayıtları silinemedi.</string>
     <string name="confirm_clear">Temizle</string>
     <string name="confirm_restore">Geri yükle</string>
     <string name="confirm_replace">Değiştir</string>
@@ -4082,4 +4097,5 @@
     <string name="mtu_tool_apply">Seçilen MTU\'yu Uygula</string>
     <string name="mtu_tool_apply_value">MTU %1$d Uygula</string>
     <string name="mtu_tool_applied_toast">TUN MTU %1$d olarak uygulandı</string>
+    <string name="ss2022_clock_hint">Shadowsocks 2022 için cihazın ve sunucunun saatleri uyumlu olmalı. Otomatik tarih ve saati kontrol edin. Yaklaşık 30 saniyelik fark bağlantıyı kesebilir.</string>
 </resources>

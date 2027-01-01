@@ -57,7 +57,8 @@ class ProxyInstance(profile: ProxyEntity, var service: BaseService.Interface? = 
 
     override fun showStartProgress(title: Int, detail: String, percent: Int) {
         val data = service?.data ?: return
-        data.binder.progress(this, io.nekohasekai.sagernet.SagerNet.application.getString(title), detail, percent)
+        data.binder.progress(this, io.nekohasekai.sagernet.SagerNet.application.getString(title), detail, percent,
+            adblockResult = title == io.nekohasekai.sagernet.R.string.start_info_adblock && percent == 100)
     }
 
     override fun launch() {

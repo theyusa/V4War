@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="pcap_stack_requirement">PCAP requiere una única interfaz TUN con la pila del sistema. Con otras configuraciones no se graba.</string>
+</resources>

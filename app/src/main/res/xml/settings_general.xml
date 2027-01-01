@@ -80,7 +80,7 @@
             app:key="networkChangeResetConnections"
             app:title="@string/network_change_reset_connections" />
         <SwitchPreference
-            app:defaultValue="true"
+            app:defaultValue="false"
             app:icon="@drawable/ic_baseline_timelapse_24"
             app:key="wakeResetConnections"
             app:title="@string/wake_reset_connections" />

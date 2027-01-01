@@ -14,4 +14,16 @@
     <string name="start_info_missing">缺少文件 · %1$s</string>
     <string name="ad_srs_scope">重新连接后会阻止匹配的连接。关闭或暂停 DNS 保护以及允许域名均不影响这些规则。</string>
     <string name="start_info_wait">VPN 正在等待规则准备就绪。</string>
+    <string name="start_info_ready_summary">%1$,d 条广告拦截和安全规则已就绪。</string>
+    <string name="profiler_clear_confirm">删除分析器中的所有记录？</string>
+    <string name="profiler_export_hint">记录可能包含敏感的连接信息。将当前显示的记录保存为文本文件？</string>
+    <string name="profiler_export_failed">无法保存分析器记录。</string>
+    <string name="conn_history_title">连接历史记录</string>
+    <string name="conn_history_keep">保留已关闭的连接</string>
+    <string name="conn_history_minutes">保留时长（分钟）</string>
+    <string name="conn_history_limit">已关闭连接的保留上限</string>
+    <string name="conn_history_clear">清空历史记录</string>
+    <string name="conn_history_clear_confirm">要清除已关闭的连接记录吗？活动连接将保持开启。</string>
+    <string name="conn_history_error">无法更新连接历史记录。</string>
+    <string name="conn_history_cleared">已清空连接历史记录。</string>
 </resources>

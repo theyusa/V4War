@@ -250,30 +250,38 @@ class RootServer : RootService() {
 
     /** The tun's descriptor; null in TPROXY mode, which has no device. */
     private fun open(optionsJson: String, token: IBinder): ParcelFileDescriptor? = synchronized(lock) {
+        val options = JSONObject(optionsJson)
+        val applied = patched(options)
+        check(token.isBinderAlive) { "root client is gone" }
         session?.let { old ->
             session = null
             runCatching { old.token.unlinkToDeath(old, 0) }
             // NewRootTun sweeps the kept rules first.
             stopQuietly(old, true)
         }
-        val options = JSONObject(optionsJson)
-        val applied = patched(options)
-        val tun = Mobile.newRootTun(applied)
+        val tun = try {
+            Mobile.newRootTun(applied)
+        } catch (e: Throwable) {
+            stopTetherMonitor()
+            throw e
+        }
         val opened = Session(tun, token, options).also { it.applied = applied }
+        var descriptor: ParcelFileDescriptor? = null
         try {
             val fd = tun.fd()
-            val descriptor = if (fd >= 0) ParcelFileDescriptor.fromFd(fd) else null
-            try {
-                if (descriptor != null) tun.releaseFd()
-                token.linkToDeath(opened, 0)
-            } catch (e: Throwable) {
-                descriptor?.close()
-                throw e
-            }
-            session = opened
+            descriptor = if (fd >= 0) ParcelFileDescriptor.fromFd(fd) else null
+            if (descriptor != null) tun.releaseFd()
+            token.linkToDeath(opened, 0)
             if (options.optBoolean(KEY_TETHER)) startTetherMonitor() else stopTetherMonitor()
+            session = opened
             descriptor
         } catch (e: Throwable) {
+            // Roll back every partially acquired resource. Never leave a stopped session
+            // published, since it would reject a cleanup or accept updates to dead rules.
+            if (session === opened) session = null
+            runCatching { token.unlinkToDeath(opened, 0) }
+            runCatching { descriptor?.close() }
+            stopTetherMonitor()
             stopQuietly(opened, false)
             throw e
         }

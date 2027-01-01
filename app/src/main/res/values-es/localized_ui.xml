@@ -1338,7 +1338,22 @@
     <string name="profiles_show_security">Estado de seguridad</string>
     <string name="profiles_show_core">Motor del núcleo (Xray / sing-box)</string>
     <string name="enable_pcap">Activar captura PCAP</string>
-    <string name="enable_pcap_sum">Guardar tráfico VPN sin procesar en archivos .pcap de Wireshark en Android/data/…/files/pcap</string>
+    <string name="enable_pcap_sum">Guardar tráfico VPN sin procesar en archivos .pcap de Wireshark en Android/data/…/files/pcap. Ocupa hasta %1$d MiB por archivo y %2$d MiB en total.</string>
+    <string name="pcap_manage">Capturas PCAP</string>
+    <string name="pcap_limits">Límites de captura</string>
+    <string name="pcap_file_limit">Por archivo (MiB)</string>
+    <string name="pcap_total_limit">Total (MiB)</string>
+    <string name="pcap_limit_error">Elige un límite por archivo de 1 a 1024 MiB. El límite total debe ser igual o superior al límite por archivo y no superar los 4096 MiB.</string>
+    <string name="pcap_next_session">Los cambios se aplican al reiniciar la VPN. Se borran las capturas más antiguas para liberar espacio.</string>
+    <string name="pcap_no_files">Todavía no hay capturas</string>
+    <string name="pcap_active">Captura activa</string>
+    <string name="pcap_share_warning">Esta captura puede contener datos de red sensibles. ¿Compartirla?</string>
+    <string name="pcap_delete_confirm">¿Borrar esta captura?</string>
+    <string name="pcap_share_failed">No se pudo compartir la captura</string>
+    <string name="pcap_clear_closed">Borrar capturas PCAP finalizadas</string>
+    <string name="pcap_storage_summary">Tamaño total: %1$s. Se conserva la captura activa.</string>
+    <string name="pcap_clear_success">Capturas PCAP finalizadas borradas.</string>
+    <string name="pcap_clear_failed">No se pudieron borrar algunas capturas PCAP.</string>
     <string-array name="ruleset_update_interval_entries">
         <item>@string/sub_version_auto</item>
         <item>12 h</item>

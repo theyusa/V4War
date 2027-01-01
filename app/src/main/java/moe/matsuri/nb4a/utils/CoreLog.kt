@@ -27,6 +27,8 @@ object CoreLog {
 
     private const val FILE_NAME = "core.log"
     private const val PREVIOUS_FILE_NAME = "core.log.prev"
+    private const val MAX_CRASH_BYTES = 2 * 1024 * 1024L
+    private const val KEEP_CRASH_BYTES = 512 * 1024L
     const val DEFAULT_SIZE_KB = 512
     const val MIN_SIZE_KB = 50
     const val MAX_SIZE_KB = 10 * 1024
@@ -197,7 +199,7 @@ object CoreLog {
 
     /** A new :bg process: the previous session moves to core.log.prev, so a crashed service's log survives. */
     fun newSession() {
-        if (crashFile.length() > 0) crashFile.renameTo(previousCrashFile)
+        rotateCrashFiles(crashFile, previousCrashFile)
         refreshSettings()
         synchronized(lock) {
             runCatching {
@@ -212,6 +214,53 @@ object CoreLog {
                     fileLock.release()
                 }
             }.onFailure { closeStreamLocked() }
+        }
+    }
+
+    // Called before Go opens the new session's crash output descriptor.
+    internal fun rotateCrashFiles(current: File, previous: File) {
+        capCrashFile(previous, MAX_CRASH_BYTES, KEEP_CRASH_BYTES)
+        capCrashFile(current, MAX_CRASH_BYTES, KEEP_CRASH_BYTES)
+        if (current.length() > 0) runCatching { replaceCrashFile(current, previous) }
+    }
+
+    internal fun capCrashFile(file: File, maxBytes: Long, keepBytes: Long): Boolean {
+        require(keepBytes in 1..maxBytes)
+        return runCatching {
+            if (file.length() <= maxBytes) return true
+            val temp = File.createTempFile(".core-crash-", ".tmp", file.absoluteFile.parentFile)
+            try {
+                RandomAccessFile(file, "r").use { input ->
+                    val length = input.length()
+                    if (length <= maxBytes) return true
+                    input.seek(length - keepBytes)
+                    FileOutputStream(temp).use { output ->
+                        val buffer = ByteArray(32 * 1024)
+                        var remaining = keepBytes
+                        while (remaining > 0) {
+                            val count = minOf(remaining, buffer.size.toLong()).toInt()
+                            input.readFully(buffer, 0, count)
+                            output.write(buffer, 0, count)
+                            remaining -= count
+                        }
+                        output.fd.sync()
+                    }
+                }
+                replaceCrashFile(temp, file)
+            } finally {
+                temp.delete()
+            }
+            true
+        }.getOrDefault(false)
+    }
+
+    private fun replaceCrashFile(source: File, target: File) {
+        if (source.renameTo(target)) return
+        if (System.getProperty("java.vm.name") == "Dalvik") {
+            android.system.Os.rename(source.absolutePath, target.absolutePath)
+        } else {
+            java.nio.file.Files.move(source.toPath(), target.toPath(),
+                java.nio.file.StandardCopyOption.ATOMIC_MOVE, java.nio.file.StandardCopyOption.REPLACE_EXISTING)
         }
     }
 

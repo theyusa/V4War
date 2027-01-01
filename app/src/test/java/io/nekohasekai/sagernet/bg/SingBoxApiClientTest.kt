@@ -1,5 +1,6 @@
 package io.nekohasekai.sagernet.bg
 
+import io.nekohasekai.sagernet.database.ConnectionHistory
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -222,6 +223,33 @@ class SingBoxApiClientTest {
     }
 
     @Test
+    fun historyExpiresClearsAndDisablesWithoutLosingActiveRows() {
+        var rows = emptyList<SingBoxApiClient.ConnectionInfo>()
+        val client = SingBoxApiClient(1, "", { list, _ -> rows = list }, { _, _ -> })
+        val now = System.currentTimeMillis()
+        fun batch() = encodeBatch(listOf(
+            encodeEvent(type = 0, conn = encodeConnection("active")),
+            encodeEvent(type = 0, conn = encodeConnection("closed")),
+            encodeEvent(type = 2, id = "closed", closedAt = now - 100)
+        ))
+        client.processEventsPayloadForTest(batch())
+        assertEquals(2, rows.size)
+        client.expireHistory(now + 600_000)
+        assertEquals("active", rows.single().id)
+        client.processEventsPayloadForTest(batch())
+        client.updateHistory(ConnectionHistory(), clear = true, now = now)
+        assertEquals("active", rows.single().id)
+        client.processEventsPayloadForTest(batch())
+        assertEquals("active", rows.single().id)
+        val disabled = ConnectionHistory(false, 60, 100)
+        assertEquals(disabled, ConnectionHistory.parse(disabled.encoded))
+        assertEquals(null, ConnectionHistory.parse("true,0,2001"))
+        client.updateHistory(disabled, now = now - 1000)
+        client.processEventsPayloadForTest(batch())
+        assertEquals("active", rows.single().id)
+    }
+
+    @Test
     fun closedConnectionsAreEvictedAboveMaxTrackedCap() {
         var latest: List<SingBoxApiClient.ConnectionInfo> = emptyList()
         val client = SingBoxApiClient(
@@ -233,16 +261,16 @@ class SingBoxApiClientTest {
 
         val events = ArrayList<ByteArray>()
         events.add(encodeEvent(type = 0, conn = encodeConnection("active-1")))
-        val closedCount = SingBoxApiClient.MAX_TRACKED_CONNECTIONS + 5
+        val closedCount = 500 + 5
         for (i in 1..closedCount) {
             val id = "closed-$i"
             events.add(encodeEvent(type = 0, conn = encodeConnection(id)))
-            events.add(encodeEvent(type = 2, id = id, closedAt = 1000L + i))
+            events.add(encodeEvent(type = 2, id = id, closedAt = System.currentTimeMillis() - 10000L + i))
         }
         client.processEventsPayloadForTest(encodeBatch(events))
 
         val ids = latest.map { it.id }.toSet()
-        assertEquals(SingBoxApiClient.MAX_TRACKED_CONNECTIONS, latest.size)
+        assertEquals(501, latest.size)
         assertTrue("Active connection must never be evicted", "active-1" in ids)
         assertFalse("Oldest closed connection should be evicted", "closed-1" in ids)
         assertTrue("Newest closed connection should be retained", "closed-$closedCount" in ids)

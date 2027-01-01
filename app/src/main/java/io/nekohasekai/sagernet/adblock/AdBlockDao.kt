@@ -135,6 +135,9 @@ interface DnsLogDao {
     @Query("SELECT * FROM dns_logs ORDER BY timestamp_ms DESC, id DESC LIMIT :limit")
     fun getRecent(limit: Int = 500): List<DnsLogEntity>
 
+    @Query("SELECT * FROM dns_logs WHERE timestamp_ms >= :sinceMs ORDER BY timestamp_ms DESC, id DESC LIMIT :limit")
+    fun recentForProfiler(sinceMs: Long, limit: Int): List<DnsLogEntity>
+
     @Query("SELECT COUNT(*) FROM dns_logs")
     fun countAll(): Int
 

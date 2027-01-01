@@ -107,6 +107,7 @@ object ZipConfigExtractor {
         val skipped = ArrayList<String>()
         var totalUncompressed = 0L
         var entryCount = 0
+        val buffer = ByteArray(16 * 1024)
 
         ZipInputStream(ByteArrayInputStream(bytes), charset).use { zip ->
             while (true) {
@@ -118,29 +119,28 @@ object ZipConfigExtractor {
 
                 val rawPath = entry.name.orEmpty()
                 val normalizedPath = rawPath.replace('\\', '/')
-                if (entry.isDirectory || isIgnoredOrUnsafePath(normalizedPath)) {
-                    zip.closeEntry()
-                    continue
-                }
-
+                val ignored = entry.isDirectory || isIgnoredOrUnsafePath(normalizedPath)
                 val baseName = normalizedPath.substringAfterLast('/')
-                if (!isAllowedFileName(baseName)) {
-                    skipped.add(rawPath)
-                    zip.closeEntry()
-                    continue
-                }
-
+                val keep = !ignored && isAllowedFileName(baseName)
+                // closeEntry() inflates unread data. Count even discarded entries against both limits.
                 val remainingTotal = (maxTotalBytes - totalUncompressed).coerceAtLeast(0L)
                 val entryCap = minOf(maxEntryBytes, remainingTotal)
-                val data = readBoundedEntry(zip, entryCap, rawPath)
-                totalUncompressed += data.size
+                val out = if (keep) ByteArrayOutputStream() else null
+                val size = readBoundedEntry(zip, entryCap, rawPath, out, buffer)
+                totalUncompressed += size
 
                 // Check compression ratio after reading so zip.compressedSize is populated by ZipInputStream.
                 val compressed = entry.compressedSize
-                if (compressed > 0L && data.size >= RATIO_CHECK_MIN_BYTES && data.size.toLong() > compressed * maxRatio) {
+                if (compressed > 0L && size >= RATIO_CHECK_MIN_BYTES && size > compressed * maxRatio) {
                     throw SecurityLimitException("ZIP entry compression ratio exceeds safety limit ($rawPath)")
                 }
 
+                if (out == null) {
+                    if (!ignored) skipped.add(rawPath)
+                    zip.closeEntry()
+                    continue
+                }
+                val data = out.toByteArray()
                 // Reject nested ZIP archives regardless of filename extension.
                 if (isZip(data)) {
                     skipped.add(rawPath)
@@ -184,9 +184,9 @@ object ZipConfigExtractor {
         return stem.filter { it >= ' ' && it != '\u007F' }.trim()
     }
 
-    private fun readBoundedEntry(zip: ZipInputStream, maxBytes: Long, entryPath: String): ByteArray {
-        val out = ByteArrayOutputStream()
-        val buffer = ByteArray(16 * 1024)
+    private fun readBoundedEntry(
+        zip: ZipInputStream, maxBytes: Long, entryPath: String, out: ByteArrayOutputStream?, buffer: ByteArray,
+    ): Long {
         var readTotal = 0L
         while (true) {
             val n = zip.read(buffer)
@@ -195,9 +195,9 @@ object ZipConfigExtractor {
             if (readTotal > maxBytes) {
                 throw SecurityLimitException("ZIP archive decompressed size exceeds safety limit ($entryPath)")
             }
-            out.write(buffer, 0, n)
+            out?.write(buffer, 0, n)
         }
-        return out.toByteArray()
+        return readTotal
     }
 
     /** BOM-aware UTF text decoder that rejects binary files (NUL bytes or >5% control characters). */

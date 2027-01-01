@@ -1338,7 +1338,22 @@
     <string name="profiles_show_security">Sikkerhetsstatus</string>
     <string name="profiles_show_core">Kjernemotor (Xray / sing-box)</string>
     <string name="enable_pcap">Aktiver PCAP-opptak</string>
-    <string name="enable_pcap_sum">Lagre rå VPN-trafikk til Wireshark .pcap-filer i Android/data/…/files/pcap</string>
+    <string name="enable_pcap_sum">Lagre rå VPN-trafikk til Wireshark .pcap-filer i Android/data/…/files/pcap. Bruker opptil %1$d MiB per fil og %2$d MiB totalt.</string>
+    <string name="pcap_manage">PCAP-opptak</string>
+    <string name="pcap_limits">Opptaksgrenser</string>
+    <string name="pcap_file_limit">Per fil (MiB)</string>
+    <string name="pcap_total_limit">Totalt (MiB)</string>
+    <string name="pcap_limit_error">Velg en filgrense mellom 1 og 1024 MiB. Totalgrensen må være minst like stor som filgrensen og maksimalt 4096 MiB.</string>
+    <string name="pcap_next_session">Endringene trer i kraft når VPN startes på nytt. De eldste opptakene slettes for å frigjøre plass.</string>
+    <string name="pcap_no_files">Ingen opptak ennå</string>
+    <string name="pcap_active">Aktivt opptak</string>
+    <string name="pcap_share_warning">Dette opptaket kan inneholde sensitive nettverksdata. Vil du dele det?</string>
+    <string name="pcap_delete_confirm">Slette dette opptaket?</string>
+    <string name="pcap_share_failed">Kunne ikke dele opptaket</string>
+    <string name="pcap_clear_closed">Slett avsluttede PCAP-opptak</string>
+    <string name="pcap_storage_summary">Total størrelse: %1$s. Aktivt opptak beholdes.</string>
+    <string name="pcap_clear_success">Avsluttede PCAP-opptak er slettet.</string>
+    <string name="pcap_clear_failed">Noen PCAP-opptak kunne ikke slettes.</string>
     <string-array name="ruleset_update_interval_entries">
         <item>@string/sub_version_auto</item>
         <item>12 t</item>

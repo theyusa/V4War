@@ -1336,7 +1336,22 @@
     <string name="profiles_show_security">安全狀態</string>
     <string name="profiles_show_core">核心引擎 (Xray / sing-box)</string>
     <string name="enable_pcap">啟用 PCAP 擷取</string>
-    <string name="enable_pcap_sum">將原始 VPN 流量儲存為 Wireshark .pcap 檔案（Android/data/…/files/pcap）</string>
+    <string name="enable_pcap_sum">將原始 VPN 流量儲存為 Wireshark .pcap 檔案（Android/data/…/files/pcap）。每個檔案最多占用 %1$d MiB，總計最多 %2$d MiB。</string>
+    <string name="pcap_manage">PCAP 擷取記錄</string>
+    <string name="pcap_limits">擷取大小上限</string>
+    <string name="pcap_file_limit">每個檔案（MiB）</string>
+    <string name="pcap_total_limit">總計（MiB）</string>
+    <string name="pcap_limit_error">請選擇 1 至 1024 MiB 的單一檔案上限。總上限不得低於單一檔案上限，也不得超過 4096 MiB。</string>
+    <string name="pcap_next_session">變更會在 VPN 重新啟動後生效。系統會刪除最舊的擷取記錄以釋出空間。</string>
+    <string name="pcap_no_files">尚無擷取記錄</string>
+    <string name="pcap_active">正在擷取</string>
+    <string name="pcap_share_warning">此擷取記錄可能包含敏感的網路資料。要分享嗎？</string>
+    <string name="pcap_delete_confirm">刪除此擷取記錄？</string>
+    <string name="pcap_share_failed">無法分享擷取記錄</string>
+    <string name="pcap_clear_closed">清除已結束的 PCAP 擷取</string>
+    <string name="pcap_storage_summary">總大小：%1$s。正在進行的擷取將保留。</string>
+    <string name="pcap_clear_success">已清除結束的 PCAP 擷取。</string>
+    <string name="pcap_clear_failed">部分 PCAP 擷取無法刪除。</string>
     <string-array name="ruleset_update_interval_entries">
         <item>@string/sub_version_auto</item>
         <item>12 小時</item>

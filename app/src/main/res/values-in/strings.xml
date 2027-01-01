@@ -3754,4 +3754,5 @@
     <string name="settings_badge_blocked">Diblokir</string>
     <string name="settings_badge_lockdown">Terkunci</string>
     <string name="settings_badge_scale">Default · 100%</string>
+    <string name="ss2022_clock_hint">Periksa pengaturan waktu otomatis perangkat dan jam server. Selisih sekitar 30 detik dapat memutus koneksi Shadowsocks 2022.</string>
 </resources>

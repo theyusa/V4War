@@ -1,6 +1,7 @@
 package io.nekohasekai.sagernet.bg
 
 import io.nekohasekai.sagernet.ktx.Logs
+import io.nekohasekai.sagernet.database.ConnectionHistory
 import okhttp3.Call
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
@@ -78,7 +79,6 @@ class SingBoxApiClient(
         .build()
 
     companion object {
-        internal const val MAX_TRACKED_CONNECTIONS = 2000
         private const val MIN_RECONNECT_DELAY_MS = 1500L
         private const val MAX_RECONNECT_DELAY_MS = 15_000L
 
@@ -132,7 +132,36 @@ class SingBoxApiClient(
     }
 
     private val rows = ConcurrentHashMap<String, ConnectionInfo>()
+    private var history = ConnectionHistory()
+    private var clearedThrough = 0L
     private var totalSeen = 0
+
+    @Synchronized
+    internal fun updateHistory(policy: ConnectionHistory, clear: Boolean = false, now: Long = System.currentTimeMillis()) {
+        if (clear || !policy.enabled || !history.enabled) clearedThrough = now
+        history = policy
+        if (trimHistory(now)) onConnectionsUpdated(rows.values.toList(), totalSeen)
+    }
+
+    @Synchronized
+    internal fun expireHistory(now: Long = System.currentTimeMillis()) {
+        if (trimHistory(now)) onConnectionsUpdated(rows.values.toList(), totalSeen)
+    }
+
+    private fun trimHistory(now: Long): Boolean {
+        val cutoff = maxOf(clearedThrough, now - history.minutes * 60_000L)
+        val before = rows.size
+        val closed = rows.values.filter { it.closedAtMs > 0L }
+        for (row in closed) {
+            if (!history.enabled || row.closedAtMs <= cutoff) rows.remove(row.id)
+        }
+        val excess = closed.size - (before - rows.size) - history.capacity
+        if (excess > 0) {
+            closed.filter { it.closedAtMs > cutoff }.sortedBy { it.closedAtMs }
+                .take(excess).forEach { rows.remove(it.id) }
+        }
+        return before != rows.size
+    }
     private var streamCall: Call? = null
     private var workerThread: Thread? = null
 
@@ -296,6 +325,7 @@ class SingBoxApiClient(
         parseConnectionEvents(buf)
     }
 
+    @Synchronized
     private fun parseConnectionEvents(buf: ByteArray) {
         var reset = false
         val events = ArrayList<ParsedEvent>()
@@ -367,17 +397,7 @@ class SingBoxApiClient(
                 }
             }
         }
-        if (rows.size > MAX_TRACKED_CONNECTIONS) {
-            val overflow = rows.size - MAX_TRACKED_CONNECTIONS
-            val toEvict = rows.entries
-                .asSequence()
-                .filter { it.value.closedAtMs > 0L }
-                .sortedBy { it.value.closedAtMs }
-                .take(overflow)
-                .map { it.key }
-                .toList()
-            for (id in toEvict) rows.remove(id)
-        }
+        trimHistory(System.currentTimeMillis())
         onConnectionsUpdated(rows.values.toList(), totalSeen)
     }
 

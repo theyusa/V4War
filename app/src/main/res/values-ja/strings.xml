@@ -3727,4 +3727,5 @@
     <string name="settings_badge_blocked">ブロック済み</string>
     <string name="settings_badge_lockdown">ロックダウン</string>
     <string name="settings_badge_scale">デフォルト · 100%</string>
+    <string name="ss2022_clock_hint">端末の自動時刻設定とサーバーの時刻を確認してください。約30秒のずれで Shadowsocks 2022 の接続が切れることがあります。</string>
 </resources>

@@ -39,6 +39,7 @@ object FilterListUpdater {
     private const val CACHE_HEADER = "# V4War filter cache 2 "
     private val requiredFiles = listOf(AD_DOMAINS_FILE, SECURITY_DOMAINS_FILE, WHITELIST_FILE, CUSTOM_ALLOW_FILE, CUSTOM_BLOCK_FILE)
     private val lockDepth = ThreadLocal<Int>()
+    private val generationPattern = Regex("gen-[a-f0-9-]+")
 
     @Synchronized
     internal fun <T> withRuleLock(context: Context, action: () -> T): T {
@@ -62,7 +63,23 @@ object FilterListUpdater {
 
     private fun generationNames(root: File): List<String> =
         File(root, "current").takeIf { it.isFile }?.readLines().orEmpty()
-            .filter { it.matches(Regex("gen-[a-f0-9-]+")) }.take(2)
+            .filter { it.matches(generationPattern) }.take(2)
+
+    // The caller has verified the active generation (or just published it) under the write lock.
+    // A malformed pointer or fallback to the previous generation must not trigger deletion.
+    internal fun cleanupObsoleteGenerations(context: Context, verifiedActive: File) {
+        check((lockDepth.get() ?: 0) > 0)
+        val root = compiledRoot(context)
+        val names = runCatching { File(root, "current").readLines() }.getOrNull() ?: return
+        if (names.size !in 1..2 || names.distinct().size != names.size ||
+            names.any { !it.matches(generationPattern) } || File(root, names.first()) != verifiedActive) return
+
+        runCatching {
+            File(context.filesDir, "adblock/compiled").deleteRecursively()
+            root.listFiles()?.filter { it.isDirectory && it.name.matches(generationPattern) && it.name !in names }
+                ?.forEach { it.deleteRecursively() }
+        }
+    }
 
     private fun digest(file: File): String {
         val md = MessageDigest.getInstance("SHA-256")
@@ -183,8 +200,10 @@ object FilterListUpdater {
             val fingerprint = inputFingerprint(context, db.filterListDao().getEnabled(), db.customRuleDao().getEnabled(),
                 db.whitelistDao().getAll().filter { it.enabled }, runCatching { DataStore.adblockBlockDohBypass }.getOrDefault(true))
             val stored = runCatching { JSONObject(File(dir, "manifest.json").readText()).optString("inputs") }.getOrNull()
-            if (dir != compiledRoot(context) && stored == fingerprint) readCompiledSummary(dir)
-            else recompileFromDatabase(context, db, onList)
+            if (dir != compiledRoot(context) && stored == fingerprint) {
+                cleanupObsoleteGenerations(context, dir)
+                readCompiledSummary(dir)
+            } else recompileFromDatabase(context, db, onList)
         }
 
     internal fun rollbackRejectedGeneration(context: Context, rejected: String) = withRuleLock(context) {
@@ -476,6 +495,7 @@ object FilterListUpdater {
             if (previous != root && File(previous, "manifest.json").readText() == manifest.toString()) {
                 updateContributions()
                 candidate.deleteRecursively()
+                cleanupObsoleteGenerations(context, previous)
                 return@withRuleLock readCompiledSummary(previous)
             }
             File(candidate, "manifest.json").outputStream().use {
@@ -494,8 +514,7 @@ object FilterListUpdater {
                 pointer.delete()
             }
             runCatching { updateContributions() }.onFailure { Logs.w("AdBlock contribution update failed", it) }
-            root.listFiles()?.filter { it.isDirectory && it.name.startsWith("gen-") && it != candidate && it != previous }
-                ?.forEach { it.deleteRecursively() }
+            cleanupObsoleteGenerations(context, candidate)
             compiled
         } catch (e: Exception) {
             if (!published) candidate.deleteRecursively()

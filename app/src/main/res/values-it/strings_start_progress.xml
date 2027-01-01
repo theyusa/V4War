@@ -14,4 +14,16 @@
     <string name="start_info_missing">File mancante · %1$s</string>
     <string name="ad_srs_scope">Alla riconnessione, le connessioni corrispondenti saranno bloccate. Disattivare o sospendere la protezione DNS o consentire domini non annulla queste regole.</string>
     <string name="start_info_wait">La VPN attende che le regole siano pronte.</string>
+    <string name="start_info_ready_summary">%1$,d regole di blocco annunci e di sicurezza sono pronte.</string>
+    <string name="profiler_clear_confirm">Eliminare tutti i record del profiler?</string>
+    <string name="profiler_export_hint">I record possono contenere informazioni sensibili sulle connessioni. Salvare i record visibili in un file di testo?</string>
+    <string name="profiler_export_failed">Impossibile salvare i record del profiler.</string>
+    <string name="conn_history_title">Cronologia delle connessioni</string>
+    <string name="conn_history_keep">Conserva le connessioni chiuse</string>
+    <string name="conn_history_minutes">Durata di conservazione (minuti)</string>
+    <string name="conn_history_limit">Numero massimo di connessioni chiuse</string>
+    <string name="conn_history_clear">Cancella cronologia</string>
+    <string name="conn_history_clear_confirm">Rimuovere le connessioni chiuse dalla cronologia? Le connessioni attive rimarranno aperte.</string>
+    <string name="conn_history_error">Impossibile aggiornare la cronologia delle connessioni.</string>
+    <string name="conn_history_cleared">Cronologia delle connessioni cancellata.</string>
 </resources>

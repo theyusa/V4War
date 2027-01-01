@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="pcap_stack_requirement">PCAP 需要一个且仅一个使用系统协议栈的 TUN 接口。其他配置下不会录制。</string>
+</resources>
