@@ -402,7 +402,8 @@ object AutoSelectorRuntime {
             val builtSet = run.build.memberIds.toHashSet()
             val hasUntriedCandidates = selector != null && selector.pool.any { it !in builtSet }
             if (!hasUntriedCandidates) {
-                Logs.i("[Auto selector] All candidates are already in the running pool — rechecking in place without restarting VPN.")
+                Logs.i("[Auto selector] All candidates are already in the running pool — resetting sockets and rechecking in place without restarting VPN.")
+                runCatching { run.proxy.boxOrNull?.resetNetworkManually() }.onFailure { Logs.w(it) }
                 runCatching { run.core.recheck() }.onFailure { Logs.w(it) }
                 return@launch
             }

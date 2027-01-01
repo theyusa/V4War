@@ -481,7 +481,7 @@ class BaseService {
                         }
                         if (requestIds.isEmpty()) break
                         for (id in requestIds) {
-                            broadcast { it.cbUrlTestResult(id, latencyMs, errorMsg) }
+                            if (id >= 0) broadcast { it.cbUrlTestResult(id, latencyMs, errorMsg) }
                         }
                         if (latencyMs > 0) {
                             TileService.requestSync(SagerNet.application)
@@ -1125,6 +1125,11 @@ class BaseService {
                     withContext(coreDispatcher) { startProcesses() }
                     data.changeState(State.Connected)
                     data.startsFor(network = false)
+                    if (profile.type != io.nekohasekai.sagernet.bg.autoselector.AutoSelectorProfiles.TYPE &&
+                        Widgets.hasWidgets(SagerNet.application)
+                    ) {
+                        runCatching { data.binder.startUrlTest(-1) }
+                    }
                     withContext(Dispatchers.IO) {
                         try {
                             val used = profile.id.toString()

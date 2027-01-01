@@ -291,7 +291,7 @@ object SettingsRegistry {
     @JvmField val DNS_REVERSE_MAPPING = bool("dns_reverse_mapping", false)
     @JvmField val USE_DNS_OBJECT = bool("use_dns_object", false)
     @JvmField val DNS_OBJECT = string("dns_object", "")
-    @JvmField val DNS_GROUP_ENABLE = bool("dns_group_enable", false)
+    @JvmField val DNS_GROUP_ENABLE = bool("dns_group_enable", true)
     @JvmField val DNS_GROUP_MODE = oneOf("dns_group_mode", "fastest", listOf("fastest", "stable", "parallel"))
     @JvmField val DNS_GROUP_WIN_TTL = string("dns_group_win_ttl", "", SettingValidators::isDurationOrEmpty)
     @JvmField val DNS_GROUP_ERROR_TTL = string("dns_group_error_ttl", "", SettingValidators::isDurationOrEmpty)

@@ -431,6 +431,7 @@ class DataStoreMigrationAndRoutingTest {
             profiles = provider,
             settings = GeneratorSettings(
                 remoteDns = "1.1.1.1, 8.8.8.8",
+                directDns = "1.1.1.1, 8.8.8.8",
                 dnsGroupEnable = true,
                 dnsGroupMode = "fastest",
                 dnsGroupWinTtl = "5m",
@@ -445,9 +446,12 @@ class DataStoreMigrationAndRoutingTest {
 
         val jsonOn = JsonInput.parseObject(resultOn.coreConfig)
         val dnsServersOn = jsonOn.obj("dns").array("servers").filterIsInstance<JsonObject>()
-        val groupServer = dnsServersOn.firstOrNull { it.string("type") == "group" }
-        assertTrue("DNS group server should exist", groupServer != null)
+        val groupServer = dnsServersOn.firstOrNull { it.string("type") == "group" && it.string("tag") == Tags.DNS_REMOTE }
+        assertTrue("Remote DNS group server should exist", groupServer != null)
         assertEquals(Tags.DNS_REMOTE, groupServer?.string("tag"))
+        val directGroupServer = dnsServersOn.firstOrNull { it.string("type") == "group" && it.string("tag") == Tags.DNS_DIRECT }
+        assertTrue("Direct DNS group server should exist", directGroupServer != null)
+        assertEquals(Tags.DNS_DIRECT, directGroupServer?.string("tag"))
         assertEquals("fastest", groupServer?.string("mode"))
         assertEquals("5m", groupServer?.string("win_ttl"))
 

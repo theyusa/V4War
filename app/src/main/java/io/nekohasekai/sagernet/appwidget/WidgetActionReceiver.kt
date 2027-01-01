@@ -3,12 +3,15 @@ package io.nekohasekai.sagernet.appwidget
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import android.widget.Toast
+import io.nekohasekai.sagernet.R
 import io.nekohasekai.sagernet.SagerNet
 import io.nekohasekai.sagernet.bg.BaseService
 import io.nekohasekai.sagernet.ktx.Logs
 import io.nekohasekai.sagernet.database.DataStore
 import io.nekohasekai.sagernet.database.ProfileOrder
 import io.nekohasekai.sagernet.ktx.runOnDefaultDispatcher
+import io.nekohasekai.sagernet.ktx.runOnMainDispatcher
 
 /**
  * Service toggle and previous/next from the widgets, non-exported in :bg: a running service switches in place, a stopped one only
@@ -27,6 +30,25 @@ class WidgetActionReceiver : BroadcastReceiver() {
                 } catch (e: RuntimeException) {
                     Logs.w(e)
                     Widgets.push(context, goAsync())
+                }
+                return
+            }
+            Widgets.ACTION_RESET -> {
+                val service = DataStore.baseService
+                val box = service?.data?.proxy?.boxOrNull
+                if (service != null && service.data.state.connected && box != null) {
+                    val pending = goAsync()
+                    val app = context.applicationContext
+                    runOnDefaultDispatcher {
+                        try {
+                            runCatching { box.resetNetworkManually() }.onFailure { Logs.w(it) }
+                            runOnMainDispatcher {
+                                Toast.makeText(app, R.string.reset_connections, Toast.LENGTH_SHORT).show()
+                            }
+                        } finally {
+                            pending.finish()
+                        }
+                    }
                 }
                 return
             }

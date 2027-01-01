@@ -36,6 +36,7 @@ object Widgets {
 
     const val ACTION_NEXT = "io.nekohasekai.sagernet.appwidget.NEXT"
     const val ACTION_PREVIOUS = "io.nekohasekai.sagernet.appwidget.PREVIOUS"
+    const val ACTION_RESET = "io.nekohasekai.sagernet.appwidget.RESET"
 
     const val ACTION_TOGGLE = "io.nekohasekai.sagernet.appwidget.TOGGLE"
 
@@ -102,6 +103,17 @@ object Widgets {
                 if (key == Key.PROFILE_ID) runOnDefaultDispatcher { requestUpdate(app) }
             }
         })
+    }
+
+    /** :bg / main: true if at least one V4War home-screen widget is placed. */
+    fun hasWidgets(context: Context): Boolean = try {
+        val manager = AppWidgetManager.getInstance(context) ?: return false
+        listOf(
+            ToggleWidgetProvider::class.java, SquareWidgetProvider::class.java,
+            StatusWidgetProvider::class.java, StripWidgetProvider::class.java,
+        ).any { manager.getAppWidgetIds(ComponentName(context, it)).isNotEmpty() }
+    } catch (_: Throwable) {
+        false
     }
 
     /** :bg: renders every widget from the current state. */
@@ -275,6 +287,8 @@ object Widgets {
                 setViewVisibility(R.id.widget_next, cycle)
                 setOnClickPendingIntent(R.id.widget_previous, actionPendingIntent(context, ACTION_PREVIOUS, 1))
                 setOnClickPendingIntent(R.id.widget_next, actionPendingIntent(context, ACTION_NEXT, 2))
+                setViewVisibility(R.id.widget_reset, if (key.state.connected) View.VISIBLE else View.GONE)
+                setOnClickPendingIntent(R.id.widget_reset, actionPendingIntent(context, ACTION_RESET, 4))
                 setTextViewText(R.id.widget_group, key.group ?: context.getString(R.string.app_name))
                 setTextViewText(R.id.widget_latency, key.latency ?: "—")
                 bindRates(key)

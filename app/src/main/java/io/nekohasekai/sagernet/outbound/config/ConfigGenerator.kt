@@ -1369,7 +1369,12 @@ class ConfigGenerator @JvmOverloads constructor(
         // An empty setting still reaches buildDnsObj, which reports it.
         fun roleAddresses(text: String): List<String> = DnsServers.splitDnsAddresses(text).ifEmpty { listOf(text) }
         val directAddresses = roleAddresses(settings.directDns)
-        val directTags = dnsRoleTags(Tags.DNS_DIRECT, directAddresses.size)
+        val useDirectGroup = !state.forTest && settings.dnsGroupEnable && directAddresses.size >= 2
+        val directTags = if (useDirectGroup) {
+            List(directAddresses.size) { hopTag(Tags.DNS_DIRECT, it) }
+        } else {
+            dnsRoleTags(Tags.DNS_DIRECT, directAddresses.size)
+        }
         race.members[Tags.DNS_DIRECT] = directTags
 
         if (!state.forTest) {
@@ -1466,6 +1471,23 @@ class ConfigGenerator @JvmOverloads constructor(
             directDnsObj["tag"] = directTags[i]
             directDnsObj["domain_resolver"] = Tags.DNS_LOCAL
             servers.add(directDnsObj)
+        }
+        if (useDirectGroup) {
+            val groupMode = settings.dnsGroupMode.ifEmpty { "fastest" }
+            val directGroupServer = jsonObjectOf(
+                "tag" to Tags.DNS_DIRECT,
+                "type" to "group",
+                "servers" to JsonArray.of(*directTags.toTypedArray()),
+                "mode" to groupMode,
+            )
+            if (groupMode == "fastest") {
+                val winTtl = validDuration(settings.dnsGroupWinTtl)
+                if (winTtl.isNotEmpty()) directGroupServer["win_ttl"] = winTtl
+            }
+            val errorTtl = validDuration(settings.dnsGroupErrorTtl)
+            if (errorTtl.isNotEmpty()) directGroupServer["error_ttl"] = errorTtl
+            servers.add(directGroupServer)
+            race.members[Tags.DNS_DIRECT] = listOf(Tags.DNS_DIRECT)
         }
 
         appFamilyGuard(state)?.let { headRules.add(it) }

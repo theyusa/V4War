@@ -94,6 +94,18 @@
             android:maxLines="1"
             android:ellipsize="end"
             android:includeFontPadding="false"/>
+        <ImageView
+            android:id="@+id/widget_reset"
+            android:layout_width="34dp"
+            android:layout_height="34dp"
+            android:background="@drawable/widget_switch"
+            android:src="@drawable/ic_notification_reset"
+            android:tint="@color/widget_accent"
+            android:contentDescription="@string/reset_connections"
+            android:scaleType="centerInside"
+            android:padding="8dp"
+            android:layout_marginEnd="6dp"
+            android:visibility="visible"/>
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="34dp"

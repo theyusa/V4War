@@ -121,7 +121,7 @@ data class GeneratorSettings(
     /** dns_persist_cache: experimental.cache_file.store_fakeip / store_dns. */
     val dnsPersistCache: Boolean = false,
     val dnsReverseMapping: Boolean = false,
-    val dnsGroupEnable: Boolean = false,
+    val dnsGroupEnable: Boolean = true,
     val dnsGroupMode: String = "fastest",
     val dnsGroupWinTtl: String = "",
     val dnsGroupErrorTtl: String = "",
