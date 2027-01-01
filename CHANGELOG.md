@@ -1,3 +1,13 @@
+#### 3.1.5
+
+* Bump release version to `3.1.5` (`VERSION_CODE=142`).
+* **Multi DNS Grouping & Standby Stability:** Enable `dns_group_enable` by default and extend `type: "group"` support to `direct_dns` (2+ servers) so locked/standby devices no longer trigger duplicate parallel DNS race timeouts.
+* **Home Widget Reset & Latency Probe:** Add a **Reset Connections** action button next to **Switch** on the large status widget (`widget_status_large`) and automatically trigger a background URL test after connecting to a non-Smart-Connect profile while a widget is placed so latency populates immediately instead of staying `—`.
+* **Smart Connection Exhausted-Pool Recovery:** Reset stalled upstream sockets (`resetNetworkManually()`) before rechecking in place when all Smart Connect candidates are already in the running pool.
+* **Root & Per-App UID Hardening:** Add `PackageManager` fallback lookup, explicit empty Per-App include protection, and defense-in-depth self-UID exclusion in `RootTunOptions` (with multi-user unit tests), and force the `gvisor` TUN stack when Per-App routing excludes V4War (`a5fc64af`). Verified Root TUN and TProxy lifecycle (IPv4/IPv6 capture, kill-switch hold, clean rule teardown) on a rooted Android 14 emulator.
+* **UI Refresh Across Network Tools (20 Locales):** Redesign **Network Interfaces** (card layout with flicker-free pulsing skeleton loader), **MTU Optimizer** (interactive ruler view with Cloudflare/Google/Quad9 logos and hardened probing), **Tools** (6 morphing categories, Backup integration, and collapsible top-right search bar), and **SNI Checker** (refined chain cards with colored steps, cleaner layout without timing bars, and hidden empty initial cards), translated across all 20 locales.
+* **AdBlock SRS & Core Lifecycle Alignment:** Redesign the AdBlock UI, optimize filter compilation with **SRS** ad-blocking support, keep rule compilation off VPN process startup, and align Android with the verified core interface (`5098e2f`) along with VPN, statistics, and subscription stability fixes.
+
 #### 3.1.4
 
 * Bump release version to `3.1.4` (`VERSION_CODE=141`).
