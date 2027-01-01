@@ -3767,4 +3767,32 @@
     <string name="settings_badge_lockdown">Låst</string>
     <string name="settings_badge_scale">Standard · 100%</string>
     <string name="ss2022_clock_hint">Sjekk automatisk tidsinnstilling på enheten og klokken på serveren. Et avvik på rundt 30 sekunder kan bryte Shadowsocks 2022-tilkoblingen.</string>
+    <string name="mtu_tool_target_short">Testmål</string>
+    <string name="mtu_tool_icmp_df_tag">ICMP · ikke fragmenter</string>
+    <string name="mtu_tool_remeasure">Mål på nytt</string>
+    <string name="mtu_tool_gauge_idle">Ikke målt ennå</string>
+    <string name="mtu_tool_gauge_probing">Tester</string>
+    <string name="mtu_tool_gauge_done">Målt bane-MTU</string>
+    <string name="mtu_tool_legend_passed">ok</string>
+    <string name="mtu_tool_legend_failed">fragmentert</string>
+    <string name="mtu_tool_legend_range">område %1$d–%2$d</string>
+    <string name="mtu_tool_tile_recommended">Anbefalt</string>
+    <string name="mtu_tool_tile_recommended_sub">Trygg · %1$d B</string>
+    <string name="mtu_tool_tile_line">Full bane</string>
+    <string name="mtu_tool_tile_line_sub">Ingen margin</string>
+    <string name="mtu_tool_tile_jumbo">Jumbo</string>
+    <string name="mtu_tool_tile_jumbo_sub">Mindre CPU</string>
+    <string name="mtu_tool_jumbo_warning">Ikke anbefalt for UDP, WireGuard eller begrensede nett. Best for rask TCP Wi-Fi.</string>
+    <string name="mtu_tool_vpn_warning">VPN aktiv — testene går gjennom %1$s og gjenspeiler tunnel-MTU.</string>
+    <string name="mtu_tool_no_reply_title">%1$s svarte ikke</string>
+    <string name="mtu_tool_no_reply_desc">Målet eller nettverket kan blokkere ICMP. Prøv et annet mål.</string>
+    <string name="mtu_tool_steps_summary">%1$d · %2$d ok</string>
+    <string name="mtu_tool_step_payload">%1$d B last</string>
+    <string name="mtu_tool_applybar_label">Aktiv TUN MTU</string>
+    <string name="mtu_tool_applybar_apply">Bruk</string>
+    <string name="mtu_tool_applybar_applied">I bruk</string>
+    <string name="mtu_tool_info_title">Hvordan fungerer MTU-måling?</string>
+    <string name="mtu_tool_info_body">Sender ICMP-pakker uten fragmentering. Største gyldige størrelse finnes med binærsøk. Pakke = last + 20 B IP + 8 B ICMP.</string>
+    <string name="mtu_tool_report_copied">Rapport kopiert</string>
+    <string name="mtu_tool_custom_target_cd">Skriv inn eget mål</string>
 </resources>

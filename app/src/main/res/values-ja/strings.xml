@@ -3728,4 +3728,32 @@
     <string name="settings_badge_lockdown">ロックダウン</string>
     <string name="settings_badge_scale">デフォルト · 100%</string>
     <string name="ss2022_clock_hint">端末の自動時刻設定とサーバーの時刻を確認してください。約30秒のずれで Shadowsocks 2022 の接続が切れることがあります。</string>
+    <string name="mtu_tool_target_short">テスト対象</string>
+    <string name="mtu_tool_icmp_df_tag">ICMP · 分割禁止</string>
+    <string name="mtu_tool_remeasure">再測定</string>
+    <string name="mtu_tool_gauge_idle">未測定</string>
+    <string name="mtu_tool_gauge_probing">測定中</string>
+    <string name="mtu_tool_gauge_done">測定されたパス MTU</string>
+    <string name="mtu_tool_legend_passed">通過</string>
+    <string name="mtu_tool_legend_failed">分割</string>
+    <string name="mtu_tool_legend_range">範囲 %1$d–%2$d</string>
+    <string name="mtu_tool_tile_recommended">推奨</string>
+    <string name="mtu_tool_tile_recommended_sub">安全 · %1$d B</string>
+    <string name="mtu_tool_tile_line">最大値</string>
+    <string name="mtu_tool_tile_line_sub">余白なし</string>
+    <string name="mtu_tool_tile_jumbo">Jumbo</string>
+    <string name="mtu_tool_tile_jumbo_sub">低CPU</string>
+    <string name="mtu_tool_jumbo_warning">UDP・WireGuard・制限付き回線では非推奨。高速 TCP Wi-Fi 向けです。</string>
+    <string name="mtu_tool_vpn_warning">VPN 接続中 — 測定は %1$s を通過するためトンネル MTU が反映されます。</string>
+    <string name="mtu_tool_no_reply_title">%1$s から応答なし</string>
+    <string name="mtu_tool_no_reply_desc">対象または回線が ICMP を遮断している可能性があります。別の対象を試してください。</string>
+    <string name="mtu_tool_steps_summary">%1$d · %2$d 通過</string>
+    <string name="mtu_tool_step_payload">%1$d B ペイロード</string>
+    <string name="mtu_tool_applybar_label">現在の TUN MTU</string>
+    <string name="mtu_tool_applybar_apply">適用</string>
+    <string name="mtu_tool_applybar_applied">適用済み</string>
+    <string name="mtu_tool_info_title">MTU 測定の仕組み</string>
+    <string name="mtu_tool_info_body">分割禁止フラグ付きの ICMP パケットを送信し、二分探索で最大の通過サイズを特定します。パケット = ペイロード + 20 B IP + 8 B ICMP。</string>
+    <string name="mtu_tool_report_copied">レポートをコピーしました</string>
+    <string name="mtu_tool_custom_target_cd">カスタム対象を入力</string>
 </resources>

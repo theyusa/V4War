@@ -3844,4 +3844,32 @@
     <string name="settings_badge_lockdown">Блакіроўка</string>
     <string name="settings_badge_scale">Стандарт · 100%</string>
     <string name="ss2022_clock_hint">Праверце аўтаматычную наладу часу на прыладзе і гадзіннік сервера. Розніца каля 30 секунд можа перапыніць злучэнне Shadowsocks 2022.</string>
+    <string name="mtu_tool_target_short">Мэта тэсту</string>
+    <string name="mtu_tool_icmp_df_tag">ICMP · без фрагментацыі</string>
+    <string name="mtu_tool_remeasure">Вымераць зноў</string>
+    <string name="mtu_tool_gauge_idle">Яшчэ не вымерана</string>
+    <string name="mtu_tool_gauge_probing">Праверка</string>
+    <string name="mtu_tool_gauge_done">Вымераны MTU лініі</string>
+    <string name="mtu_tool_legend_passed">прайшло</string>
+    <string name="mtu_tool_legend_failed">фрагментавана</string>
+    <string name="mtu_tool_legend_range">дыяпазон %1$d–%2$d</string>
+    <string name="mtu_tool_tile_recommended">Рэкаменд.</string>
+    <string name="mtu_tool_tile_recommended_sub">Бяспечна · %1$d B</string>
+    <string name="mtu_tool_tile_line">Поўны шлях</string>
+    <string name="mtu_tool_tile_line_sub">Без запасу</string>
+    <string name="mtu_tool_tile_jumbo">Jumbo</string>
+    <string name="mtu_tool_tile_jumbo_sub">Менш CPU</string>
+    <string name="mtu_tool_jumbo_warning">Не рэкамендуецца для UDP, WireGuard і абмежаваных сетак. Толькі для хуткага TCP Wi-Fi.</string>
+    <string name="mtu_tool_vpn_warning">VPN укл. — праверка ідзе праз %1$s і адлюстроўвае MTU тунэля.</string>
+    <string name="mtu_tool_no_reply_title">%1$s не адказаў</string>
+    <string name="mtu_tool_no_reply_desc">Мэта або сетка блакуе ICMP. Паспрабуйце іншую мэту.</string>
+    <string name="mtu_tool_steps_summary">%1$d · прайшло %2$d</string>
+    <string name="mtu_tool_step_payload">%1$d B даных</string>
+    <string name="mtu_tool_applybar_label">Актыўны TUN MTU</string>
+    <string name="mtu_tool_applybar_apply">Ужыць</string>
+    <string name="mtu_tool_applybar_applied">Ужыта</string>
+    <string name="mtu_tool_info_title">Як працуе вымярэнне MTU?</string>
+    <string name="mtu_tool_info_body">Адпраўляюцца пакеты ICMP без фрагментацыі. Найбольшы памер знаходзіцца бінарным пошукам. Памер пакета = даныя + 20 B IP + 8 B ICMP.</string>
+    <string name="mtu_tool_report_copied">Справаздача скапіявана</string>
+    <string name="mtu_tool_custom_target_cd">Увесці сваю мэту</string>
 </resources>

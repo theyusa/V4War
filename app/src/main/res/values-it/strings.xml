@@ -3774,4 +3774,32 @@
     <string name="settings_badge_lockdown">Blocco</string>
     <string name="settings_badge_scale">Predefinito · 100%</string>
     <string name="ss2022_clock_hint">Controlla l’ora automatica del dispositivo e l’orologio del server. Una differenza di circa 30 secondi può interrompere la connessione Shadowsocks 2022.</string>
+    <string name="mtu_tool_target_short">Destinazione</string>
+    <string name="mtu_tool_icmp_df_tag">ICMP · non frammentare</string>
+    <string name="mtu_tool_remeasure">Rimisura</string>
+    <string name="mtu_tool_gauge_idle">Non misurato</string>
+    <string name="mtu_tool_gauge_probing">Test in corso</string>
+    <string name="mtu_tool_gauge_done">MTU percorso misurata</string>
+    <string name="mtu_tool_legend_passed">ok</string>
+    <string name="mtu_tool_legend_failed">frammentato</string>
+    <string name="mtu_tool_legend_range">intervallo %1$d–%2$d</string>
+    <string name="mtu_tool_tile_recommended">Consigliata</string>
+    <string name="mtu_tool_tile_recommended_sub">Sicura · %1$d B</string>
+    <string name="mtu_tool_tile_line">Linea piena</string>
+    <string name="mtu_tool_tile_line_sub">Senza margine</string>
+    <string name="mtu_tool_tile_jumbo">Jumbo</string>
+    <string name="mtu_tool_tile_jumbo_sub">Meno CPU</string>
+    <string name="mtu_tool_jumbo_warning">Sconsigliato su UDP, WireGuard o reti limitate. Per Wi-Fi TCP veloce.</string>
+    <string name="mtu_tool_vpn_warning">VPN attiva — i test passano da %1$s e riflettono la MTU del tunnel.</string>
+    <string name="mtu_tool_no_reply_title">%1$s non risponde</string>
+    <string name="mtu_tool_no_reply_desc">La destinazione o la rete potrebbe bloccare ICMP. Prova un altro target.</string>
+    <string name="mtu_tool_steps_summary">%1$d · %2$d ok</string>
+    <string name="mtu_tool_step_payload">%1$d B payload</string>
+    <string name="mtu_tool_applybar_label">TUN MTU attiva</string>
+    <string name="mtu_tool_applybar_apply">Applica</string>
+    <string name="mtu_tool_applybar_applied">Applicata</string>
+    <string name="mtu_tool_info_title">Come funziona la misura MTU?</string>
+    <string name="mtu_tool_info_body">Invia pacchetti ICMP senza frammentazione. La dimensione massima valida è trovata tramite ricerca binaria. Pacchetto = payload + 20 B IP + 8 B ICMP.</string>
+    <string name="mtu_tool_report_copied">Report copiato</string>
+    <string name="mtu_tool_custom_target_cd">Inserisci target personalizzato</string>
 </resources>

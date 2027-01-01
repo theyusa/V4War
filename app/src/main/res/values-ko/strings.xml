@@ -3727,4 +3727,32 @@
     <string name="settings_badge_lockdown">잠금</string>
     <string name="settings_badge_scale">기본값 · 100%</string>
     <string name="ss2022_clock_hint">기기의 자동 시간 설정과 서버 시간을 확인하세요. 약 30초의 차이로도 Shadowsocks 2022 연결이 끊길 수 있습니다.</string>
+    <string name="mtu_tool_target_short">테스트 대상</string>
+    <string name="mtu_tool_icmp_df_tag">ICMP · 분할 금지</string>
+    <string name="mtu_tool_remeasure">다시 측정</string>
+    <string name="mtu_tool_gauge_idle">아직 측정되지 않음</string>
+    <string name="mtu_tool_gauge_probing">측정 중</string>
+    <string name="mtu_tool_gauge_done">측정된 경로 MTU</string>
+    <string name="mtu_tool_legend_passed">통과</string>
+    <string name="mtu_tool_legend_failed">분할됨</string>
+    <string name="mtu_tool_legend_range">범위 %1$d–%2$d</string>
+    <string name="mtu_tool_tile_recommended">권장</string>
+    <string name="mtu_tool_tile_recommended_sub">안전 · %1$d B</string>
+    <string name="mtu_tool_tile_line">최대 경로</string>
+    <string name="mtu_tool_tile_line_sub">여유 없음</string>
+    <string name="mtu_tool_tile_jumbo">Jumbo</string>
+    <string name="mtu_tool_tile_jumbo_sub">CPU 절감</string>
+    <string name="mtu_tool_jumbo_warning">UDP, WireGuard 또는 제한된 네트워크에서는 권장하지 않습니다. 빠른 TCP Wi-Fi용입니다.</string>
+    <string name="mtu_tool_vpn_warning">VPN 활성 — 테스트가 %1$s 터널을 통과하므로 터널 MTU가 반영됩니다.</string>
+    <string name="mtu_tool_no_reply_title">%1$s 응답 없음</string>
+    <string name="mtu_tool_no_reply_desc">대상 또는 네트워크에서 ICMP를 차단할 수 있습니다. 다른 대상을 시도하세요.</string>
+    <string name="mtu_tool_steps_summary">%1$d · %2$d 통과</string>
+    <string name="mtu_tool_step_payload">%1$d B 페이로드</string>
+    <string name="mtu_tool_applybar_label">활성 TUN MTU</string>
+    <string name="mtu_tool_applybar_apply">적용</string>
+    <string name="mtu_tool_applybar_applied">적용됨</string>
+    <string name="mtu_tool_info_title">MTU 측정 방식</string>
+    <string name="mtu_tool_info_body">분할 금지 플래그가 설정된 ICMP 패킷을 보내 이진 탐색으로 최대 통과 크기를 찾습니다. 패킷 = 페이로드 + 20 B IP + 8 B ICMP.</string>
+    <string name="mtu_tool_report_copied">리포트가 복사되었습니다</string>
+    <string name="mtu_tool_custom_target_cd">사용자 지정 대상 입력</string>
 </resources>

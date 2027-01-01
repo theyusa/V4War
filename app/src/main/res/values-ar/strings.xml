@@ -3926,4 +3926,32 @@
     <string name="settings_badge_lockdown">مغلق</string>
     <string name="settings_badge_scale">افتراضي · 100%</string>
     <string name="ss2022_clock_hint">تحقق من الوقت التلقائي على جهازك ومن ساعة الخادم. قد يتوقف اتصال Shadowsocks 2022 إذا بلغ فرق الوقت نحو 30 ثانية.</string>
+    <string name="mtu_tool_target_short">هدف الاختبار</string>
+    <string name="mtu_tool_icmp_df_tag">ICMP · منع التجزئة</string>
+    <string name="mtu_tool_remeasure">إعادة القياس</string>
+    <string name="mtu_tool_gauge_idle">لم يُقس بعد</string>
+    <string name="mtu_tool_gauge_probing">جارٍ الاختبار</string>
+    <string name="mtu_tool_gauge_done">MTU المسار المقاس</string>
+    <string name="mtu_tool_legend_passed">نجح</string>
+    <string name="mtu_tool_legend_failed">تجزأ</string>
+    <string name="mtu_tool_legend_range">النطاق %1$d–%2$d</string>
+    <string name="mtu_tool_tile_recommended">موصى به</string>
+    <string name="mtu_tool_tile_recommended_sub">آمن · %1$d B</string>
+    <string name="mtu_tool_tile_line">كامل المسار</string>
+    <string name="mtu_tool_tile_line_sub">بدون هامش</string>
+    <string name="mtu_tool_tile_jumbo">جامبو</string>
+    <string name="mtu_tool_tile_jumbo_sub">معالج أقل</string>
+    <string name="mtu_tool_jumbo_warning">غير موصى به لـ UDP أو WireGuard أو الشبكات المقيدة. مناسب لـ Wi-Fi TCP السريع.</string>
+    <string name="mtu_tool_vpn_warning">VPN نشط — تمر الحزم عبر %1$s وتعكس MTU النفق لا الخط الفيزيائي الخام.</string>
+    <string name="mtu_tool_no_reply_title">%1$s لم يستجب</string>
+    <string name="mtu_tool_no_reply_desc">قد يحظر الهدف أو الشبكة ICMP. جرّب هدفًا آخر.</string>
+    <string name="mtu_tool_steps_summary">%1$d · نجح %2$d</string>
+    <string name="mtu_tool_step_payload">حمولة %1$d B</string>
+    <string name="mtu_tool_applybar_label">TUN MTU النشط</string>
+    <string name="mtu_tool_applybar_apply">تطبيق</string>
+    <string name="mtu_tool_applybar_applied">مُطبّق</string>
+    <string name="mtu_tool_info_title">كيف يعمل قياس MTU؟</string>
+    <string name="mtu_tool_info_body">يرسل حزم ICMP مع منع التجزئة. يتم إيجاد أكبر حجم ناجح بالبحث الثنائي. حجم الحزمة = الحمولة + 20 B IP + 8 B ICMP.</string>
+    <string name="mtu_tool_report_copied">تم نسخ التقرير</string>
+    <string name="mtu_tool_custom_target_cd">إدخال هدف مخصص</string>
 </resources>
