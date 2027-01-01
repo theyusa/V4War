@@ -10,15 +10,6 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content" />
 
-    <com.google.android.material.progressindicator.LinearProgressIndicator
-        android:id="@+id/progress_indicator"
-        style="@style/Widget.Material3Expressive.LinearProgressIndicator.Wavy"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:indeterminate="true"
-        android:visibility="gone"
-        app:trackCornerRadius="4dp" />
-
     <androidx.core.widget.NestedScrollView
         android:id="@+id/scroll_sni_scanner"
         android:layout_width="match_parent"

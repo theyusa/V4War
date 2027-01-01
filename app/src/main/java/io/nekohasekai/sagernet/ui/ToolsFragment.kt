@@ -15,6 +15,7 @@ import android.view.Gravity
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import android.view.inputmethod.InputMethodManager
 import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.LinearLayout
@@ -25,8 +26,10 @@ import androidx.core.graphics.drawable.DrawableCompat
 import androidx.core.view.GravityCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.isVisible
 import androidx.core.view.updatePadding
 import androidx.core.widget.NestedScrollView
+import androidx.core.widget.doAfterTextChanged
 import androidx.recyclerview.widget.RecyclerView
 import androidx.viewpager2.widget.ViewPager2
 import com.google.android.material.appbar.AppBarLayout
@@ -191,6 +194,7 @@ class ToolsFragment : ToolbarFragment(R.layout.layout_tools) {
     private var currentCategory = 0
     private var pendingBackup: Uri? = null
     private var pageCallback: ViewPager2.OnPageChangeCallback? = null
+    private var searchOpen = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -212,7 +216,8 @@ class ToolsFragment : ToolbarFragment(R.layout.layout_tools) {
         val appbar = view.findViewById<AppBarLayout>(R.id.appbar)
         appbar?.setBackgroundColor(screenBg)
         toolbar?.visibility = View.GONE
-        ExpressiveSettingsHelper.attachFloatingPillHeader(appbar, ctx)?.update(
+        val header = ExpressiveSettingsHelper.attachFloatingPillHeader(appbar, ctx)
+        header?.update(
             context = ctx,
             title = getString(R.string.menu_tools),
             iconRes = R.drawable.ic_navigation_menu,
@@ -223,6 +228,15 @@ class ToolsFragment : ToolbarFragment(R.layout.layout_tools) {
 
         val binding = LayoutToolsBinding.bind(view)
         toolsBinding = binding
+
+        header?.addActionButton(
+            ctx,
+            R.drawable.ic_toolbar_search,
+            ctx.getString(androidx.appcompat.R.string.abc_search_hint),
+        ) {
+            toggleSearch(ctx, binding)
+        }
+        setupSearch(ctx, binding)
 
         if (pendingBackup == null) {
             pendingBackup = BackupEntry.takePending()
@@ -272,6 +286,249 @@ class ToolsFragment : ToolbarFragment(R.layout.layout_tools) {
         shapeTabViews.clear()
         toolsBinding = null
         super.onDestroyView()
+    }
+
+    private fun setupSearch(ctx: Context, binding: LayoutToolsBinding) {
+        val surface = Theme.resolveCardBackground(ctx)
+        val stroke = Theme.resolveCardStrokeColor(ctx, selected = false)
+        val secondary = ctx.getColorAttr(android.R.attr.textColorSecondary)
+
+        binding.toolsSearchBox.background = GradientDrawable().apply {
+            shape = GradientDrawable.RECTANGLE
+            cornerRadius = dp2px(99).toFloat()
+            setColor(surface)
+            setStroke(dp2px(1), stroke)
+        }
+        binding.toolsSearchIcon.drawable?.mutate()?.let { DrawableCompat.setTint(it, secondary) }
+        binding.toolsSearchClear.drawable?.mutate()?.let { DrawableCompat.setTint(it, secondary) }
+        binding.toolsSearchInput.hint = ctx.getString(androidx.appcompat.R.string.abc_search_hint)
+
+        binding.toolsSearchClear.setOnClickListener {
+            if (binding.toolsSearchInput.text.isNullOrEmpty()) {
+                toggleSearch(ctx, binding, forceOpen = false)
+            } else {
+                binding.toolsSearchInput.text?.clear()
+            }
+        }
+        binding.toolsSearchInput.doAfterTextChanged { editable ->
+            val q = editable?.toString().orEmpty()
+            renderSearchResults(ctx, binding, q)
+        }
+        ViewCompat.setOnApplyWindowInsetsListener(binding.toolsSearchScroll) { v, insets ->
+            val bars = insets.getInsets(
+                WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout(),
+            )
+            v.updatePadding(bottom = bars.bottom + dp2px(104))
+            insets
+        }
+    }
+
+    private fun toggleSearch(ctx: Context, binding: LayoutToolsBinding, forceOpen: Boolean? = null) {
+        searchOpen = forceOpen ?: !searchOpen
+        binding.toolsSearchBox.isVisible = searchOpen
+        val imm = ctx.getSystemService(InputMethodManager::class.java)
+        if (searchOpen) {
+            binding.toolsSearchInput.requestFocus()
+            binding.toolsSearchInput.post {
+                imm?.showSoftInput(binding.toolsSearchInput, InputMethodManager.SHOW_IMPLICIT)
+            }
+            renderSearchResults(ctx, binding, binding.toolsSearchInput.text?.toString().orEmpty())
+        } else {
+            binding.toolsSearchInput.text?.clear()
+            binding.toolsSearchInput.clearFocus()
+            imm?.hideSoftInputFromWindow(binding.toolsSearchInput.windowToken, 0)
+            binding.toolsSearchScroll.isVisible = false
+            binding.toolsShapeBar.isVisible = true
+            binding.toolsCategoryHeader.isVisible = true
+            binding.toolsPager.isVisible = true
+        }
+    }
+
+    private fun renderSearchResults(ctx: Context, binding: LayoutToolsBinding, rawQuery: String) {
+        val query = rawQuery.trim().lowercase(java.util.Locale.getDefault())
+        if (!searchOpen || query.isEmpty()) {
+            binding.toolsSearchScroll.isVisible = false
+            binding.toolsShapeBar.isVisible = true
+            binding.toolsCategoryHeader.isVisible = true
+            binding.toolsPager.isVisible = true
+            return
+        }
+
+        binding.toolsShapeBar.isVisible = false
+        binding.toolsCategoryHeader.isVisible = false
+        binding.toolsPager.isVisible = false
+        binding.toolsSearchScroll.isVisible = true
+
+        val matches = categories.flatMap { spec ->
+            val catTitle = getString(spec.titleRes).lowercase(java.util.Locale.getDefault())
+            spec.items.filter { item ->
+                getString(item.titleRes).lowercase(java.util.Locale.getDefault()).contains(query) ||
+                    getString(item.summaryRes).lowercase(java.util.Locale.getDefault()).contains(query) ||
+                    catTitle.contains(query)
+            }.map { spec to it }
+        }
+
+        val container = binding.toolsSearchResults
+        container.removeAllViews()
+        val isNight = Theme.usingNightMode(ctx)
+        val surface = Theme.resolveCardBackground(ctx)
+        val stroke = Theme.resolveCardStrokeColor(ctx, selected = false)
+        val textPrimary = ctx.getColorAttr(android.R.attr.textColorPrimary)
+        val textSecondary = ctx.getColorAttr(android.R.attr.textColorSecondary)
+        val dividerColor = ColorUtils.setAlphaComponent(textSecondary, if (isNight) 40 else 28)
+
+        if (matches.isEmpty()) {
+            container.addView(TextView(ctx).apply {
+                text = "—"
+                gravity = Gravity.CENTER
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f)
+                setTextColor(textSecondary)
+                setPadding(0, dp2px(32), 0, dp2px(32))
+            })
+            return
+        }
+
+        val card = LinearLayout(ctx).apply {
+            orientation = LinearLayout.VERTICAL
+            background = GradientDrawable().apply {
+                shape = GradientDrawable.RECTANGLE
+                cornerRadius = dp2px(26).toFloat()
+                setColor(surface)
+                setStroke(dp2px(1), stroke)
+            }
+            clipToOutline = true
+        }
+        val rippleColor = ColorUtils.setAlphaComponent(textPrimary, if (isNight) 28 else 20)
+
+        matches.forEachIndexed { idx, (spec, item) ->
+            if (idx > 0) {
+                card.addView(View(ctx).apply {
+                    layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp2px(1)).apply {
+                        marginStart = dp2px(62)
+                    }
+                    setBackgroundColor(dividerColor)
+                })
+            }
+            val badgeBg = if (isNight) spec.badgeBgDark else ColorUtils.setAlphaComponent(spec.accentLight, 34)
+            val badgeFg = if (isNight) spec.badgeFgDark else spec.accentLight
+            card.addView(buildToolRow(ctx, item, badgeBg, badgeFg, textPrimary, textSecondary, surface, rippleColor))
+        }
+        container.addView(card)
+    }
+
+    private fun buildToolRow(
+        ctx: Context,
+        item: ToolItem,
+        badgeBg: Int,
+        badgeFg: Int,
+        textPrimary: Int,
+        textSecondary: Int,
+        surface: Int,
+        rippleColor: Int,
+    ): LinearLayout {
+        return LinearLayout(ctx).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            isClickable = true
+            isFocusable = true
+            setPadding(dp2px(12), dp2px(13), dp2px(12), dp2px(13))
+            background = RippleDrawable(
+                ColorStateList.valueOf(rippleColor),
+                null,
+                GradientDrawable().apply { setColor(Color.WHITE) },
+            )
+            setOnClickListener {
+                HapticHelper.perform(ctx, it, HapticHelper.HapticKind.HEADER)
+                if (item.isBackup) {
+                    startActivity(BackupActivity.createIntent(ctx))
+                } else if (item.destinationClassName != null) {
+                    startActivity(Intent().setClassName(ctx, item.destinationClassName))
+                }
+            }
+
+            addView(FrameLayout(ctx).apply {
+                layoutParams = LinearLayout.LayoutParams(dp2px(38), dp2px(38)).apply {
+                    marginEnd = dp2px(12)
+                }
+                background = GradientDrawable().apply {
+                    shape = GradientDrawable.RECTANGLE
+                    cornerRadius = dp2px(12).toFloat()
+                    setColor(badgeBg)
+                }
+                addView(ImageView(ctx).apply {
+                    layoutParams = FrameLayout.LayoutParams(dp2px(20), dp2px(20), Gravity.CENTER)
+                    val d = ContextCompat.getDrawable(ctx, item.iconRes)?.mutate()
+                    if (d != null) {
+                        DrawableCompat.setTint(d, badgeFg)
+                        setImageDrawable(d)
+                    }
+                    importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+                })
+            })
+
+            addView(LinearLayout(ctx).apply {
+                orientation = LinearLayout.VERTICAL
+                layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
+                addView(TextView(ctx).apply {
+                    text = getString(item.titleRes)
+                    setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f)
+                    typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+                    setTextColor(textPrimary)
+                })
+                addView(TextView(ctx).apply {
+                    layoutParams = LinearLayout.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT,
+                        ViewGroup.LayoutParams.WRAP_CONTENT,
+                    ).apply { topMargin = dp2px(2) }
+                    text = getString(item.summaryRes)
+                    setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f)
+                    setTextColor(textSecondary)
+                    setLineSpacing(dp2px(2).toFloat(), 1.0f)
+                })
+            })
+
+            addView(FrameLayout(ctx).apply {
+                layoutParams = LinearLayout.LayoutParams(dp2px(34), dp2px(34)).apply {
+                    marginStart = dp2px(6)
+                }
+                isClickable = true
+                isFocusable = true
+                contentDescription = getString(R.string.tool_about, getString(item.titleRes))
+                background = RippleDrawable(
+                    ColorStateList.valueOf(rippleColor),
+                    null,
+                    GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(Color.WHITE) },
+                )
+                addView(TextView(ctx).apply {
+                    layoutParams = FrameLayout.LayoutParams(dp2px(19), dp2px(19), Gravity.CENTER)
+                    text = "i"
+                    gravity = Gravity.CENTER
+                    setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
+                    typeface = Typeface.DEFAULT_BOLD
+                    setTextColor(if (ColorUtils.calculateLuminance(surface) > 0.5) Color.WHITE else Color.parseColor("#09161C"))
+                    background = GradientDrawable().apply {
+                        shape = GradientDrawable.OVAL
+                        setColor(ColorUtils.setAlphaComponent(textSecondary, 210))
+                    }
+                })
+                setOnClickListener {
+                    HapticHelper.perform(ctx, it, HapticHelper.HapticKind.TAP)
+                    showToolInfoSheet(ctx, item)
+                }
+            })
+
+            addView(ImageView(ctx).apply {
+                layoutParams = LinearLayout.LayoutParams(dp2px(17), dp2px(17)).apply {
+                    marginStart = dp2px(4)
+                }
+                val d = ContextCompat.getDrawable(ctx, R.drawable.ic_chevron_right_24)?.mutate()
+                if (d != null) {
+                    DrawableCompat.setTint(d, ColorUtils.setAlphaComponent(textSecondary, 145))
+                    setImageDrawable(d)
+                }
+                importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+            })
+        }
     }
 
     private fun buildShapeTabs(ctx: Context, binding: LayoutToolsBinding) {
@@ -516,120 +773,7 @@ class ToolsFragment : ToolbarFragment(R.layout.layout_tools) {
                     })
                 }
 
-                val row = LinearLayout(ctx).apply {
-                    orientation = LinearLayout.HORIZONTAL
-                    gravity = Gravity.CENTER_VERTICAL
-                    isClickable = true
-                    isFocusable = true
-                    setPadding(dp2px(12), dp2px(13), dp2px(12), dp2px(13))
-                    background = RippleDrawable(
-                        ColorStateList.valueOf(rippleColor),
-                        null,
-                        GradientDrawable().apply { setColor(Color.WHITE) },
-                    )
-                    setOnClickListener {
-                        HapticHelper.perform(ctx, it, HapticHelper.HapticKind.HEADER)
-                        if (item.isBackup) {
-                            startActivity(BackupActivity.createIntent(ctx))
-                        } else if (item.destinationClassName != null) {
-                            startActivity(Intent().setClassName(ctx, item.destinationClassName))
-                        }
-                    }
-                }
-
-                // 38dp squircle icon badge
-                val iconBox = FrameLayout(ctx).apply {
-                    layoutParams = LinearLayout.LayoutParams(dp2px(38), dp2px(38)).apply {
-                        marginEnd = dp2px(12)
-                    }
-                    background = GradientDrawable().apply {
-                        shape = GradientDrawable.RECTANGLE
-                        cornerRadius = dp2px(12).toFloat()
-                        setColor(badgeBg)
-                    }
-                    addView(ImageView(ctx).apply {
-                        layoutParams = FrameLayout.LayoutParams(dp2px(20), dp2px(20), Gravity.CENTER)
-                        val d = ContextCompat.getDrawable(ctx, item.iconRes)?.mutate()
-                        if (d != null) {
-                            DrawableCompat.setTint(d, badgeFg)
-                            setImageDrawable(d)
-                        }
-                        importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
-                    })
-                }
-                row.addView(iconBox)
-
-                // Title & summary
-                val textCol = LinearLayout(ctx).apply {
-                    orientation = LinearLayout.VERTICAL
-                    layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
-                }
-                textCol.addView(TextView(ctx).apply {
-                    text = getString(item.titleRes)
-                    setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f)
-                    typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
-                    setTextColor(textPrimary)
-                })
-                textCol.addView(TextView(ctx).apply {
-                    layoutParams = LinearLayout.LayoutParams(
-                        ViewGroup.LayoutParams.MATCH_PARENT,
-                        ViewGroup.LayoutParams.WRAP_CONTENT,
-                    ).apply {
-                        topMargin = dp2px(2)
-                    }
-                    text = getString(item.summaryRes)
-                    setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f)
-                    setTextColor(textSecondary)
-                    setLineSpacing(dp2px(2).toFloat(), 1.0f)
-                })
-                row.addView(textCol)
-
-                // Circular "i" info button
-                val infoBtn = FrameLayout(ctx).apply {
-                    layoutParams = LinearLayout.LayoutParams(dp2px(34), dp2px(34)).apply {
-                        marginStart = dp2px(6)
-                    }
-                    isClickable = true
-                    isFocusable = true
-                    contentDescription = getString(R.string.tool_about, getString(item.titleRes))
-                    background = RippleDrawable(
-                        ColorStateList.valueOf(rippleColor),
-                        null,
-                        GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(Color.WHITE) },
-                    )
-                    addView(TextView(ctx).apply {
-                        layoutParams = FrameLayout.LayoutParams(dp2px(19), dp2px(19), Gravity.CENTER)
-                        text = "i"
-                        gravity = Gravity.CENTER
-                        setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
-                        typeface = Typeface.DEFAULT_BOLD
-                        setTextColor(surface.let { if (ColorUtils.calculateLuminance(it) > 0.5) Color.WHITE else Color.parseColor("#09161C") })
-                        background = GradientDrawable().apply {
-                            shape = GradientDrawable.OVAL
-                            setColor(ColorUtils.setAlphaComponent(textSecondary, 210))
-                        }
-                    })
-                    setOnClickListener {
-                        HapticHelper.perform(ctx, it, HapticHelper.HapticKind.TAP)
-                        showToolInfoSheet(ctx, item)
-                    }
-                }
-                row.addView(infoBtn)
-
-                // Chevron
-                row.addView(ImageView(ctx).apply {
-                    layoutParams = LinearLayout.LayoutParams(dp2px(17), dp2px(17)).apply {
-                        marginStart = dp2px(4)
-                    }
-                    val d = ContextCompat.getDrawable(ctx, R.drawable.ic_chevron_right_24)?.mutate()
-                    if (d != null) {
-                        DrawableCompat.setTint(d, ColorUtils.setAlphaComponent(textSecondary, 145))
-                        setImageDrawable(d)
-                    }
-                    importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
-                })
-
-                groupCard.addView(row)
+                groupCard.addView(buildToolRow(ctx, item, badgeBg, badgeFg, textPrimary, textSecondary, surface, rippleColor))
             }
         }
     }
