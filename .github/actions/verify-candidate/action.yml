@@ -11,6 +11,7 @@ runs:
     - uses: actions/setup-go@v7
       with:
         go-version-file: core/core/go.mod
+        cache: ${{ env.V4WAR_COLD_BUILD != 'true' }}
         cache-dependency-path: core/core/go.sum
     - name: Run Go tests with Android features
       shell: bash

@@ -20,6 +20,7 @@ runs:
         } >> "$GITHUB_ENV"
     - name: V4WarCore cache
       id: cache
+      if: env.V4WAR_COLD_BUILD != 'true'
       uses: actions/cache@v6
       with:
         path: |
@@ -28,7 +29,7 @@ runs:
         key: v4war-core-${{ env.V4WAR_CORE_REF }}-${{ env.V4WAR_CORE_SHA }}-${{ hashFiles('.github/actions/v4war-core/action.yml') }}
     - name: Download prebuilt V4WarCore release
       id: release
-      if: steps.cache.outputs.cache-hit != 'true'
+      if: env.V4WAR_COLD_BUILD != 'true' && steps.cache.outputs.cache-hit != 'true'
       shell: bash
       env:
         GH_TOKEN: ${{ github.token }}
@@ -82,7 +83,7 @@ runs:
         go-version: '1.27.4'
         cache: false
     - name: Go module cache
-      if: steps.cache.outputs.cache-hit != 'true' && steps.release.outputs.downloaded != 'true'
+      if: env.V4WAR_COLD_BUILD != 'true' && steps.cache.outputs.cache-hit != 'true' && steps.release.outputs.downloaded != 'true'
       uses: actions/cache@v6
       with:
         path: ~/go/pkg/mod

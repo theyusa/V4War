@@ -1,5 +1,11 @@
 name: CI
 on:
+  workflow_dispatch:
+    inputs:
+      cold_build:
+        description: Rebuild Core and both Android flavors without restored caches
+        type: boolean
+        default: false
   push:
     branches:
       - main
@@ -28,6 +34,8 @@ permissions:
 jobs:
   build:
     name: Verify Android candidate
+    env:
+      V4WAR_COLD_BUILD: ${{ inputs.cold_build && 'true' || 'false' }}
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
