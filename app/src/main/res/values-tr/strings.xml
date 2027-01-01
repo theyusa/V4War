@@ -4097,5 +4097,33 @@
     <string name="mtu_tool_apply">Seçilen MTU\'yu Uygula</string>
     <string name="mtu_tool_apply_value">MTU %1$d Uygula</string>
     <string name="mtu_tool_applied_toast">TUN MTU %1$d olarak uygulandı</string>
+    <string name="mtu_tool_target_short">Test hedefi</string>
+    <string name="mtu_tool_icmp_df_tag">ICMP · parçalama yasak</string>
+    <string name="mtu_tool_remeasure">Yeniden ölç</string>
+    <string name="mtu_tool_gauge_idle">Henüz ölçülmedi</string>
+    <string name="mtu_tool_gauge_probing">Deneniyor</string>
+    <string name="mtu_tool_gauge_done">Ölçülen hat MTU</string>
+    <string name="mtu_tool_legend_passed">geçti</string>
+    <string name="mtu_tool_legend_failed">parçalandı</string>
+    <string name="mtu_tool_legend_range">aralık %1$d–%2$d</string>
+    <string name="mtu_tool_tile_recommended">Önerilen</string>
+    <string name="mtu_tool_tile_recommended_sub">Güvenli · %1$d B pay</string>
+    <string name="mtu_tool_tile_line">Tam hat</string>
+    <string name="mtu_tool_tile_line_sub">Pay bırakmaz</string>
+    <string name="mtu_tool_tile_jumbo">Jumbo</string>
+    <string name="mtu_tool_tile_jumbo_sub">Daha az CPU</string>
+    <string name="mtu_tool_jumbo_warning">UDP, WireGuard ve kısıtlı ağlarda önerilmez. Hızlı TCP Wi-Fi içindir.</string>
+    <string name="mtu_tool_vpn_warning">VPN açık — ölçüm %1$s tünelinden geçer; ham fiziksel hat MTU\'sunu değil tüneli yansıtır.</string>
+    <string name="mtu_tool_no_reply_title">%1$s yanıt vermedi</string>
+    <string name="mtu_tool_no_reply_desc">Hedef ya da ağ ICMP engelliyor olabilir. Başka bir hedefle dene.</string>
+    <string name="mtu_tool_steps_summary">%1$d · %2$d geçti</string>
+    <string name="mtu_tool_step_payload">%1$d B yük</string>
+    <string name="mtu_tool_applybar_label">Aktif TUN MTU</string>
+    <string name="mtu_tool_applybar_apply">Uygula</string>
+    <string name="mtu_tool_applybar_applied">Uygulanıyor</string>
+    <string name="mtu_tool_info_title">MTU ölçümü nasıl çalışır?</string>
+    <string name="mtu_tool_info_body">Hedefe parçalanması yasaklanmış ICMP paketleri gönderilir. Geçen en büyük boyut ikili aramayla bulunur. Paket boyutu = yük + 20 B IP + 8 B ICMP.</string>
+    <string name="mtu_tool_report_copied">Rapor kopyalandı</string>
+    <string name="mtu_tool_custom_target_cd">Başka hedef yaz</string>
     <string name="ss2022_clock_hint">Shadowsocks 2022 için cihazın ve sunucunun saatleri uyumlu olmalı. Otomatik tarih ve saati kontrol edin. Yaklaşık 30 saniyelik fark bağlantıyı kesebilir.</string>
 </resources>

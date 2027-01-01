@@ -17,10 +17,14 @@ import androidx.core.view.isVisible
 import androidx.core.widget.doAfterTextChanged
 import android.view.inputmethod.EditorInfo
 import com.google.android.material.shape.ShapeAppearanceModel
+import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.LinearLayout
+import android.widget.ProgressBar
 import android.widget.TextView
 import android.widget.Toast
+import com.google.android.material.progressindicator.LinearProgressIndicator
+import io.nekohasekai.sagernet.widget.SniMorphBadgeView
 import androidx.core.graphics.ColorUtils
 import androidx.lifecycle.lifecycleScope
 import com.google.android.material.button.MaterialButton
@@ -127,8 +131,6 @@ class SniZeroRatingActivity : ThemedActivity() {
                 true
             }
         }
-        binding.progressIndicator.setIndicatorColor(accent)
-        binding.progressIndicator.trackColor = ColorUtils.setAlphaComponent(accent, 45)
     }
 
     private fun setupTracks() {
@@ -232,12 +234,18 @@ class SniZeroRatingActivity : ThemedActivity() {
     private var https = true
     private lateinit var settings: TextView
     private lateinit var routes: LinearLayout
-    private val codes = listOf("http", "tls", "ips", "cdn", "ct")
-    private val colors = listOf(0xff38bdf8, 0xff2dd4bf, 0xfff59e0b, 0xffef4444, 0xff10b981).map { it.toInt() }
-    private val icons = listOf(R.drawable.ic_action_description, R.drawable.ic_action_lock,
-        R.drawable.baseline_public_24, R.drawable.ic_file_cloud_queue, R.drawable.ic_baseline_manage_search_24)
-    private fun titles() = listOf(getString(R.string.sni_sec_http), "TLS / SNI", getString(R.string.sni_sec_ips),
+    private val codes = listOf("ips", "tls", "http", "cdn", "ct")
+    private val colors = listOf(0xfff59e0b, 0xff2dd4bf, 0xff38bdf8, 0xffef4444, 0xff10b981).map { it.toInt() }
+    private val icons = listOf(R.drawable.baseline_public_24, R.drawable.ic_action_lock,
+        R.drawable.ic_action_description, R.drawable.ic_file_cloud_queue, R.drawable.ic_baseline_manage_search_24)
+    private fun titles() = listOf(getString(R.string.sni_sec_ips), "TLS / SNI", getString(R.string.sni_sec_http),
         "CDN", getString(R.string.sni_ct_title))
+
+    private val passColor get() = if (Theme.usingNightMode(this)) 0xff4fdcc6.toInt() else 0xff059669.toInt()
+    private val warnColor get() = if (Theme.usingNightMode(this)) 0xffffc21a.toInt() else 0xffd97706.toInt()
+    private val failColor get() = if (Theme.usingNightMode(this)) 0xffff7b72.toInt() else 0xffdc2626.toInt()
+    private val lineColor get() = ColorUtils.setAlphaComponent(passColor, 175)
+    private val animatedKeys = mutableSetOf<String>()
 
     private fun box(color: Int, radius: Int, border: Int = 0) = GradientDrawable().apply {
         setColor(color)
@@ -347,15 +355,37 @@ class SniZeroRatingActivity : ThemedActivity() {
         val ct = r?.ctInfo
         val status = http?.statusCode ?: 0
         val stale = r != null && input() != lastInput
-        val pending = listOf(http, tls, r?.ipInfo, r?.cdnInfo, ct)
-        val count = pending.count { it != null }
-        val warning = ct?.error?.isNotBlank() == true
+        val totalChecks = if (https) 5 else 4
+        val doneList = if (https) {
+            listOf(r?.ipInfo, tls, http, r?.cdnInfo, ct)
+        } else {
+            listOf(r?.ipInfo, http, r?.cdnInfo, ct)
+        }
+        val count = doneList.count { it != null }
+        val ctWarning = ct?.error?.isNotBlank() == true
+        val tlsWarning = tls?.error?.isNotBlank() == true
+        val isOk = r != null && !running && !stopped && !stale && status in 200..299 && !ctWarning && !tlsWarning
+        val isFail = r != null && !running && !stopped && !stale && (status == 0 || status >= 400)
+        val isWarn = r != null && !running && (stopped || stale || (!isFail && !isOk))
+
         val tone = when {
             r == null || running -> accent
-            stopped || stale -> colors[2]
-            status !in 200..399 -> colors[3]
-            warning || tls?.error?.isNotBlank() == true -> colors[2]
-            else -> colors[4]
+            isFail -> failColor
+            isWarn -> warnColor
+            else -> passColor
+        }
+        val badgeShape = when {
+            running -> SniMorphBadgeView.Shape.SOFT_BURST
+            r == null -> SniMorphBadgeView.Shape.CIRCLE
+            isFail -> SniMorphBadgeView.Shape.BURST
+            isWarn -> SniMorphBadgeView.Shape.COOKIE_12
+            else -> SniMorphBadgeView.Shape.COOKIE_9
+        }
+        val badgeIcon = when {
+            running || r == null -> R.drawable.ic_baseline_security_24
+            isFail -> R.drawable.ic_navigation_close
+            isWarn -> R.drawable.ic_baseline_warning_24
+            else -> R.drawable.ic_sni_check_24
         }
         val title = when {
             stopped -> R.string.sni_check_stopped
@@ -369,10 +399,10 @@ class SniZeroRatingActivity : ThemedActivity() {
         val detail = when {
             r == null -> getString(R.string.sni_check_how)
             stale -> getString(R.string.sni_check_change)
-            running || stopped -> getString(R.string.sni_check_done, count, if (https) 5 else 4)
+            running || stopped -> getString(R.string.sni_check_done, count, totalChecks)
             !http?.error.isNullOrBlank() -> http?.error.orEmpty()
-            !tls?.error.isNullOrBlank() -> tls?.error.orEmpty()
-            warning -> getString(R.string.sni_check_ctfail, ct?.source)
+            tlsWarning -> tls?.error.orEmpty()
+            ctWarning -> getString(R.string.sni_check_ctfail, ct?.source)
             else -> http?.statusLine.orEmpty()
         }
         binding.summary.apply {
@@ -380,121 +410,124 @@ class SniZeroRatingActivity : ThemedActivity() {
             val hero = column().apply {
                 val bg = Theme.resolveCardBackground(this@SniZeroRatingActivity)
                 background = GradientDrawable(GradientDrawable.Orientation.TL_BR,
-                    intArrayOf(ColorUtils.blendARGB(bg, tone, .23f), bg)).apply {
+                    intArrayOf(ColorUtils.blendARGB(bg, tone, if (r == null && !running) .14f else .22f), bg)).apply {
                     cornerRadius = dp2px(26).toFloat()
-                    setStroke(dp2px(1), ColorUtils.setAlphaComponent(tone, 120))
+                    setStroke(dp2px(1), ColorUtils.setAlphaComponent(tone, if (r == null && !running) 72 else 118))
                 }
                 val pad = dp2px(16)
                 setPadding(pad, pad, pad, pad)
                 val head = LinearLayout(context).apply {
-                    orientation = if (r == null) LinearLayout.VERTICAL else LinearLayout.HORIZONTAL
-                    gravity = Gravity.CENTER
+                    orientation = LinearLayout.HORIZONTAL
+                    gravity = Gravity.CENTER_VERTICAL
                 }
-                head.addView(ImageView(context).apply {
-                    setImageResource(R.drawable.ic_baseline_security_24)
-                    setColorFilter(android.graphics.Color.WHITE)
-                    setPadding(dp2px(10),dp2px(10),dp2px(10),dp2px(10))
-                    background = GradientDrawable(GradientDrawable.Orientation.TL_BR,
-                        intArrayOf(0xff7c3aed.toInt(),0xff2563eb.toInt(),0xff06b6d4.toInt())).apply {
-                        cornerRadius = dp2px(18).toFloat()
+                val badgeWrap = FrameLayout(context).apply {
+                    val badge = SniMorphBadgeView(context).apply {
+                        shape = badgeShape
+                        fillColor = ColorUtils.setAlphaComponent(tone, if (Theme.usingNightMode(context)) 58 else 38)
+                        setSpinning(running)
                     }
-                }, dp2px(56), dp2px(56))
-                val info = column().apply {
-                    if (r == null) setPadding(0,dp2px(10),0,0) else setPaddingRelative(dp2px(12),0,0,0)
-                    if (r != null) addView(label("${r.host}:${r.port}",12,muted,true))
-                    addView(label(getString(title),18,if (Theme.usingNightMode(context)) tone else ink,true))
-                    addView(label(detail,13,muted).apply { setPadding(0,dp2px(5),0,0) })
-                    if (r != null) repeat(childCount) { (getChildAt(it) as TextView).gravity = Gravity.START }
+                    addView(badge, FrameLayout.LayoutParams(-1, -1))
+                    addView(ImageView(context).apply {
+                        setImageResource(badgeIcon)
+                        setColorFilter(tone)
+                    }, FrameLayout.LayoutParams(dp2px(26), dp2px(26), Gravity.CENTER))
                 }
-                if (r != null) head.addView(info, flex()) else head.addView(info)
+                head.addView(badgeWrap, dp2px(60), dp2px(60))
+
+                val info = column().apply {
+                    setPaddingRelative(dp2px(14), 0, 0, 0)
+                    if (r != null && !running) addView(label("${r.host}:${r.port}", 11.5f.toInt(), muted, true))
+                    addView(label(getString(title), 17, ink, true))
+                    addView(label(detail, 13, muted).apply { setPadding(0, dp2px(3), 0, 0) })
+                    repeat(childCount) { (getChildAt(it) as TextView).gravity = Gravity.START }
+                    if (running) {
+                        val bar = (layoutInflater.inflate(
+                            R.layout.view_sni_wavy_progress,
+                            this,
+                            false,
+                        ) as LinearProgressIndicator).apply {
+                            isIndeterminate = false
+                            max = totalChecks
+                            setProgressCompat(count, true)
+                            setIndicatorColor(tone)
+                            trackColor = ColorUtils.setAlphaComponent(tone, 48)
+                            trackCornerRadius = dp2px(4)
+                        }
+                        addView(bar, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp2px(10) })
+                    }
+                }
+                head.addView(info, flex())
                 addView(head)
-                if (r != null) {
+
+                if (r != null && !running) {
                     val slow = listOfNotNull(tls?.rttMs, http?.rttMs, r.ipInfo?.rttMs, r.cdnInfo?.rttMs, ct?.rttMs).maxOrNull()
-                    val metrics = listOf(tls?.protocol?.removePrefix("TLSv") to "TLS",
+                    val metrics = listOf(
+                        tls?.protocol?.removePrefix("TLSv") to "TLS",
                         status.takeIf { it > 0 }?.toString() to "HTTP",
                         tls?.daysLeft?.toString() to getString(R.string.sni_check_left),
-                        slow?.let { if (it < 1000) "$it ms" else String.format("%.1f s", it/1000.0) } to getString(R.string.sni_check_slow))
+                        slow?.let { if (it < 1000) "$it ms" else String.format(java.util.Locale.US, "%.1f s", it / 1000.0) } to getString(R.string.sni_check_slow),
+                    )
                     val cols = if (resources.configuration.run { screenWidthDp < 370 || fontScale > 1.1f }) 2 else 4
                     metrics.chunked(cols).forEachIndexed { line, items ->
                         val row = LinearLayout(context)
                         items.forEachIndexed { i, (value, name) ->
-                            val color = colors[listOf(1,0,4,2)[line*cols+i]]
+                            val color = colors[listOf(1, 2, 4, 0)[line * cols + i]]
                             row.addView(column().apply {
-                                background = box(surface,16,color)
-                                setPadding(0,dp2px(9),0,dp2px(9))
-                                addView(label(value?.ifBlank { null } ?: "—",15,if (Theme.usingNightMode(context)) color else ink,true))
-                                addView(label(name,11,muted))
+                                background = box(surface, 16, color)
+                                setPadding(0, dp2px(9), 0, dp2px(9))
+                                addView(label(value?.ifBlank { null } ?: "—", 15, if (Theme.usingNightMode(context)) color else ink, true))
+                                addView(label(name, 11, muted))
                             }, flex().apply { height = -1; if (i > 0) marginStart = dp2px(5) })
                         }
-                        addView(row, LinearLayout.LayoutParams(-1,-2).apply { topMargin = dp2px(10) })
-                    }
-                    if (!running && !stopped && !stale && warning && SniZeroRatingEngine.certificateDomain(r.host) != null) {
-                        val alt = if (binding.useCertSpotter.isChecked) binding.useCrt else binding.useCertSpotter
-                        addView(action(getString(R.string.sni_check_retry, alt.text)) {
-                            alt.performClick()
-                            updateDirectPhysicalButton()
-                            startInspection()
-                        }.apply {
-                        val retryColor = if (Theme.usingNightMode(context)) colors[2] else 0xff824400.toInt()
-                        background = box(ColorUtils.blendARGB(surface, retryColor, .14f), 16, retryColor)
-                        setTextColor(retryColor)
-                        setCompoundDrawablesRelativeWithIntrinsicBounds(R.drawable.ic_baseline_refresh_24, 0, 0, 0)
-                        compoundDrawableTintList = ColorStateList.valueOf(retryColor)
-                    }, LinearLayout.LayoutParams(-1,-2).apply { topMargin = dp2px(12) })
+                        addView(row, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp2px(12) })
                     }
                 }
             }
             if (!running && (domains.isNotEmpty() || r == null)) {
-                val title = if (domains.isEmpty()) getString(R.string.sni_list_add)
+                val btnTitle = if (domains.isEmpty()) getString(R.string.sni_list_add)
                     else getString(R.string.sni_list_count, domains.size)
-                addView(action(title) { openDomains() }.apply {
+                addView(action(btnTitle) { openDomains() }.apply {
                     background = box(surface, 18)
                     setCompoundDrawablesRelativeWithIntrinsicBounds(R.drawable.ic_av_playlist_add, 0, R.drawable.ic_baseline_expand_more_24, 0)
                     compoundDrawableTintList = ColorStateList.valueOf(accent)
                 }, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp2px(10) })
             }
             addView(hero)
-            if (r == null && recent.isNotEmpty()) {
-                addView(caption(R.string.sni_check_recent))
-                val row = LinearLayout(context)
-                recent.forEach { host ->
-                    row.addView(action(host) { selectDomain(host) },
-                        LinearLayout.LayoutParams(-2,-2).apply { marginEnd = dp2px(6) })
+            if (recent.isNotEmpty()) {
+                if (r == null && !running) addView(caption(R.string.sni_check_recent))
+                val row = LinearLayout(context).apply {
+                    if (r != null || running) setPadding(0, dp2px(10), 0, dp2px(2))
                 }
-                addView(android.widget.HorizontalScrollView(context).apply { addView(row) })
+                recent.forEach { host ->
+                    val active = r?.host == host
+                    row.addView(action(host) {
+                        selectDomain(host)
+                        if (!running) startInspection()
+                    }.apply {
+                        minimumHeight = dp2px(36)
+                        setPadding(dp2px(12), dp2px(6), dp2px(12), dp2px(6))
+                        background = box(
+                            if (active) ColorUtils.blendARGB(surface, accent, .22f) else surface,
+                            99,
+                            if (active) accent else muted,
+                        )
+                        setTextColor(if (active) ink else muted)
+                    }, LinearLayout.LayoutParams(-2, -2).apply { marginEnd = dp2px(6) })
+                }
+                addView(android.widget.HorizontalScrollView(context).apply {
+                    isHorizontalScrollBarEnabled = false
+                    addView(row)
+                })
             }
-            if (r == null) addView(caption(R.string.sni_check_steps))
         }
-        if (r == null) binding.containerSections.removeAllViews()
-        val hints = listOf(R.string.sni_check_http,R.string.sni_check_tls,R.string.sni_check_ips,R.string.sni_check_cdn,R.string.sni_check_ct)
-        pending.forEachIndexed { i, part ->
-            if (part != null || binding.containerSections.childCount == 5) return@forEachIndexed
-            val hint = when {
-                r == null -> hints[i]
-                i == 1 && !https -> R.string.sni_check_skip
-                stopped -> R.string.sni_check_stopped
-                else -> R.string.sni_check_running
-            }
-            val row = LinearLayout(this).apply {
-                gravity = Gravity.CENTER_VERTICAL
-                background = box(Theme.resolveCardBackground(this@SniZeroRatingActivity),22,colors[i])
-                val pad = dp2px(14)
-                setPadding(pad,pad,pad,pad)
-                addView(ImageView(context).apply {
-                    setImageResource(icons[i])
-                    setColorFilter(colors[i])
-                    background = box(ColorUtils.setAlphaComponent(colors[i],35),16)
-                    setPadding(dp2px(12),dp2px(12),dp2px(12),dp2px(12))
-                }, dp2px(46),dp2px(46))
-                addView(column().apply {
-                    setPaddingRelative(dp2px(12),0,0,0)
-                    addView(label(titles()[i],15,ink,true).apply { gravity = Gravity.START })
-                    addView(label(getString(hint),13,muted).apply { gravity = Gravity.START })
-                },flex())
-            }
-            val list = binding.containerSections
-            if (list.childCount < 5) list.addView(row, i, LinearLayout.LayoutParams(-1,-2).apply { topMargin = dp2px(10) })
+        // Hide empty step cards on initial launch — only show chain once running or report exists
+        if (r == null && !running) {
+            binding.containerSections.removeAllViews()
+            binding.containerSections.isVisible = false
+            binding.footer.removeAllViews()
+            return
         }
+        binding.containerSections.isVisible = true
         binding.footer.removeAllViews()
         if (r != null && !running) reportActions(r)
     }
@@ -733,13 +766,15 @@ class SniZeroRatingActivity : ThemedActivity() {
 
     private fun inspect(action: suspend () -> Unit) {
         currentReport = null
+        animatedKeys.clear()
         running = true
         stopped = false
         setControlsEnabled(false)
         binding.containerSections.isVisible = true
-        binding.progressIndicator.isVisible = true
         binding.btnStartStop.setIconResource(R.drawable.ic_notification_stop)
         binding.btnStartStop.contentDescription = getString(R.string.ping_stop)
+        refresh()
+        renderChain(null)
         inspectJob = lifecycleScope.launch {
             try {
                 action()
@@ -768,7 +803,6 @@ class SniZeroRatingActivity : ThemedActivity() {
     }
 
     private fun finishInspection() {
-        binding.progressIndicator.isVisible = false
         binding.btnStartStop.setIconResource(R.drawable.ic_baseline_play_arrow_24)
         binding.btnStartStop.contentDescription = getString(R.string.sni_scan_start)
         running = false
@@ -777,260 +811,372 @@ class SniZeroRatingActivity : ThemedActivity() {
     }
 
     private fun renderReport(report: SniInspectionReport) {
-        binding.containerSections.removeAllViews()
-        copies.clear()
-
-        // 1. Response Headers
-        report.httpInfo?.let { http ->
-            val ok = http.error.isBlank() && http.statusCode in 200..399
-            val rows = buildList {
-                add(Triple("Route", http.routeLabel, false))
-                add(Triple("Request", http.requestUrl, false))
-                add(Triple("Status", if (http.error.isBlank()) http.statusLine else http.error, ok))
-                http.headers.forEach { (k, v) -> add(Triple(k, v, false)) }
-            }
-            addSectionCard(
-                key = "http",
-                title = getString(R.string.sni_sec_http),
-                ok = ok,
-                subtitle = if (http.error.isBlank()) http.statusLine else http.error,
-                rttText = "${http.rttMs} ms",
-                rows = rows,
-                copyText = buildString {
-                    appendLine("Response Headers (${report.host})")
-                    rows.forEach { appendLine("${it.first}: ${it.second}") }
-                }.trimEnd(),
-            )
-        }
-
-        // 2. TLS / SNI
-        report.tlsInfo?.let { tls ->
-            val ok = tls.error.isBlank()
-            val rows = if (ok) {
-                listOf(
-                    Triple("SNI host", tls.sniHost, false),
-                    Triple("Port", tls.port.toString(), false),
-                    Triple("Protocol", tls.protocol, true),
-                    Triple("Cipher", tls.cipher, false),
-                    Triple("Peer", tls.peer, false),
-                    Triple("Subject", tls.subject, false),
-                    Triple("Issuer", tls.issuer, false),
-                    Triple("Valid from", tls.validFrom, false),
-                    Triple("Expires", tls.expires, (tls.daysLeft ?: 0L) > 14L),
-                    Triple("Signature", tls.signatureAlg, false),
-                    Triple("Public key", tls.publicKeyInfo, false),
-                    Triple("Serial", tls.serialHex, false),
-                    Triple("Chain", "${tls.chainCount} certificate(s)", false),
-                    Triple("SAN (${tls.sanList.size})", tls.sanList.joinToString(",\n").ifEmpty { "-" }, false),
-                )
-            } else {
-                listOf(
-                    Triple("SNI host", tls.sniHost, false),
-                    Triple("Port", tls.port.toString(), false),
-                    Triple("Error", tls.error, false),
-                )
-            }
-            addSectionCard(
-                key = "tls",
-                title = "TLS / SNI",
-                ok = ok,
-                subtitle = if (ok) "${tls.protocol} · ${tls.issuer}" else tls.error,
-                rttText = "${tls.rttMs} ms",
-                rows = rows,
-                copyText = buildString {
-                    appendLine("TLS / SNI (${tls.sniHost}:${tls.port})")
-                    rows.forEach { appendLine("${it.first}: ${it.second}") }
-                }.trimEnd(),
-            )
-        }
-
-        // 3. IP Addresses
-        report.ipInfo?.let { ip ->
-            val ok = ip.error.isBlank() && (ip.ipv4.isNotEmpty() || ip.ipv6.isNotEmpty())
-            val allIps = (ip.ipv4.map { "IPv4" to it } + ip.ipv6.map { "IPv6" to it })
-            val rows = buildList {
-                add(Triple("Hostname", ip.hostname, false))
-                if (ip.error.isNotBlank()) add(Triple("Error", ip.error, false))
-                allIps.forEach { (label, addr) -> add(Triple(label, addr, true)) }
-            }
-            addSectionCard(
-                key = "ips",
-                title = getString(R.string.sni_sec_ips),
-                ok = ok,
-                subtitle = if (ok) "${getString(R.string.sni_check_addr, allIps.size)} · ${(ip.ipv4 + ip.ipv6).firstOrNull().orEmpty()}" else ip.error,
-                rttText = "${ip.rttMs} ms",
-                rows = rows,
-                copyText = (ip.ipv4 + ip.ipv6).joinToString("\n").ifEmpty { ip.error },
-            )
-        }
-
-        // 4. CDN
-        report.cdnInfo?.let { cdn ->
-            val rows = buildList {
-                add(Triple("CDN", getString(R.string.sni_hosts, cdn.entries.size), false))
-                cdn.entries.forEach { entry ->
-                    val ipStr = if (entry.ips.isNotEmpty()) "\n↳ ${entry.ips.joinToString("; ")}" else ""
-                    add(Triple(entry.provider, "${entry.hostname} [${entry.source}]$ipStr", true))
-                }
-            }
-            addSectionCard(
-                key = "cdn",
-                title = "CDN",
-                ok = cdn.error.isBlank(),
-                subtitle = cdn.error.ifBlank { if (cdn.primaryProvider == "Direct / Origin") getString(R.string.sni_check_unknown) else cdn.primaryProvider },
-                rttText = "${cdn.rttMs} ms",
-                rows = rows,
-                copyText = buildString {
-                    cdn.entries.forEach { appendLine("${it.provider}: ${it.hostname} (${it.ips.joinToString(", ")})") }
-                }.trimEnd(),
-            )
-        }
-
-        // 5. Certificate Transparency
-        report.ctInfo?.let { ct ->
-            val ok = ct.error.isBlank() && ct.certCount > 0
-            val status = when {
-                ok -> getString(R.string.sni_ct_summary, ct.certCount, ct.hostnames.size)
-                ct.error.isBlank() -> getString(R.string.sni_ct_empty)
-                ct.error.contains("timeout", ignoreCase = true) ||
-                    ct.error.contains("timed out", ignoreCase = true) -> getString(R.string.sni_ct_timeout, ct.source)
-                else -> ct.error
-            }
-            val leaf = report.tlsInfo?.takeIf { !ok && it.error.isBlank() && it.chainCount > 0 }
-            val rows = buildList {
-                add(Triple(getString(R.string.sni_ct_domain), ct.domain, false))
-                add(Triple(ct.source, status, false))
-                ct.hostnames.forEach { add(Triple("Host", it, false)) }
-                if (leaf != null) {
-                    add(Triple("TLS", leaf.subject, false))
-                    add(Triple(getString(R.string.sni_ct_issuer), leaf.issuer, false))
-                    add(Triple(getString(R.string.sni_ct_expiry), leaf.expires, false))
-                    add(Triple("TLS SAN", leaf.sanList.joinToString(",\n").ifEmpty { "-" }, false))
-                }
-            }
-            addSectionCard(
-                key = "ct",
-                title = getString(R.string.sni_ct_title) + " · " + ct.source,
-                ok = ok,
-                subtitle = status,
-                rttText = if (ct.rttMs >= 1000) String.format(java.util.Locale.US, "%.1f s", ct.rttMs / 1000.0) else "${ct.rttMs} ms",
-                rows = rows,
-                copyText = if (ok) ct.hostnames.joinToString("\n") else rows.joinToString("\n") { it.first + ": " + it.second },
-            )
-        }
+        renderChain(report)
         refresh()
     }
 
-    private fun addSectionCard(
+    private fun formatRtt(ms: Long): String =
+        if (ms >= 1000L) String.format(java.util.Locale.US, "%.1f s", ms / 1000.0) else "$ms ms"
+
+    private fun renderChain(report: SniInspectionReport?) {
+        binding.containerSections.removeAllViews()
+        copies.clear()
+        val maxRtt = maxOf(
+            1L,
+            listOfNotNull(
+                report?.ipInfo?.rttMs,
+                report?.tlsInfo?.rttMs,
+                report?.httpInfo?.rttMs,
+                report?.cdnInfo?.rttMs,
+                report?.ctInfo?.rttMs,
+            ).maxOrNull() ?: 1L,
+        )
+
+        val chainOrder = listOf("ips", "tls", "http", "cdn", "ct")
+        chainOrder.forEachIndexed { idx, key ->
+            val isFirst = idx == 0
+            val isLast = idx == chainOrder.lastIndex
+            when (key) {
+                "ips" -> {
+                    val ip = report?.ipInfo
+                    if (ip == null) {
+                        addChainNode(key, getString(R.string.sni_sec_ips), null, if (stopped) "skip" else "run",
+                            getString(if (stopped) R.string.sni_check_stopped else R.string.sni_check_running),
+                            0L, maxRtt, emptyList(), "", isFirst, isLast)
+                    } else {
+                        val ok = ip.error.isBlank() && (ip.ipv4.isNotEmpty() || ip.ipv6.isNotEmpty())
+                        val allIps = (ip.ipv4.map { "IPv4" to it } + ip.ipv6.map { "IPv6" to it })
+                        val rows = buildList {
+                            add(Triple("Hostname", ip.hostname, false))
+                            if (ip.error.isNotBlank()) add(Triple("Error", ip.error, false))
+                            allIps.forEach { (label, addr) -> add(Triple(label, addr, true)) }
+                        }
+                        addChainNode(key, getString(R.string.sni_sec_ips), null, if (ok) "ok" else "fail",
+                            if (ok) "${getString(R.string.sni_check_addr, allIps.size)} · ${(ip.ipv4 + ip.ipv6).firstOrNull().orEmpty()}" else ip.error,
+                            ip.rttMs, maxRtt, rows, (ip.ipv4 + ip.ipv6).joinToString("\n").ifEmpty { ip.error }, isFirst, isLast)
+                    }
+                }
+                "tls" -> {
+                    val tls = report?.tlsInfo
+                    if (!https && tls == null) {
+                        addChainNode(key, "TLS / SNI", null, "skip", getString(R.string.sni_check_skip),
+                            0L, maxRtt, emptyList(), "", isFirst, isLast)
+                    } else if (tls == null) {
+                        addChainNode(key, "TLS / SNI", null, if (stopped) "skip" else "run",
+                            getString(if (stopped) R.string.sni_check_stopped else R.string.sni_check_running),
+                            0L, maxRtt, emptyList(), "", isFirst, isLast)
+                    } else {
+                        val ok = tls.error.isBlank()
+                        val rows = if (ok) {
+                            listOf(
+                                Triple("SNI host", tls.sniHost, false),
+                                Triple("Port", tls.port.toString(), false),
+                                Triple("Protocol", tls.protocol, true),
+                                Triple("Cipher", tls.cipher, false),
+                                Triple("Peer", tls.peer, false),
+                                Triple("Subject", tls.subject, false),
+                                Triple("Issuer", tls.issuer, false),
+                                Triple("Valid from", tls.validFrom, false),
+                                Triple("Expires", tls.expires, (tls.daysLeft ?: 0L) > 14L),
+                                Triple("Signature", tls.signatureAlg, false),
+                                Triple("Public key", tls.publicKeyInfo, false),
+                                Triple("Serial", tls.serialHex, false),
+                                Triple("Chain", "${tls.chainCount} certificate(s)", false),
+                                Triple("SAN (${tls.sanList.size})", tls.sanList.joinToString(",\n").ifEmpty { "-" }, false),
+                            )
+                        } else {
+                            listOf(
+                                Triple("SNI host", tls.sniHost, false),
+                                Triple("Port", tls.port.toString(), false),
+                                Triple("Error", tls.error, false),
+                            )
+                        }
+                        addChainNode(key, "TLS / SNI", null, if (ok) "ok" else "fail",
+                            if (ok) "${tls.protocol} · ${tls.issuer}" else tls.error,
+                            tls.rttMs, maxRtt, rows,
+                            buildString {
+                                appendLine("TLS / SNI (${tls.sniHost}:${tls.port})")
+                                rows.forEach { appendLine("${it.first}: ${it.second}") }
+                            }.trimEnd(), isFirst, isLast)
+                    }
+                }
+                "http" -> {
+                    val http = report?.httpInfo
+                    if (http == null) {
+                        addChainNode(key, getString(R.string.sni_sec_http), null, if (stopped) "skip" else "run",
+                            getString(if (stopped) R.string.sni_check_stopped else R.string.sni_check_running),
+                            0L, maxRtt, emptyList(), "", isFirst, isLast)
+                    } else {
+                        val status = when {
+                            http.error.isNotBlank() || http.statusCode == 0 || http.statusCode >= 400 -> "fail"
+                            http.statusCode in 300..399 -> "warn"
+                            else -> "ok"
+                        }
+                        val rows = buildList {
+                            add(Triple("Route", http.routeLabel, false))
+                            add(Triple("Request", http.requestUrl, false))
+                            add(Triple("Status", if (http.error.isBlank()) http.statusLine else http.error, status == "ok"))
+                            http.headers.forEach { (k, v) -> add(Triple(k, v, false)) }
+                        }
+                        addChainNode(key, getString(R.string.sni_sec_http), null, status,
+                            if (http.error.isBlank()) http.statusLine else http.error,
+                            http.rttMs, maxRtt, rows,
+                            buildString {
+                                appendLine("Response Headers (${report.host})")
+                                rows.forEach { appendLine("${it.first}: ${it.second}") }
+                            }.trimEnd(), isFirst, isLast)
+                    }
+                }
+                "cdn" -> {
+                    val cdn = report?.cdnInfo
+                    if (cdn == null) {
+                        addChainNode(key, "CDN", null, if (stopped) "skip" else "run",
+                            getString(if (stopped) R.string.sni_check_stopped else R.string.sni_check_running),
+                            0L, maxRtt, emptyList(), "", isFirst, isLast)
+                    } else {
+                        val rows = buildList {
+                            add(Triple("CDN", getString(R.string.sni_hosts, cdn.entries.size), false))
+                            cdn.entries.forEach { entry ->
+                                val ipStr = if (entry.ips.isNotEmpty()) "\n↳ ${entry.ips.joinToString("; ")}" else ""
+                                add(Triple(entry.provider, "${entry.hostname} [${entry.source}]$ipStr", true))
+                            }
+                        }
+                        addChainNode(key, "CDN", null, if (cdn.error.isBlank()) "ok" else "fail",
+                            cdn.error.ifBlank { if (cdn.primaryProvider == "Direct / Origin") getString(R.string.sni_check_unknown) else cdn.primaryProvider },
+                            cdn.rttMs, maxRtt, rows,
+                            buildString {
+                                cdn.entries.forEach { appendLine("${it.provider}: ${it.hostname} (${it.ips.joinToString(", ")})") }
+                            }.trimEnd(), isFirst, isLast)
+                    }
+                }
+                "ct" -> {
+                    val ct = report?.ctInfo
+                    val ctSourceLabel = if (binding.useCertSpotter.isChecked) "Cert Spotter" else "crt.sh"
+                    if (ct == null) {
+                        addChainNode(key, getString(R.string.sni_ct_title), ctSourceLabel, if (stopped) "skip" else "run",
+                            getString(if (stopped) R.string.sni_check_stopped else R.string.sni_check_running),
+                            0L, maxRtt, emptyList(), "", isFirst, isLast)
+                    } else {
+                        val ok = ct.error.isBlank() && ct.certCount > 0
+                        val status = when {
+                            ok -> getString(R.string.sni_ct_summary, ct.certCount, ct.hostnames.size)
+                            ct.error.isBlank() -> getString(R.string.sni_ct_empty)
+                            ct.error.contains("timeout", ignoreCase = true) ||
+                                ct.error.contains("timed out", ignoreCase = true) -> getString(R.string.sni_ct_timeout, ct.source)
+                            else -> ct.error
+                        }
+                        val leaf = report.tlsInfo?.takeIf { !ok && it.error.isBlank() && it.chainCount > 0 }
+                        val rows = buildList {
+                            add(Triple(getString(R.string.sni_ct_domain), ct.domain, false))
+                            add(Triple(ct.source, status, false))
+                            ct.hostnames.forEach { add(Triple("Host", it, false)) }
+                            if (leaf != null) {
+                                add(Triple("TLS", leaf.subject, false))
+                                add(Triple(getString(R.string.sni_ct_issuer), leaf.issuer, false))
+                                add(Triple(getString(R.string.sni_ct_expiry), leaf.expires, false))
+                                add(Triple("TLS SAN", leaf.sanList.joinToString(",\n").ifEmpty { "-" }, false))
+                            }
+                        }
+                        val canRetry = !running && !stopped && !ok && SniZeroRatingEngine.certificateDomain(report.host) != null
+                        addChainNode(key, getString(R.string.sni_ct_title), ct.source, if (ok) "ok" else "fail",
+                            status, ct.rttMs, maxRtt, rows,
+                            if (ok) ct.hostnames.joinToString("\n") else rows.joinToString("\n") { it.first + ": " + it.second },
+                            isFirst, isLast, showCtRetry = canRetry)
+                    }
+                }
+            }
+        }
+    }
+
+    private fun addChainNode(
         key: String,
         title: String,
-        ok: Boolean,
+        sourceTag: String?,
+        state: String, // "ok" | "warn" | "fail" | "run" | "skip"
         subtitle: String,
-        rttText: String,
+        rttMs: Long,
+        maxRtt: Long,
         rows: List<Triple<String, String, Boolean>>,
         copyText: String,
+        isFirst: Boolean,
+        isLast: Boolean,
+        showCtRetry: Boolean = false,
     ) {
-        copies[key] = title + "\n" + subtitle + "\n" + copyText
+        if (state != "run" && state != "skip") {
+            copies[key] = "$title\n$subtitle\n$copyText"
+        }
+        val isNight = Theme.usingNightMode(this)
         val primaryInk = getColorAttr(android.R.attr.textColorPrimary)
         val secondaryInk = getColorAttr(android.R.attr.textColorSecondary)
-        val colorSuccess = ExpressiveSettingsHelper.resolveSemanticColor(this, ExpressiveSettingsHelper.SemanticRole.SUCCESS)
-        val colorError = ExpressiveSettingsHelper.resolveSemanticColor(this, ExpressiveSettingsHelper.SemanticRole.ERROR)
-        val accent = ExpressiveSettingsHelper.resolveAccentColor(this)
-        val isExpanded = expandedSections.contains(key)
-
-        val card = MaterialCardView(this).apply {
-            layoutParams = LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT,
-                LinearLayout.LayoutParams.WRAP_CONTENT,
-            ).apply { topMargin = dp2px(12) }
+        val stateColor = when (state) {
+            "ok" -> passColor
+            "warn" -> warnColor
+            "fail" -> failColor
+            "run" -> accent
+            else -> secondaryInk
         }
-        ExpressiveSettingsHelper.styleExpressiveCard(card, cornerRadiusDp = 22f)
-        val index = codes.indexOf(key)
-        val tint = colors[index]
-        card.strokeColor = ColorUtils.setAlphaComponent(tint, 115)
+        val isExpanded = expandedSections.contains(key) && rows.isNotEmpty()
+        val lineClr = if (state == "ok") lineColor else ColorUtils.setAlphaComponent(secondaryInk, if (isNight) 65 else 48)
+
+        val chainRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            layoutParams = LinearLayout.LayoutParams(-1, -2).apply {
+                topMargin = if (isFirst) dp2px(12) else 0
+            }
+        }
+
+        // Left Timeline Rail (connecting line + 22dp status node)
+        val rail = FrameLayout(this).apply {
+            layoutParams = LinearLayout.LayoutParams(dp2px(24), LinearLayout.LayoutParams.MATCH_PARENT).apply {
+                marginEnd = dp2px(10)
+            }
+        }
+        if (!isFirst) {
+            rail.addView(View(this).apply {
+                setBackgroundColor(lineClr)
+            }, FrameLayout.LayoutParams(dp2px(2), dp2px(29), Gravity.TOP or Gravity.CENTER_HORIZONTAL))
+        }
+        if (!isLast) {
+            rail.addView(View(this).apply {
+                setBackgroundColor(lineClr)
+            }, FrameLayout.LayoutParams(dp2px(2), LinearLayout.LayoutParams.MATCH_PARENT, Gravity.CENTER_HORIZONTAL).apply {
+                topMargin = dp2px(29)
+            })
+        }
+        val dot = FrameLayout(this).apply {
+            val dotSize = dp2px(22)
+            layoutParams = FrameLayout.LayoutParams(dotSize, dotSize, Gravity.TOP or Gravity.CENTER_HORIZONTAL).apply {
+                topMargin = dp2px(18)
+            }
+            if (state == "run") {
+                addView(ProgressBar(this@SniZeroRatingActivity).apply {
+                    isIndeterminate = true
+                    indeterminateTintList = ColorStateList.valueOf(accent)
+                }, FrameLayout.LayoutParams(-1, -1))
+            } else {
+                background = GradientDrawable().apply {
+                    shape = GradientDrawable.OVAL
+                    setColor(if (state == "skip") Theme.resolveCardBackground(this@SniZeroRatingActivity) else stateColor)
+                    if (state == "skip") setStroke(dp2px(1), ColorUtils.setAlphaComponent(secondaryInk, 110))
+                }
+                val iconRes = when (state) {
+                    "ok" -> R.drawable.ic_sni_check_24
+                    "warn" -> R.drawable.ic_baseline_warning_24
+                    "fail" -> R.drawable.ic_navigation_close
+                    else -> 0
+                }
+                if (iconRes != 0) {
+                    addView(ImageView(this@SniZeroRatingActivity).apply {
+                        setImageResource(iconRes)
+                        setColorFilter(if (isNight && state != "skip") 0xff04161d.toInt() else android.graphics.Color.WHITE)
+                    }, FrameLayout.LayoutParams(dp2px(13), dp2px(13), Gravity.CENTER))
+                } else {
+                    addView(TextView(this@SniZeroRatingActivity).apply {
+                        text = "–"
+                        textSize = 11f
+                        gravity = Gravity.CENTER
+                        setTextColor(secondaryInk)
+                    }, FrameLayout.LayoutParams(-1, -1))
+                }
+            }
+        }
+        rail.addView(dot)
+        chainRow.addView(rail)
+
+        // Right Node Card (restores our per-step accent color identity + removes ms progress bar)
+        val stepIndex = codes.indexOf(key).coerceAtLeast(0)
+        val stepAccent = colors[stepIndex]
+        val card = MaterialCardView(this).apply {
+            layoutParams = LinearLayout.LayoutParams(0, -2, 1f).apply {
+                bottomMargin = dp2px(10)
+            }
+        }
+        ExpressiveSettingsHelper.styleExpressiveCard(card, cornerRadiusDp = 20f)
+        card.strokeColor = when (state) {
+            "fail" -> ColorUtils.setAlphaComponent(failColor, 155)
+            "warn" -> ColorUtils.setAlphaComponent(warnColor, 150)
+            else -> ColorUtils.setAlphaComponent(stepAccent, if (isNight) 118 else 96)
+        }
         card.strokeWidth = dp2px(1)
 
         val rootCol = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp2px(16), dp2px(14), dp2px(16), dp2px(14))
+            setPadding(dp2px(13), dp2px(12), dp2px(13), dp2px(12))
         }
 
-        // Header Row
         val headerRow = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            isClickable = true
-            isFocusable = true
+            isClickable = rows.isNotEmpty()
+            isFocusable = rows.isNotEmpty()
         }
-        val iconView = ImageView(this).apply {
-            layoutParams = LinearLayout.LayoutParams(dp2px(44), dp2px(44)).apply { marginEnd = dp2px(12) }
+
+        // Restored per-step colored squircle icon badge
+        val iconBadge = ImageView(this).apply {
+            layoutParams = LinearLayout.LayoutParams(dp2px(36), dp2px(36)).apply { marginEnd = dp2px(11) }
         }
         ExpressiveSettingsHelper.applySquircleIcon(
-            iconView,
-            icons[index],
-            sizeDp = 44,
-            iconSizeDp = 22,
-            customContainerColor = tint,
+            iconBadge,
+            icons[stepIndex],
+            sizeDp = 36,
+            iconSizeDp = 18,
+            customContainerColor = stepAccent,
             customIconColor = 0xff071c22.toInt(),
         )
+        headerRow.addView(iconBadge)
 
         val titleCol = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+            layoutParams = LinearLayout.LayoutParams(0, -2, 1f)
         }
-        val titleLine = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
-        }
-        titleLine.addView(TextView(this).apply {
-            layoutParams = flex()
-            text = title
+        val titleTv = TextView(this).apply {
+            text = if (sourceTag != null) "$title · $sourceTag" else title
             textSize = 14.5f
             typeface = Typeface.create("sans-serif-medium", Typeface.BOLD)
             setTextColor(primaryInk)
-        })
-        titleLine.addView(ImageView(this).apply {
-            layoutParams = LinearLayout.LayoutParams(dp2px(15), dp2px(15)).apply { marginStart = dp2px(6) }
-            setImageResource(if (ok) R.drawable.ic_baseline_check_circle_24 else R.drawable.ic_baseline_running_with_errors_24)
-            imageTintList = ColorStateList.valueOf(if (ok) colorSuccess else colorError)
-        })
-        titleCol.addView(titleLine)
+        }
+        titleCol.addView(titleTv)
         titleCol.addView(TextView(this).apply {
             text = subtitle
             textSize = 12f
-            setTextColor(if (ok) colorSuccess else colorError)
+            setTextColor(if (state == "fail") failColor else secondaryInk)
+            setPadding(0, dp2px(1), 0, 0)
         })
 
-        val rttTv = TextView(this).apply {
-            text = rttText
-            textSize = 12f
-            fontFeatureSettings = "tnum"
-            setTextColor(secondaryInk)
-            setPadding(dp2px(8), 0, dp2px(6), 0)
-        }
-        val chevron = ImageView(this).apply {
-            layoutParams = LinearLayout.LayoutParams(dp2px(20), dp2px(20))
-            setImageResource(if (isExpanded) R.drawable.ic_baseline_expand_less_24 else R.drawable.ic_baseline_expand_more_24)
-            imageTintList = ColorStateList.valueOf(secondaryInk)
+        headerRow.addView(titleCol)
+
+        if (rttMs > 0L && state != "run") {
+            headerRow.addView(TextView(this).apply {
+                text = formatRtt(rttMs)
+                textSize = 12f
+                fontFeatureSettings = "tnum"
+                setTextColor(secondaryInk)
+                setPadding(dp2px(8), 0, dp2px(4), 0)
+            })
         }
 
-        headerRow.addView(iconView)
-        headerRow.addView(titleCol)
-        headerRow.addView(rttTv)
+        val chevron = ImageView(this).apply {
+            layoutParams = LinearLayout.LayoutParams(dp2px(18), dp2px(18))
+            setImageResource(R.drawable.ic_baseline_expand_more_24)
+            imageTintList = ColorStateList.valueOf(secondaryInk)
+            rotation = if (isExpanded) 180f else 0f
+            visibility = if (rows.isNotEmpty()) View.VISIBLE else View.GONE
+        }
         headerRow.addView(chevron)
         rootCol.addView(headerRow)
 
-        // Collapsible Body
+        // Collapsible Key-Value Body
         val bodyCol = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             visibility = if (isExpanded) View.VISIBLE else View.GONE
-            layoutParams = LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT,
-                LinearLayout.LayoutParams.WRAP_CONTENT,
-            ).apply { topMargin = dp2px(12) }
+            layoutParams = LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp2px(10) }
         }
         fun populate() {
             if (bodyCol.childCount != 0) return
+            bodyCol.addView(View(this).apply {
+                layoutParams = LinearLayout.LayoutParams(-1, 1).apply { bottomMargin = dp2px(6) }
+                setBackgroundColor(ColorUtils.setAlphaComponent(secondaryInk, 32))
+            })
             rows.forEachIndexed { idx, (label, value, highlight) ->
                 val kvRow = LinearLayout(this).apply {
                     orientation = LinearLayout.VERTICAL
@@ -1043,60 +1189,80 @@ class SniZeroRatingActivity : ThemedActivity() {
                 }
                 kvRow.addView(TextView(this).apply {
                     text = label
-                    textSize = 12f
-                    setPadding(0, 0, dp2px(10), 0)
+                    textSize = 11.5f
                     setTextColor(secondaryInk)
-                    layoutParams = LinearLayout.LayoutParams(-1,-2)
                 })
                 kvRow.addView(TextView(this).apply {
                     text = value
                     textSize = 12f
                     typeface = Typeface.MONOSPACE
-                    setTextColor(if (highlight) colorSuccess else primaryInk)
-                    layoutParams = LinearLayout.LayoutParams(-1,-2)
+                    setTextColor(if (highlight) passColor else primaryInk)
                 })
                 bodyCol.addView(kvRow)
                 if (idx < rows.lastIndex) {
                     bodyCol.addView(View(this).apply {
-                        layoutParams = LinearLayout.LayoutParams(
-                            LinearLayout.LayoutParams.MATCH_PARENT,
-                            1,
-                        )
-                        setBackgroundColor(ColorUtils.setAlphaComponent(secondaryInk, 24))
+                        layoutParams = LinearLayout.LayoutParams(-1, 1)
+                        setBackgroundColor(ColorUtils.setAlphaComponent(secondaryInk, 22))
                     })
                 }
             }
-
-            // Copy Button Row
-            val copyBtn = TextView(this).apply {
+            bodyCol.addView(TextView(this).apply {
                 text = getString(R.string.action_copy)
                 textSize = 12.5f
                 typeface = Typeface.create("sans-serif-medium", Typeface.BOLD)
                 setTextColor(accent)
                 gravity = Gravity.END
-                setPadding(dp2px(8), dp2px(10), dp2px(4), dp2px(2))
+                setPadding(dp2px(8), dp2px(8), dp2px(2), dp2px(2))
                 isClickable = true
-                isFocusable = true
                 setOnClickListener {
                     SagerNet.trySetPrimaryClip(copyText)
                     Toast.makeText(this@SniZeroRatingActivity, R.string.grp_copied, Toast.LENGTH_SHORT).show()
                 }
-            }
-            bodyCol.addView(copyBtn)
+            })
         }
         if (isExpanded) populate()
         rootCol.addView(bodyCol)
 
-        headerRow.setOnClickListener {
-            populate()
-            val nowExpanded = bodyCol.visibility != View.VISIBLE
-            if (nowExpanded) expandedSections.add(key) else expandedSections.remove(key)
-            if (!running) refresh()
-            bodyCol.visibility = if (nowExpanded) View.VISIBLE else View.GONE
-            chevron.setImageResource(if (nowExpanded) R.drawable.ic_baseline_expand_less_24 else R.drawable.ic_baseline_expand_more_24)
+        if (rows.isNotEmpty()) {
+            headerRow.setOnClickListener {
+                populate()
+                val nowExpanded = bodyCol.visibility != View.VISIBLE
+                if (nowExpanded) expandedSections.add(key) else expandedSections.remove(key)
+                bodyCol.visibility = if (nowExpanded) View.VISIBLE else View.GONE
+                chevron.animate().rotation(if (nowExpanded) 180f else 0f).setDuration(180L).start()
+                if (!running) refresh()
+            }
+        }
+
+        // Inline CT Retry Button (matches .fix in demo screenshot 1)
+        if (showCtRetry) {
+            val alt = if (binding.useCertSpotter.isChecked) binding.useCrt else binding.useCertSpotter
+            val retryBtn = action(getString(R.string.sni_check_retry, alt.text)) {
+                alt.performClick()
+                updateDirectPhysicalButton()
+                startInspection()
+            }.apply {
+                minimumHeight = dp2px(42)
+                background = box(ColorUtils.blendARGB(surface, passColor, .14f), 14, passColor)
+                setTextColor(passColor)
+                setCompoundDrawablesRelativeWithIntrinsicBounds(R.drawable.ic_baseline_refresh_24, 0, 0, 0)
+                compoundDrawableTintList = ColorStateList.valueOf(passColor)
+                compoundDrawablePadding = dp2px(6)
+            }
+            rootCol.addView(retryBtn, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp2px(10) })
         }
 
         card.addView(rootCol)
-        binding.containerSections.addView(card)
+        chainRow.addView(card)
+
+        // Subtle entrance animation once when a step first transitions to finished
+        val animId = "$key:$state"
+        if (state != "run" && animatedKeys.add(animId)) {
+            chainRow.alpha = 0f
+            chainRow.translationY = dp2px(6).toFloat()
+            chainRow.animate().alpha(1f).translationY(0f).setDuration(220L).start()
+        }
+
+        binding.containerSections.addView(chainRow)
     }
 }

@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
@@ -12,41 +11,119 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content" />
 
-    <FrameLayout
-        android:id="@+id/tools_tab_container"
+    <!-- Collapsible Search Bar (toggled from header search icon) -->
+    <LinearLayout
+        android:id="@+id/tools_search_box"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginStart="16dp"
+        android:layout_marginHorizontal="16dp"
         android:layout_marginTop="4dp"
-        android:layout_marginEnd="16dp"
-        android:layout_marginBottom="6dp"
-        android:padding="4dp">
+        android:layout_marginBottom="4dp"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingStart="14dp"
+        android:paddingEnd="4dp"
+        android:visibility="gone"
+        tools:visibility="visible">
 
-        <com.google.android.material.tabs.TabLayout
-            android:id="@+id/tools_tab"
-            android:layout_width="match_parent"
+        <ImageView
+            android:id="@+id/tools_search_icon"
+            android:layout_width="20dp"
+            android:layout_height="20dp"
+            android:importantForAccessibility="no"
+            android:src="@drawable/ic_toolbar_search" />
+
+        <EditText
+            android:id="@+id/tools_search_input"
+            android:layout_width="0dp"
+            android:layout_height="44dp"
+            android:layout_weight="1"
+            android:background="@null"
+            android:imeOptions="actionSearch"
+            android:inputType="textNoSuggestions"
+            android:paddingHorizontal="10dp"
+            android:singleLine="true"
+            android:textColor="?android:attr/textColorPrimary"
+            android:textColorHint="?android:attr/textColorSecondary"
+            android:textSize="14.5sp" />
+
+        <ImageButton
+            android:id="@+id/tools_search_clear"
+            android:layout_width="40dp"
             android:layout_height="40dp"
-            android:background="@android:color/transparent"
-            app:tabGravity="fill"
-            app:tabIconTint="?android:attr/textColorSecondary"
-            app:tabIndicator="@drawable/bg_expressive_tab_indicator"
-            app:tabIndicatorFullWidth="true"
-            app:tabIndicatorGravity="stretch"
-            app:tabInlineLabel="true"
-            app:tabMode="fixed"
-            app:tabPaddingEnd="12dp"
-            app:tabPaddingStart="12dp"
-            app:tabRippleColor="@android:color/transparent"
-            app:tabSelectedTextColor="?attr/primaryOrTextPrimary"
-            app:tabTextAppearance="@style/TextAppearance.Material3.LabelLarge.Emphasized"
-            app:tabTextColor="?android:attr/textColorSecondary"
-            app:tabUnboundedRipple="false" />
+            android:background="@drawable/expressive_pill_ripple"
+            android:contentDescription="@string/sni_clear_host"
+            android:padding="10dp"
+            android:scaleType="fitCenter"
+            android:src="@drawable/ic_navigation_close" />
+    </LinearLayout>
 
-    </FrameLayout>
+    <!-- Search Results Container (shown while searching) -->
+    <androidx.core.widget.NestedScrollView
+        android:id="@+id/tools_search_scroll"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:clipToPadding="false"
+        android:scrollbars="none"
+        android:visibility="gone">
 
+        <LinearLayout
+            android:id="@+id/tools_search_results"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:paddingHorizontal="16dp"
+            android:paddingTop="6dp"
+            android:paddingBottom="104dp" />
+    </androidx.core.widget.NestedScrollView>
+
+    <!-- 6-Category Morphing Shape Selector (.shapes) -->
+    <LinearLayout
+        android:id="@+id/tools_shape_bar"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:paddingHorizontal="10dp"
+        android:paddingTop="8dp"
+        android:paddingBottom="6dp" />
+
+    <!-- Animated Category Title Row (.chead) -->
+    <LinearLayout
+        android:id="@+id/tools_category_header"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="bottom"
+        android:orientation="horizontal"
+        android:paddingHorizontal="20dp"
+        android:paddingTop="6dp"
+        android:paddingBottom="8dp">
+
+        <TextView
+            android:id="@+id/tools_category_title"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:fontFamily="sans-serif-medium"
+            android:textColor="?android:attr/textColorPrimary"
+            android:textSize="19sp"
+            android:textStyle="bold"
+            tools:text="Bağlantı testi" />
+
+        <TextView
+            android:id="@+id/tools_category_count"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:textColor="?android:attr/textColorSecondary"
+            android:textSize="12.5sp"
+            tools:text="4 araç" />
+    </LinearLayout>
+
+    <!-- Swipeable Category Pages -->
     <androidx.viewpager2.widget.ViewPager2
         android:id="@+id/tools_pager"
         android:layout_width="match_parent"
-        android:layout_height="match_parent" />
+        android:layout_height="0dp"
+        android:layout_weight="1" />
 
 </LinearLayout>

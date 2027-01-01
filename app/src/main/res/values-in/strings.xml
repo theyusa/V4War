@@ -3755,4 +3755,32 @@
     <string name="settings_badge_lockdown">Terkunci</string>
     <string name="settings_badge_scale">Default · 100%</string>
     <string name="ss2022_clock_hint">Periksa pengaturan waktu otomatis perangkat dan jam server. Selisih sekitar 30 detik dapat memutus koneksi Shadowsocks 2022.</string>
+    <string name="mtu_tool_target_short">Target uji</string>
+    <string name="mtu_tool_icmp_df_tag">ICMP · jangan fragmentasi</string>
+    <string name="mtu_tool_remeasure">Ukur ulang</string>
+    <string name="mtu_tool_gauge_idle">Belum diukur</string>
+    <string name="mtu_tool_gauge_probing">Menguji</string>
+    <string name="mtu_tool_gauge_done">MTU jalur terukur</string>
+    <string name="mtu_tool_legend_passed">lolos</string>
+    <string name="mtu_tool_legend_failed">terpecah</string>
+    <string name="mtu_tool_legend_range">rentang %1$d–%2$d</string>
+    <string name="mtu_tool_tile_recommended">Disarankan</string>
+    <string name="mtu_tool_tile_recommended_sub">Aman · %1$d B</string>
+    <string name="mtu_tool_tile_line">Penuh</string>
+    <string name="mtu_tool_tile_line_sub">Tanpa margin</string>
+    <string name="mtu_tool_tile_jumbo">Jumbo</string>
+    <string name="mtu_tool_tile_jumbo_sub">Hemat CPU</string>
+    <string name="mtu_tool_jumbo_warning">Tidak disarankan untuk UDP, WireGuard, atau jaringan terbatas. Cocok untuk Wi-Fi TCP cepat.</string>
+    <string name="mtu_tool_vpn_warning">VPN aktif — pengujian melewati %1$s dan mencerminkan MTU terowongan.</string>
+    <string name="mtu_tool_no_reply_title">%1$s tidak merespons</string>
+    <string name="mtu_tool_no_reply_desc">Target atau jaringan mungkin memblokir ICMP. Coba target lain.</string>
+    <string name="mtu_tool_steps_summary">%1$d · %2$d lolos</string>
+    <string name="mtu_tool_step_payload">%1$d B muatan</string>
+    <string name="mtu_tool_applybar_label">TUN MTU aktif</string>
+    <string name="mtu_tool_applybar_apply">Terapkan</string>
+    <string name="mtu_tool_applybar_applied">Diterapkan</string>
+    <string name="mtu_tool_info_title">Bagaimana cara kerja uji MTU?</string>
+    <string name="mtu_tool_info_body">Mengirim paket ICMP tanpa fragmentasi. Ukuran terbesar ditemukan dengan pencarian biner. Paket = muatan + 20 B IP + 8 B ICMP.</string>
+    <string name="mtu_tool_report_copied">Laporan disalin</string>
+    <string name="mtu_tool_custom_target_cd">Masukkan target khusus</string>
 </resources>

@@ -3787,4 +3787,32 @@
     <string name="settings_badge_lockdown">قفل‌شده</string>
     <string name="settings_badge_scale">پیش‌فرض · 100%</string>
     <string name="ss2022_clock_hint">تنظیم خودکار ساعت دستگاه و ساعت سرور را بررسی کنید. حدود ۳۰ ثانیه اختلاف ممکن است اتصال Shadowsocks 2022 را قطع کند.</string>
+    <string name="mtu_tool_target_short">هدف آزمایش</string>
+    <string name="mtu_tool_icmp_df_tag">ICMP · بدون تکه‌تکه شدن</string>
+    <string name="mtu_tool_remeasure">اندازه‌گیری مجدد</string>
+    <string name="mtu_tool_gauge_idle">هنوز اندازه‌گیری نشده</string>
+    <string name="mtu_tool_gauge_probing">در حال آزمایش</string>
+    <string name="mtu_tool_gauge_done">MTU اندازه‌گیری‌شده مسیر</string>
+    <string name="mtu_tool_legend_passed">موفق</string>
+    <string name="mtu_tool_legend_failed">تکه‌تکه</string>
+    <string name="mtu_tool_legend_range">بازه %1$d–%2$d</string>
+    <string name="mtu_tool_tile_recommended">پیشنهادی</string>
+    <string name="mtu_tool_tile_recommended_sub">امن · %1$d B</string>
+    <string name="mtu_tool_tile_line">کل مسیر</string>
+    <string name="mtu_tool_tile_line_sub">بدون حاشیه</string>
+    <string name="mtu_tool_tile_jumbo">جامبو</string>
+    <string name="mtu_tool_tile_jumbo_sub">CPU کمتر</string>
+    <string name="mtu_tool_jumbo_warning">برای UDP، WireGuard و شبکه‌های محدود توصیه نمی‌شود. مخصوص Wi-Fi TCP سریع.</string>
+    <string name="mtu_tool_vpn_warning">VPN روشن است — آزمایش از %1$s عبور می‌کند و MTU تونل را نشان می‌دهد.</string>
+    <string name="mtu_tool_no_reply_title">%1$s پاسخ نداد</string>
+    <string name="mtu_tool_no_reply_desc">ممکن است هدف یا شبکه ICMP را مسدود کرده باشد. هدف دیگری را امتحان کنید.</string>
+    <string name="mtu_tool_steps_summary">%1$d · %2$d موفق</string>
+    <string name="mtu_tool_step_payload">%1$d B بار</string>
+    <string name="mtu_tool_applybar_label">TUN MTU فعال</string>
+    <string name="mtu_tool_applybar_apply">اعمال</string>
+    <string name="mtu_tool_applybar_applied">اعمال‌شده</string>
+    <string name="mtu_tool_info_title">اندازه‌گیری MTU چگونه کار می‌کند؟</string>
+    <string name="mtu_tool_info_body">بسته‌های ICMP با پرچم عدم تکه‌تکه شدن ارسال می‌شوند. بزرگ‌ترین اندازه موفق با جستجوی دودویی پیدا می‌شود. بسته = بار + 20 B IP + 8 B ICMP.</string>
+    <string name="mtu_tool_report_copied">گزارش کپی شد</string>
+    <string name="mtu_tool_custom_target_cd">وارد کردن هدف دلخواه</string>
 </resources>

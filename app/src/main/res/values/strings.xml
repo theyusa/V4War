@@ -438,6 +438,34 @@
     <string name="mtu_tool_apply">Apply selected MTU</string>
     <string name="mtu_tool_apply_value">Apply MTU %1$d</string>
     <string name="mtu_tool_applied_toast">TUN MTU updated to %1$d</string>
+    <string name="mtu_tool_target_short">Test target</string>
+    <string name="mtu_tool_icmp_df_tag">ICMP · Don\'t Fragment</string>
+    <string name="mtu_tool_remeasure">Measure again</string>
+    <string name="mtu_tool_gauge_idle">Not measured yet</string>
+    <string name="mtu_tool_gauge_probing">Probing</string>
+    <string name="mtu_tool_gauge_done">Measured path MTU</string>
+    <string name="mtu_tool_legend_passed">passed</string>
+    <string name="mtu_tool_legend_failed">fragmented</string>
+    <string name="mtu_tool_legend_range">range %1$d–%2$d</string>
+    <string name="mtu_tool_tile_recommended">Recommended</string>
+    <string name="mtu_tool_tile_recommended_sub">Safe · %1$d B</string>
+    <string name="mtu_tool_tile_line">Full path</string>
+    <string name="mtu_tool_tile_line_sub">No headroom</string>
+    <string name="mtu_tool_tile_jumbo">Jumbo</string>
+    <string name="mtu_tool_tile_jumbo_sub">Less CPU</string>
+    <string name="mtu_tool_jumbo_warning">Not recommended on UDP, WireGuard, or restricted networks. Best for fast TCP Wi-Fi.</string>
+    <string name="mtu_tool_vpn_warning">VPN is active — probes go through %1$s and reflect the tunnel MTU, not the raw physical line.</string>
+    <string name="mtu_tool_no_reply_title">%1$s did not reply</string>
+    <string name="mtu_tool_no_reply_desc">The target or network may block ICMP. Try another target.</string>
+    <string name="mtu_tool_steps_summary">%1$d · %2$d passed</string>
+    <string name="mtu_tool_step_payload">%1$d B payload</string>
+    <string name="mtu_tool_applybar_label">Active TUN MTU</string>
+    <string name="mtu_tool_applybar_apply">Apply</string>
+    <string name="mtu_tool_applybar_applied">Applied</string>
+    <string name="mtu_tool_info_title">How does MTU probing work?</string>
+    <string name="mtu_tool_info_body">Sends ICMP packets with the Don\'t Fragment flag set. The largest passing size is found using binary search. Packet size = payload + 20 B IP + 8 B ICMP.</string>
+    <string name="mtu_tool_report_copied">Report copied</string>
+    <string name="mtu_tool_custom_target_cd">Enter custom target</string>
 
     <string name="backup">Backup</string>
 

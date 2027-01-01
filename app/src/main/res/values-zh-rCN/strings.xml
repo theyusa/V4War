@@ -3743,4 +3743,32 @@
     <string name="settings_badge_lockdown">已锁定</string>
     <string name="settings_badge_scale">默认 · 100%</string>
     <string name="ss2022_clock_hint">请检查设备的自动时间设置和服务器时钟。约 30 秒的时差就可能导致 Shadowsocks 2022 连接中断。</string>
+    <string name="mtu_tool_target_short">测试目标</string>
+    <string name="mtu_tool_icmp_df_tag">ICMP · 禁止分片</string>
+    <string name="mtu_tool_remeasure">重新测量</string>
+    <string name="mtu_tool_gauge_idle">尚未测量</string>
+    <string name="mtu_tool_gauge_probing">测量中</string>
+    <string name="mtu_tool_gauge_done">测得路径 MTU</string>
+    <string name="mtu_tool_legend_passed">通过</string>
+    <string name="mtu_tool_legend_failed">分片</string>
+    <string name="mtu_tool_legend_range">范围 %1$d–%2$d</string>
+    <string name="mtu_tool_tile_recommended">推荐</string>
+    <string name="mtu_tool_tile_recommended_sub">安全 · %1$d B</string>
+    <string name="mtu_tool_tile_line">满路径</string>
+    <string name="mtu_tool_tile_line_sub">无余量</string>
+    <string name="mtu_tool_tile_jumbo">Jumbo</string>
+    <string name="mtu_tool_tile_jumbo_sub">更低 CPU</string>
+    <string name="mtu_tool_jumbo_warning">不建议用于 UDP、WireGuard 或受限网络，适用于高速 TCP Wi-Fi。</string>
+    <string name="mtu_tool_vpn_warning">VPN 已开启 — 探测将通过 %1$s，结果反映的是隧道 MTU。</string>
+    <string name="mtu_tool_no_reply_title">%1$s 未响应</string>
+    <string name="mtu_tool_no_reply_desc">目标或网络可能屏蔽了 ICMP，请尝试其他目标。</string>
+    <string name="mtu_tool_steps_summary">%1$d · %2$d 通过</string>
+    <string name="mtu_tool_step_payload">%1$d B 负载</string>
+    <string name="mtu_tool_applybar_label">当前 TUN MTU</string>
+    <string name="mtu_tool_applybar_apply">应用</string>
+    <string name="mtu_tool_applybar_applied">已应用</string>
+    <string name="mtu_tool_info_title">MTU 测量原理</string>
+    <string name="mtu_tool_info_body">发送禁止分片的 ICMP 数据包，通过二分查找确定最大可通过尺寸。数据包 = 负载 + 20 B IP + 8 B ICMP。</string>
+    <string name="mtu_tool_report_copied">报告已复制</string>
+    <string name="mtu_tool_custom_target_cd">输入自定义目标</string>
 </resources>

@@ -3763,4 +3763,32 @@
     <string name="settings_badge_lockdown">Vergrendeld</string>
     <string name="settings_badge_scale">Standaard · 100%</string>
     <string name="ss2022_clock_hint">Controleer de automatische tijdinstelling op je apparaat en de klok van de server. Een verschil van ongeveer 30 seconden kan de Shadowsocks 2022-verbinding verbreken.</string>
+    <string name="mtu_tool_target_short">Testdoel</string>
+    <string name="mtu_tool_icmp_df_tag">ICMP · niet fragmenteren</string>
+    <string name="mtu_tool_remeasure">Opnieuw meten</string>
+    <string name="mtu_tool_gauge_idle">Nog niet gemeten</string>
+    <string name="mtu_tool_gauge_probing">Meten</string>
+    <string name="mtu_tool_gauge_done">Gemeten pad-MTU</string>
+    <string name="mtu_tool_legend_passed">ok</string>
+    <string name="mtu_tool_legend_failed">gefragmenteerd</string>
+    <string name="mtu_tool_legend_range">bereik %1$d–%2$d</string>
+    <string name="mtu_tool_tile_recommended">Aanbevolen</string>
+    <string name="mtu_tool_tile_recommended_sub">Veilig · %1$d B</string>
+    <string name="mtu_tool_tile_line">Volledig pad</string>
+    <string name="mtu_tool_tile_line_sub">Geen marge</string>
+    <string name="mtu_tool_tile_jumbo">Jumbo</string>
+    <string name="mtu_tool_tile_jumbo_sub">Minder CPU</string>
+    <string name="mtu_tool_jumbo_warning">Niet aanbevolen voor UDP, WireGuard of beperkte netwerken. Voor snelle TCP Wi-Fi.</string>
+    <string name="mtu_tool_vpn_warning">VPN actief — metingen gaan via %1$s en tonen de tunnel-MTU.</string>
+    <string name="mtu_tool_no_reply_title">%1$s gaf geen antwoord</string>
+    <string name="mtu_tool_no_reply_desc">Het doel of netwerk blokkeert mogelijk ICMP. Probeer een ander doel.</string>
+    <string name="mtu_tool_steps_summary">%1$d · %2$d ok</string>
+    <string name="mtu_tool_step_payload">%1$d B lading</string>
+    <string name="mtu_tool_applybar_label">Actieve TUN-MTU</string>
+    <string name="mtu_tool_applybar_apply">Toepassen</string>
+    <string name="mtu_tool_applybar_applied">Toegepast</string>
+    <string name="mtu_tool_info_title">Hoe werkt MTU-meting?</string>
+    <string name="mtu_tool_info_body">Stuurt ICMP-pakketten zonder fragmentatie. De grootste geldige grootte wordt binair gezocht. Pakket = lading + 20 B IP + 8 B ICMP.</string>
+    <string name="mtu_tool_report_copied">Rapport gekopieerd</string>
+    <string name="mtu_tool_custom_target_cd">Eigen doel invoeren</string>
 </resources>

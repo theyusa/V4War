@@ -117,6 +117,11 @@
             android:exported="false"
             android:label="@string/network_interfaces_title" />
         <activity
+            android:name="io.nekohasekai.sagernet.ui.BackupActivity"
+            android:configChanges="uiMode"
+            android:exported="false"
+            android:label="@string/tools_tab_backup" />
+        <activity
             android:name="io.nekohasekai.sagernet.ui.PluginManagerActivity"
             android:configChanges="uiMode"
             android:exported="false"

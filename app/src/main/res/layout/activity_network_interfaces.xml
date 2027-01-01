@@ -11,15 +11,6 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content" />
 
-    <com.google.android.material.progressindicator.LinearProgressIndicator
-        android:id="@+id/progressBarLoading"
-        style="@style/Widget.Material3Expressive.LinearProgressIndicator.Wavy"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:indeterminate="true"
-        android:visibility="gone"
-        app:trackCornerRadius="4dp" />
-
     <androidx.swiperefreshlayout.widget.SwipeRefreshLayout
         android:id="@+id/swipeRefresh"
         android:layout_width="match_parent"
@@ -39,172 +30,24 @@
                 android:orientation="vertical"
                 android:paddingHorizontal="16dp"
                 android:paddingTop="8dp"
-                android:paddingBottom="28dp">
+                android:paddingBottom="32dp">
 
-                <!-- Hero Overview Card -->
-                <com.google.android.material.card.MaterialCardView
-                    android:id="@+id/cardHero"
+                <!-- Skeleton Shimmer Placeholder (shown only until first snapshot arrives) -->
+                <LinearLayout
+                    android:id="@+id/layoutSkeleton"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    app:cardBackgroundColor="?attr/cardElevatedSurfaceColor"
-                    app:cardCornerRadius="20dp"
-                    app:cardElevation="0dp"
-                    app:strokeColor="?attr/colorOutline"
-                    app:strokeWidth="?attr/cardStrokeWidth">
+                    android:orientation="vertical"
+                    android:visibility="visible"
+                    tools:visibility="gone">
 
+                    <!-- Skeleton Now Card -->
                     <LinearLayout
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:gravity="center_vertical"
-                        android:orientation="horizontal"
-                        android:padding="16dp">
-
-                        <ImageView
-                            android:id="@+id/iconHeroBadge"
-                            android:layout_width="42dp"
-                            android:layout_height="42dp"
-                            android:layout_marginEnd="12dp"
-                            android:importantForAccessibility="no" />
-
-                        <LinearLayout
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:layout_weight="1"
-                            android:orientation="vertical">
-
-                            <TextView
-                                android:id="@+id/textHeroTitle"
-                                android:layout_width="match_parent"
-                                android:layout_height="wrap_content"
-                                android:fontFamily="sans-serif-medium"
-                                android:text="@string/network_interfaces_title"
-                                android:textColor="?android:attr/textColorPrimary"
-                                android:textSize="15.5sp"
-                                android:textStyle="bold" />
-
-                            <TextView
-                                android:id="@+id/textHeroSubtitle"
-                                android:layout_width="match_parent"
-                                android:layout_height="wrap_content"
-                                android:layout_marginTop="2dp"
-                                android:text="@string/network_interfaces_summary"
-                                android:textColor="?android:attr/textColorSecondary"
-                                android:textSize="12.5sp" />
-                        </LinearLayout>
-
-                        <com.google.android.material.button.MaterialButton
-                            android:id="@+id/btnRefreshInterfaces"
-                            style="@style/Widget.SagerNet.Button.OutlinedButton"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_marginStart="8dp"
-                            android:insetTop="0dp"
-                            android:insetBottom="0dp"
-                            android:minHeight="40dp"
-                            android:paddingHorizontal="14dp"
-                            android:text="@string/ip_lookup_refresh"
-                            android:textSize="12.5sp" />
-                    </LinearLayout>
-                </com.google.android.material.card.MaterialCardView>
-
-                <!-- Diagnostic Card -->
-                <com.google.android.material.card.MaterialCardView
-                    android:id="@+id/cardDiagnostic"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="10dp"
-                    app:cardBackgroundColor="?attr/cardElevatedSurfaceColor"
-                    app:cardCornerRadius="20dp"
-                    app:cardElevation="0dp"
-                    app:strokeColor="?attr/colorOutline"
-                    app:strokeWidth="?attr/cardStrokeWidth">
-
-                    <LinearLayout
+                        android:id="@+id/skeletonNowCard"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:orientation="vertical"
-                        android:padding="16dp">
-
-                        <TextView
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:lineSpacingMultiplier="1.15"
-                            android:text="@string/network_interfaces_diagnostic_desc"
-                            android:textColor="?android:attr/textColorSecondary"
-                            android:textSize="13sp" />
-                    </LinearLayout>
-                </com.google.android.material.card.MaterialCardView>
-
-                <!-- Live Monitoring Card -->
-                <com.google.android.material.card.MaterialCardView
-                    android:id="@+id/cardLiveIndicator"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="10dp"
-                    app:cardBackgroundColor="?attr/cardElevatedSurfaceColor"
-                    app:cardCornerRadius="20dp"
-                    app:cardElevation="0dp"
-                    app:strokeColor="?attr/colorOutline"
-                    app:strokeWidth="?attr/cardStrokeWidth">
-
-                    <LinearLayout
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:gravity="center_vertical"
-                        android:orientation="horizontal"
-                        android:padding="12dp">
-
-                        <View
-                            android:layout_width="10dp"
-                            android:layout_height="10dp"
-                            android:layout_marginStart="4dp"
-                            android:layout_marginEnd="12dp"
-                            android:background="@drawable/bg_circle_soft"
-                            android:backgroundTint="@color/material_green_500" />
-
-                        <LinearLayout
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:layout_weight="1"
-                            android:orientation="vertical">
-
-                            <TextView
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:text="@string/network_interfaces_live_active"
-                                android:textAppearance="?attr/textAppearanceSubtitle2"
-                                android:textStyle="bold" />
-
-                            <TextView
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:layout_marginTop="2dp"
-                                android:text="@string/network_interfaces_live_desc"
-                                android:textAppearance="?attr/textAppearanceCaption"
-                                android:textColor="?android:attr/textColorSecondary" />
-                        </LinearLayout>
-                    </LinearLayout>
-                </com.google.android.material.card.MaterialCardView>
-
-                <!-- Active Network & System DNS Overview Card -->
-                <com.google.android.material.card.MaterialCardView
-                    android:id="@+id/cardActiveOverview"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="12dp"
-                    android:visibility="gone"
-                    app:cardBackgroundColor="?attr/cardElevatedSurfaceColor"
-                    app:cardCornerRadius="12dp"
-                    app:cardElevation="0dp"
-                    app:strokeColor="?attr/colorOutline"
-                    app:strokeWidth="?attr/cardStrokeWidth"
-                    tools:visibility="visible">
-
-                    <LinearLayout
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:orientation="vertical"
-                        android:padding="16dp">
+                        android:padding="14dp">
 
                         <LinearLayout
                             android:layout_width="match_parent"
@@ -212,61 +55,405 @@
                             android:gravity="center_vertical"
                             android:orientation="horizontal">
 
-                            <ImageView
-                                android:layout_width="22dp"
-                                android:layout_height="22dp"
-                                android:src="@drawable/ic_action_dns"
-                                app:tint="?attr/colorPrimary" />
-
-                            <TextView
+                            <LinearLayout
                                 android:layout_width="0dp"
                                 android:layout_height="wrap_content"
-                                android:layout_marginStart="8dp"
                                 android:layout_weight="1"
-                                android:text="@string/network_active_overview_title"
-                                android:textAppearance="?attr/textAppearanceSubtitle1"
-                                android:textStyle="bold" />
+                                android:orientation="vertical">
 
-                            <TextView
-                                android:id="@+id/badgeActiveMode"
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:background="@drawable/bg_badge_soft"
-                                android:paddingHorizontal="8dp"
-                                android:paddingVertical="2dp"
-                                android:textAppearance="?attr/textAppearanceCaption"
-                                android:textColor="?attr/colorPrimary"
-                                tools:text="VPN Tunneled" />
+                                <View
+                                    android:layout_width="132dp"
+                                    android:layout_height="11dp"
+                                    android:tag="skeleton_bar" />
+
+                                <View
+                                    android:layout_width="168dp"
+                                    android:layout_height="22dp"
+                                    android:layout_marginTop="6dp"
+                                    android:tag="skeleton_bar" />
+                            </LinearLayout>
+
+                            <View
+                                android:layout_width="86dp"
+                                android:layout_height="28dp"
+                                android:tag="skeleton_pill" />
                         </LinearLayout>
 
-                        <TextView
-                            android:id="@+id/textActiveDefaultIface"
+                        <View
+                            android:layout_width="match_parent"
+                            android:layout_height="48dp"
+                            android:layout_marginTop="12dp"
+                            android:tag="skeleton_box" />
+
+                        <View
+                            android:layout_width="match_parent"
+                            android:layout_height="44dp"
+                            android:layout_marginTop="6dp"
+                            android:tag="skeleton_box" />
+                    </LinearLayout>
+
+                    <!-- Skeleton Filter Chips -->
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="12dp"
+                        android:orientation="horizontal">
+
+                        <View
+                            android:layout_width="68dp"
+                            android:layout_height="32dp"
+                            android:tag="skeleton_pill" />
+
+                        <View
+                            android:layout_width="76dp"
+                            android:layout_height="32dp"
+                            android:layout_marginStart="6dp"
+                            android:tag="skeleton_pill" />
+
+                        <View
+                            android:layout_width="84dp"
+                            android:layout_height="32dp"
+                            android:layout_marginStart="6dp"
+                            android:tag="skeleton_pill" />
+                    </LinearLayout>
+
+                    <!-- Skeleton Interface Card 1 (expanded feel) -->
+                    <LinearLayout
+                        android:id="@+id/skeletonCard1"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="10dp"
+                        android:orientation="vertical"
+                        android:padding="12dp">
+
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:gravity="center_vertical"
+                            android:orientation="horizontal">
+
+                            <View
+                                android:layout_width="44dp"
+                                android:layout_height="44dp"
+                                android:layout_marginEnd="12dp"
+                                android:tag="skeleton_squircle" />
+
+                            <LinearLayout
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_weight="1"
+                                android:orientation="vertical">
+
+                                <View
+                                    android:layout_width="110dp"
+                                    android:layout_height="11dp"
+                                    android:tag="skeleton_bar" />
+
+                                <View
+                                    android:layout_width="142dp"
+                                    android:layout_height="16dp"
+                                    android:layout_marginTop="6dp"
+                                    android:tag="skeleton_bar" />
+                            </LinearLayout>
+
+                            <View
+                                android:layout_width="54dp"
+                                android:layout_height="22dp"
+                                android:tag="skeleton_pill" />
+                        </LinearLayout>
+
+                        <View
+                            android:layout_width="match_parent"
+                            android:layout_height="36dp"
+                            android:layout_marginTop="12dp"
+                            android:tag="skeleton_pill" />
+
+                        <View
+                            android:layout_width="match_parent"
+                            android:layout_height="46dp"
+                            android:layout_marginTop="8dp"
+                            android:tag="skeleton_box" />
+                    </LinearLayout>
+
+                    <!-- Skeleton Interface Card 2 -->
+                    <LinearLayout
+                        android:id="@+id/skeletonCard2"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="10dp"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal"
+                        android:padding="12dp">
+
+                        <View
+                            android:layout_width="44dp"
+                            android:layout_height="44dp"
+                            android:layout_marginEnd="12dp"
+                            android:tag="skeleton_squircle" />
+
+                        <LinearLayout
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:orientation="vertical">
+
+                            <View
+                                android:layout_width="96dp"
+                                android:layout_height="11dp"
+                                android:tag="skeleton_bar" />
+
+                            <View
+                                android:layout_width="132dp"
+                                android:layout_height="16dp"
+                                android:layout_marginTop="6dp"
+                                android:tag="skeleton_bar" />
+                        </LinearLayout>
+
+                        <View
+                            android:layout_width="60dp"
+                            android:layout_height="22dp"
+                            android:tag="skeleton_pill" />
+                    </LinearLayout>
+
+                    <!-- Skeleton Interface Card 3 -->
+                    <LinearLayout
+                        android:id="@+id/skeletonCard3"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="10dp"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal"
+                        android:padding="12dp">
+
+                        <View
+                            android:layout_width="44dp"
+                            android:layout_height="44dp"
+                            android:layout_marginEnd="12dp"
+                            android:tag="skeleton_squircle" />
+
+                        <LinearLayout
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:orientation="vertical">
+
+                            <View
+                                android:layout_width="124dp"
+                                android:layout_height="11dp"
+                                android:tag="skeleton_bar" />
+
+                            <View
+                                android:layout_width="118dp"
+                                android:layout_height="16dp"
+                                android:layout_marginTop="6dp"
+                                android:tag="skeleton_bar" />
+                        </LinearLayout>
+
+                        <View
+                            android:layout_width="60dp"
+                            android:layout_height="22dp"
+                            android:tag="skeleton_pill" />
+                    </LinearLayout>
+
+                </LinearLayout>
+
+                <!-- Now / Active Traffic Hero Card -->
+                <com.google.android.material.card.MaterialCardView
+                    android:id="@+id/cardActiveOverview"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:visibility="gone"
+                    app:cardBackgroundColor="?attr/cardElevatedSurfaceColor"
+                    app:cardCornerRadius="26dp"
+                    app:cardElevation="0dp"
+                    app:strokeWidth="1dp"
+                    tools:visibility="visible">
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical"
+                        android:padding="14dp">
+
+                        <!-- Top row: "Trafik şu an / tun0 üzerinden" + Status Pill -->
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:gravity="center_vertical"
+                            android:orientation="horizontal">
+
+                            <LinearLayout
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_weight="1"
+                                android:orientation="vertical">
+
+                                <LinearLayout
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:gravity="center_vertical"
+                                    android:orientation="horizontal">
+
+                                    <TextView
+                                        android:id="@+id/textNowKicker"
+                                        android:layout_width="wrap_content"
+                                        android:layout_height="wrap_content"
+                                        android:text="@string/network_interfaces_traffic_now"
+                                        android:textColor="?android:attr/textColorSecondary"
+                                        android:textSize="12sp" />
+
+                                    <View
+                                        android:id="@+id/dotLive"
+                                        android:layout_width="6dp"
+                                        android:layout_height="6dp"
+                                        android:layout_marginStart="8dp"
+                                        android:layout_marginEnd="4dp"
+                                        android:background="@drawable/bg_circle_soft" />
+
+                                    <TextView
+                                        android:id="@+id/textLiveStatus"
+                                        android:layout_width="wrap_content"
+                                        android:layout_height="wrap_content"
+                                        android:text="@string/network_interfaces_live_short"
+                                        android:textColor="?android:attr/textColorSecondary"
+                                        android:textSize="11sp" />
+                                </LinearLayout>
+
+                                <TextView
+                                    android:id="@+id/textActiveDefaultIface"
+                                    android:layout_width="match_parent"
+                                    android:layout_height="wrap_content"
+                                    android:layout_marginTop="2dp"
+                                    android:fontFamily="sans-serif-medium"
+                                    android:textColor="?android:attr/textColorPrimary"
+                                    android:textSize="20sp"
+                                    android:textStyle="bold"
+                                    tools:text="tun0 üzerinden" />
+                            </LinearLayout>
+
+                            <LinearLayout
+                                android:id="@+id/pillActiveStatus"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginStart="8dp"
+                                android:gravity="center_vertical"
+                                android:orientation="horizontal"
+                                android:paddingHorizontal="10dp"
+                                android:paddingVertical="6dp">
+
+                                <ImageView
+                                    android:id="@+id/iconActiveStatus"
+                                    android:layout_width="15dp"
+                                    android:layout_height="15dp"
+                                    android:layout_marginEnd="5dp"
+                                    android:importantForAccessibility="no"
+                                    android:src="@drawable/ic_adblock_shield_24" />
+
+                                <TextView
+                                    android:id="@+id/badgeActiveMode"
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:textSize="12sp"
+                                    android:textStyle="bold"
+                                    tools:text="VPN açık" />
+                            </LinearLayout>
+                        </LinearLayout>
+
+                        <!-- Recessed System DNS Box (tap to copy) -->
+                        <LinearLayout
+                            android:id="@+id/rowSystemDns"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="10dp"
-                            android:textAppearance="?attr/textAppearanceBody2"
-                            tools:text="Default: tun0 (VPN) · Gateway: 172.19.0.1" />
+                            android:clickable="true"
+                            android:focusable="true"
+                            android:gravity="center_vertical"
+                            android:orientation="horizontal"
+                            android:paddingHorizontal="12dp"
+                            android:paddingVertical="9dp">
 
-                        <TextView
-                            android:id="@+id/textActiveDns"
+                            <LinearLayout
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_weight="1"
+                                android:orientation="vertical">
+
+                                <TextView
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:text="@string/network_interfaces_system_dns"
+                                    android:textColor="?android:attr/textColorSecondary"
+                                    android:textSize="11sp" />
+
+                                <TextView
+                                    android:id="@+id/textActiveDns"
+                                    android:layout_width="match_parent"
+                                    android:layout_height="wrap_content"
+                                    android:layout_marginTop="1dp"
+                                    android:fontFamily="monospace"
+                                    android:textColor="?android:attr/textColorPrimary"
+                                    android:textSize="13.5sp"
+                                    tools:text="172.19.0.2" />
+                            </LinearLayout>
+
+                            <ImageView
+                                android:id="@+id/iconCopySystemDns"
+                                android:layout_width="15dp"
+                                android:layout_height="15dp"
+                                android:layout_marginStart="8dp"
+                                android:alpha="0.6"
+                                android:importantForAccessibility="no"
+                                android:src="@drawable/ic_content_copy" />
+                        </LinearLayout>
+
+                        <!-- Recessed Private DNS (DoT) Box -->
+                        <LinearLayout
+                            android:id="@+id/rowPrivateDns"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:layout_marginTop="4dp"
-                            android:textAppearance="?attr/textAppearanceBody2"
-                            android:textStyle="bold"
-                            tools:text="Active DNS: 172.19.0.2" />
+                            android:layout_marginTop="6dp"
+                            android:orientation="vertical"
+                            android:paddingHorizontal="12dp"
+                            android:paddingVertical="8dp">
 
-                        <TextView
-                            android:id="@+id/textActivePrivateDns"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="4dp"
-                            android:textAppearance="?attr/textAppearanceCaption"
-                            android:textColor="?android:attr/textColorSecondary"
-                            tools:text="Private DNS (DoT): Active · dns.google" />
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="@string/network_interfaces_private_dns_label"
+                                android:textColor="?android:attr/textColorSecondary"
+                                android:textSize="11sp" />
+
+                            <TextView
+                                android:id="@+id/textActivePrivateDns"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="1dp"
+                                android:fontFamily="monospace"
+                                android:textColor="?android:attr/textColorPrimary"
+                                android:textSize="13.5sp"
+                                tools:text="Kapalı" />
+                        </LinearLayout>
 
                     </LinearLayout>
                 </com.google.android.material.card.MaterialCardView>
+
+                <!-- Filter Chips Row -->
+                <HorizontalScrollView
+                    android:id="@+id/scrollFilters"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="12dp"
+                    android:clipToPadding="false"
+                    android:scrollbars="none"
+                    android:visibility="gone"
+                    tools:visibility="visible">
+
+                    <LinearLayout
+                        android:id="@+id/layoutFilters"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:orientation="horizontal" />
+                </HorizontalScrollView>
 
                 <!-- Partial Warning Card -->
                 <com.google.android.material.card.MaterialCardView
@@ -276,25 +463,19 @@
                     android:layout_marginTop="10dp"
                     android:visibility="gone"
                     app:cardBackgroundColor="?attr/cardElevatedSurfaceColor"
-                    app:cardCornerRadius="20dp"
+                    app:cardCornerRadius="18dp"
                     app:cardElevation="0dp"
                     app:strokeColor="?attr/colorOutline"
                     app:strokeWidth="?attr/cardStrokeWidth"
                     tools:visibility="visible">
 
-                    <LinearLayout
+                    <TextView
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:orientation="vertical"
-                        android:padding="16dp">
-
-                        <TextView
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:text="@string/network_interfaces_partial"
-                            android:textAppearance="?attr/textAppearanceBody2"
-                            android:textColor="@color/material_amber_700" />
-                    </LinearLayout>
+                        android:padding="14dp"
+                        android:text="@string/network_interfaces_partial"
+                        android:textAppearance="?attr/textAppearanceBody2"
+                        android:textColor="@color/material_amber_700" />
                 </com.google.android.material.card.MaterialCardView>
 
                 <!-- Empty view -->
@@ -309,13 +490,75 @@
                     android:textColor="?android:attr/textColorSecondary"
                     android:visibility="gone" />
 
-                <!-- Interfaces List -->
+                <!-- Active Interfaces Accordion List -->
                 <androidx.recyclerview.widget.RecyclerView
                     android:id="@+id/recyclerInterfaces"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="12dp"
+                    android:layout_marginTop="10dp"
                     android:nestedScrollingEnabled="false" />
+
+                <!-- Idle Interfaces Toggle Button (dashed outline) -->
+                <LinearLayout
+                    android:id="@+id/btnIdleToggle"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="2dp"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:gravity="center"
+                    android:orientation="horizontal"
+                    android:paddingHorizontal="14dp"
+                    android:paddingVertical="12dp"
+                    android:visibility="gone"
+                    tools:visibility="visible">
+
+                    <TextView
+                        android:id="@+id/textIdleToggle"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:textColor="?android:attr/textColorSecondary"
+                        android:textSize="13sp"
+                        android:textStyle="bold"
+                        tools:text="4 boşta arayüz" />
+
+                    <ImageView
+                        android:id="@+id/iconIdleChevron"
+                        android:layout_width="18dp"
+                        android:layout_height="18dp"
+                        android:layout_marginStart="6dp"
+                        android:importantForAccessibility="no"
+                        android:src="@drawable/ic_baseline_expand_more_24" />
+                </LinearLayout>
+
+                <!-- Idle Interfaces Accordion List -->
+                <androidx.recyclerview.widget.RecyclerView
+                    android:id="@+id/recyclerIdleInterfaces"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="10dp"
+                    android:nestedScrollingEnabled="false"
+                    android:visibility="gone" />
+
+                <!-- Copy Report Bottom Action -->
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnCopyReport"
+                    android:layout_width="match_parent"
+                    android:layout_height="48dp"
+                    android:layout_marginTop="14dp"
+                    android:insetTop="0dp"
+                    android:insetBottom="0dp"
+                    android:text="@string/network_interfaces_copy_report"
+                    android:textAllCaps="false"
+                    android:textSize="14sp"
+                    android:textStyle="bold"
+                    android:visibility="gone"
+                    app:cornerRadius="24dp"
+                    app:icon="@drawable/ic_content_copy"
+                    app:iconGravity="textStart"
+                    app:iconPadding="8dp"
+                    app:iconSize="17dp"
+                    tools:visibility="visible" />
 
             </LinearLayout>
         </androidx.core.widget.NestedScrollView>
